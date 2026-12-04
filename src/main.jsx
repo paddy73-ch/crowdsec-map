@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Activity, AlertTriangle, ArrowUpRight, BarChart3, ChevronDown, ChevronUp, Copy, Crosshair, Filter, Globe2, Map as MapIcon, Maximize2, Moon, RefreshCcw, Search, ShieldAlert, Sun, Timer, UserRoundSearch, X } from "lucide-react";
+import { Activity, AlertTriangle, ArrowUpRight, BarChart3, ChevronDown, ChevronUp, Copy, Crosshair, Filter, Globe2, Map as MapIcon, Maximize2, Moon, RefreshCcw, Search, ShieldAlert, ShieldCheck, Sun, Timer, UserRoundSearch, X } from "lucide-react";
 import { geoEqualEarth, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import world from "world-atlas/countries-110m.json";
@@ -63,6 +63,7 @@ function App() {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [eventDrilldown, setEventDrilldown] = useState(null);
   const [mapExpanded, setMapExpanded] = useState(false);
+  const [viewRefreshSignals, setViewRefreshSignals] = useState({ protection: 0, decisions: 0 });
   const [selectedMapGroup, setSelectedMapGroup] = useState(null);
   const [filters, setFilters] = useState({ query: "", country: "all", scenario: "all", age: "all" });
   const requestControllerRef = useRef(null);
@@ -113,6 +114,14 @@ function App() {
     if (selectedEvent && !filteredAttacks.includes(selectedEvent)) setSelectedEvent(null);
   }, [filteredAttacks, selectedEvent]);
 
+  const refreshCurrentView = useCallback(() => {
+    if (view === "protection" || view === "decisions") {
+      setViewRefreshSignals((current) => ({ ...current, [view]: current[view] + 1 }));
+      return;
+    }
+    loadData();
+  }, [loadData, view]);
+
   return (
     <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
       <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} />
@@ -128,7 +137,7 @@ function App() {
           setRefreshSeconds={setRefreshSeconds}
           data={data}
           loading={loading}
-          onRefresh={loadData}
+          onRefresh={refreshCurrentView}
           onOpenHiddenMenu={() => setHiddenMenuOpen(true)}
         />
         {view === "live" ? (
@@ -146,8 +155,10 @@ function App() {
           </>
         ) : view === "history" ? (
           <HistoryView />
+        ) : view === "protection" ? (
+          <ProtectionView refreshSignal={viewRefreshSignals.protection} />
         ) : (
-          <DecisionsView onSelectIp={setSelectedIp} />
+          <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>
@@ -600,14 +611,16 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
 
   useEffect(() => cancelHiddenMenuLongPress, []);
 
+  const title = view === "live" ? (data?.demoMode ? "Demo snapshot" : "Live attacks") : view === "history" ? "History" : view === "protection" ? "Protection" : "Block decisions";
+  const subtitle = view === "live" ? `${data?.demoMode ? "Sanitized snapshot updated" : "Last update"} ${formatTime(data?.generatedAt)}` : view === "history" ? `Repeated sources ${formatTime(data?.generatedAt)}` : view === "protection" ? "Proxy access logs · no Grafana or Prometheus required" : "Enforcement data · not detected attacks";
   return (
     <header className={`toolbar ${view === "live" ? "toolbarLive" : "toolbarHistory"}`}>
       <div>
         <div className="titleLine">
-          <h2>{view === "live" ? (data?.demoMode ? "Demo snapshot" : "Live attacks") : view === "history" ? "History" : "Block decisions"}</h2>
+          <h2>{title}</h2>
           {data?.publicTargetIp && <span title={`Public target IP: ${data.publicTargetIpSource || "unknown"}`}>{data.publicTargetIp}</span>}
         </div>
-        <p>{view === "live" ? `${data?.demoMode ? "Sanitized snapshot updated" : "Last update"} ${formatTime(data?.generatedAt)}` : view === "history" ? `Repeated sources ${formatTime(data?.generatedAt)}` : "Enforcement data · not detected attacks"}</p>
+        <p>{subtitle}</p>
       </div>
       <div className="toolbarControls">
         <div className="viewSwitch" role="group" aria-label="Dashboard view">
@@ -629,6 +642,14 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
           </button>
           <button
             type="button"
+            className={view === "protection" ? "active" : ""}
+            onClick={() => setView("protection")}
+            title="Protection statistics from access logs"
+          >
+            <ShieldCheck size={15} /> Protection
+          </button>
+          <button
+            type="button"
             className={view === "decisions" ? "active" : ""}
             onClick={() => setView("decisions")}
             title="Block decisions"
@@ -636,7 +657,7 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
             <ShieldAlert size={15} /> Decisions
           </button>
         </div>
-        {view !== "decisions" && <div className="toolbarStatus">
+        {view !== "decisions" && view !== "protection" && <div className="toolbarStatus">
           {!data?.demoMode && <>
           <div className="toolbarMenuWrap">
             <span>Source</span>
@@ -708,9 +729,9 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
             )}
           </div>
         </div>}
-        {view !== "decisions" && <button type="button" onClick={onRefresh} disabled={loading} title="Refresh" aria-label="Refresh">
+        <button type="button" onClick={onRefresh} disabled={loading && view !== "decisions" && view !== "protection"} title="Refresh" aria-label="Refresh">
           <RefreshCcw size={17} className={loading ? "spin" : ""} />
-        </button>}
+        </button>
         <button
           type="button"
           className="themeToggle"
@@ -880,7 +901,77 @@ function HiddenMenuList({ title, items }) {
   );
 }
 
-function DecisionsView({ onSelectIp }) {
+function ProtectionView({ refreshSignal }) {
+  const [days, setDays] = useState(1);
+  const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadProtection = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/protection?days=${days}`);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      setSummary(payload);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [days]);
+
+  useEffect(() => { loadProtection(); }, [loadProtection]);
+
+  useEffect(() => {
+    if (refreshSignal > 0) loadProtection();
+  }, [loadProtection, refreshSignal]);
+
+  const maxRequests = Math.max(1, ...(summary?.timeline || []).map((item) => item.processedRequests));
+  return (
+    <section className="protectionView">
+      <div className="protectionControls">
+        <div className="segmented" role="group" aria-label="Protection time range">
+          {[1, 3, 7].map((value) => <button type="button" className={days === value ? "active" : ""} key={value} onClick={() => setDays(value)}>{value === 1 ? "24h" : `${value}d`}</button>)}
+        </div>
+      </div>
+
+      <div className="protectionSummary">
+        <Metric icon={<Activity />} label="Processed Requests" value={summary?.totals?.processedRequests || 0} />
+        <Metric icon={<ShieldAlert />} label="HTTP Blocked" value={summary?.totals?.httpBlockedRequests || 0} />
+        <Metric icon={<ShieldCheck />} label="Block Rate" value={`${summary?.totals?.blockRate || 0}%`} />
+        <Metric icon={<Globe2 />} label="Active Hostnames" value={summary?.totals?.activeHostnames || 0} />
+      </div>
+
+      {error && <div className="warning">protection: {error}</div>}
+      {!error && loading && !summary && <div className="modalLoading">Reading proxy access logs...</div>}
+      {summary?.warning && <div className="warning">{summary.warning}</div>}
+      {summary?.timedOut && <div className="warning">Log scan stopped at the configured investigation timeout; increase INVESTIGATION_TIMEOUT_MS for a complete result.</div>}
+
+      <div className="protectionGrid">
+        <section className="protectionTrend">
+          <header><div><h3>Request activity</h3><p>{summary?.parsedRequests || 0} parsed access-log entries · {summary?.availableFiles || 0} readable source{summary?.availableFiles === 1 ? "" : "s"}</p></div><span>403 / 429 / 444 are counted as HTTP-blocked</span></header>
+          <div className="protectionBars" aria-label="Processed request volume by hour">
+            {(summary?.timeline || []).map((item) => <div className="protectionBucket" key={item.timestamp} title={`${formatTime(item.timestamp)} · ${item.processedRequests} requests · ${item.httpBlockedRequests} blocked`}><i style={{ height: `${Math.max(4, (item.processedRequests / maxRequests) * 100)}%` }} />{item.httpBlockedRequests > 0 && <b style={{ height: `${Math.max(4, (item.httpBlockedRequests / maxRequests) * 100)}%` }} />}</div>)}
+            {!summary?.timeline?.length && <p className="protectionEmpty">No timestamped access-log entries in this period.</p>}
+          </div>
+          <footer><span>Teal: processed requests</span><span>Amber: HTTP 403 / 429 / 444</span></footer>
+        </section>
+
+        <section className="protectionHosts">
+          <header><div><h3>Top protected hostnames</h3><p>Sorted by HTTP-blocked requests</p></div></header>
+          <div className="protectionTableWrap"><table><thead><tr><th>Hostname</th><th>Requests</th><th>Blocked</th><th>Rate</th></tr></thead><tbody>
+            {(summary?.hosts || []).map((item) => <tr key={item.hostname}><td><strong>{item.hostname}</strong></td><td>{item.processedRequests}</td><td>{item.httpBlockedRequests}</td><td><span className={item.httpBlockedRequests ? "blockRate hot" : "blockRate"}>{item.blockRate}%</span></td></tr>)}
+            {summary && !summary.hosts?.length && <tr><td colSpan="4" className="protectionEmpty">No supported access-log entries found.</td></tr>}
+          </tbody></table></div>
+        </section>
+      </div>
+    </section>
+  );
+}
+
+function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   const [decisions, setDecisions] = useState(null);
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
@@ -916,6 +1007,15 @@ function DecisionsView({ onSelectIp }) {
     loadDecisions();
   }, [loadDecisions]);
 
+  useEffect(() => {
+    const interval = window.setInterval(() => loadDecisions(), refreshSeconds * 1000);
+    return () => window.clearInterval(interval);
+  }, [loadDecisions, refreshSeconds]);
+
+  useEffect(() => {
+    if (refreshSignal > 0) loadDecisions(true);
+  }, [loadDecisions, refreshSignal]);
+
   const applySearch = (event) => {
     event.preventDefault();
     setOffset(0);
@@ -944,9 +1044,6 @@ function DecisionsView({ onSelectIp }) {
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search, e.g. origin=capi or scenario=/http-.*/i" title="Field filters: value, scope, country, scenario, origin, duration, until. Regex: /pattern/i" />
           <button type="submit">Search</button>
         </form>
-        <button type="button" onClick={() => loadDecisions(true)} disabled={loading} title="Refresh decision cache">
-          <RefreshCcw size={16} className={loading ? "spin" : ""} /> Refresh cache
-        </button>
       </div>
 
       <div className="decisionsSummary">
@@ -955,6 +1052,8 @@ function DecisionsView({ onSelectIp }) {
         <Metric icon={<Globe2 />} label="Countries" value={decisions?.countries || 0} />
         <Metric icon={<Crosshair />} label="Scenarios" value={decisions?.scenarios || 0} />
       </div>
+
+      <DecisionBlockedIpSummary total={decisions?.uniqueBlockedIps || 0} origins={decisions?.blockedIpsByOrigin || []} />
 
       <div className="decisionRankingStrip">
         <DecisionRanks title="Top scenarios" items={decisions?.topScenarios || []} />
@@ -992,6 +1091,18 @@ function DecisionsView({ onSelectIp }) {
           <button type="button" disabled={decisions?.nextOffset == null || loading} onClick={() => setOffset(decisions.nextOffset)}>Next</button>
         </div>
       </footer>
+    </section>
+  );
+}
+
+function DecisionBlockedIpSummary({ total, origins }) {
+  return (
+    <section className="decisionBlockedIpSummary" aria-label="Blocked IP address summary">
+      <Metric icon={<ShieldAlert />} label="Blocked IP addresses" value={total} />
+      <div className="decisionBlockedIpOrigins" aria-label="Blocked IP addresses by decision origin">
+        {origins.map((origin) => <div className={`decisionOrigin decisionOrigin--${origin.key}`} key={origin.key}><span>{origin.label}</span><strong>{origin.count}</strong></div>)}
+        {!origins.length && <span className="decisionOriginEmpty">No IP decisions</span>}
+      </div>
     </section>
   );
 }

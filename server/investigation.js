@@ -1,6 +1,7 @@
 import { createReadStream } from "node:fs";
-import { access, readdir, stat } from "node:fs/promises";
+import { access, mkdir, readdir, stat } from "node:fs/promises";
 import { execFile } from "node:child_process";
+import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import readline from "node:readline";
 import { promisify } from "node:util";
@@ -12,10 +13,135 @@ const MAX_INVESTIGATION_DAYS = 180;
 const MAX_LINE_LENGTH = 700;
 const MAX_SAMPLE_LINES = 200;
 const MAX_DETAIL_LIMIT = 500;
+const MAX_PROTECTION_DAYS = 7;
+const PROTECTION_CACHE_MS = 30_000;
 const DOCKER_LOG_READ_BYTES = 8 * 1024 * 1024;
 const ACQUISITION_CACHE_MS = 60_000;
 const execFileAsync = promisify(execFile);
 let acquisitionCache = { expiresAt: 0, sources: [] };
+let protectionCache = new Map();
+let protectionDatabasePromise = null;
+
+// Traffic statistics deliberately reuse the investigation log sources. This keeps
+// the feature self-contained: no exporter, Prometheus, or Grafana is required.
+export async function readProtectionSummary(options = {}) {
+  const days = clampNumber(options.days, 1, 1, MAX_PROTECTION_DAYS);
+  const cached = protectionCache.get(days);
+  if (cached?.expiresAt > Date.now()) return cached.value;
+  if (cached?.pending) return cached.pending;
+
+  const pending = buildProtectionSummary(days)
+    .then((value) => {
+      protectionCache.set(days, { value, expiresAt: Date.now() + PROTECTION_CACHE_MS });
+      return value;
+    })
+    .catch((error) => {
+      protectionCache.delete(days);
+      throw error;
+    });
+  protectionCache.set(days, { pending });
+  return pending;
+}
+
+async function buildProtectionSummary(days) {
+  const since = Date.now() - days * 86400_000;
+  const files = selectProtectionLogSources(await expandLogFiles(config.protectionLogPaths), since);
+  const database = await getProtectionDatabase();
+  for (const file of files) await aggregateProtectionSource(database, file);
+  const retentionSince = Date.now() - Math.max(days, config.protectionRetentionDays) * 86400_000;
+  database.prepare("DELETE FROM protection_hourly WHERE hour_ms < ?").run(retentionSince);
+  const hostItems = database.prepare(`SELECT hostname, SUM(processed_requests) AS processedRequests, SUM(http_blocked_requests) AS httpBlockedRequests FROM protection_hourly WHERE hour_ms >= ? GROUP BY hostname ORDER BY httpBlockedRequests DESC, processedRequests DESC, hostname ASC LIMIT 20`).all(since)
+    .map((item) => ({ ...item, blockRate: percentage(item.httpBlockedRequests, item.processedRequests) }));
+  const timeline = database.prepare(`SELECT hour_ms AS hourMs, SUM(processed_requests) AS processedRequests, SUM(http_blocked_requests) AS httpBlockedRequests FROM protection_hourly WHERE hour_ms >= ? GROUP BY hour_ms ORDER BY hour_ms`).all(since)
+    .map((item) => ({ timestamp: new Date(item.hourMs).toISOString(), processedRequests: item.processedRequests, httpBlockedRequests: item.httpBlockedRequests }));
+  const totals = database.prepare(`SELECT COALESCE(SUM(processed_requests), 0) AS processedRequests, COALESCE(SUM(http_blocked_requests), 0) AS httpBlockedRequests, COUNT(DISTINCT CASE WHEN hostname != 'unknown host' THEN hostname END) AS activeHostnames FROM protection_hourly WHERE hour_ms >= ?`).get(since);
+
+  return {
+    days,
+    generatedAt: new Date().toISOString(),
+    availableFiles: files.length,
+    parsedRequests: totals.processedRequests,
+    timedOut: false,
+    warning: files.length === 0 ? "No readable proxy access logs found. Mount Zoraxy logs and configure PROTECTION_LOG_PATHS." : "",
+    totals: {
+      ...totals,
+      blockRate: percentage(totals.httpBlockedRequests, totals.processedRequests)
+    },
+    hosts: hostItems.slice(0, 20),
+    timeline
+  };
+}
+
+async function getProtectionDatabase() {
+  if (!protectionDatabasePromise) protectionDatabasePromise = initializeProtectionDatabase();
+  return protectionDatabasePromise;
+}
+
+async function initializeProtectionDatabase() {
+  await mkdir(path.dirname(config.protectionDatabaseFile), { recursive: true });
+  const database = new DatabaseSync(config.protectionDatabaseFile);
+  database.exec(`PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;
+    CREATE TABLE IF NOT EXISTS protection_state (source TEXT PRIMARY KEY, offset INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS protection_hourly (source TEXT NOT NULL, hour_ms INTEGER NOT NULL, hostname TEXT NOT NULL, processed_requests INTEGER NOT NULL DEFAULT 0, http_blocked_requests INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (source, hour_ms, hostname));
+    CREATE INDEX IF NOT EXISTS protection_hourly_time_idx ON protection_hourly(hour_ms DESC);
+    CREATE TABLE IF NOT EXISTS protection_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
+  const version = database.prepare("SELECT value FROM protection_metadata WHERE key = 'classification_version'").get();
+  if (version?.value !== "2") {
+    database.exec("DELETE FROM protection_state; DELETE FROM protection_hourly;");
+    database.prepare("INSERT INTO protection_metadata (key, value) VALUES ('classification_version', '2') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
+  }
+  return database;
+}
+
+async function aggregateProtectionSource(database, source) {
+  const fileStat = await stat(source.file);
+  const state = database.prepare("SELECT offset FROM protection_state WHERE source = ?").get(source.id);
+  const start = state && fileStat.size >= state.offset ? state.offset : 0;
+  const upsert = database.prepare(`INSERT INTO protection_hourly (source, hour_ms, hostname, processed_requests, http_blocked_requests) VALUES (?, ?, ?, 1, ?) ON CONFLICT(source, hour_ms, hostname) DO UPDATE SET processed_requests = processed_requests + 1, http_blocked_requests = http_blocked_requests + excluded.http_blocked_requests`);
+  if (start >= fileStat.size) return 0;
+  // Read only up to the size seen above and only consume complete lines, so the
+  // stored offset always sits on a line boundary: no line is skipped or counted twice.
+  const stream = createReadStream(source.file, { start, end: fileStat.size - 1 });
+  let parsed = 0;
+  let consumed = 0;
+  let pending = Buffer.alloc(0);
+  database.exec("BEGIN");
+  try {
+    for await (const chunk of stream) {
+      const data = pending.length ? Buffer.concat([pending, chunk]) : chunk;
+      let lineStart = 0;
+      let newline;
+      while ((newline = data.indexOf(10, lineStart)) !== -1) {
+        const entry = parseAccessLogLine(data.toString("utf8", lineStart, newline));
+        lineStart = newline + 1;
+        if (!entry?.timestamp) continue;
+        const hourMs = Math.floor(entry.timestamp / 3600000) * 3600000;
+        upsert.run(source.id, hourMs, entry.hostname || "unknown host", entry.blocked ? 1 : 0);
+        parsed += 1;
+      }
+      consumed += lineStart;
+      pending = data.subarray(lineStart);
+    }
+    database.prepare("INSERT INTO protection_state (source, offset) VALUES (?, ?) ON CONFLICT(source) DO UPDATE SET offset = excluded.offset").run(source.id, start + consumed);
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  } finally { stream.destroy(); }
+  return parsed;
+}
+
+function selectProtectionLogSources(files, since) {
+  const relevantMonths = new Set();
+  for (let timestamp = since; timestamp <= Date.now(); timestamp += 86400_000) {
+    const date = new Date(timestamp);
+    relevantMonths.add(date.getUTCFullYear() * 100 + date.getUTCMonth() + 1);
+  }
+  return files.filter((file) => {
+    const month = parseZoraxyLogMonth(file.name);
+    return !month || relevantMonths.has(month.sortKey);
+  });
+}
 
 export async function readInvestigationLogSources() {
   const sources = await resolveLogSources();
@@ -465,6 +591,44 @@ function extractTimestamp(line) {
   const normalized = match[0].replace(" ", "T");
   const timestamp = new Date(normalized).getTime();
   return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
+function parseAccessLogLine(line) {
+  const text = String(line || "").trim();
+  if (!text) return null;
+  let record = null;
+  if (text.startsWith("{")) {
+    try { record = JSON.parse(text); } catch { /* fall back to text parsing */ }
+  }
+
+  const status = Number(record?.status ?? record?.statusCode ?? record?.status_code ?? extractStatusCode(text));
+  if (!Number.isInteger(status) || status < 100 || status > 599) return null;
+  const hostname = normalizeHostname(record?.hostname ?? record?.host ?? record?.request_host ?? record?.vhost ?? extractHostname(text));
+  const timestampValue = record?.timestamp ?? record?.time ?? record?.ts ?? record?.date;
+  const timestamp = timestampValue ? new Date(timestampValue).getTime() : extractTimestamp(text);
+  return { hostname, timestamp: Number.isFinite(timestamp) ? timestamp : 0, blocked: status === 403 || status === 429 || status === 444 };
+}
+
+function extractStatusCode(line) {
+  const combined = line.match(/"\s+(\d{3})\s+(?:\d+|-)(?:\s|$)/);
+  const labelled = line.match(/\b(?:status|status_code|statusCode)\s*[=:]\s*"?(\d{3})\b/i);
+  const zoraxy = line.match(/\s(\d{3})\s*$/);
+  return combined?.[1] || labelled?.[1] || zoraxy?.[1] || "";
+}
+
+function extractHostname(line) {
+  const labelled = line.match(/\b(?:hostname|host|vhost|request_host|origin)\s*[=:]\s*"?([^\s",}\]]+)/i);
+  if (labelled) return labelled[1];
+  const quotedHost = line.match(/\bHost:\s*([^\s",]+)/i);
+  return quotedHost?.[1] || "";
+}
+
+function normalizeHostname(value) {
+  return String(value || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/[:/].*$/, "") || "";
+}
+
+function percentage(numerator, denominator) {
+  return denominator > 0 ? Math.round((numerator / denominator) * 10_000) / 100 : 0;
 }
 
 function isForbiddenLine(line) {
