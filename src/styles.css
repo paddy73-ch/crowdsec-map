@@ -3627,7 +3627,7 @@ p {
 
   .toolbarControls {
     display: grid;
-    grid-template-columns: 330px 196px 42px 42px;
+    grid-template-columns: 330px max-content 42px 42px;
     align-items: end;
     gap: 12px;
     margin-right: 4px;
@@ -3717,7 +3717,8 @@ p {
 /* Settings lives in the sidebar on desktop so the toolbar layout stays unchanged;
    on narrow screens (sidebar hidden) the toolbar button is used instead. */
 .toolbar .settingsToggle { display: none; }
-.sidebarSettings { margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(151, 181, 176, 0.18); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
+.brand { position: relative; }
+.sidebarSettings { position: absolute; bottom: 0; right: -6px; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid rgba(151, 181, 176, 0.18); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
 .sidebarSettings:hover { border-color: rgba(151, 181, 176, 0.4); background: rgba(104, 221, 198, 0.08); }
 @media (max-width: 620px) {
   .toolbar .settingsToggle { display: grid; }
