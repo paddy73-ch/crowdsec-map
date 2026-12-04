@@ -933,10 +933,7 @@ function DecisionsView({ onSelectIp }) {
   };
 
   const sortHeader = (field, label) => (
-    <button type="button" className={sort === field ? "active" : ""} onClick={() => changeSort(field)} aria-label={`Sort by ${label}`}>
-      <span>{label}</span>
-      {sort === field && (direction === "asc" ? <ChevronUp size={14} /> : <ChevronDown size={14} />)}
-    </button>
+    <SortButton label={label} active={sort === field} direction={direction} onClick={() => changeSort(field)} />
   );
 
   return (
@@ -1100,33 +1097,37 @@ function useTableSort(storageKey, columns) {
       if (current?.key === column.key) {
         return { key: column.key, direction: current.direction === "asc" ? "desc" : "asc" };
       }
-      // Text columns start A→Z; numbers and dates start with the largest/newest.
-      return { key: column.key, direction: column.type === "text" || column.type === "ip" ? "asc" : "desc" };
+      // Same as the Decisions table: a new column always starts ascending.
+      return { key: column.key, direction: "asc" };
     });
   }, []);
 
   return [sort, toggleSort];
 }
 
+// Shared sort button for table headers; the Decisions table is the reference look and behaviour.
+function SortButton({ label, active, direction, onClick }) {
+  return (
+    <button type="button" className={`tableSortButton${active ? " active" : ""}`} onClick={onClick} aria-label={`Sort by ${label}`}>
+      <span>{label}</span>
+      {active && (direction === "asc" ? <ChevronUp size={14} /> : <ChevronDown size={14} />)}
+    </button>
+  );
+}
+
 function SortableHeader({ column, label = column.label, sort, onSort }) {
   const active = sort?.key === column.key;
-  const ariaSort = active ? (sort.direction === "asc" ? "ascending" : "descending") : "none";
   return (
-    <th aria-sort={ariaSort}>
-      <button
-        type="button"
-        className={`tableSortButton${active ? " active" : ""}`}
+    <th aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}>
+      <SortButton
+        label={label}
+        active={active}
+        direction={sort?.direction}
         onClick={(event) => {
           event.stopPropagation();
           onSort(column);
         }}
-        title={`Sort by ${label}`}
-      >
-        <span>{label}</span>
-        {active
-          ? (sort.direction === "asc" ? <ChevronUp size={14} /> : <ChevronDown size={14} />)
-          : <ChevronDown size={14} className="tableSortIdle" />}
-      </button>
+      />
     </th>
   );
 }
