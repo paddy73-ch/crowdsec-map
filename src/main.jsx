@@ -227,13 +227,27 @@ function ActivityTrend({ attacks, onSelectBucket }) {
   );
 }
 
+const EVENT_SORT_COLUMNS = [
+  { key: "createdAt", label: "Time", type: "time", value: (item) => item.createdAt },
+  { key: "ip", label: "Source IP", type: "ip", value: (item) => item.ip },
+  { key: "country", label: "Country", type: "text", value: (item) => item.country },
+  { key: "scenario", label: "Scenario", type: "text", value: (item) => readableScenario(item.scenario) },
+  { key: "asn", label: "ASN / provider", type: "text", value: (item) => item.asn || item.asName },
+  { key: "count", label: "Attempts", type: "number", value: (item) => item.count || 1 },
+  { key: "status", label: "Status", type: "text", value: () => "" },
+];
+
 function EventTable({ attacks, activeBans, selectedEvent, onSelectEvent }) {
   const banned = useMemo(() => new Set(activeBans.map((item) => item.ip || item.value).filter(Boolean)), [activeBans]);
-  const rows = attacks.slice(0, 12);
+  const [sort, toggleSort] = useTableSort(EVENT_SORT_STORAGE_KEY, EVENT_SORT_COLUMNS);
+  const columns = useMemo(() => EVENT_SORT_COLUMNS.map((column) => column.key === "status"
+    ? { ...column, value: (item) => (banned.has(item.ip) || item.decisionType === "ban" ? "Blocked" : "Observed") }
+    : column), [banned]);
+  const rows = useMemo(() => sortTableItems(attacks, sort, columns).slice(0, 12), [attacks, sort, columns]);
   return (
     <section className="eventTablePanel">
       <header><div><h3>Recent security events</h3><p>Click an event to investigate its source IP.</p></div><span>{attacks.length} matching</span></header>
-      <div className="eventTableScroll"><table className="eventTable"><thead><tr><th>Time</th><th>Source IP</th><th>Country</th><th>Scenario</th><th>ASN / provider</th><th>Attempts</th><th>Status</th></tr></thead><tbody>
+      <div className="eventTableScroll"><table className="eventTable"><thead><tr>{EVENT_SORT_COLUMNS.map((column) => <SortableHeader key={column.key} column={column} sort={sort} onSort={toggleSort} />)}</tr></thead><tbody>
         {rows.map((item, index) => { const isBanned = banned.has(item.ip) || item.decisionType === "ban"; const selected = selectedEvent === item; return <tr className={selected ? "selected" : ""} aria-selected={selected} key={`${item.id || item.ip}-${index}`} onClick={() => item.ip && onSelectEvent(item)} tabIndex={0} onKeyDown={(event) => event.key === "Enter" && item.ip && onSelectEvent(item)}><td>{formatTime(item.createdAt)}</td><td><strong>{item.ip || "unknown"}</strong></td><td>{item.country || "Unknown"}</td><td title={item.scenario}>{readableScenario(item.scenario)}</td><td>{item.asn || item.asName || "—"}</td><td>{item.count || 1}</td><td><span className={`eventStatus ${isBanned ? "blocked" : "observed"}`}>{isBanned ? "Blocked" : "Observed"}</span></td></tr>; })}
         {!rows.length && <tr><td colSpan="7" className="eventTableEmpty">No events match the current filters.</td></tr>}
       </tbody></table></div>
@@ -991,6 +1005,132 @@ function DecisionRanks({ title, items }) {
   );
 }
 
+const HISTORY_SORT_STORAGE_KEY = "crowdsec-map.historySort";
+const EVENT_SORT_STORAGE_KEY = "crowdsec-map.eventSort";
+
+const HISTORY_SORT_COLUMNS = [
+  { key: "label", type: "text", value: (item) => item.label },
+  { key: "daysSeen", label: "Days", type: "number", value: (item) => item.daysSeen },
+  { key: "alerts", label: "Log events", type: "number", value: (item) => item.alerts },
+  { key: "ipCount", label: "IPs", type: "number", value: (item) => item.ipCount },
+  { key: "lastSeen", label: "Last seen", type: "time", value: (item) => item.lastSeen },
+  { key: "topScenario", label: "Top scenario", type: "text", value: (item) => item.topScenario },
+  { key: "topCountry", label: "Country", type: "text", value: (item) => item.topCountry },
+];
+
+function readStoredTableSort(storageKey, columns) {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(storageKey) || "null");
+    if (stored && columns.some((column) => column.key === stored.key) && (stored.direction === "asc" || stored.direction === "desc")) {
+      return stored;
+    }
+  } catch {
+    // Storage unavailable or invalid: fall back to the default order.
+  }
+  return null;
+}
+
+function toTableSortValue(column, item) {
+  const raw = column.value(item);
+  if (column.type === "number") {
+    const number = Number(raw);
+    return raw !== "" && raw != null && Number.isFinite(number) ? number : null;
+  }
+  if (column.type === "time") {
+    const time = raw ? new Date(raw).getTime() : NaN;
+    return Number.isFinite(time) ? time : null;
+  }
+  if (column.type === "ip") {
+    const parts = String(raw || "").trim().split(".");
+    if (parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part))) {
+      return parts.reduce((total, part) => total * 256 + Number(part), 0);
+    }
+  }
+  const text = raw == null ? "" : String(raw).trim();
+  return text || null;
+}
+
+function sortTableItems(items, sort, columns) {
+  const column = sort && columns.find((entry) => entry.key === sort.key);
+  if (!column) {
+    return items;
+  }
+  const factor = sort.direction === "asc" ? 1 : -1;
+  return items
+    .map((item, index) => ({ item, index, value: toTableSortValue(column, item) }))
+    .sort((a, b) => {
+      // Missing values always go last, regardless of direction.
+      if (a.value == null || b.value == null) {
+        if (a.value == null && b.value == null) {
+          return a.index - b.index;
+        }
+        return a.value == null ? 1 : -1;
+      }
+      let result;
+      if (typeof a.value === "number" && typeof b.value === "number") {
+        result = a.value - b.value;
+      } else if (typeof a.value === "number" || typeof b.value === "number") {
+        // Mixed IPv4 / non-IPv4 values: IPv4 addresses first.
+        result = typeof a.value === "number" ? -1 : 1;
+      } else {
+        result = a.value.localeCompare(b.value, undefined, { numeric: true, sensitivity: "base" });
+      }
+      return result === 0 ? a.index - b.index : result * factor;
+    })
+    .map((entry) => entry.item);
+}
+
+function useTableSort(storageKey, columns) {
+  const [sort, setSort] = useState(() => readStoredTableSort(storageKey, columns));
+
+  useEffect(() => {
+    try {
+      if (sort) {
+        window.localStorage.setItem(storageKey, JSON.stringify(sort));
+      } else {
+        window.localStorage.removeItem(storageKey);
+      }
+    } catch {
+      // Ignore storage errors; sorting still works for this session.
+    }
+  }, [sort, storageKey]);
+
+  const toggleSort = useCallback((column) => {
+    setSort((current) => {
+      if (current?.key === column.key) {
+        return { key: column.key, direction: current.direction === "asc" ? "desc" : "asc" };
+      }
+      // Text columns start A→Z; numbers and dates start with the largest/newest.
+      return { key: column.key, direction: column.type === "text" || column.type === "ip" ? "asc" : "desc" };
+    });
+  }, []);
+
+  return [sort, toggleSort];
+}
+
+function SortableHeader({ column, label = column.label, sort, onSort }) {
+  const active = sort?.key === column.key;
+  const ariaSort = active ? (sort.direction === "asc" ? "ascending" : "descending") : "none";
+  return (
+    <th aria-sort={ariaSort}>
+      <button
+        type="button"
+        className={`tableSortButton${active ? " active" : ""}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          onSort(column);
+        }}
+        title={`Sort by ${label}`}
+      >
+        <span>{label}</span>
+        {active
+          ? (sort.direction === "asc" ? <ChevronUp size={14} /> : <ChevronDown size={14} />)
+          : <ChevronDown size={14} className="tableSortIdle" />}
+      </button>
+    </th>
+  );
+}
+
 function HistoryView() {
   const [days, setDays] = useState(30);
   const [groupBy, setGroupBy] = useState("cidr24");
@@ -999,6 +1139,7 @@ function HistoryView() {
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sort, toggleSort] = useTableSort(HISTORY_SORT_STORAGE_KEY, HISTORY_SORT_COLUMNS);
 
   const loadHistory = useCallback(async () => {
     setLoading(true);
@@ -1022,6 +1163,7 @@ function HistoryView() {
   }, [loadHistory]);
 
   const maxAlerts = Math.max(...(history?.items || []).map((item) => item.alerts), 1);
+  const sortedItems = useMemo(() => sortTableItems(history?.items || [], sort, HISTORY_SORT_COLUMNS), [history, sort]);
 
   return (
     <section className="historyView">
@@ -1075,17 +1217,19 @@ function HistoryView() {
           <table className="historyTable">
             <thead>
               <tr>
-                <th>{getHistoryGroupLabel(groupBy)}</th>
-                <th>Days</th>
-                <th>Log events</th>
-                <th>IPs</th>
-                <th>Last seen</th>
-                <th>Top scenario</th>
-                <th>Country</th>
+                {HISTORY_SORT_COLUMNS.map((column) => (
+                  <SortableHeader
+                    key={column.key}
+                    column={column}
+                    label={column.key === "label" ? getHistoryGroupLabel(groupBy) : column.label}
+                    sort={sort}
+                    onSort={toggleSort}
+                  />
+                ))}
               </tr>
             </thead>
             <tbody>
-              {history.items.map((item) => {
+              {sortedItems.map((item) => {
                 const isIpRow = groupBy === "ip" && isIpv4(item.label);
                 const isGroupRow = !isIpRow;
                 return (
