@@ -109,10 +109,11 @@ async function initializeProtectionDatabase() {
     CREATE INDEX IF NOT EXISTS protection_ip_hourly_host_idx ON protection_ip_hourly(hostname, hour_ms DESC);
     CREATE TABLE IF NOT EXISTS protection_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
   const version = database.prepare("SELECT value FROM protection_metadata WHERE key = 'classification_version'").get();
-  if (version?.value !== "3") {
-    // v3 adds per-client-IP and internal-flag aggregation; re-read the logs once.
+  if (version?.value !== "4") {
+    // v4 adds the internal-client flag to the primary key; v3 databases created
+    // before the internal filter share the same version string, so rebuild once.
     database.exec("DROP TABLE protection_hourly; DELETE FROM protection_state; DELETE FROM protection_ip_hourly; CREATE TABLE protection_hourly (source TEXT NOT NULL, hour_ms INTEGER NOT NULL, hostname TEXT NOT NULL, internal INTEGER NOT NULL DEFAULT 0, processed_requests INTEGER NOT NULL DEFAULT 0, http_blocked_requests INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (source, hour_ms, hostname, internal)); CREATE INDEX IF NOT EXISTS protection_hourly_time_idx ON protection_hourly(hour_ms DESC);");
-    database.prepare("INSERT INTO protection_metadata (key, value) VALUES ('classification_version', '3') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
+    database.prepare("INSERT INTO protection_metadata (key, value) VALUES ('classification_version', '4') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
   }
   return database;
 }
