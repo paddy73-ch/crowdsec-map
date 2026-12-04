@@ -156,7 +156,7 @@ function App() {
         ) : view === "history" ? (
           <HistoryView />
         ) : view === "protection" ? (
-          <ProtectionView refreshSignal={viewRefreshSignals.protection} />
+          <ProtectionView refreshSignal={viewRefreshSignals.protection} onSelectIp={setSelectedIp} />
         ) : (
           <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
@@ -910,8 +910,9 @@ const PROTECTION_SORT_COLUMNS = [
   { key: "blockRate", label: "Rate", type: "number", value: (item) => item.blockRate },
 ];
 
-function ProtectionView({ refreshSignal }) {
+function ProtectionView({ refreshSignal, onSelectIp }) {
   const [days, setDays] = useState(1);
+  const [ipDrilldown, setIpDrilldown] = useState(null);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -975,12 +976,82 @@ function ProtectionView({ refreshSignal }) {
         <section className="protectionHosts">
           <header><div><h3>Top protected hostnames</h3><p>{hostSortColumn ? `Sorted by ${hostSortColumn.label.toLowerCase()} (${hostSort.direction === "asc" ? "ascending" : "descending"})` : "Sorted by HTTP-blocked requests"}</p></div></header>
           <div className="protectionTableWrap"><table><thead><tr>{PROTECTION_SORT_COLUMNS.map((column) => <SortableHeader key={column.key} column={column} sort={hostSort} onSort={toggleHostSort} />)}</tr></thead><tbody>
-            {sortedHosts.map((item) => <tr key={item.hostname}><td><strong>{item.hostname}</strong></td><td>{item.processedRequests}</td><td>{item.httpBlockedRequests}</td><td><span className={item.httpBlockedRequests ? "blockRate hot" : "blockRate"}>{item.blockRate}%</span></td></tr>)}
+            {sortedHosts.map((item) => <tr key={item.hostname}><td><strong>{item.hostname}</strong></td><td>{item.processedRequests ? <button type="button" className="protectionCount" onClick={() => setIpDrilldown({ hostname: item.hostname, kind: "all" })} title={`Show client IPs of all requests for ${item.hostname}`}>{item.processedRequests}</button> : 0}</td><td>{item.httpBlockedRequests ? <button type="button" className="protectionCount hot" onClick={() => setIpDrilldown({ hostname: item.hostname, kind: "blocked" })} title={`Show client IPs of blocked requests for ${item.hostname}`}>{item.httpBlockedRequests}</button> : 0}</td><td><span className={item.httpBlockedRequests ? "blockRate hot" : "blockRate"}>{item.blockRate}%</span></td></tr>)}
             {summary && !summary.hosts?.length && <tr><td colSpan="4" className="protectionEmpty">No supported access-log entries found.</td></tr>}
           </tbody></table></div>
         </section>
       </div>
+      {ipDrilldown && <ProtectionIpModal hostname={ipDrilldown.hostname} kind={ipDrilldown.kind} days={days} onClose={() => setIpDrilldown(null)} onSelectIp={onSelectIp} />}
     </section>
+  );
+}
+
+function ProtectionIpModal({ hostname, kind, days, onClose, onSelectIp }) {
+  const [detail, setDetail] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const blocked = kind === "blocked";
+  const windowLabel = days === 1 ? "24h" : `${days}d`;
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError("");
+    fetch(`/api/protection/ips?${new URLSearchParams({ hostname, days: String(days), kind })}`)
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+        if (!cancelled) setDetail(payload);
+      })
+      .catch((loadError) => { if (!cancelled) setError(loadError.message); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [hostname, kind, days]);
+
+  useEffect(() => {
+    const onKeyDown = (event) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  const countOf = (item) => (blocked ? item.blockedRequests : item.requests);
+  const maxCount = Math.max(1, ...(detail?.items || []).map(countOf));
+  return (
+    <div className="modalBackdrop" role="presentation" onClick={onClose}>
+      <section className="ipModal groupModal" role="dialog" aria-modal="true" aria-labelledby="protection-ip-title" onClick={(event) => event.stopPropagation()}>
+        <header className="modalHeader">
+          <div>
+            <h3 id="protection-ip-title">{hostname}</h3>
+            <p>{blocked ? "Client IPs of blocked requests (403 / 429 / 444)" : "Client IPs of all requests"} · {windowLabel} window · select an IP for details</p>
+          </div>
+          <button type="button" onClick={onClose} title="Close" aria-label="Close"><X size={18} /></button>
+        </header>
+        {error && <div className="warning">{error}</div>}
+        {loading && <div className="modalLoading">Loading client IPs...</div>}
+        {!loading && detail && (
+          <>
+            <div className="ipSummaryGrid">
+              <Metric icon={<BarChart3 />} label="Unique IPs" value={detail.uniqueIps || 0} />
+              <Metric icon={<Activity />} label={blocked ? "Blocked Requests" : "Requests"} value={detail.items.reduce((sum, item) => sum + countOf(item), 0)} />
+              <Metric icon={<Timer />} label="Window" value={windowLabel} />
+            </div>
+            <div className="groupIpList">
+              {detail.items.length === 0 ? (
+                <p>No client IPs recorded for this hostname in the selected window.</p>
+              ) : detail.items.map((item) => (
+                <button type="button" className="groupIpRow" key={item.ip} onClick={() => onSelectIp?.(item.ip)}>
+                  <span><strong>{item.ip}</strong><i style={{ width: `${Math.max(4, (countOf(item) / maxCount) * 100)}%` }} /></span>
+                  <em>{blocked ? `${item.blockedRequests} blocked` : `${item.requests} requests`}</em>
+                  <small>{blocked ? `${item.requests} total` : `${item.blockedRequests} blocked`}</small>
+                  <small>{formatTime(item.lastSeen)}</small>
+                </button>
+              ))}
+            </div>
+            {detail.uniqueIps > detail.items.length && <p className="protectionEmpty">Showing top {detail.items.length} of {detail.uniqueIps} IPs.</p>}
+          </>
+        )}
+      </section>
+    </div>
   );
 }
 
