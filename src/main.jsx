@@ -901,6 +901,15 @@ function HiddenMenuList({ title, items }) {
   );
 }
 
+const PROTECTION_SORT_STORAGE_KEY = "crowdsec-map.protectionSort";
+
+const PROTECTION_SORT_COLUMNS = [
+  { key: "hostname", label: "Hostname", type: "text", value: (item) => item.hostname },
+  { key: "processedRequests", label: "Requests", type: "number", value: (item) => item.processedRequests },
+  { key: "httpBlockedRequests", label: "Blocked", type: "number", value: (item) => item.httpBlockedRequests },
+  { key: "blockRate", label: "Rate", type: "number", value: (item) => item.blockRate },
+];
+
 function ProtectionView({ refreshSignal }) {
   const [days, setDays] = useState(1);
   const [summary, setSummary] = useState(null);
@@ -927,6 +936,10 @@ function ProtectionView({ refreshSignal }) {
   useEffect(() => {
     if (refreshSignal > 0) loadProtection();
   }, [loadProtection, refreshSignal]);
+
+  const [hostSort, toggleHostSort] = useTableSort(PROTECTION_SORT_STORAGE_KEY, PROTECTION_SORT_COLUMNS);
+  const sortedHosts = useMemo(() => sortTableItems(summary?.hosts || [], hostSort, PROTECTION_SORT_COLUMNS), [summary, hostSort]);
+  const hostSortColumn = PROTECTION_SORT_COLUMNS.find((column) => column.key === hostSort?.key);
 
   const maxRequests = Math.max(1, ...(summary?.timeline || []).map((item) => item.processedRequests));
   return (
@@ -960,9 +973,9 @@ function ProtectionView({ refreshSignal }) {
         </section>
 
         <section className="protectionHosts">
-          <header><div><h3>Top protected hostnames</h3><p>Sorted by HTTP-blocked requests</p></div></header>
-          <div className="protectionTableWrap"><table><thead><tr><th>Hostname</th><th>Requests</th><th>Blocked</th><th>Rate</th></tr></thead><tbody>
-            {(summary?.hosts || []).map((item) => <tr key={item.hostname}><td><strong>{item.hostname}</strong></td><td>{item.processedRequests}</td><td>{item.httpBlockedRequests}</td><td><span className={item.httpBlockedRequests ? "blockRate hot" : "blockRate"}>{item.blockRate}%</span></td></tr>)}
+          <header><div><h3>Top protected hostnames</h3><p>{hostSortColumn ? `Sorted by ${hostSortColumn.label.toLowerCase()} (${hostSort.direction === "asc" ? "ascending" : "descending"})` : "Sorted by HTTP-blocked requests"}</p></div></header>
+          <div className="protectionTableWrap"><table><thead><tr>{PROTECTION_SORT_COLUMNS.map((column) => <SortableHeader key={column.key} column={column} sort={hostSort} onSort={toggleHostSort} />)}</tr></thead><tbody>
+            {sortedHosts.map((item) => <tr key={item.hostname}><td><strong>{item.hostname}</strong></td><td>{item.processedRequests}</td><td>{item.httpBlockedRequests}</td><td><span className={item.httpBlockedRequests ? "blockRate hot" : "blockRate"}>{item.blockRate}%</span></td></tr>)}
             {summary && !summary.hosts?.length && <tr><td colSpan="4" className="protectionEmpty">No supported access-log entries found.</td></tr>}
           </tbody></table></div>
         </section>
