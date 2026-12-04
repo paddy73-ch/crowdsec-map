@@ -133,7 +133,7 @@ function App() {
 
   return (
     <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
-      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} />
+      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} />
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
           view={view}
@@ -189,7 +189,7 @@ function App() {
   );
 }
 
-function Sidebar({ data, totals, attacks, onOpenMetric }) {
+function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings }) {
   const rankings = useMemo(() => buildRankings(data?.alerts || [], data?.activeBans || []), [data?.alerts, data?.activeBans]);
   const uniqueAttackers = useMemo(() => new Set((data?.alerts || []).map((item) => item.ip).filter(Boolean)).size, [data?.alerts]);
   const anomaly = useMemo(() => buildAnomaly(attacks), [attacks]);
@@ -202,6 +202,7 @@ function Sidebar({ data, totals, attacks, onOpenMetric }) {
           <h1>CrowdSec Map</h1>
           <p>Live attacks <small>{APP_VERSION}</small></p>
         </div>
+        <button type="button" className="sidebarSettings" onClick={onOpenSettings} title="Settings" aria-label="Settings"><Settings size={16} /></button>
       </div>
 
       <div className="metricGrid">
@@ -743,7 +744,7 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
         <button type="button" onClick={onRefresh} disabled={loading && view !== "decisions" && view !== "protection"} title="Refresh" aria-label="Refresh">
           <RefreshCcw size={17} className={loading ? "spin" : ""} />
         </button>
-        <button type="button" onClick={onOpenSettings} title="Settings" aria-label="Settings">
+        <button type="button" className="settingsToggle" onClick={onOpenSettings} title="Settings" aria-label="Settings">
           <Settings size={17} />
         </button>
         <button
