@@ -97,22 +97,32 @@ async function aggregateProtectionSource(database, source) {
   const fileStat = await stat(source.file);
   const state = database.prepare("SELECT offset FROM protection_state WHERE source = ?").get(source.id);
   const start = state && fileStat.size >= state.offset ? state.offset : 0;
-  const stream = createReadStream(source.file, { encoding: "utf8", start });
-  const reader = readline.createInterface({ input: stream, crlfDelay: Infinity });
   const upsert = database.prepare(`INSERT INTO protection_hourly (source, hour_ms, hostname, processed_requests, http_blocked_requests) VALUES (?, ?, ?, 1, ?) ON CONFLICT(source, hour_ms, hostname) DO UPDATE SET processed_requests = processed_requests + 1, http_blocked_requests = http_blocked_requests + excluded.http_blocked_requests`);
+  if (start >= fileStat.size) return 0;
+  // Read only up to the size seen above and only consume complete lines, so the
+  // stored offset always sits on a line boundary: no line is skipped or counted twice.
+  const stream = createReadStream(source.file, { start, end: fileStat.size - 1 });
   let parsed = 0;
-  let skipPartial = start > 0;
+  let consumed = 0;
+  let pending = Buffer.alloc(0);
   database.exec("BEGIN");
   try {
-    for await (const line of reader) {
-      if (skipPartial) { skipPartial = false; continue; }
-      const entry = parseAccessLogLine(line);
-      if (!entry?.timestamp) continue;
-      const hourMs = Math.floor(entry.timestamp / 3600000) * 3600000;
-      upsert.run(source.id, hourMs, entry.hostname || "unknown host", entry.blocked ? 1 : 0);
-      parsed += 1;
+    for await (const chunk of stream) {
+      const data = pending.length ? Buffer.concat([pending, chunk]) : chunk;
+      let lineStart = 0;
+      let newline;
+      while ((newline = data.indexOf(10, lineStart)) !== -1) {
+        const entry = parseAccessLogLine(data.toString("utf8", lineStart, newline));
+        lineStart = newline + 1;
+        if (!entry?.timestamp) continue;
+        const hourMs = Math.floor(entry.timestamp / 3600000) * 3600000;
+        upsert.run(source.id, hourMs, entry.hostname || "unknown host", entry.blocked ? 1 : 0);
+        parsed += 1;
+      }
+      consumed += lineStart;
+      pending = data.subarray(lineStart);
     }
-    database.prepare("INSERT INTO protection_state (source, offset) VALUES (?, ?) ON CONFLICT(source) DO UPDATE SET offset = excluded.offset").run(source.id, fileStat.size);
+    database.prepare("INSERT INTO protection_state (source, offset) VALUES (?, ?) ON CONFLICT(source) DO UPDATE SET offset = excluded.offset").run(source.id, start + consumed);
     database.exec("COMMIT");
   } catch (error) {
     database.exec("ROLLBACK");
@@ -490,25 +500,6 @@ async function* readLogSource(source, deadline) {
   });
   for (const line of stdout.split(/\r?\n/)) {
     yield line;
-  }
-}
-
-async function* readProtectionLogSource(source, deadline) {
-  if (source.kind !== "local") {
-    yield* readLogSource(source, deadline);
-    return;
-  }
-
-  // A current Zoraxy monthly log can be large. Recent requests live at its end;
-  // reading only that tail keeps the dashboard responsive without a metrics stack.
-  const fileStat = await stat(source.file);
-  const start = Math.max(0, fileStat.size - DOCKER_LOG_READ_BYTES);
-  const stream = createReadStream(source.file, { encoding: "utf8", start });
-  const reader = readline.createInterface({ input: stream, crlfDelay: Infinity });
-  try {
-    for await (const line of reader) yield line;
-  } finally {
-    stream.destroy();
   }
 }
 
