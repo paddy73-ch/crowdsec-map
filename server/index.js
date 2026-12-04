@@ -252,7 +252,7 @@ app.get("/api/investigation/sources", async (_request, response) => {
 
 app.get("/api/protection", async (request, response) => {
   try {
-    response.json(await readProtectionSummary({ days: request.query.days }));
+    response.json(await readProtectionSummary({ days: request.query.days, hideInternal: request.query.hideInternal }));
   } catch (error) {
     response.status(500).json({ error: error.message });
   }
