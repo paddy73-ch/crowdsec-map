@@ -3557,12 +3557,13 @@ p {
 
   .toolbarControls {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 42px 42px;
+    grid-template-columns: minmax(0, 1fr) 42px 42px 42px;
     gap: 10px;
   }
 
   .toolbarControls .viewSwitch { grid-column: 1 / -1; }
-  .toolbarControls .themeToggle { grid-column: 3; grid-row: 2; justify-self: end; margin: 0; }
+  .toolbarControls .settingsToggle { grid-column: 3; grid-row: 2; justify-self: end; margin: 0; }
+  .toolbarControls .themeToggle { grid-column: 4; grid-row: 2; justify-self: end; margin: 0; }
 
   .decisionsView {
     gap: 10px;
@@ -3711,4 +3712,13 @@ p {
 
 .settingsModal {
   width: min(520px, 100%);
+}
+
+/* Settings lives in the sidebar on desktop so the toolbar layout stays unchanged;
+   on narrow screens (sidebar hidden) the toolbar button is used instead. */
+.toolbar .settingsToggle { display: none; }
+.sidebarSettings { margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(151, 181, 176, 0.18); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
+.sidebarSettings:hover { border-color: rgba(151, 181, 176, 0.4); background: rgba(104, 221, 198, 0.08); }
+@media (max-width: 620px) {
+  .toolbar .settingsToggle { display: grid; }
 }
