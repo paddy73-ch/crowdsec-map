@@ -1,3 +1,4 @@
+import net from "node:net";
 import { createReadStream } from "node:fs";
 import { access, mkdir, readdir, stat } from "node:fs/promises";
 import { execFile } from "node:child_process";
@@ -50,6 +51,7 @@ async function buildProtectionSummary(days) {
   for (const file of files) await aggregateProtectionSource(database, file);
   const retentionSince = Date.now() - Math.max(days, config.protectionRetentionDays) * 86400_000;
   database.prepare("DELETE FROM protection_hourly WHERE hour_ms < ?").run(retentionSince);
+  database.prepare("DELETE FROM protection_ip_hourly WHERE hour_ms < ?").run(retentionSince);
   const hostItems = database.prepare(`SELECT hostname, SUM(processed_requests) AS processedRequests, SUM(http_blocked_requests) AS httpBlockedRequests FROM protection_hourly WHERE hour_ms >= ? GROUP BY hostname ORDER BY httpBlockedRequests DESC, processedRequests DESC, hostname ASC LIMIT 20`).all(since)
     .map((item) => ({ ...item, blockRate: percentage(item.httpBlockedRequests, item.processedRequests) }));
   const timeline = database.prepare(`SELECT hour_ms AS hourMs, SUM(processed_requests) AS processedRequests, SUM(http_blocked_requests) AS httpBlockedRequests FROM protection_hourly WHERE hour_ms >= ? GROUP BY hour_ms ORDER BY hour_ms`).all(since)
@@ -72,6 +74,18 @@ async function buildProtectionSummary(days) {
   };
 }
 
+export async function readProtectionIps(options = {}) {
+  const days = clampNumber(options.days, 1, 1, MAX_PROTECTION_DAYS);
+  const hostname = String(options.hostname || "").trim().toLowerCase();
+  const blockedOnly = options.kind === "blocked";
+  const database = await getProtectionDatabase();
+  const since = Date.now() - days * 86400_000;
+  const rows = database.prepare(`SELECT ip, SUM(requests) AS requests, SUM(blocked_requests) AS blockedRequests, MAX(hour_ms) AS lastSeenMs FROM protection_ip_hourly WHERE hostname = ? AND hour_ms >= ? GROUP BY ip ${blockedOnly ? "HAVING SUM(blocked_requests) > 0" : ""} ORDER BY ${blockedOnly ? "blockedRequests" : "requests"} DESC, ip ASC LIMIT 500`).all(hostname, since);
+  const items = rows.map((row) => ({ ip: row.ip, requests: row.requests, blockedRequests: row.blockedRequests, lastSeen: new Date(row.lastSeenMs).toISOString() }));
+  const total = database.prepare(`SELECT COUNT(DISTINCT ip) AS uniqueIps FROM protection_ip_hourly WHERE hostname = ? AND hour_ms >= ? ${blockedOnly ? "AND blocked_requests > 0" : ""}`).get(hostname, since);
+  return { hostname, days, kind: blockedOnly ? "blocked" : "all", uniqueIps: total.uniqueIps, items };
+}
+
 async function getProtectionDatabase() {
   if (!protectionDatabasePromise) protectionDatabasePromise = initializeProtectionDatabase();
   return protectionDatabasePromise;
@@ -84,11 +98,14 @@ async function initializeProtectionDatabase() {
     CREATE TABLE IF NOT EXISTS protection_state (source TEXT PRIMARY KEY, offset INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS protection_hourly (source TEXT NOT NULL, hour_ms INTEGER NOT NULL, hostname TEXT NOT NULL, processed_requests INTEGER NOT NULL DEFAULT 0, http_blocked_requests INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (source, hour_ms, hostname));
     CREATE INDEX IF NOT EXISTS protection_hourly_time_idx ON protection_hourly(hour_ms DESC);
+    CREATE TABLE IF NOT EXISTS protection_ip_hourly (source TEXT NOT NULL, hour_ms INTEGER NOT NULL, hostname TEXT NOT NULL, ip TEXT NOT NULL, requests INTEGER NOT NULL DEFAULT 0, blocked_requests INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (source, hour_ms, hostname, ip));
+    CREATE INDEX IF NOT EXISTS protection_ip_hourly_host_idx ON protection_ip_hourly(hostname, hour_ms DESC);
     CREATE TABLE IF NOT EXISTS protection_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
   const version = database.prepare("SELECT value FROM protection_metadata WHERE key = 'classification_version'").get();
-  if (version?.value !== "2") {
-    database.exec("DELETE FROM protection_state; DELETE FROM protection_hourly;");
-    database.prepare("INSERT INTO protection_metadata (key, value) VALUES ('classification_version', '2') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
+  if (version?.value !== "3") {
+    // Version 3 adds per-client-IP aggregation; re-read the logs once to fill it.
+    database.exec("DELETE FROM protection_state; DELETE FROM protection_hourly; DELETE FROM protection_ip_hourly;");
+    database.prepare("INSERT INTO protection_metadata (key, value) VALUES ('classification_version', '3') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
   }
   return database;
 }
@@ -98,6 +115,7 @@ async function aggregateProtectionSource(database, source) {
   const state = database.prepare("SELECT offset FROM protection_state WHERE source = ?").get(source.id);
   const start = state && fileStat.size >= state.offset ? state.offset : 0;
   const upsert = database.prepare(`INSERT INTO protection_hourly (source, hour_ms, hostname, processed_requests, http_blocked_requests) VALUES (?, ?, ?, 1, ?) ON CONFLICT(source, hour_ms, hostname) DO UPDATE SET processed_requests = processed_requests + 1, http_blocked_requests = http_blocked_requests + excluded.http_blocked_requests`);
+  const upsertIp = database.prepare(`INSERT INTO protection_ip_hourly (source, hour_ms, hostname, ip, requests, blocked_requests) VALUES (?, ?, ?, ?, 1, ?) ON CONFLICT(source, hour_ms, hostname, ip) DO UPDATE SET requests = requests + 1, blocked_requests = blocked_requests + excluded.blocked_requests`);
   if (start >= fileStat.size) return 0;
   // Read only up to the size seen above and only consume complete lines, so the
   // stored offset always sits on a line boundary: no line is skipped or counted twice.
@@ -116,7 +134,9 @@ async function aggregateProtectionSource(database, source) {
         lineStart = newline + 1;
         if (!entry?.timestamp) continue;
         const hourMs = Math.floor(entry.timestamp / 3600000) * 3600000;
-        upsert.run(source.id, hourMs, entry.hostname || "unknown host", entry.blocked ? 1 : 0);
+        const hostname = entry.hostname || "unknown host";
+        upsert.run(source.id, hourMs, hostname, entry.blocked ? 1 : 0);
+        if (entry.ip) upsertIp.run(source.id, hourMs, hostname, entry.ip, entry.blocked ? 1 : 0);
         parsed += 1;
       }
       consumed += lineStart;
@@ -606,7 +626,35 @@ function parseAccessLogLine(line) {
   const hostname = normalizeHostname(record?.hostname ?? record?.host ?? record?.request_host ?? record?.vhost ?? extractHostname(text));
   const timestampValue = record?.timestamp ?? record?.time ?? record?.ts ?? record?.date;
   const timestamp = timestampValue ? new Date(timestampValue).getTime() : extractTimestamp(text);
-  return { hostname, timestamp: Number.isFinite(timestamp) ? timestamp : 0, blocked: status === 403 || status === 429 || status === 444 };
+  const ip = extractClientIp(record, text);
+  return { hostname, ip, timestamp: Number.isFinite(timestamp) ? timestamp : 0, blocked: status === 403 || status === 429 || status === 444 };
+}
+
+const IP_PATTERN = "(?:\\d{1,3}(?:\\.\\d{1,3}){3}|[0-9a-fA-F:]*:[0-9a-fA-F:.]+)";
+
+function normalizeClientIp(value) {
+  let text = String(value || "").trim().replace(/^\[|\]$/g, "");
+  if (text.includes(",")) text = text.split(",")[0].trim();
+  const bracketed = text.match(/^\[([^\]]+)\](?::\d+)?$/);
+  if (bracketed) text = bracketed[1];
+  else if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(text)) text = text.replace(/:\d+$/, "");
+  text = text.replace(/^::ffff:/i, "");
+  return net.isIP(text) ? text.toLowerCase() : "";
+}
+
+function extractClientIp(record, text) {
+  if (record) {
+    for (const key of ["client_ip", "clientIp", "clientIP", "remote_ip", "remote_addr", "remoteAddr", "client", "ip", "src_ip"]) {
+      const ip = normalizeClientIp(record[key]);
+      if (ip) return ip;
+    }
+  }
+  // Zoraxy-style text lines: "[client: 1.2.3.4]" / "client=1.2.3.4" / "remote_addr=...".
+  const labelled = text.match(new RegExp(`\\b(?:client(?:[_-]?ip)?|remote(?:[_-]?(?:addr|ip))?|src(?:[_-]?ip)?)\\s*[=:]\\s*"?\\[?(${IP_PATTERN})`, "i"));
+  if (labelled) return normalizeClientIp(labelled[1]);
+  // Combined log format starts with the client address.
+  const leading = text.match(new RegExp(`^(${IP_PATTERN})\\s`));
+  return leading ? normalizeClientIp(leading[1]) : "";
 }
 
 function extractStatusCode(line) {

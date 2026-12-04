@@ -3675,3 +3675,6 @@ p {
   .protectionSummary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .protectionGrid { grid-template-columns: minmax(0, 1fr); }
 }
+.protectionCount { padding: 2px 8px; border: 1px solid transparent; border-radius: 6px; color: inherit; background: transparent; font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.protectionCount:hover { border-color: rgba(151, 181, 176, .3); background: rgba(104, 221, 198, .08); }
+.protectionCount.hot { color: #ffb85c; }
