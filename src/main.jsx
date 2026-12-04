@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Activity, AlertTriangle, ArrowUpRight, BarChart3, ChevronDown, ChevronUp, Copy, Crosshair, Filter, Globe2, Map as MapIcon, Maximize2, Moon, RefreshCcw, Search, ShieldAlert, ShieldCheck, Sun, Timer, UserRoundSearch, X } from "lucide-react";
+import { Activity, AlertTriangle, ArrowUpRight, BarChart3, ChevronDown, ChevronUp, Copy, Crosshair, Filter, Globe2, Map as MapIcon, Maximize2, Moon, RefreshCcw, Search, Settings, ShieldAlert, ShieldCheck, Sun, Timer, UserRoundSearch, X } from "lucide-react";
 import { geoEqualEarth, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import world from "world-atlas/countries-110m.json";
+import { isInternalIp } from "../server/internalIp.js";
 import packageInfo from "../package.json";
 import "./styles.css";
 
@@ -40,6 +41,7 @@ const EMPTY_RANK_ITEMS = [];
 const RANK_MODE_STORAGE_PREFIX = "crowdsec-map-rank-mode";
 const TIMELINE_ROWS_STORAGE_KEY = "crowdsec-map-timeline-rows";
 const THEME_STORAGE_KEY = "crowdsec-map-theme";
+const HIDE_INTERNAL_STORAGE_KEY = "crowdsec-map-hide-internal-ips";
 const HISTORY_DAYS_OPTIONS = [7, 30, 90];
 const HISTORY_GROUP_OPTIONS = [
   ["cidr24", "CIDR /24"],
@@ -55,7 +57,9 @@ function App() {
   const [theme, setTheme] = useState(readStoredTheme);
   const [view, setView] = useState("live");
   const [hiddenMenuOpen, setHiddenMenuOpen] = useState(false);
-  const [data, setData] = useState(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [hideInternal, setHideInternal] = useState(readStoredHideInternal);
+  const [rawData, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [metricMode, setMetricMode] = useState("");
@@ -101,10 +105,15 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
+    try { window.localStorage.setItem(HIDE_INTERNAL_STORAGE_KEY, hideInternal ? "1" : "0"); } catch { /* storage unavailable */ }
+  }, [hideInternal]);
+
+  useEffect(() => {
     const interval = window.setInterval(loadData, refreshSeconds * 1000);
     return () => window.clearInterval(interval);
   }, [refreshSeconds, loadData]);
 
+  const data = useMemo(() => (hideInternal ? withoutInternalAlerts(rawData) : rawData), [rawData, hideInternal]);
   const attacks = data?.alerts || EMPTY_RANK_ITEMS;
   const totals = data?.totals || {};
   const filterOptions = useMemo(() => buildFilterOptions(attacks), [attacks]);
@@ -139,6 +148,7 @@ function App() {
           loading={loading}
           onRefresh={refreshCurrentView}
           onOpenHiddenMenu={() => setHiddenMenuOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
         />
         {view === "live" ? (
           <>
@@ -156,10 +166,11 @@ function App() {
         ) : view === "history" ? (
           <HistoryView />
         ) : view === "protection" ? (
-          <ProtectionView refreshSignal={viewRefreshSignals.protection} onSelectIp={setSelectedIp} />
+          <ProtectionView refreshSignal={viewRefreshSignals.protection} onSelectIp={setSelectedIp} hideInternal={hideInternal} />
         ) : (
           <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
+        {settingsOpen && <SettingsModal hideInternal={hideInternal} setHideInternal={setHideInternal} onClose={() => setSettingsOpen(false)} />}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>
       {metricMode && (
@@ -581,7 +592,7 @@ function Panel({ rankings, initialMode, storageKey, wide = false }) {
   );
 }
 
-function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSeconds, setRefreshSeconds, data, loading, onRefresh, onOpenHiddenMenu }) {
+function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSeconds, setRefreshSeconds, data, loading, onRefresh, onOpenHiddenMenu, onOpenSettings }) {
   const [sourceOpen, setSourceOpen] = useState(false);
   const [intervalOpen, setIntervalOpen] = useState(false);
   const hiddenMenuPressTimer = useRef(null);
@@ -732,6 +743,9 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
         <button type="button" onClick={onRefresh} disabled={loading && view !== "decisions" && view !== "protection"} title="Refresh" aria-label="Refresh">
           <RefreshCcw size={17} className={loading ? "spin" : ""} />
         </button>
+        <button type="button" onClick={onOpenSettings} title="Settings" aria-label="Settings">
+          <Settings size={17} />
+        </button>
         <button
           type="button"
           className="themeToggle"
@@ -760,6 +774,60 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
       )}
     </header>
   );
+}
+
+function SettingsModal({ hideInternal, setHideInternal, onClose }) {
+  return (
+    <div className="modalBackdrop" role="presentation" onClick={onClose}>
+      <section className="hiddenMenuModal settingsModal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}>
+        <header className="modalHeader">
+          <div>
+            <h3 id="settings-title">Settings</h3>
+            <p>Saved in this browser</p>
+          </div>
+          <button type="button" onClick={onClose} title="Close" aria-label="Close">
+            <X size={18} />
+          </button>
+        </header>
+        <div className="hiddenMenuContent">
+          <label className="settingsRow">
+            <input type="checkbox" checked={hideInternal} onChange={(event) => setHideInternal(event.target.checked)} />
+            <span>
+              <strong>Hide internal IPs</strong>
+              <small>Excludes traffic from private and local addresses (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, IPv6 ::1, fc00::/7, fe80::/10) from Protection statistics and Live attacks.</small>
+            </span>
+          </label>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function withoutInternalAlerts(data) {
+  if (!data?.alerts) return data;
+  const alerts = data.alerts.filter((item) => !isInternalIp(item.ip));
+  if (alerts.length === data.alerts.length) return data;
+  return {
+    ...data,
+    alerts,
+    activeBans: (data.activeBans || []).filter((ban) => !isInternalIp(ban.ip)),
+    totals: {
+      ...data.totals,
+      alerts: alerts.length,
+      countries: new Set(alerts.map((item) => item.country).filter(Boolean)).size,
+      scenarios: new Set(alerts.map((item) => item.scenario).filter(Boolean)).size,
+      bans: alerts.filter((item) => item.decisionType === "ban").length,
+      activeBans: (data.activeBans || []).filter((ban) => !isInternalIp(ban.ip)).length
+    }
+  };
+}
+
+function readStoredHideInternal() {
+  try {
+    return window.localStorage.getItem(HIDE_INTERNAL_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 function HiddenMenuModal({ onClose }) {
@@ -910,7 +978,7 @@ const PROTECTION_SORT_COLUMNS = [
   { key: "blockRate", label: "Rate", type: "number", value: (item) => item.blockRate },
 ];
 
-function ProtectionView({ refreshSignal, onSelectIp }) {
+function ProtectionView({ refreshSignal, onSelectIp, hideInternal }) {
   const [days, setDays] = useState(1);
   const [ipDrilldown, setIpDrilldown] = useState(null);
   const [summary, setSummary] = useState(null);
@@ -921,7 +989,7 @@ function ProtectionView({ refreshSignal, onSelectIp }) {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`/api/protection?days=${days}`);
+      const response = await fetch(`/api/protection?days=${days}${hideInternal ? "&hideInternal=1" : ""}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setSummary(payload);
@@ -930,7 +998,7 @@ function ProtectionView({ refreshSignal, onSelectIp }) {
     } finally {
       setLoading(false);
     }
-  }, [days]);
+  }, [days, hideInternal]);
 
   useEffect(() => { loadProtection(); }, [loadProtection]);
 
@@ -981,12 +1049,12 @@ function ProtectionView({ refreshSignal, onSelectIp }) {
           </tbody></table></div>
         </section>
       </div>
-      {ipDrilldown && <ProtectionIpModal hostname={ipDrilldown.hostname} kind={ipDrilldown.kind} days={days} onClose={() => setIpDrilldown(null)} onSelectIp={onSelectIp} />}
+      {ipDrilldown && <ProtectionIpModal hideInternal={hideInternal} hostname={ipDrilldown.hostname} kind={ipDrilldown.kind} days={days} onClose={() => setIpDrilldown(null)} onSelectIp={onSelectIp} />}
     </section>
   );
 }
 
-function ProtectionIpModal({ hostname, kind, days, onClose, onSelectIp }) {
+function ProtectionIpModal({ hostname, kind, days, hideInternal, onClose, onSelectIp }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -997,7 +1065,7 @@ function ProtectionIpModal({ hostname, kind, days, onClose, onSelectIp }) {
     let cancelled = false;
     setLoading(true);
     setError("");
-    fetch(`/api/protection/ips?${new URLSearchParams({ hostname, days: String(days), kind })}`)
+    fetch(`/api/protection/ips?${new URLSearchParams({ hostname, days: String(days), kind, ...(hideInternal ? { hideInternal: "1" } : {}) })}`)
       .then(async (response) => {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
@@ -1006,7 +1074,7 @@ function ProtectionIpModal({ hostname, kind, days, onClose, onSelectIp }) {
       .catch((loadError) => { if (!cancelled) setError(loadError.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [hostname, kind, days]);
+  }, [hostname, kind, days, hideInternal]);
 
   useEffect(() => {
     const onKeyDown = (event) => { if (event.key === "Escape") onClose(); };

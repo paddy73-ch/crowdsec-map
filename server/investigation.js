@@ -1,4 +1,5 @@
 import net from "node:net";
+import { isInternalIp } from "./internalIp.js";
 import { createReadStream } from "node:fs";
 import { access, mkdir, readdir, stat } from "node:fs/promises";
 import { execFile } from "node:child_process";
@@ -27,39 +28,43 @@ let protectionDatabasePromise = null;
 // the feature self-contained: no exporter, Prometheus, or Grafana is required.
 export async function readProtectionSummary(options = {}) {
   const days = clampNumber(options.days, 1, 1, MAX_PROTECTION_DAYS);
-  const cached = protectionCache.get(days);
+  const hideInternal = options.hideInternal === true || options.hideInternal === "1" || options.hideInternal === "true";
+  const cacheKey = `${days}:${hideInternal ? "external" : "all"}`;
+  const cached = protectionCache.get(cacheKey);
   if (cached?.expiresAt > Date.now()) return cached.value;
   if (cached?.pending) return cached.pending;
 
-  const pending = buildProtectionSummary(days)
+  const pending = buildProtectionSummary(days, hideInternal)
     .then((value) => {
-      protectionCache.set(days, { value, expiresAt: Date.now() + PROTECTION_CACHE_MS });
+      protectionCache.set(cacheKey, { value, expiresAt: Date.now() + PROTECTION_CACHE_MS });
       return value;
     })
     .catch((error) => {
-      protectionCache.delete(days);
+      protectionCache.delete(cacheKey);
       throw error;
     });
-  protectionCache.set(days, { pending });
+  protectionCache.set(cacheKey, { pending });
   return pending;
 }
 
-async function buildProtectionSummary(days) {
+async function buildProtectionSummary(days, hideInternal = false) {
   const since = Date.now() - days * 86400_000;
   const files = selectProtectionLogSources(await expandLogFiles(config.protectionLogPaths), since);
   const database = await getProtectionDatabase();
   for (const file of files) await aggregateProtectionSource(database, file);
+  const internalFilter = hideInternal ? "AND internal = 0" : "";
   const retentionSince = Date.now() - Math.max(days, config.protectionRetentionDays) * 86400_000;
   database.prepare("DELETE FROM protection_hourly WHERE hour_ms < ?").run(retentionSince);
   database.prepare("DELETE FROM protection_ip_hourly WHERE hour_ms < ?").run(retentionSince);
-  const hostItems = database.prepare(`SELECT hostname, SUM(processed_requests) AS processedRequests, SUM(http_blocked_requests) AS httpBlockedRequests FROM protection_hourly WHERE hour_ms >= ? GROUP BY hostname ORDER BY httpBlockedRequests DESC, processedRequests DESC, hostname ASC LIMIT 20`).all(since)
+  const hostItems = database.prepare(`SELECT hostname, SUM(processed_requests) AS processedRequests, SUM(http_blocked_requests) AS httpBlockedRequests FROM protection_hourly WHERE hour_ms >= ? ${internalFilter} GROUP BY hostname ORDER BY httpBlockedRequests DESC, processedRequests DESC, hostname ASC LIMIT 20`).all(since)
     .map((item) => ({ ...item, blockRate: percentage(item.httpBlockedRequests, item.processedRequests) }));
-  const timeline = database.prepare(`SELECT hour_ms AS hourMs, SUM(processed_requests) AS processedRequests, SUM(http_blocked_requests) AS httpBlockedRequests FROM protection_hourly WHERE hour_ms >= ? GROUP BY hour_ms ORDER BY hour_ms`).all(since)
+  const timeline = database.prepare(`SELECT hour_ms AS hourMs, SUM(processed_requests) AS processedRequests, SUM(http_blocked_requests) AS httpBlockedRequests FROM protection_hourly WHERE hour_ms >= ? ${internalFilter} GROUP BY hour_ms ORDER BY hour_ms`).all(since)
     .map((item) => ({ timestamp: new Date(item.hourMs).toISOString(), processedRequests: item.processedRequests, httpBlockedRequests: item.httpBlockedRequests }));
-  const totals = database.prepare(`SELECT COALESCE(SUM(processed_requests), 0) AS processedRequests, COALESCE(SUM(http_blocked_requests), 0) AS httpBlockedRequests, COUNT(DISTINCT CASE WHEN hostname != 'unknown host' THEN hostname END) AS activeHostnames FROM protection_hourly WHERE hour_ms >= ?`).get(since);
+  const totals = database.prepare(`SELECT COALESCE(SUM(processed_requests), 0) AS processedRequests, COALESCE(SUM(http_blocked_requests), 0) AS httpBlockedRequests, COUNT(DISTINCT CASE WHEN hostname != 'unknown host' THEN hostname END) AS activeHostnames FROM protection_hourly WHERE hour_ms >= ? ${internalFilter}`).get(since);
 
   return {
     days,
+    hideInternal,
     generatedAt: new Date().toISOString(),
     availableFiles: files.length,
     parsedRequests: totals.processedRequests,
@@ -78,11 +83,13 @@ export async function readProtectionIps(options = {}) {
   const days = clampNumber(options.days, 1, 1, MAX_PROTECTION_DAYS);
   const hostname = String(options.hostname || "").trim().toLowerCase();
   const blockedOnly = options.kind === "blocked";
+  const hideInternal = options.hideInternal === true || options.hideInternal === "1" || options.hideInternal === "true";
   const database = await getProtectionDatabase();
   const since = Date.now() - days * 86400_000;
-  const rows = database.prepare(`SELECT ip, SUM(requests) AS requests, SUM(blocked_requests) AS blockedRequests, MAX(hour_ms) AS lastSeenMs FROM protection_ip_hourly WHERE hostname = ? AND hour_ms >= ? GROUP BY ip ${blockedOnly ? "HAVING SUM(blocked_requests) > 0" : ""} ORDER BY ${blockedOnly ? "blockedRequests" : "requests"} DESC, ip ASC LIMIT 500`).all(hostname, since);
-  const items = rows.map((row) => ({ ip: row.ip, requests: row.requests, blockedRequests: row.blockedRequests, lastSeen: new Date(row.lastSeenMs).toISOString() }));
-  const total = database.prepare(`SELECT COUNT(DISTINCT ip) AS uniqueIps FROM protection_ip_hourly WHERE hostname = ? AND hour_ms >= ? ${blockedOnly ? "AND blocked_requests > 0" : ""}`).get(hostname, since);
+  const rows = database.prepare(`SELECT ip, SUM(requests) AS requests, SUM(blocked_requests) AS blockedRequests, MAX(hour_ms) AS lastSeenMs FROM protection_ip_hourly WHERE hostname = ? AND hour_ms >= ? GROUP BY ip ${blockedOnly ? "HAVING SUM(blocked_requests) > 0" : ""} ORDER BY ${blockedOnly ? "blockedRequests" : "requests"} DESC, ip ASC ${hideInternal ? "" : "LIMIT 500"}`).all(hostname, since)
+    .filter((row) => !hideInternal || !isInternalIp(row.ip));
+  const items = rows.slice(0, 500).map((row) => ({ ip: row.ip, requests: row.requests, blockedRequests: row.blockedRequests, lastSeen: new Date(row.lastSeenMs).toISOString() }));
+  const total = hideInternal ? { uniqueIps: rows.length } : database.prepare(`SELECT COUNT(DISTINCT ip) AS uniqueIps FROM protection_ip_hourly WHERE hostname = ? AND hour_ms >= ? ${blockedOnly ? "AND blocked_requests > 0" : ""}`).get(hostname, since);
   return { hostname, days, kind: blockedOnly ? "blocked" : "all", uniqueIps: total.uniqueIps, items };
 }
 
@@ -96,15 +103,15 @@ async function initializeProtectionDatabase() {
   const database = new DatabaseSync(config.protectionDatabaseFile);
   database.exec(`PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;
     CREATE TABLE IF NOT EXISTS protection_state (source TEXT PRIMARY KEY, offset INTEGER NOT NULL);
-    CREATE TABLE IF NOT EXISTS protection_hourly (source TEXT NOT NULL, hour_ms INTEGER NOT NULL, hostname TEXT NOT NULL, processed_requests INTEGER NOT NULL DEFAULT 0, http_blocked_requests INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (source, hour_ms, hostname));
+    CREATE TABLE IF NOT EXISTS protection_hourly (source TEXT NOT NULL, hour_ms INTEGER NOT NULL, hostname TEXT NOT NULL, internal INTEGER NOT NULL DEFAULT 0, processed_requests INTEGER NOT NULL DEFAULT 0, http_blocked_requests INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (source, hour_ms, hostname, internal));
     CREATE INDEX IF NOT EXISTS protection_hourly_time_idx ON protection_hourly(hour_ms DESC);
     CREATE TABLE IF NOT EXISTS protection_ip_hourly (source TEXT NOT NULL, hour_ms INTEGER NOT NULL, hostname TEXT NOT NULL, ip TEXT NOT NULL, requests INTEGER NOT NULL DEFAULT 0, blocked_requests INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (source, hour_ms, hostname, ip));
     CREATE INDEX IF NOT EXISTS protection_ip_hourly_host_idx ON protection_ip_hourly(hostname, hour_ms DESC);
     CREATE TABLE IF NOT EXISTS protection_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
   const version = database.prepare("SELECT value FROM protection_metadata WHERE key = 'classification_version'").get();
   if (version?.value !== "3") {
-    // Version 3 adds per-client-IP aggregation; re-read the logs once to fill it.
-    database.exec("DELETE FROM protection_state; DELETE FROM protection_hourly; DELETE FROM protection_ip_hourly;");
+    // v3 adds per-client-IP and internal-flag aggregation; re-read the logs once.
+    database.exec("DROP TABLE protection_hourly; DELETE FROM protection_state; DELETE FROM protection_ip_hourly; CREATE TABLE protection_hourly (source TEXT NOT NULL, hour_ms INTEGER NOT NULL, hostname TEXT NOT NULL, internal INTEGER NOT NULL DEFAULT 0, processed_requests INTEGER NOT NULL DEFAULT 0, http_blocked_requests INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (source, hour_ms, hostname, internal)); CREATE INDEX IF NOT EXISTS protection_hourly_time_idx ON protection_hourly(hour_ms DESC);");
     database.prepare("INSERT INTO protection_metadata (key, value) VALUES ('classification_version', '3') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
   }
   return database;
@@ -114,7 +121,7 @@ async function aggregateProtectionSource(database, source) {
   const fileStat = await stat(source.file);
   const state = database.prepare("SELECT offset FROM protection_state WHERE source = ?").get(source.id);
   const start = state && fileStat.size >= state.offset ? state.offset : 0;
-  const upsert = database.prepare(`INSERT INTO protection_hourly (source, hour_ms, hostname, processed_requests, http_blocked_requests) VALUES (?, ?, ?, 1, ?) ON CONFLICT(source, hour_ms, hostname) DO UPDATE SET processed_requests = processed_requests + 1, http_blocked_requests = http_blocked_requests + excluded.http_blocked_requests`);
+  const upsert = database.prepare(`INSERT INTO protection_hourly (source, hour_ms, hostname, internal, processed_requests, http_blocked_requests) VALUES (?, ?, ?, ?, 1, ?) ON CONFLICT(source, hour_ms, hostname, internal) DO UPDATE SET processed_requests = processed_requests + 1, http_blocked_requests = http_blocked_requests + excluded.http_blocked_requests`);
   const upsertIp = database.prepare(`INSERT INTO protection_ip_hourly (source, hour_ms, hostname, ip, requests, blocked_requests) VALUES (?, ?, ?, ?, 1, ?) ON CONFLICT(source, hour_ms, hostname, ip) DO UPDATE SET requests = requests + 1, blocked_requests = blocked_requests + excluded.blocked_requests`);
   if (start >= fileStat.size) return 0;
   // Read only up to the size seen above and only consume complete lines, so the
@@ -135,7 +142,7 @@ async function aggregateProtectionSource(database, source) {
         if (!entry?.timestamp) continue;
         const hourMs = Math.floor(entry.timestamp / 3600000) * 3600000;
         const hostname = entry.hostname || "unknown host";
-        upsert.run(source.id, hourMs, hostname, entry.blocked ? 1 : 0);
+        upsert.run(source.id, hourMs, hostname, isInternalIp(entry.ip) ? 1 : 0, entry.blocked ? 1 : 0);
         if (entry.ip) upsertIp.run(source.id, hourMs, hostname, entry.ip, entry.blocked ? 1 : 0);
         parsed += 1;
       }

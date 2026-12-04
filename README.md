@@ -87,6 +87,7 @@ The Live map uses `LAPI alerts` as its primary source. In `Auto` mode it falls b
 - Cached and server-paginated `Decisions` view for CrowdSec enforcement and blocklist data.
 - IP Investigation panel inspired by `csfind`: on-demand log hit counts, 403 counts, sampled log lines, and a paginated `See all` log view with search, filter, and sorting.
 - Optional Protection view: derives request volume, HTTP 403/429 blocks, hostname rankings, and a time trend directly from Zoraxy access logs. It does not require Grafana, Prometheus, or an exporter.
+- Settings (gear icon in the toolbar): "Hide internal IPs" excludes private/local client addresses (RFC 1918, CGNAT, loopback, link-local, IPv6 ULA) from the Protection statistics and the Live attacks view. The choice is stored per browser. After the upgrade the Protection aggregate is rebuilt once from the access logs.
 
 ## Source Option A: LAPI Alerts (Primary)
 
