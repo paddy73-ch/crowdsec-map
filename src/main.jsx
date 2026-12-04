@@ -10,7 +10,7 @@ import "./styles.css";
 
 const countries = feature(world, world.objects.countries).features;
 const APP_VERSION = `v${packageInfo.version}`;
-const HOME = { latitude: 47.4426, longitude: 9.5329 };
+const DEFAULT_HOME = { latitude: 47.4426, longitude: 9.5329 };
 const SOURCE_OPTIONS = [
   ["auto", "Auto"],
   ["lapi-alerts", "LAPI alerts · detections"],
@@ -154,14 +154,14 @@ function App() {
           <>
             <LiveFilterBar filters={filters} setFilters={setFilters} options={filterOptions} resultCount={filteredAttacks.length} totalCount={attacks.length} />
             <div className="liveMapStack">
-              <WorldMap attacks={filteredAttacks} initialLoading={loading && !data} onExpand={() => { setSelectedMapGroup(null); setMapExpanded(true); }} />
+              <WorldMap attacks={filteredAttacks} home={data?.home} initialLoading={loading && !data} onExpand={() => { setSelectedMapGroup(null); setMapExpanded(true); }} />
               <ActivityTrend attacks={filteredAttacks} onSelectBucket={(bucket) => setEventDrilldown({ title: `Attack activity · ${bucket.label}`, subtitle: `${bucket.count} attempts in this time segment`, attacks: bucket.attacks })} />
               <AgeLegend />
             </div>
             <EventTable attacks={filteredAttacks} activeBans={data?.activeBans || []} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent} />
             {selectedEvent && <EventDetailDrawer event={selectedEvent} activeBans={data?.activeBans || []} onClose={() => setSelectedEvent(null)} onInvestigate={(ip) => { setSelectedEvent(null); setSelectedIp(ip); }} />}
             {eventDrilldown && <EventCollectionDrawer detail={eventDrilldown} activeBans={data?.activeBans || []} onClose={() => setEventDrilldown(null)} onInvestigate={(ip) => { setEventDrilldown(null); setSelectedIp(ip); }} />}
-            {mapExpanded && <ExpandedMapModal attacks={filteredAttacks} error={error || data?.warning} selectedGroup={selectedMapGroup} onSelectGroup={setSelectedMapGroup} onClose={() => { setMapExpanded(false); setSelectedMapGroup(null); }} onInspect={(detail) => { setMapExpanded(false); setSelectedMapGroup(null); setEventDrilldown(detail); }} onInvestigate={(ip) => { setMapExpanded(false); setSelectedMapGroup(null); setSelectedIp(ip); }} />}
+            {mapExpanded && <ExpandedMapModal attacks={filteredAttacks} home={data?.home} error={error || data?.warning} selectedGroup={selectedMapGroup} onSelectGroup={setSelectedMapGroup} onClose={() => { setMapExpanded(false); setSelectedMapGroup(null); }} onInspect={(detail) => { setMapExpanded(false); setSelectedMapGroup(null); setEventDrilldown(detail); }} onInvestigate={(ip) => { setMapExpanded(false); setSelectedMapGroup(null); setSelectedIp(ip); }} />}
           </>
         ) : view === "history" ? (
           <HistoryView />
@@ -2434,10 +2434,10 @@ function CtiReputationBlock({ reputation, warning, onRefresh, loading }) {
   );
 }
 
-function WorldMap({ attacks, showPaths = true, initialLoading = false, expanded = false, onExpand, onSelectPoint }) {
+function WorldMap({ attacks, home, showPaths = true, initialLoading = false, expanded = false, onExpand, onSelectPoint }) {
   const projection = useMemo(() => geoEqualEarth().fitSize([1120, 590], { type: "Sphere" }), []);
   const path = useMemo(() => geoPath(projection), [projection]);
-  const homePoint = projection([HOME.longitude, HOME.latitude]);
+  const homePoint = projection([(home || DEFAULT_HOME).longitude, (home || DEFAULT_HOME).latitude]);
   const mapAttacks = useMemo(() => compactMapAttacks(attacks), [attacks]);
   const plotted = mapAttacks.slice(0, MAX_MAP_POINTS)
     .map((attack) => {
@@ -2506,7 +2506,7 @@ function WorldMap({ attacks, showPaths = true, initialLoading = false, expanded 
   );
 }
 
-function ExpandedMapModal({ attacks, error, selectedGroup, onSelectGroup, onClose, onInspect, onInvestigate }) {
+function ExpandedMapModal({ attacks, home, error, selectedGroup, onSelectGroup, onClose, onInspect, onInvestigate }) {
   useEffect(() => {
     const closeOnEscape = (event) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", closeOnEscape);
@@ -2518,7 +2518,7 @@ function ExpandedMapModal({ attacks, error, selectedGroup, onSelectGroup, onClos
       <section className="expandedMapModal" role="dialog" aria-modal="true" aria-label="Expanded live attack map">
         <header><div><span>Live map investigation</span><h2>Attack sources</h2><p>Click a source point to inspect its IPs, ASNs and scenarios.</p></div><button type="button" onClick={onClose} aria-label="Close expanded map"><X size={20} /></button></header>
         <div className="expandedMapBody">
-          <div className="expandedMapCanvas"><WorldMap attacks={attacks} expanded showPaths onSelectPoint={onSelectGroup} /></div>
+          <div className="expandedMapCanvas"><WorldMap attacks={attacks} home={home} expanded showPaths onSelectPoint={onSelectGroup} /></div>
           <div className="expandedMapInsights">
             <ActivityTrend attacks={attacks} onSelectBucket={(bucket) => onInspect({ title: `Attack activity · ${bucket.label}`, subtitle: `${bucket.count} attempts in this time segment`, attacks: bucket.attacks })} />
             <Timeline attacks={attacks} error={error} onSelectGroup={(group) => onInspect({ title: `Timeline · ${group.ip}`, subtitle: `${group.totalCount} attempts around ${formatTime(group.createdAt)}`, attacks: group.attacks })} />

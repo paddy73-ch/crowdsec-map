@@ -94,6 +94,7 @@ async function buildAttacksResponse(source) {
     publicTargetIp: publicTargetIp.ip,
     publicTargetIpSource: publicTargetIp.source,
     demoMode: config.demoMode,
+    home: config.home,
     warning: [data.warning, bans.warning, publicTargetIp.warning && `public-ip: ${publicTargetIp.warning}`].filter(Boolean).join(" | "),
     totals: {
       ...data.totals,

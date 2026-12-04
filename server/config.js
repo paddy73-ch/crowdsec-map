@@ -18,6 +18,8 @@ export const config = {
   publicTargetIp: process.env.PUBLIC_TARGET_IP || "",
   publicTargetIpAuto: parseBoolean(process.env.PUBLIC_TARGET_IP_AUTO, true),
   publicTargetIpRefreshMinutes: Number(process.env.PUBLIC_TARGET_IP_REFRESH_MINUTES || 60),
+  // Optional manual override for the home pin. Both values must be valid.
+  home: parseHome(process.env.HOME_LAT, process.env.HOME_LON),
   historyFile: process.env.HISTORY_FILE || "data/history.jsonl",
   historyDatabaseFile: process.env.HISTORY_DATABASE_FILE || "data/history.sqlite",
   historyRetentionDays: Number(process.env.HISTORY_RETENTION_DAYS || 90),
@@ -59,4 +61,17 @@ function parseList(value) {
     .split(/[\n,;]/)
     .map((item) => item.trim())
     .filter(Boolean);
+}
+
+function parseHome(latValue, lonValue) {
+  if (latValue === undefined || lonValue === undefined || String(latValue).trim() === "" || String(lonValue).trim() === "") {
+    return null;
+  }
+  const latitude = Number(latValue);
+  const longitude = Number(lonValue);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+    console.warn("Ignoring HOME_LAT/HOME_LON: expected latitude -90..90 and longitude -180..180.");
+    return null;
+  }
+  return { latitude, longitude };
 }

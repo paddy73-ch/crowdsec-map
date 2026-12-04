@@ -164,6 +164,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `PUBLIC_TARGET_IP` | Optional manual public target IP shown in the dashboard header |
 | `PUBLIC_TARGET_IP_AUTO` | Auto-detect public target IP when `PUBLIC_TARGET_IP` is empty, default `true` |
 | `PUBLIC_TARGET_IP_REFRESH_MINUTES` | Public IP auto-detect refresh interval, default `60` |
+| `HOME_LAT` / `HOME_LON` | Optional manual coordinates of the home pin on the map (both required, e.g. `47.4426` / `9.5329`) |
 | `HISTORY_FILE` | Legacy JSONL history source used once during automatic SQLite migration |
 | `HISTORY_DATABASE_FILE` | Persistent SQLite history database, default `data/history.sqlite`; existing JSONL data is migrated automatically |
 | `HISTORY_RETENTION_DAYS` | History retention window, default `90` |
