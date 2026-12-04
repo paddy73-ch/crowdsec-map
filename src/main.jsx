@@ -166,7 +166,7 @@ function App() {
         ) : view === "history" ? (
           <HistoryView />
         ) : view === "protection" ? (
-          <ProtectionView refreshSignal={viewRefreshSignals.protection} hideInternal={hideInternal} />
+          <ProtectionView refreshSignal={viewRefreshSignals.protection} onSelectIp={setSelectedIp} hideInternal={hideInternal} />
         ) : (
           <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
@@ -249,13 +249,27 @@ function ActivityTrend({ attacks, onSelectBucket }) {
   );
 }
 
+const EVENT_SORT_COLUMNS = [
+  { key: "createdAt", label: "Time", type: "time", value: (item) => item.createdAt },
+  { key: "ip", label: "Source IP", type: "ip", value: (item) => item.ip },
+  { key: "country", label: "Country", type: "text", value: (item) => item.country },
+  { key: "scenario", label: "Scenario", type: "text", value: (item) => readableScenario(item.scenario) },
+  { key: "asn", label: "ASN / provider", type: "text", value: (item) => item.asn || item.asName },
+  { key: "count", label: "Attempts", type: "number", value: (item) => item.count || 1 },
+  { key: "status", label: "Status", type: "text", value: () => "" },
+];
+
 function EventTable({ attacks, activeBans, selectedEvent, onSelectEvent }) {
   const banned = useMemo(() => new Set(activeBans.map((item) => item.ip || item.value).filter(Boolean)), [activeBans]);
-  const rows = attacks.slice(0, 12);
+  const [sort, toggleSort] = useTableSort(EVENT_SORT_STORAGE_KEY, EVENT_SORT_COLUMNS);
+  const columns = useMemo(() => EVENT_SORT_COLUMNS.map((column) => column.key === "status"
+    ? { ...column, value: (item) => (banned.has(item.ip) || item.decisionType === "ban" ? "Blocked" : "Observed") }
+    : column), [banned]);
+  const rows = useMemo(() => sortTableItems(attacks, sort, columns).slice(0, 12), [attacks, sort, columns]);
   return (
     <section className="eventTablePanel">
       <header><div><h3>Recent security events</h3><p>Click an event to investigate its source IP.</p></div><span>{attacks.length} matching</span></header>
-      <div className="eventTableScroll"><table className="eventTable"><thead><tr><th>Time</th><th>Source IP</th><th>Country</th><th>Scenario</th><th>ASN / provider</th><th>Attempts</th><th>Status</th></tr></thead><tbody>
+      <div className="eventTableScroll"><table className="eventTable"><thead><tr>{EVENT_SORT_COLUMNS.map((column) => <SortableHeader key={column.key} column={column} sort={sort} onSort={toggleSort} />)}</tr></thead><tbody>
         {rows.map((item, index) => { const isBanned = banned.has(item.ip) || item.decisionType === "ban"; const selected = selectedEvent === item; return <tr className={selected ? "selected" : ""} aria-selected={selected} key={`${item.id || item.ip}-${index}`} onClick={() => item.ip && onSelectEvent(item)} tabIndex={0} onKeyDown={(event) => event.key === "Enter" && item.ip && onSelectEvent(item)}><td>{formatTime(item.createdAt)}</td><td><strong>{item.ip || "unknown"}</strong></td><td>{item.country || "Unknown"}</td><td title={item.scenario}>{readableScenario(item.scenario)}</td><td>{item.asn || item.asName || "—"}</td><td>{item.count || 1}</td><td><span className={`eventStatus ${isBanned ? "blocked" : "observed"}`}>{isBanned ? "Blocked" : "Observed"}</span></td></tr>; })}
         {!rows.length && <tr><td colSpan="7" className="eventTableEmpty">No events match the current filters.</td></tr>}
       </tbody></table></div>
@@ -955,8 +969,18 @@ function HiddenMenuList({ title, items }) {
   );
 }
 
-function ProtectionView({ refreshSignal, hideInternal }) {
+const PROTECTION_SORT_STORAGE_KEY = "crowdsec-map.protectionSort";
+
+const PROTECTION_SORT_COLUMNS = [
+  { key: "hostname", label: "Hostname", type: "text", value: (item) => item.hostname },
+  { key: "processedRequests", label: "Requests", type: "number", value: (item) => item.processedRequests },
+  { key: "httpBlockedRequests", label: "Blocked", type: "number", value: (item) => item.httpBlockedRequests },
+  { key: "blockRate", label: "Rate", type: "number", value: (item) => item.blockRate },
+];
+
+function ProtectionView({ refreshSignal, onSelectIp, hideInternal }) {
   const [days, setDays] = useState(1);
+  const [ipDrilldown, setIpDrilldown] = useState(null);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -981,6 +1005,10 @@ function ProtectionView({ refreshSignal, hideInternal }) {
   useEffect(() => {
     if (refreshSignal > 0) loadProtection();
   }, [loadProtection, refreshSignal]);
+
+  const [hostSort, toggleHostSort] = useTableSort(PROTECTION_SORT_STORAGE_KEY, PROTECTION_SORT_COLUMNS);
+  const sortedHosts = useMemo(() => sortTableItems(summary?.hosts || [], hostSort, PROTECTION_SORT_COLUMNS), [summary, hostSort]);
+  const hostSortColumn = PROTECTION_SORT_COLUMNS.find((column) => column.key === hostSort?.key);
 
   const maxRequests = Math.max(1, ...(summary?.timeline || []).map((item) => item.processedRequests));
   return (
@@ -1014,14 +1042,84 @@ function ProtectionView({ refreshSignal, hideInternal }) {
         </section>
 
         <section className="protectionHosts">
-          <header><div><h3>Top protected hostnames</h3><p>Sorted by HTTP-blocked requests</p></div></header>
-          <div className="protectionTableWrap"><table><thead><tr><th>Hostname</th><th>Requests</th><th>Blocked</th><th>Rate</th></tr></thead><tbody>
-            {(summary?.hosts || []).map((item) => <tr key={item.hostname}><td><strong>{item.hostname}</strong></td><td>{item.processedRequests}</td><td>{item.httpBlockedRequests}</td><td><span className={item.httpBlockedRequests ? "blockRate hot" : "blockRate"}>{item.blockRate}%</span></td></tr>)}
+          <header><div><h3>Top protected hostnames</h3><p>{hostSortColumn ? `Sorted by ${hostSortColumn.label.toLowerCase()} (${hostSort.direction === "asc" ? "ascending" : "descending"})` : "Sorted by HTTP-blocked requests"}</p></div></header>
+          <div className="protectionTableWrap"><table><thead><tr>{PROTECTION_SORT_COLUMNS.map((column) => <SortableHeader key={column.key} column={column} sort={hostSort} onSort={toggleHostSort} />)}</tr></thead><tbody>
+            {sortedHosts.map((item) => <tr key={item.hostname}><td><strong>{item.hostname}</strong></td><td>{item.processedRequests ? <button type="button" className="protectionCount" onClick={() => setIpDrilldown({ hostname: item.hostname, kind: "all" })} title={`Show client IPs of all requests for ${item.hostname}`}>{item.processedRequests}</button> : 0}</td><td>{item.httpBlockedRequests ? <button type="button" className="protectionCount hot" onClick={() => setIpDrilldown({ hostname: item.hostname, kind: "blocked" })} title={`Show client IPs of blocked requests for ${item.hostname}`}>{item.httpBlockedRequests}</button> : 0}</td><td><span className={item.httpBlockedRequests ? "blockRate hot" : "blockRate"}>{item.blockRate}%</span></td></tr>)}
             {summary && !summary.hosts?.length && <tr><td colSpan="4" className="protectionEmpty">No supported access-log entries found.</td></tr>}
           </tbody></table></div>
         </section>
       </div>
+      {ipDrilldown && <ProtectionIpModal hideInternal={hideInternal} hostname={ipDrilldown.hostname} kind={ipDrilldown.kind} days={days} onClose={() => setIpDrilldown(null)} onSelectIp={onSelectIp} />}
     </section>
+  );
+}
+
+function ProtectionIpModal({ hostname, kind, days, hideInternal, onClose, onSelectIp }) {
+  const [detail, setDetail] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const blocked = kind === "blocked";
+  const windowLabel = days === 1 ? "24h" : `${days}d`;
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError("");
+    fetch(`/api/protection/ips?${new URLSearchParams({ hostname, days: String(days), kind, ...(hideInternal ? { hideInternal: "1" } : {}) })}`)
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+        if (!cancelled) setDetail(payload);
+      })
+      .catch((loadError) => { if (!cancelled) setError(loadError.message); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [hostname, kind, days, hideInternal]);
+
+  useEffect(() => {
+    const onKeyDown = (event) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  const countOf = (item) => (blocked ? item.blockedRequests : item.requests);
+  const maxCount = Math.max(1, ...(detail?.items || []).map(countOf));
+  return (
+    <div className="modalBackdrop" role="presentation" onClick={onClose}>
+      <section className="ipModal groupModal" role="dialog" aria-modal="true" aria-labelledby="protection-ip-title" onClick={(event) => event.stopPropagation()}>
+        <header className="modalHeader">
+          <div>
+            <h3 id="protection-ip-title">{hostname}</h3>
+            <p>{blocked ? "Client IPs of blocked requests (403 / 429 / 444)" : "Client IPs of all requests"} · {windowLabel} window · select an IP for details</p>
+          </div>
+          <button type="button" onClick={onClose} title="Close" aria-label="Close"><X size={18} /></button>
+        </header>
+        {error && <div className="warning">{error}</div>}
+        {loading && <div className="modalLoading">Loading client IPs...</div>}
+        {!loading && detail && (
+          <>
+            <div className="ipSummaryGrid">
+              <Metric icon={<BarChart3 />} label="Unique IPs" value={detail.uniqueIps || 0} />
+              <Metric icon={<Activity />} label={blocked ? "Blocked Requests" : "Requests"} value={detail.items.reduce((sum, item) => sum + countOf(item), 0)} />
+              <Metric icon={<Timer />} label="Window" value={windowLabel} />
+            </div>
+            <div className="groupIpList">
+              {detail.items.length === 0 ? (
+                <p>No client IPs recorded for this hostname in the selected window.</p>
+              ) : detail.items.map((item) => (
+                <button type="button" className="groupIpRow" key={item.ip} onClick={() => onSelectIp?.(item.ip)}>
+                  <span><strong>{item.ip}</strong><i style={{ width: `${Math.max(4, (countOf(item) / maxCount) * 100)}%` }} /></span>
+                  <em>{blocked ? `${item.blockedRequests} blocked` : `${item.requests} requests`}</em>
+                  <small>{blocked ? `${item.requests} total` : `${item.blockedRequests} blocked`}</small>
+                  <small>{formatTime(item.lastSeen)}</small>
+                </button>
+              ))}
+            </div>
+            {detail.uniqueIps > detail.items.length && <p className="protectionEmpty">Showing top {detail.items.length} of {detail.uniqueIps} IPs.</p>}
+          </>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -1087,10 +1185,7 @@ function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   };
 
   const sortHeader = (field, label) => (
-    <button type="button" className={sort === field ? "active" : ""} onClick={() => changeSort(field)} aria-label={`Sort by ${label}`}>
-      <span>{label}</span>
-      {sort === field && (direction === "asc" ? <ChevronUp size={14} /> : <ChevronDown size={14} />)}
-    </button>
+    <SortButton label={label} active={sort === field} direction={direction} onClick={() => changeSort(field)} />
   );
 
   return (
@@ -1170,6 +1265,136 @@ function DecisionRanks({ title, items }) {
   );
 }
 
+const HISTORY_SORT_STORAGE_KEY = "crowdsec-map.historySort";
+const EVENT_SORT_STORAGE_KEY = "crowdsec-map.eventSort";
+
+const HISTORY_SORT_COLUMNS = [
+  { key: "label", type: "text", value: (item) => item.label },
+  { key: "daysSeen", label: "Days", type: "number", value: (item) => item.daysSeen },
+  { key: "alerts", label: "Log events", type: "number", value: (item) => item.alerts },
+  { key: "ipCount", label: "IPs", type: "number", value: (item) => item.ipCount },
+  { key: "lastSeen", label: "Last seen", type: "time", value: (item) => item.lastSeen },
+  { key: "topScenario", label: "Top scenario", type: "text", value: (item) => item.topScenario },
+  { key: "topCountry", label: "Country", type: "text", value: (item) => item.topCountry },
+];
+
+function readStoredTableSort(storageKey, columns) {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(storageKey) || "null");
+    if (stored && columns.some((column) => column.key === stored.key) && (stored.direction === "asc" || stored.direction === "desc")) {
+      return stored;
+    }
+  } catch {
+    // Storage unavailable or invalid: fall back to the default order.
+  }
+  return null;
+}
+
+function toTableSortValue(column, item) {
+  const raw = column.value(item);
+  if (column.type === "number") {
+    const number = Number(raw);
+    return raw !== "" && raw != null && Number.isFinite(number) ? number : null;
+  }
+  if (column.type === "time") {
+    const time = raw ? new Date(raw).getTime() : NaN;
+    return Number.isFinite(time) ? time : null;
+  }
+  if (column.type === "ip") {
+    const parts = String(raw || "").trim().split(".");
+    if (parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part))) {
+      return parts.reduce((total, part) => total * 256 + Number(part), 0);
+    }
+  }
+  const text = raw == null ? "" : String(raw).trim();
+  return text || null;
+}
+
+function sortTableItems(items, sort, columns) {
+  const column = sort && columns.find((entry) => entry.key === sort.key);
+  if (!column) {
+    return items;
+  }
+  const factor = sort.direction === "asc" ? 1 : -1;
+  return items
+    .map((item, index) => ({ item, index, value: toTableSortValue(column, item) }))
+    .sort((a, b) => {
+      // Missing values always go last, regardless of direction.
+      if (a.value == null || b.value == null) {
+        if (a.value == null && b.value == null) {
+          return a.index - b.index;
+        }
+        return a.value == null ? 1 : -1;
+      }
+      let result;
+      if (typeof a.value === "number" && typeof b.value === "number") {
+        result = a.value - b.value;
+      } else if (typeof a.value === "number" || typeof b.value === "number") {
+        // Mixed IPv4 / non-IPv4 values: IPv4 addresses first.
+        result = typeof a.value === "number" ? -1 : 1;
+      } else {
+        result = a.value.localeCompare(b.value, undefined, { numeric: true, sensitivity: "base" });
+      }
+      return result === 0 ? a.index - b.index : result * factor;
+    })
+    .map((entry) => entry.item);
+}
+
+function useTableSort(storageKey, columns) {
+  const [sort, setSort] = useState(() => readStoredTableSort(storageKey, columns));
+
+  useEffect(() => {
+    try {
+      if (sort) {
+        window.localStorage.setItem(storageKey, JSON.stringify(sort));
+      } else {
+        window.localStorage.removeItem(storageKey);
+      }
+    } catch {
+      // Ignore storage errors; sorting still works for this session.
+    }
+  }, [sort, storageKey]);
+
+  const toggleSort = useCallback((column) => {
+    setSort((current) => {
+      if (current?.key === column.key) {
+        return { key: column.key, direction: current.direction === "asc" ? "desc" : "asc" };
+      }
+      // Same as the Decisions table: a new column always starts ascending.
+      return { key: column.key, direction: "asc" };
+    });
+  }, []);
+
+  return [sort, toggleSort];
+}
+
+// Shared sort button for table headers; the Decisions table is the reference look and behaviour.
+function SortButton({ label, active, direction, onClick }) {
+  return (
+    <button type="button" className={`tableSortButton${active ? " active" : ""}`} onClick={onClick} aria-label={`Sort by ${label}`}>
+      <span>{label}</span>
+      {active && (direction === "asc" ? <ChevronUp size={14} /> : <ChevronDown size={14} />)}
+    </button>
+  );
+}
+
+function SortableHeader({ column, label = column.label, sort, onSort }) {
+  const active = sort?.key === column.key;
+  return (
+    <th aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}>
+      <SortButton
+        label={label}
+        active={active}
+        direction={sort?.direction}
+        onClick={(event) => {
+          event.stopPropagation();
+          onSort(column);
+        }}
+      />
+    </th>
+  );
+}
+
 function HistoryView() {
   const [days, setDays] = useState(30);
   const [groupBy, setGroupBy] = useState("cidr24");
@@ -1178,6 +1403,7 @@ function HistoryView() {
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sort, toggleSort] = useTableSort(HISTORY_SORT_STORAGE_KEY, HISTORY_SORT_COLUMNS);
 
   const loadHistory = useCallback(async () => {
     setLoading(true);
@@ -1201,6 +1427,7 @@ function HistoryView() {
   }, [loadHistory]);
 
   const maxAlerts = Math.max(...(history?.items || []).map((item) => item.alerts), 1);
+  const sortedItems = useMemo(() => sortTableItems(history?.items || [], sort, HISTORY_SORT_COLUMNS), [history, sort]);
 
   return (
     <section className="historyView">
@@ -1254,17 +1481,19 @@ function HistoryView() {
           <table className="historyTable">
             <thead>
               <tr>
-                <th>{getHistoryGroupLabel(groupBy)}</th>
-                <th>Days</th>
-                <th>Log events</th>
-                <th>IPs</th>
-                <th>Last seen</th>
-                <th>Top scenario</th>
-                <th>Country</th>
+                {HISTORY_SORT_COLUMNS.map((column) => (
+                  <SortableHeader
+                    key={column.key}
+                    column={column}
+                    label={column.key === "label" ? getHistoryGroupLabel(groupBy) : column.label}
+                    sort={sort}
+                    onSort={toggleSort}
+                  />
+                ))}
               </tr>
             </thead>
             <tbody>
-              {history.items.map((item) => {
+              {sortedItems.map((item) => {
                 const isIpRow = groupBy === "ip" && isIpv4(item.label);
                 const isGroupRow = !isIpRow;
                 return (

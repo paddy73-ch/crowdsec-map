@@ -5,7 +5,7 @@ import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
 import { isIpAddress, readGroupIps, readHistorySummary, readIpHistory, recordHistory } from "./history.js";
-import { readInvestigationLogLines, readInvestigationLogSources, readIpInvestigation, readProtectionSummary } from "./investigation.js";
+import { readInvestigationLogLines, readInvestigationLogSources, readIpInvestigation, readProtectionIps, readProtectionSummary } from "./investigation.js";
 import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCredentials.js";
 import { groupCounts } from "./normalize.js";
 import { readPublicTargetIp } from "./publicIp.js";
@@ -253,6 +253,18 @@ app.get("/api/investigation/sources", async (_request, response) => {
 app.get("/api/protection", async (request, response) => {
   try {
     response.json(await readProtectionSummary({ days: request.query.days, hideInternal: request.query.hideInternal }));
+  } catch (error) {
+    response.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/protection/ips", async (request, response) => {
+  try {
+    if (!request.query.hostname) {
+      response.status(400).json({ error: "hostname is required" });
+      return;
+    }
+    response.json(await readProtectionIps({ days: request.query.days, hostname: request.query.hostname, kind: request.query.kind, hideInternal: request.query.hideInternal }));
   } catch (error) {
     response.status(500).json({ error: error.message });
   }

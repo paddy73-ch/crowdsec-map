@@ -1465,7 +1465,7 @@ p {
   background: #0c191d;
 }
 
-.decisionsTable th button {
+.tableSortButton {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1480,18 +1480,24 @@ p {
   text-align: left;
 }
 
-.decisionsTable th button span {
+.tableSortButton span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.decisionsTable th button:hover,
-.decisionsTable th button.active {
+.tableSortButton:hover,
+.tableSortButton.active {
   color: #68ddc6;
 }
 
-.decisionsTable th button svg {
+.tableSortButton:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid #68ddc6;
+  outline-offset: 3px;
+}
+
+.tableSortButton svg {
   flex: 0 0 auto;
 }
 
@@ -1522,9 +1528,13 @@ p {
   background: rgba(238, 247, 245, 0.98);
 }
 
-.themeLight .decisionsTable th button:hover,
-.themeLight .decisionsTable th button.active {
+.themeLight .tableSortButton:hover,
+.themeLight .tableSortButton.active {
   color: #087f75;
+}
+
+.themeLight .tableSortButton:focus-visible {
+  outline-color: #087f75;
 }
 
 .themeLight .decisionsTable td {
@@ -3665,6 +3675,9 @@ p {
   .protectionSummary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .protectionGrid { grid-template-columns: minmax(0, 1fr); }
 }
+.protectionCount { padding: 2px 8px; border: 1px solid transparent; border-radius: 6px; color: inherit; background: transparent; font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.protectionCount:hover { border-color: rgba(151, 181, 176, .3); background: rgba(104, 221, 198, .08); }
+.protectionCount.hot { color: #ffb85c; }
 
 .settingsRow {
   display: flex;
