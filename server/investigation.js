@@ -69,7 +69,7 @@ async function buildProtectionSummary(days, hideInternal = false) {
     availableFiles: files.length,
     parsedRequests: totals.processedRequests,
     timedOut: false,
-    warning: files.length === 0 ? "No readable proxy access logs found. Mount Zoraxy logs and configure PROTECTION_LOG_PATHS." : "",
+    warning: files.length === 0 ? "No readable proxy access logs found. Mount Zoraxy or Nginx Proxy Manager logs and configure PROTECTION_LOG_PATHS." : "",
     totals: {
       ...totals,
       blockRate: percentage(totals.httpBlockedRequests, totals.processedRequests)
@@ -612,6 +612,8 @@ function isInsideWindow(line, since) {
 }
 
 function extractTimestamp(line) {
+  const nginx = parseNginxTime(line);
+  if (nginx) return nginx;
   const match = line.match(/\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}/);
   if (!match) {
     return 0;
@@ -621,9 +623,29 @@ function extractTimestamp(line) {
   return Number.isFinite(timestamp) ? timestamp : 0;
 }
 
+// nginx $time_local, e.g. "[08/Dec/2026:14:50:01 +0100]"
+function parseNginxTime(line) {
+  const match = line.match(/\[(\d{2})\/([A-Z][a-z]{2})\/(\d{4}):(\d{2}:\d{2}:\d{2}) ([+-]\d{2})(\d{2})\]/);
+  if (!match) return 0;
+  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].indexOf(match[2]) + 1;
+  const timestamp = Date.parse(`${match[3]}-${String(month).padStart(2, "0")}-${match[1]}T${match[4]}${match[5]}:${match[6]}`);
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
+// Nginx Proxy Manager "proxy" and "standard" access-log formats:
+// [time] cache upstream status - METHOD scheme host "uri" [Client ip] ...
+function parseNginxProxyManagerLine(text) {
+  const match = text.match(/^\[[^\]]+\] [^"[]*?\b(\d{3}) - \S+ \S+ (\S+) "[^"]*" \[Client ([^\]]+)\]/);
+  if (!match) return null;
+  const status = Number(match[1]);
+  return { hostname: normalizeHostname(match[2]), ip: normalizeClientIp(match[3]), timestamp: parseNginxTime(text), blocked: status === 403 || status === 429 || status === 444 };
+}
+
 function parseAccessLogLine(line) {
   const text = String(line || "").trim();
   if (!text) return null;
+  const npmEntry = parseNginxProxyManagerLine(text);
+  if (npmEntry) return npmEntry;
   let record = null;
   if (text.startsWith("{")) {
     try { record = JSON.parse(text); } catch { /* fall back to text parsing */ }
