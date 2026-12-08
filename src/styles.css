@@ -11,7 +11,7 @@
 @media (min-width: 901px) {
   .mapStage {
     grid-template-rows: auto auto auto auto auto auto;
-    height: 100vh;
+    height: 100dvh;
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-gutter: stable;
@@ -156,7 +156,7 @@
 body {
   margin: 0;
   min-width: 320px;
-  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: #081013;
 }
@@ -169,7 +169,7 @@ select {
 .appShell {
   display: grid;
   grid-template-columns: 360px minmax(0, 1fr);
-  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(36, 55, 60, 0.28), transparent 36%),
@@ -826,7 +826,7 @@ p {
   grid-template-rows: auto minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
-  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -1805,7 +1805,7 @@ p {
   display: grid;
   gap: 14px;
   width: min(980px, 100%);
-  max-height: min(820px, calc(100vh - 48px));
+  max-height: min(820px, calc(100dvh - 48px));
   overflow: auto;
   border: 1px solid rgba(151, 181, 176, 0.18);
   border-radius: 8px;
@@ -2011,7 +2011,7 @@ p {
   display: grid;
   gap: 14px;
   width: min(760px, 100%);
-  max-height: min(820px, calc(100vh - 48px));
+  max-height: min(820px, calc(100dvh - 48px));
   overflow: auto;
   border: 1px solid rgba(151, 181, 176, 0.18);
   border-radius: 8px;
@@ -3090,7 +3090,7 @@ p {
   .appShell {
     grid-template-columns: 1fr;
     height: auto;
-    min-height: 100vh;
+    min-height: 100dvh;
     overflow: auto;
   }
 
@@ -3114,7 +3114,7 @@ p {
 
   body {
     height: auto;
-    min-height: 100vh;
+    min-height: 100dvh;
     overflow: auto;
   }
 }
@@ -3179,7 +3179,7 @@ p {
 
   .ipModal {
     grid-template-rows: auto auto auto auto auto;
-    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
     overflow: auto;
   }
 
@@ -3466,7 +3466,7 @@ p {
   flex-direction: column;
   gap: 16px;
   width: min(370px, 100vw);
-  height: 100vh;
+  height: 100dvh;
   border-left: 1px solid rgba(104, 221, 198, 0.2);
   padding: 20px;
   color: #e8f3f1;
@@ -3791,4 +3791,31 @@ p {
 @media (max-width: 620px) {
   .toolbar > div:first-child { min-width: 0; }
   .toolbar p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+
+/* Apple-style interaction basics: instant press feedback, safe areas, accessibility */
+button:not(:disabled):active,
+.metricButton:active,
+.tableSortButton:active,
+.timeline article.clickable:active {
+  transform: scale(0.97);
+  transition: transform 100ms ease-out;
+}
+
+.eventDrawer { padding-top: max(20px, env(safe-area-inset-top)); padding-bottom: max(20px, env(safe-area-inset-bottom)); padding-right: max(20px, env(safe-area-inset-right)); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .eventDrawer { animation: none; }
+  button:not(:disabled):active { transform: none; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .mapExpandButton, .mapSourcePanel, .expandedMapBackdrop, .timelineDock { backdrop-filter: none; }
+  .mapSourcePanel { background: rgb(7, 20, 25); }
+  .expandedMapBackdrop { background: rgb(2, 8, 11); }
 }
