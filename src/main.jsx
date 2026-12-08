@@ -41,6 +41,7 @@ const EMPTY_RANK_ITEMS = [];
 const RANK_MODE_STORAGE_PREFIX = "crowdsec-map-rank-mode";
 const TIMELINE_ROWS_STORAGE_KEY = "crowdsec-map-timeline-rows";
 const THEME_STORAGE_KEY = "crowdsec-map-theme";
+const HOME_STORAGE_KEY = "crowdsec-map-home-location";
 const HIDE_INTERNAL_STORAGE_KEY = "crowdsec-map-hide-internal-ips";
 const HISTORY_DAYS_OPTIONS = [7, 30, 90];
 const HISTORY_GROUP_OPTIONS = [
@@ -59,6 +60,7 @@ function App() {
   const [hiddenMenuOpen, setHiddenMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hideInternal, setHideInternal] = useState(readStoredHideInternal);
+  const [homeOverride, setHomeOverride] = useState(readStoredHome);
   const [rawData, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -103,6 +105,13 @@ function App() {
   useEffect(() => {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      if (homeOverride) window.localStorage.setItem(HOME_STORAGE_KEY, JSON.stringify(homeOverride));
+      else window.localStorage.removeItem(HOME_STORAGE_KEY);
+    } catch { /* storage unavailable */ }
+  }, [homeOverride]);
 
   useEffect(() => {
     try { window.localStorage.setItem(HIDE_INTERNAL_STORAGE_KEY, hideInternal ? "1" : "0"); } catch { /* storage unavailable */ }
@@ -154,14 +163,14 @@ function App() {
           <>
             <LiveFilterBar filters={filters} setFilters={setFilters} options={filterOptions} resultCount={filteredAttacks.length} totalCount={attacks.length} />
             <div className="liveMapStack">
-              <WorldMap attacks={filteredAttacks} home={data?.home} initialLoading={loading && !data} onExpand={() => { setSelectedMapGroup(null); setMapExpanded(true); }} />
+              <WorldMap attacks={filteredAttacks} home={homeOverride || data?.home} initialLoading={loading && !data} onExpand={() => { setSelectedMapGroup(null); setMapExpanded(true); }} />
               <ActivityTrend attacks={filteredAttacks} onSelectBucket={(bucket) => setEventDrilldown({ title: `Attack activity · ${bucket.label}`, subtitle: `${bucket.count} attempts in this time segment`, attacks: bucket.attacks })} />
               <AgeLegend />
             </div>
             <EventTable attacks={filteredAttacks} activeBans={data?.activeBans || []} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent} />
             {selectedEvent && <EventDetailDrawer event={selectedEvent} activeBans={data?.activeBans || []} onClose={() => setSelectedEvent(null)} onInvestigate={(ip) => { setSelectedEvent(null); setSelectedIp(ip); }} />}
             {eventDrilldown && <EventCollectionDrawer detail={eventDrilldown} activeBans={data?.activeBans || []} onClose={() => setEventDrilldown(null)} onInvestigate={(ip) => { setEventDrilldown(null); setSelectedIp(ip); }} />}
-            {mapExpanded && <ExpandedMapModal attacks={filteredAttacks} home={data?.home} error={error || data?.warning} selectedGroup={selectedMapGroup} onSelectGroup={setSelectedMapGroup} onClose={() => { setMapExpanded(false); setSelectedMapGroup(null); }} onInspect={(detail) => { setMapExpanded(false); setSelectedMapGroup(null); setEventDrilldown(detail); }} onInvestigate={(ip) => { setMapExpanded(false); setSelectedMapGroup(null); setSelectedIp(ip); }} />}
+            {mapExpanded && <ExpandedMapModal attacks={filteredAttacks} home={homeOverride || data?.home} error={error || data?.warning} selectedGroup={selectedMapGroup} onSelectGroup={setSelectedMapGroup} onClose={() => { setMapExpanded(false); setSelectedMapGroup(null); }} onInspect={(detail) => { setMapExpanded(false); setSelectedMapGroup(null); setEventDrilldown(detail); }} onInvestigate={(ip) => { setMapExpanded(false); setSelectedMapGroup(null); setSelectedIp(ip); }} />}
           </>
         ) : view === "history" ? (
           <HistoryView />
@@ -170,7 +179,7 @@ function App() {
         ) : (
           <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
-        {settingsOpen && <SettingsModal hideInternal={hideInternal} setHideInternal={setHideInternal} onClose={() => setSettingsOpen(false)} />}
+        {settingsOpen && <SettingsModal hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} />}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>
       {metricMode && (
@@ -777,7 +786,7 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
   );
 }
 
-function SettingsModal({ hideInternal, setHideInternal, onClose }) {
+function SettingsModal({ hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
   return (
     <div className="modalBackdrop" role="presentation" onClick={onClose}>
       <section className="hiddenMenuModal settingsModal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}>
@@ -798,10 +807,80 @@ function SettingsModal({ hideInternal, setHideInternal, onClose }) {
               <small>Excludes traffic from private and local addresses (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, IPv6 ::1, fc00::/7, fe80::/10) from Protection statistics and Live attacks.</small>
             </span>
           </label>
+          <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />
         </div>
       </section>
     </div>
   );
+}
+
+function HomeLocationSetting({ home, isCustom, onChange }) {
+  const [lat, setLat] = useState(String(home.latitude));
+  const [lon, setLon] = useState(String(home.longitude));
+  const projection = useMemo(() => geoEqualEarth().fitSize([1120, 590], { type: "Sphere" }), []);
+  const path = useMemo(() => geoPath(projection), [projection]);
+  const parsed = parseHomeInput(lat, lon);
+  const preview = parsed || home;
+  const previewPoint = projection([preview.longitude, preview.latitude]);
+
+  useEffect(() => {
+    setLat(String(home.latitude));
+    setLon(String(home.longitude));
+  }, [home.latitude, home.longitude]);
+
+  function pickOnMap(event) {
+    const svg = event.currentTarget;
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return;
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    const coordinates = projection.invert([point.x, point.y]);
+    if (!coordinates || !Number.isFinite(coordinates[0]) || !Number.isFinite(coordinates[1])) return;
+    const next = { latitude: Number(coordinates[1].toFixed(4)), longitude: Number(coordinates[0].toFixed(4)) };
+    setLat(String(next.latitude));
+    setLon(String(next.longitude));
+    onChange(next);
+  }
+
+  return (
+    <div className="settingsGroup">
+      <strong>Home location</strong>
+      <small>Click the map or enter latitude / longitude. Saved in this browser; overrides HOME_LAT / HOME_LON.</small>
+      <svg className="homePicker" viewBox="0 0 1120 590" role="img" aria-label="Click to set the home location" onClick={pickOnMap}>
+        <path className="sphere" d={path({ type: "Sphere" })} />
+        {countries.map((country, index) => <path key={`${country.id || "country"}-${index}`} className="country" d={path(country)} />)}
+        {previewPoint && (
+          <>
+            <circle className="homeRing" cx={previewPoint[0]} cy={previewPoint[1]} r="11" />
+            <circle className="homeDot" cx={previewPoint[0]} cy={previewPoint[1]} r="4" />
+          </>
+        )}
+      </svg>
+      <div className="homeInputs">
+        <label><span>Latitude</span><input type="text" inputMode="decimal" value={lat} onChange={(event) => setLat(event.target.value)} aria-invalid={!parsed} /></label>
+        <label><span>Longitude</span><input type="text" inputMode="decimal" value={lon} onChange={(event) => setLon(event.target.value)} aria-invalid={!parsed} /></label>
+        <button type="button" disabled={!parsed} onClick={() => parsed && onChange(parsed)}>Apply</button>
+        <button type="button" disabled={!isCustom} onClick={() => onChange(null)}>Reset</button>
+      </div>
+      {!parsed && <small className="homeError">Latitude must be -90..90 and longitude -180..180.</small>}
+    </div>
+  );
+}
+
+function parseHomeInput(latValue, lonValue) {
+  if (String(latValue).trim() === "" || String(lonValue).trim() === "") return null;
+  const latitude = Number(String(latValue).trim().replace(",", "."));
+  const longitude = Number(String(lonValue).trim().replace(",", "."));
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+  return { latitude, longitude };
+}
+
+function readStoredHome() {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(HOME_STORAGE_KEY) || "null");
+    return stored ? parseHomeInput(stored.latitude, stored.longitude) : null;
+  } catch {
+    return null;
+  }
 }
 
 function withoutInternalAlerts(data) {
