@@ -232,6 +232,7 @@ ghcr.io/paddy73-ch/crowdsec-map:latest
 
 - Unraid: see [docs/unraid.md](docs/unraid.md) and [packaging/unraid/crowdsec-map.xml](packaging/unraid/crowdsec-map.xml). The template is provided but has not yet been verified on a real Unraid installation.
 - Home Assistant: see [docs/home-assistant.md](docs/home-assistant.md)
+- Home Assistant login ban (German): block failed Home Assistant logins via the CrowdSec LAPI, see [docs/ha-login-ban-de.md](docs/ha-login-ban-de.md)
 - Generic Docker Compose image setup: see [docker-compose.image.yml](docker-compose.image.yml)
 
 ## Local Development

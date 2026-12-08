@@ -43,3 +43,5 @@ If you expose CrowdSec Map through a reverse proxy, point the iframe to that URL
 ```text
 https://crowdsec-map.example.com
 ```
+
+Looking for the opposite direction, banning failed Home Assistant logins through CrowdSec? See the German guide [ha-login-ban-de.md](ha-login-ban-de.md).
