@@ -87,7 +87,8 @@ The Live map uses `LAPI alerts` as its primary source. In `Auto` mode it falls b
 - Cached and server-paginated `Decisions` view for CrowdSec enforcement and blocklist data.
 - IP Investigation panel inspired by `csfind`: on-demand log hit counts, 403 counts, sampled log lines, and a paginated `See all` log view with search, filter, and sorting.
 - Optional Protection view: derives request volume, HTTP 403/429 blocks, hostname rankings, and a time trend directly from Zoraxy access logs. It does not require Grafana, Prometheus, or an exporter.
-- Settings (gear icon in the toolbar): "Hide internal IPs" excludes private/local client addresses (RFC 1918, CGNAT, loopback, link-local, IPv6 ULA) from the Protection statistics and the Live attacks view. The choice is stored per browser. After the upgrade the Protection aggregate is rebuilt once from the access logs.
+- Whitelists view: lists all CrowdSec allowlists with their entries (read from `cscli allowlists`, needs CrowdSec 1.6.8+). With `ACTIONS_ENABLED=true` an IP can be added to the `cs_map_allow` list from there. Requires `CROWDSEC_CONTAINER` and Docker socket access, see the configuration table.
+- Settings (gear icon in the sidebar header, or in the toolbar on narrow screens): "Hide internal IPs" excludes private/local client addresses (RFC 1918, CGNAT, loopback, link-local, IPv6 ULA) from the Protection statistics and the Live attacks view. The choice is stored per browser. After the upgrade the Protection aggregate is rebuilt once from the access logs.
 
 ## Source Option A: LAPI Alerts (Primary)
 
@@ -153,9 +154,9 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `DATA_SOURCE` | Live detection source: `auto`, `cscli`, `lapi-alerts`, or `sample` |
 | `REFRESH_SECONDS` | Default auto-refresh interval |
 | `ATTACKS_CACHE_SECONDS` | In-memory cache duration for the live dashboard response; default `5` |
-| `CROWDSEC_CONTAINER` | Docker container name for `docker exec ... cscli` |
+| `CROWDSEC_CONTAINER` | Name of your CrowdSec Docker container (not auto-detected; set it to the actual name, e.g. `crowdsec`). Used for `docker exec <name> cscli ...`: `cscli` source fallback, IP investigation, the Whitelists view and "Allowlist IP". Needs the Docker socket mount. Without it these features are disabled. "Delete decision" then falls back to the LAPI with the watcher login |
 | `CSCLI_COMMAND` | Command executed inside the CrowdSec container |
-| `ACTIONS_ENABLED` | Show "Delete decision" and "Allowlist IP" in the Selected event panel, default `false`. The app has no login, so enable it only behind authentication. Allowlisting (list `cs_map_allow`, created if missing) and the Whitelists tab need `CROWDSEC_CONTAINER`, Docker socket access and CrowdSec 1.6.8+ |
+| `ACTIONS_ENABLED` | Show "Delete decision" and "Allowlist IP" in the Selected event panel, default `false`. The app has no login, so enable it only behind authentication. Allowlisting (list `cs_map_allow`, created if missing) needs this flag plus `CROWDSEC_CONTAINER`, Docker socket access and CrowdSec 1.6.8+. The Whitelists view itself is read-only and only needs `CROWDSEC_CONTAINER` and the Docker socket |
 | `LAPI_LIMIT` | Maximum number of LAPI records; default `0` loads all records |
 | `LAPI_URL` | CrowdSec LAPI URL |
 | `LAPI_LOGIN` / `LAPI_PASSWORD` | Watcher/machine credentials for alerts |
