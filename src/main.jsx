@@ -9,7 +9,8 @@ import packageInfo from "../package.json";
 import "./styles.css";
 
 const countries = feature(world, world.objects.countries).features;
-const APP_VERSION = `v${packageInfo.version}`;
+// __APP_COMMIT__ is injected at build time (short git SHA, empty for local builds).
+const APP_VERSION = __APP_COMMIT__ ? `v${packageInfo.version} · ${__APP_COMMIT__}` : `v${packageInfo.version}`;
 const DEFAULT_HOME = { latitude: 47.4426, longitude: 9.5329 };
 const SOURCE_OPTIONS = [
   ["auto", "Auto"],

@@ -224,11 +224,24 @@ An optional published image setup is available:
 docker compose -f docker-compose.image.yml up -d
 ```
 
-GitHub Actions builds the image as:
+GitHub Actions builds the image on every push to `main` and on releases:
 
 ```text
-ghcr.io/paddy73-ch/crowdsec-map:latest
+ghcr.io/paddy73-ch/crowdsec-map:latest   # newest build of main
+ghcr.io/paddy73-ch/crowdsec-map:0.4.0    # a specific release
+ghcr.io/paddy73-ch/crowdsec-map:0.4      # newest patch of a minor version
+ghcr.io/paddy73-ch/crowdsec-map:sha-<id> # exact commit
 ```
+
+The sidebar shows the app version and the commit ID of the running build (e.g. `v0.4.0 · a1b2c3d`), so builds are easy to tell apart.
+
+## Releases and Changelog
+
+Versions follow [Semantic Versioning](https://semver.org/). Releases are automated with [release-please](https://github.com/googleapis/release-please):
+
+1. Give commits and squash-merged PR titles a [Conventional Commit](https://www.conventionalcommits.org/) prefix: `feat:` (minor bump), `fix:` (patch bump), `feat!:` or a `BREAKING CHANGE:` footer (major bump), or `docs:`, `chore:`, `ci:` (no release by themselves).
+2. After each merge to `main`, release-please keeps one "chore(main): release x.y.z" pull request up to date. It bumps `package.json` and extends [CHANGELOG.md](CHANGELOG.md).
+3. Merging that PR creates the `vX.Y.Z` tag and GitHub release and publishes the image tags `X.Y.Z`, `X.Y` and `latest`.
 
 - Unraid: see [docs/unraid.md](docs/unraid.md) and [packaging/unraid/crowdsec-map.xml](packaging/unraid/crowdsec-map.xml). The template is provided but has not yet been verified on a real Unraid installation.
 - Home Assistant: see [docs/home-assistant.md](docs/home-assistant.md)
