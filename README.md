@@ -88,7 +88,7 @@ The Live map uses `LAPI alerts` as its primary source. In `Auto` mode it falls b
 - IP Investigation panel inspired by `csfind`: on-demand log hit counts, 403 counts, sampled log lines, and a paginated `See all` log view with search, filter, and sorting.
 - Optional Protection view: derives request volume, HTTP 403/429 blocks, hostname rankings, and a time trend directly from Zoraxy or Nginx Proxy Manager (NPM) access logs. It does not require Grafana, Prometheus, or an exporter.
 - Whitelists view: lists all CrowdSec allowlists with their entries (read from `cscli allowlists`, needs CrowdSec 1.6.8+). With `ACTIONS_ENABLED=true` an IP can be added to the `cs_map_allow` list from there, and every entry has a Remove button (`cscli allowlists remove`, with confirmation). Requires `CROWDSEC_CONTAINER` and Docker socket access, see the configuration table.
-- Settings (gear icon in the sidebar header, or in the toolbar on narrow screens): "Hide internal IPs" excludes private/local client addresses (RFC 1918, CGNAT, loopback, link-local, IPv6 ULA) from the Protection statistics and the Live attacks view. The choice is stored per browser. After the upgrade the Protection aggregate is rebuilt once from the access logs.
+- Settings (gear icon in the sidebar header, or in the toolbar on narrow screens): "Hide internal IPs" excludes private/local client addresses (RFC 1918, CGNAT, loopback, link-local, IPv6 ULA) from the Protection statistics and the Live attacks view. The choice is stored per browser. "Home location" sets the home pin per browser (see [docs/geolocation.md](docs/geolocation.md)). After the upgrade the Protection aggregate is rebuilt once from the access logs.
 
 ## Source Option A: LAPI Alerts (Primary)
 
@@ -166,7 +166,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `PUBLIC_TARGET_IP` | Optional manual public target IP shown in the dashboard header |
 | `PUBLIC_TARGET_IP_AUTO` | Auto-detect public target IP when `PUBLIC_TARGET_IP` is empty, default `true` |
 | `PUBLIC_TARGET_IP_REFRESH_MINUTES` | Public IP auto-detect refresh interval, default `60` |
-| `HOME_LAT` / `HOME_LON` | Optional manual coordinates of the home pin on the map (both required, e.g. `47.4426` / `9.5329`) |
+| `HOME_LAT` / `HOME_LON` | Optional manual coordinates of the home pin on the map (both required). Can be overridden per browser under Settings > Home location, see [docs/geolocation.md](docs/geolocation.md) |
 | `HISTORY_FILE` | Legacy JSONL history source used once during automatic SQLite migration |
 | `HISTORY_DATABASE_FILE` | Persistent SQLite history database, default `data/history.sqlite`; existing JSONL data is migrated automatically |
 | `HISTORY_RETENTION_DAYS` | History retention window, default `90` |
@@ -256,7 +256,7 @@ http://localhost:8088/api/attacks
 
 ## Notes
 
-- If CrowdSec does not provide coordinates, the app tries to resolve locations with `geoip-lite`.
+- If CrowdSec does not provide coordinates, the app tries to resolve locations with the offline `geoip-lite` database. Accuracy limits and the home pin (`HOME_LAT` / `HOME_LON`, Settings > Home location) are described in [docs/geolocation.md](docs/geolocation.md).
 - If `DATA_SOURCE=auto` cannot reach a real source, the app falls back to sample data and shows a warning in the timeline.
 - Using `cscli` from a separate container requires Docker socket access. Use LAPI if you want to avoid mounting the Docker socket.
 
