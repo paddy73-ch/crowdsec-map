@@ -46,6 +46,7 @@ Für die stabile Vorlage `main` statt `dev` verwenden. Das Aktualisieren der Vor
 - `ACCESS_LOG_FILE`: `/app/data/access-log.jsonl`
 - `ACCESS_LOG_RETENTION_DAYS`: `30`
 - `INVESTIGATION_LOG_PATHS`: optionale Logpfade oder Platzhalter-Ausdrücke für das Panel zur IP-Untersuchung.
+- `PROTECTION_LOG_PATHS`: Access-Logs für die Protection-Ansicht, Zoraxy oder Nginx Proxy Manager, mehrere Pfade möglich (Standard: `/opt/security-stack/zoraxy/config/log/*.log`). Für NPM dessen `/data/logs` schreibgeschützt einbinden, z. B. nach `/host-logs`, und `/host-logs/*_access.log` eintragen. HTTP 403/429 (bei NPM auch 444) gelten als blockiert.
 - `INVESTIGATION_AUTO_DETECT`: liest Datei-Akquisitionen automatisch aus dem konfigurierten CrowdSec-Container; Standard: `true`. Erfordert `CROWDSEC_CONTAINER` und die Einbindung des Docker-Sockets.
 - `INVESTIGATION_MAX_LINES`: Standardanzahl der pro Logquelle gelesenen Zeilen; Standard: `50`, UI-Limit: `1–200`.
 - `INVESTIGATION_TIMEOUT_MS`: maximale Dauer eines Scans; Standard: `8000`.
