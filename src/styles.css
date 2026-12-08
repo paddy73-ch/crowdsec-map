@@ -3750,6 +3750,12 @@ p {
 .whitelistList h3 small { margin-left: 8px; color: #78918d; font-size: 11px; font-weight: 700; }
 .whitelistDescription { margin: 0 0 10px; color: #8da39f; font-size: 12px; }
 .whitelistsView { display: grid; gap: 16px; align-content: start; }
+.whitelistAddForm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.whitelistAddForm input { flex: 1 1 260px; max-width: 360px; min-height: 36px; border: 1px solid rgba(151, 181, 176, 0.18); border-radius: 7px; padding: 0 10px; color: #dceae7; background: #0c181c; font: inherit; font-size: 13px; }
+.whitelistAddForm button { min-height: 36px; border: 0; border-radius: 7px; padding: 0 14px; color: #06211e; background: #68ddc6; cursor: pointer; font-weight: 800; font-size: 12px; }
+.whitelistAddForm button:disabled { opacity: .55; cursor: default; }
+.themeLight .whitelistAddForm input { color: #122321; border-color: rgba(39, 87, 82, 0.2); background: #fff; }
+
 
 .mapStage { grid-template-columns: minmax(0, 1fr); }
 
