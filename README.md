@@ -135,6 +135,35 @@ environment:
   LAPI_API_KEY: "your-bouncer-key"
 ```
 
+## Whitelists and Actions
+
+The **Whitelists** tab lists every CrowdSec allowlist with its entries. With `ACTIONS_ENABLED=true` you can also add an IP from this tab, and delete decisions or allowlist an IP from the Selected event panel.
+
+The app runs these commands inside your CrowdSec container, taking the container name from `CROWDSEC_CONTAINER`:
+
+```bash
+docker exec <CROWDSEC_CONTAINER> cscli allowlists list -o json
+```
+
+```bash
+docker exec <CROWDSEC_CONTAINER> cscli allowlists add cs_map_allow <ip>
+```
+
+The name is not detected automatically. If your CrowdSec container is not called `crowdsec`, set its actual name (look it up with `docker ps --format '{{.Names}}'`):
+
+```yaml
+environment:
+  CROWDSEC_CONTAINER: "my-crowdsec"
+  ACTIONS_ENABLED: "true"
+volumes:
+  - /var/run/docker.sock:/var/run/docker.sock:ro
+```
+
+- Allowlists need CrowdSec 1.6.8 or newer, `CROWDSEC_CONTAINER` and the mounted Docker socket. Without `CROWDSEC_CONTAINER` the tab only shows a hint.
+- The app always adds to the list `cs_map_allow` (created if missing); this name is fixed. Adding an IP also removes its current decisions.
+- Without `CROWDSEC_CONTAINER`, "Delete decision" falls back to the LAPI and needs the watcher login (`LAPI_LOGIN`, `LAPI_PASSWORD`).
+- The app has no login, and the Docker socket gives it control over the Docker host (`:ro` does not limit this). Enable actions only behind authentication.
+
 ## Guided Setup
 
 For an existing Docker-based or native Linux CrowdSec installation, the helper can create the Alerts machine login, create the Decisions bouncer key, and detect file-based Investigation logs from `acquis.yaml`/`acquis.d`:
@@ -153,7 +182,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `DATA_SOURCE` | Live detection source: `auto`, `cscli`, `lapi-alerts`, or `sample` |
 | `REFRESH_SECONDS` | Default auto-refresh interval |
 | `ATTACKS_CACHE_SECONDS` | In-memory cache duration for the live dashboard response; default `5` |
-| `CROWDSEC_CONTAINER` | Docker container name for `docker exec ... cscli` |
+| `CROWDSEC_CONTAINER` | Name of your CrowdSec container for `docker exec ... cscli`. Not detected automatically. See [Whitelists and Actions](#whitelists-and-actions) |
 | `CSCLI_COMMAND` | Command executed inside the CrowdSec container |
 | `ACTIONS_ENABLED` | Show "Delete decision" and "Allowlist IP" in the Selected event panel, default `false`. The app has no login, so enable it only behind authentication. Allowlisting (list `cs_map_allow`, created if missing) and the Whitelists tab need `CROWDSEC_CONTAINER`, Docker socket access and CrowdSec 1.6.8+ |
 | `LAPI_LIMIT` | Maximum number of LAPI records; default `0` loads all records |
