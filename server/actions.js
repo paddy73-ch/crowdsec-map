@@ -71,6 +71,33 @@ export async function allowlistIp(value) {
   return { ip, allowlist: ALLOWLIST_NAME, decisionsMessage: removed.message };
 }
 
+// Removes one entry (IP or CIDR range) from an allowlist. It only edits the
+// allowlist; decisions are not recreated, new ones apply again on the next hit.
+export async function removeFromAllowlist(listName, value) {
+  const name = String(listName || "").trim();
+  if (!/^[A-Za-z0-9_.-]{1,64}$/.test(name)) throw actionError("A valid allowlist name is required");
+  const entry = validateAllowlistValue(value);
+  if (!config.crowdsecContainer) {
+    throw actionError("Removing from allowlists needs CROWDSEC_CONTAINER and Docker socket access (cscli)", 501);
+  }
+  try {
+    const { stdout, stderr } = await runCscli(["allowlists", "remove", name, entry]);
+    return { allowlist: name, value: entry, message: `${stdout}${stderr}`.trim() };
+  } catch (error) {
+    throw cscliError(error);
+  }
+}
+
+export function validateAllowlistValue(value) {
+  const text = String(value || "").trim();
+  const [address, prefix, ...rest] = text.split("/");
+  const version = isIP(address);
+  const max = version === 4 ? 32 : 128;
+  const prefixOk = prefix === undefined || (/^\d{1,3}$/.test(prefix) && Number(prefix) <= max);
+  if (!version || rest.length || !prefixOk) throw actionError("A valid IP address or CIDR range is required");
+  return text;
+}
+
 async function runCscli(args) {
   return execFileAsync("docker", ["exec", config.crowdsecContainer, "cscli", ...args], { timeout: 15000, maxBuffer: 1024 * 1024 });
 }
