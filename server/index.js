@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
-import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, validateIp } from "./actions.js";
+import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, validateIp } from "./actions.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
@@ -124,6 +124,14 @@ function actionRoute(handler) {
 }
 app.post("/api/actions/delete-decision", express.json({ limit: "1kb" }), actionRoute(deleteDecisionsForIp));
 app.post("/api/actions/allowlist", express.json({ limit: "1kb" }), actionRoute(allowlistIp));
+
+app.get("/api/allowlists", async (_request, response) => {
+  try {
+    response.json(await readAllowlists());
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
+  }
+});
 
 app.get("/api/history", async (request, response) => {
   response.json(await readHistorySummary({

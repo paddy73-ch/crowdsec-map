@@ -6,7 +6,7 @@ import { getLapiCredentials } from "./lapiCredentials.js";
 import { invalidateDecisionCache } from "./sources.js";
 
 const execFileAsync = promisify(execFile);
-const ALLOWLIST_NAME = "crowdsec-map";
+const ALLOWLIST_NAME = "cs_map_allow";
 
 export function actionError(message, status = 400) {
   const error = new Error(message);
@@ -44,7 +44,7 @@ export async function deleteDecisionsForIp(value) {
   return { ip, method: "lapi", message: "" };
 }
 
-// Adds the IP to the "crowdsec-map" allowlist (CrowdSec 1.6.8+) and also
+// Adds the IP to the "cs_map_allow" allowlist (CrowdSec 1.6.8+) and also
 // removes its current decisions, because an allowlist only affects new ones.
 export async function allowlistIp(value) {
   const ip = validateIp(value);
@@ -53,7 +53,7 @@ export async function allowlistIp(value) {
   }
 
   try {
-    await runCscli(["allowlists", "create", ALLOWLIST_NAME, "-d", "Managed by CrowdSec Map"]);
+    await runCscli(["allowlists", "create", ALLOWLIST_NAME, "-d", "IPs allowed from CrowdSec Map"]);
   } catch (error) {
     if (!/already exist/i.test(`${error.stderr || ""}${error.stdout || ""}${error.message}`)) throw cscliError(error);
   }
@@ -88,4 +88,48 @@ async function watcherToken() {
   const token = data.token || data.jwt;
   if (!token) throw actionError("Watcher login did not return a token", 502);
   return token;
+}
+
+// Reads every allowlist with its entries: `cscli allowlists list`, then
+// `cscli allowlists inspect <name>` for each list.
+export async function readAllowlists() {
+  if (config.demoMode) return { generatedAt: new Date().toISOString(), lists: [], available: false, warning: "Not available in demo mode" };
+  if (!config.crowdsecContainer) {
+    return { generatedAt: new Date().toISOString(), lists: [], available: false, warning: "Allowlists need CROWDSEC_CONTAINER and Docker socket access (cscli)" };
+  }
+
+  let names;
+  try {
+    const { stdout } = await runCscli(["allowlists", "list", "-o", "json"]);
+    const parsed = JSON.parse(stdout || "[]");
+    names = (Array.isArray(parsed) ? parsed : []).map((item) => String(item?.name || "")).filter(Boolean);
+  } catch (error) {
+    throw cscliError(error);
+  }
+
+  const lists = [];
+  for (const name of names) {
+    try {
+      const { stdout } = await runCscli(["allowlists", "inspect", name, "-o", "json"]);
+      lists.push(normalizeAllowlist(name, JSON.parse(stdout || "{}")));
+    } catch (error) {
+      lists.push({ name, description: "", items: [], error: cscliError(error).message });
+    }
+  }
+  lists.sort((left, right) => left.name.localeCompare(right.name));
+  return { generatedAt: new Date().toISOString(), lists, available: true, total: lists.reduce((sum, list) => sum + list.items.length, 0) };
+}
+
+export function normalizeAllowlist(name, payload) {
+  const rawItems = Array.isArray(payload?.items) ? payload.items : [];
+  return {
+    name: String(payload?.name || name),
+    description: String(payload?.description || ""),
+    items: rawItems.map((item) => ({
+      value: String(item?.value || item?.ip || ""),
+      description: String(item?.description || ""),
+      createdAt: String(item?.created_at || item?.createdAt || ""),
+      expiration: String(item?.expiration || item?.expires_at || "")
+    })).filter((item) => item.value)
+  };
 }
