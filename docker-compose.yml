@@ -50,6 +50,9 @@ services:
       # - /opt/security-stack/zoraxy/config/log:/opt/security-stack/zoraxy/config/log:ro
       # - /opt/security-stack/authelia/config/authelia.log:/opt/security-stack/authelia/config/authelia.log:ro
       # - /var/log/pveproxy/access.log:/var/log/pveproxy/access.log:ro
+      # Nginx Proxy Manager logs for the Protection view (adjust the host path),
+      # then set PROTECTION_LOG_PATHS=/host-logs/*_access.log:
+      # - /path/to/npm/data/logs:/host-logs:ro
     networks:
       - security-stack_proxy
 

@@ -86,7 +86,7 @@ The Live map uses `LAPI alerts` as its primary source. In `Auto` mode it falls b
 - Timeline grouped by source IP and minute, expandable up to three rows.
 - Cached and server-paginated `Decisions` view for CrowdSec enforcement and blocklist data.
 - IP Investigation panel inspired by `csfind`: on-demand log hit counts, 403 counts, sampled log lines, and a paginated `See all` log view with search, filter, and sorting.
-- Optional Protection view: derives request volume, HTTP 403/429 blocks, hostname rankings, and a time trend directly from Zoraxy access logs. It does not require Grafana, Prometheus, or an exporter.
+- Optional Protection view: derives request volume, HTTP 403/429 blocks, hostname rankings, and a time trend directly from Zoraxy or Nginx Proxy Manager (NPM) access logs. It does not require Grafana, Prometheus, or an exporter.
 - Whitelists view: lists all CrowdSec allowlists with their entries (read from `cscli allowlists`, needs CrowdSec 1.6.8+). With `ACTIONS_ENABLED=true` an IP can be added to the `cs_map_allow` list from there. Requires `CROWDSEC_CONTAINER` and Docker socket access, see the configuration table.
 - Settings (gear icon in the sidebar header, or in the toolbar on narrow screens): "Hide internal IPs" excludes private/local client addresses (RFC 1918, CGNAT, loopback, link-local, IPv6 ULA) from the Protection statistics and the Live attacks view. The choice is stored per browser. After the upgrade the Protection aggregate is rebuilt once from the access logs.
 
@@ -188,6 +188,17 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 ## History storage
 
 CrowdSec Map stores its recorded alert history in SQLite. On the first v0.2.0 start, an existing `history.jsonl` is imported transactionally and deduplicated by alert ID. The original JSONL file is renamed with a `.migrated-<timestamp>` suffix and retained as a backup. New installations write directly to `history.sqlite`.
+
+### Protection view: Zoraxy and Nginx Proxy Manager
+
+The Protection view reads the proxy access logs listed in `PROTECTION_LOG_PATHS`. Both proxies are supported and can be mixed in one list (comma, semicolon, or newline separated).
+
+- **Zoraxy** (default): `/opt/security-stack/zoraxy/config/log/*.log`. Nothing to configure if the logs are mounted at that path.
+- **Nginx Proxy Manager**: mount NPM's log directory (`/data/logs` inside the NPM container, `proxy-host-*_access.log` files) read-only into CrowdSec Map and point `PROTECTION_LOG_PATHS` at it, for example `-v /path/to/npm/data/logs:/host-logs:ro` and `PROTECTION_LOG_PATHS=/host-logs/*_access.log`. NPM's `proxy` and `standard` formats (with `[Client <ip>]`) are recognised.
+- **Both**: `PROTECTION_LOG_PATHS=/opt/security-stack/zoraxy/config/log/*.log,/host-logs/*_access.log`
+- A request counts as blocked for HTTP 403 and 429. For NPM, 444 also counts.
+
+If no readable log is found, the Protection view shows a warning. `PROTECTION_LOG_PATHS` is separate from `INVESTIGATION_LOG_PATHS`, so Authelia or Proxmox logs never inflate proxy totals.
 
 ## IP Investigation
 
