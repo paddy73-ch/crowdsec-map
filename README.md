@@ -154,7 +154,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `DATA_SOURCE` | Live detection source: `auto`, `cscli`, `lapi-alerts`, or `sample` |
 | `REFRESH_SECONDS` | Default auto-refresh interval |
 | `ATTACKS_CACHE_SECONDS` | In-memory cache duration for the live dashboard response; default `5` |
-| `CROWDSEC_CONTAINER` | Name of your CrowdSec Docker container (not auto-detected; set it to the actual name, e.g. `crowdsec`). Used for `docker exec <name> cscli ...`: `cscli` source fallback, IP investigation, the Whitelists view and the Delete/Allowlist actions. Needs the Docker socket mount. Without it these features are disabled |
+| `CROWDSEC_CONTAINER` | Name of your CrowdSec Docker container (not auto-detected; set it to the actual name, e.g. `crowdsec`). Used for `docker exec <name> cscli ...`: `cscli` source fallback, IP investigation, the Whitelists view and "Allowlist IP". Needs the Docker socket mount. Without it these features are disabled. "Delete decision" then falls back to the LAPI with the watcher login |
 | `CSCLI_COMMAND` | Command executed inside the CrowdSec container |
 | `ACTIONS_ENABLED` | Show "Delete decision" and "Allowlist IP" in the Selected event panel, default `false`. The app has no login, so enable it only behind authentication. Allowlisting (list `cs_map_allow`, created if missing) needs this flag plus `CROWDSEC_CONTAINER`, Docker socket access and CrowdSec 1.6.8+. The Whitelists view itself is read-only and only needs `CROWDSEC_CONTAINER` and the Docker socket |
 | `LAPI_LIMIT` | Maximum number of LAPI records; default `0` loads all records |
