@@ -30,9 +30,14 @@ export function validateIp(value) {
 export async function deleteDecisionsForIp(value) {
   const ip = validateIp(value);
   if (config.crowdsecContainer) {
-    const { stdout, stderr } = await runCscli(["decisions", "delete", "--ip", ip]);
-    invalidateDecisionCache();
-    return { ip, method: "cscli", message: `${stdout}${stderr}`.trim() };
+    try {
+      const { stdout, stderr } = await runCscli(["decisions", "delete", "--ip", ip]);
+      invalidateDecisionCache();
+      return { ip, method: "cscli", message: `${stdout}${stderr}`.trim() };
+    } catch (error) {
+      // Docker not reachable (no socket mounted): fall back to the LAPI.
+      if (!isDockerUnavailable(error)) throw cscliError(error);
+    }
   }
 
   const token = await watcherToken();
@@ -70,7 +75,15 @@ async function runCscli(args) {
   return execFileAsync("docker", ["exec", config.crowdsecContainer, "cscli", ...args], { timeout: 15000, maxBuffer: 1024 * 1024 });
 }
 
+const DOCKER_HINT = "Docker is not reachable. Mount /var/run/docker.sock (read-only) into the CrowdSec Map container, or remove CROWDSEC_CONTAINER to use the LAPI only.";
+
+export function isDockerUnavailable(error) {
+  const text = `${error?.code || ""} ${error?.stderr || ""} ${error?.stdout || ""} ${error?.message || ""}`;
+  return error?.code === "ENOENT" || /docker\.sock|Cannot connect to the Docker daemon|docker daemon|permission denied while trying to connect/i.test(text);
+}
+
 function cscliError(error) {
+  if (isDockerUnavailable(error)) return actionError(DOCKER_HINT, 501);
   const detail = String(error.stderr || error.stdout || error.message).trim().split("\n").slice(-1)[0];
   return actionError(`cscli failed: ${detail}`, 502);
 }
@@ -104,6 +117,7 @@ export async function readAllowlists() {
     const parsed = JSON.parse(stdout || "[]");
     names = (Array.isArray(parsed) ? parsed : []).map((item) => String(item?.name || "")).filter(Boolean);
   } catch (error) {
+    if (isDockerUnavailable(error)) return { generatedAt: new Date().toISOString(), lists: [], available: false, warning: DOCKER_HINT };
     throw cscliError(error);
   }
 
