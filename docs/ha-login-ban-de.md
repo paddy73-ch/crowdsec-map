@@ -1,5 +1,7 @@
 # Home-Assistant-Fehlanmeldungen mit CrowdSec sperren (v2, ohne SSH)
 
+> Die ältere Variante per SSH (v1) ist in [ha-login-ban-ssh-de.md](ha-login-ban-ssh-de.md) dokumentiert.
+
 Nach **5 falschen Logins in 5 Minuten** sperrt CrowdSec eine öffentliche IP für **24 Stunden**. LAN-Adressen werden ignoriert.
 
 **Stand:** 08.12.2026. Getestet mit Home Assistant OS (Core 2026.12.1), CrowdSec 1.8.2 in Docker auf Unraid, Firewall-Bouncer 0.0.36 (iptables) und NginxProxyManager.
