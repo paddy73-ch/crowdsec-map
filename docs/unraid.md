@@ -49,7 +49,7 @@ Use `main` instead of `dev` for the stable template. Updating the template does 
 - `INVESTIGATION_AUTO_DETECT`: automatically read file acquisitions from the configured CrowdSec container, default `true`. Requires `CROWDSEC_CONTAINER` and the Docker socket mount.
 - `INVESTIGATION_MAX_LINES`: default sampled lines per log source, default `50`, UI limit `1-200`.
 - `INVESTIGATION_TIMEOUT_MS`: maximum scan time, default `8000`.
-- Docker socket mount is optional but required when using `cscli` via `CROWDSEC_CONTAINER`.
+- Docker socket mount is optional but required when using `cscli` via `CROWDSEC_CONTAINER`. `CROWDSEC_CONTAINER` must match the actual name of your CrowdSec container; it is not auto-detected. The Whitelists view, "Delete decision" and "Allowlist IP" also run `cscli` in that container.
 - LAPI mode avoids Docker socket access and is preferred when you have watcher or bouncer credentials.
 
 For Investigation, CrowdSec Map automatically reads file acquisitions from `acquis.yaml` and `acquis.d` when `CROWDSEC_CONTAINER` and the Docker socket are configured. It reads those files from the CrowdSec container directly, so no additional log mount is needed. For extra logs that CrowdSec does not acquire, mount the relevant host log directories or files read-only and point `INVESTIGATION_LOG_PATHS` to the paths visible inside the container.
