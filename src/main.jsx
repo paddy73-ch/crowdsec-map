@@ -693,7 +693,7 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
         <p>{subtitle}</p>
       </div>
       <div className="toolbarControls">
-        {view === "live" || view === "history" && <div className="toolbarStatus">
+        {(view === "live" || view === "history") && <div className="toolbarStatus">
           {!data?.demoMode && <>
           <div className="toolbarMenuWrap">
             <span>Source</span>

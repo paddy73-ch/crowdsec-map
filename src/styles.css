@@ -3570,7 +3570,7 @@ p {
     gap: 10px;
   }
 
-  .toolbarControls .viewSwitch { grid-column: 1 / -1; }
+  .toolbarControls .viewSwitch { grid-column: 1 / -1; order: -1; }
   .toolbarControls .settingsToggle { grid-column: 3; grid-row: 2; justify-self: end; margin: 0; }
   .toolbarControls .themeToggle { grid-column: 4; grid-row: 2; justify-self: end; margin: 0; }
 
@@ -3636,14 +3636,14 @@ p {
 
   .toolbarControls {
     display: grid;
-    grid-template-columns: 330px max-content 42px 42px;
+    grid-template-columns: max-content max-content 42px 42px;
     align-items: end;
     gap: 12px;
     margin-right: 4px;
   }
 
-  .toolbarControls .viewSwitch { grid-column: 1; }
-  .toolbarControls .toolbarStatus { grid-column: 2; }
+  .toolbarControls .toolbarStatus { grid-column: 1; }
+  .toolbarControls .viewSwitch { grid-column: 2; }
   .toolbarControls > button[title="Refresh"] { grid-column: 3; }
   .toolbarControls .themeToggle { grid-column: 4; margin: 0; }
 }
