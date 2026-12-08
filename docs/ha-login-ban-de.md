@@ -4,7 +4,9 @@
 
 Nach **5 falschen Logins in 5 Minuten** sperrt CrowdSec eine öffentliche IP für **24 Stunden**. LAN-Adressen werden ignoriert.
 
-**Stand:** 08.12.2026. Getestet mit Home Assistant OS (Core 2026.12.1), CrowdSec 1.8.2 in Docker auf Unraid, Firewall-Bouncer 0.0.36 (iptables) und NginxProxyManager.
+**Stand:** 08.12.2026. Getestet mit Home Assistant OS (Core 2026.12.1), CrowdSec 1.8.2 in Docker auf Unraid, Firewall-Bouncer 0.0.36 (iptables) und NginxProxyManager. Ebenfalls erfolgreich getestet mit Home Assistant in Docker (Container statt HA OS) und Zoraxy als Reverse Proxy mit Bouncer: Nach der Sperre liefert der Proxy "Forbidden".
+
+Läuft bei Ihnen schon die ältere SSH-Variante? Siehe [Von v1 auf v2 umsteigen](#von-v1-auf-v2-umsteigen).
 
 ## So funktioniert es
 
@@ -95,6 +97,17 @@ ls -l /config/crowdsec
 ```
 
 Ist SSH als root gesperrt, die Datei auf einem anderen sicheren Weg übertragen. Nicht per Chat oder Mail.
+
+**Läuft Home Assistant als Docker-Container** (nicht HA OS), gibt es das Add-on-Terminal nicht. Dann den Ordner `/config/crowdsec` direkt auf dem Host von HA anlegen (dort, wo das `/config`-Verzeichnis des Containers liegt) und die Rechte wie oben setzen. Ein Connector oder Dienst, der nur in HA läuft, darf dort oft nicht schreiben. Die Dateien dann über den Host ablegen.
+
+**Ohne SSH auf dem CrowdSec-Host:** Die Zugangsdaten lassen sich auch direkt aus dem Container lesen und an der Zielstelle speichern, ohne `scp`. Läuft CrowdSec in einem Proxmox-Container, geht das z. B. vom Proxmox-Host aus (`CT_ID` ist die Nummer des Containers):
+
+```bash
+pct exec CT_ID -- docker exec CONTAINER cat /etc/crowdsec/ha-credentials.yaml > /pfad/zu/config/crowdsec/credentials.yaml
+chmod 600 /pfad/zu/config/crowdsec/credentials.yaml
+```
+
+Die Datei enthält ein Passwort. Den Inhalt nie in den Chat oder ins Terminal-Log ausgeben, nur in die Zieldatei umleiten.
 
 Danach die Kopien auf dem CrowdSec-Host löschen:
 
@@ -335,7 +348,7 @@ docker exec CONTAINER cscli decisions list --ip TEST_IP
 docker exec CONTAINER cscli decisions delete --ip TEST_IP
 ```
 
-**C) Wirkt der Bouncer?** Während der Sperre darf `https://HA_DOMAIN` am Handy im Inkognito-Tab nicht laden.
+**C) Wirkt der Bouncer?** Während der Sperre darf `https://HA_DOMAIN` am Handy im Inkognito-Tab nicht laden. Der Inkognito-Tab ist wichtig, damit keine gespeicherte Sitzung oder Cache-Seite das Ergebnis verfälscht. Je nach Proxy zeigt die Sperre "Forbidden" (z. B. Zoraxy) oder eine leere Seite.
 
 Lädt die Seite trotzdem, zuerst im Proxy-Log nachsehen, mit welcher IP das Handy ankommt. Mobilfunkanbieter wechseln die IP teils laufend. Dann für 3 Minuten den kleinen Bereich sperren, aus dem das Handy kommt (Beispiel anpassen). Das hebt sich von selbst auf:
 
@@ -350,6 +363,30 @@ Erst wenn Schritt 7 funktioniert: Einstellungen → System → Netzwerk → HTTP
 Beim Speichern startet HA neu. Danach die Änderung **innert weniger Minuten bestätigen**, sonst macht HA sie rückgängig.
 
 Die IP-Sperre eingeschaltet lassen: Sie ist das zweite Netz, falls CrowdSec ausfällt. Sie sperrt dauerhaft. Zum Aufheben den Eintrag in `/config/ip_bans.yaml` löschen und HA neu starten.
+
+## Von v1 auf v2 umsteigen
+
+Läuft schon die [SSH-Variante (v1)](ha-login-ban-ssh-de.md), diese Reihenfolge einhalten, damit es nie eine Lücke ohne Schutz gibt:
+
+1. v2 komplett einrichten und testen (Schritte 1 bis 7). In Schritt 5 und 6 darauf achten, dass `shell_command.crowdsec_record_failed_login` und die Automation **nicht doppelt** vorkommen: Die v1-Einträge mit gleichem Namen ersetzen, nicht ergänzen.
+2. Erst wenn der Test bestanden ist, v1 aufräumen.
+
+**In Home Assistant:**
+
+- Den alten SSH-Schlüssel löschen: `rm -r /config/ssh` (nur, wenn dort nichts anderes liegt, sonst nur `ha_crowdsec_ed25519*` und den `known_hosts`-Eintrag des CrowdSec-Hosts).
+- Die alte `shell_command`-Definition mit dem `ssh`-Aufruf entfernen bzw. durch die v2-Version ersetzen.
+- Die alte Automation löschen, falls die v2-Automation daneben besteht.
+
+**Auf dem CrowdSec-Host:**
+
+```bash
+rm /usr/local/sbin/ha-crowdsec-ban
+rm -r /var/lib/ha-crowdsec-login-ban
+userdel -r ha-crowdsec
+```
+
+- Die Gruppenzugehörigkeit `docker` verschwindet mit dem Benutzer.
+- Wird SSH auf dem Host sonst nicht gebraucht, den Dienst wieder abschalten (`systemctl disable --now ssh`). Prüfen, dass nichts anderes darauf angewiesen ist, z. B. Backups oder andere Automationen.
 
 ## Betrieb
 
