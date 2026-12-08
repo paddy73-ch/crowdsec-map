@@ -3710,6 +3710,18 @@ p {
   line-height: 1.45;
 }
 
+.settingsGroup { margin-top: 12px; padding: 12px; border: 1px solid rgba(151, 181, 176, 0.14); border-radius: 8px; }
+.settingsGroup > strong { display: block; font-size: 13px; }
+.settingsGroup > small { display: block; margin-top: 4px; color: #8da39f; font-size: 12px; line-height: 1.45; }
+.homePicker { display: block; width: 100%; height: auto; margin-top: 10px; border-radius: 6px; cursor: crosshair; }
+.homeInputs { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px; align-items: end; margin-top: 10px; }
+.homeInputs label span { display: block; font-size: 11px; color: #8da39f; margin-bottom: 3px; }
+.homeInputs input { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.homeInputs input[aria-invalid="true"] { border-color: #ff6b6b; }
+.homeInputs button { padding: 6px 10px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; font: inherit; }
+.homeInputs button:disabled { opacity: .4; cursor: default; }
+.homeError { display: block; margin-top: 6px; color: #ff6b6b; font-size: 12px; }
+
 .settingsModal {
   width: min(520px, 100%);
 }
