@@ -3570,7 +3570,9 @@ p {
     gap: 10px;
   }
 
-  .toolbarControls .viewSwitch { grid-column: 1 / -1; }
+  .toolbarControls .viewSwitch { grid-column: 1 / -1; grid-row: 1; }
+  .toolbarControls .toolbarStatus { grid-column: 1; grid-row: 2; }
+  .toolbarControls > button[title="Refresh"] { grid-column: 2; grid-row: 2; }
   .toolbarControls .settingsToggle { grid-column: 3; grid-row: 2; justify-self: end; margin: 0; }
   .toolbarControls .themeToggle { grid-column: 4; grid-row: 2; justify-self: end; margin: 0; }
 
@@ -3643,8 +3645,8 @@ p {
     margin-right: 4px;
   }
 
-  .toolbarControls .viewSwitch { grid-column: 1; }
-  .toolbarControls .toolbarStatus { grid-column: 2; }
+  .toolbarControls .toolbarStatus { grid-column: 1; grid-row: 1; }
+  .toolbarControls .viewSwitch { grid-column: 2; grid-row: 1; }
   .toolbarControls > button[title="Refresh"] { grid-column: 3; }
   .toolbarControls .themeToggle { grid-column: 4; margin: 0; }
 }
@@ -3762,7 +3764,8 @@ p {
 /* Five view tabs no longer fit beside the title on smaller screens: wrap instead of squeezing. */
 @media (min-width: 621px) and (max-width: 1400px) {
   .toolbar { height: auto; min-height: auto; flex-wrap: wrap; row-gap: 8px; }
-  .toolbar .toolbarControls { margin-left: auto; }
+  /* controls always get their own row, otherwise the tabs jump with the title length */
+  .toolbar .toolbarControls { flex-basis: 100%; justify-content: end; }
   .toolbar .hiddenMenuTrigger { top: calc(100% + 14px); }
 }
 
@@ -3776,4 +3779,10 @@ p {
 
 @media (max-width: 620px) {
   .toolbar .hiddenMenuTrigger { top: 16px; right: 14px; }
+}
+
+/* one-line subtitle on phones so the tabs do not move on pages with a longer text */
+@media (max-width: 620px) {
+  .toolbar > div:first-child { min-width: 0; }
+  .toolbar p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }

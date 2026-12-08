@@ -693,48 +693,6 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
         <p>{subtitle}</p>
       </div>
       <div className="toolbarControls">
-        <div className="viewSwitch" role="group" aria-label="Dashboard view">
-          <button
-            type="button"
-            className={view === "live" ? "active" : ""}
-            onClick={() => setView("live")}
-            title="Live map"
-          >
-            <MapIcon size={15} /> Live
-          </button>
-          <button
-            type="button"
-            className={view === "history" ? "active" : ""}
-            onClick={() => setView("history")}
-            title="History analysis"
-          >
-            <BarChart3 size={15} /> History
-          </button>
-          <button
-            type="button"
-            className={view === "protection" ? "active" : ""}
-            onClick={() => setView("protection")}
-            title="Protection statistics from access logs"
-          >
-            <ShieldCheck size={15} /> Protection
-          </button>
-          <button
-            type="button"
-            className={view === "decisions" ? "active" : ""}
-            onClick={() => setView("decisions")}
-            title="Block decisions"
-          >
-            <ShieldAlert size={15} /> Decisions
-          </button>
-          <button
-            type="button"
-            className={view === "whitelists" ? "active" : ""}
-            onClick={() => setView("whitelists")}
-            title="Allowlisted IPs"
-          >
-            <ShieldCheck size={15} /> Whitelists
-          </button>
-        </div>
         {(view === "live" || view === "history") && <div className="toolbarStatus">
           {!data?.demoMode && <>
           <div className="toolbarMenuWrap">
@@ -807,6 +765,48 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
             )}
           </div>
         </div>}
+        <div className="viewSwitch" role="group" aria-label="Dashboard view">
+          <button
+            type="button"
+            className={view === "live" ? "active" : ""}
+            onClick={() => setView("live")}
+            title="Live map"
+          >
+            <MapIcon size={15} /> Live
+          </button>
+          <button
+            type="button"
+            className={view === "history" ? "active" : ""}
+            onClick={() => setView("history")}
+            title="History analysis"
+          >
+            <BarChart3 size={15} /> History
+          </button>
+          <button
+            type="button"
+            className={view === "protection" ? "active" : ""}
+            onClick={() => setView("protection")}
+            title="Protection statistics from access logs"
+          >
+            <ShieldCheck size={15} /> Protection
+          </button>
+          <button
+            type="button"
+            className={view === "decisions" ? "active" : ""}
+            onClick={() => setView("decisions")}
+            title="Block decisions"
+          >
+            <ShieldAlert size={15} /> Decisions
+          </button>
+          <button
+            type="button"
+            className={view === "whitelists" ? "active" : ""}
+            onClick={() => setView("whitelists")}
+            title="Allowlisted IPs"
+          >
+            <ShieldCheck size={15} /> Whitelists
+          </button>
+        </div>
         <button type="button" onClick={onRefresh} disabled={loading && (view === "live" || view === "history")} title="Refresh" aria-label="Refresh">
           <RefreshCcw size={17} className={loading ? "spin" : ""} />
         </button>
