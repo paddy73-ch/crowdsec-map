@@ -1280,6 +1280,33 @@ function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     }
   }, []);
 
+  const [newIp, setNewIp] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [addResult, setAddResult] = useState(null);
+  const addIp = async (event) => {
+    event.preventDefault();
+    const ip = newIp.trim();
+    if (!ip) return;
+    setAdding(true);
+    setAddResult(null);
+    try {
+      const response = await fetch("/api/actions/allowlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" },
+        body: JSON.stringify({ ip })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      setAddResult({ ok: true, text: `${ip} added to ${payload.allowlist || "the allowlist"}; existing decisions removed.` });
+      setNewIp("");
+      load();
+    } catch (addError) {
+      setAddResult({ ok: false, text: addError.message });
+    } finally {
+      setAdding(false);
+    }
+  };
+
   useEffect(() => { load(); }, [load, refreshSignal]);
   useEffect(() => {
     const interval = window.setInterval(load, refreshSeconds * 1000);
@@ -1292,6 +1319,13 @@ function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
         <Metric icon={<ShieldCheck />} label="Allowlists" value={data?.lists?.length || 0} />
         <Metric icon={<Search />} label="Allowlisted entries" value={data?.total || 0} />
       </div>
+      {data?.available && data.actionsEnabled && (
+        <form className="whitelistAddForm" onSubmit={addIp}>
+          <input value={newIp} onChange={(event) => setNewIp(event.target.value)} placeholder="IP address to allowlist, e.g. 203.0.113.7" aria-label="IP address to allowlist" spellCheck="false" />
+          <button type="submit" disabled={adding || !newIp.trim()}>{adding ? "Adding…" : "Add to cs_map_allow"}</button>
+          {addResult && <span className={`eventActionResult ${addResult.ok ? "ok" : "error"}`} role="status">{addResult.text}</span>}
+        </form>
+      )}
       {error && <div className="warning">whitelists: {error}</div>}
       {!error && data?.warning && <div className="warning">{data.warning}</div>}
       {!error && loading && !data && <div className="modalLoading">Loading CrowdSec allowlists...</div>}

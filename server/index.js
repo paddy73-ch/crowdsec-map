@@ -127,7 +127,7 @@ app.post("/api/actions/allowlist", express.json({ limit: "1kb" }), actionRoute(a
 
 app.get("/api/allowlists", async (_request, response) => {
   try {
-    response.json(await readAllowlists());
+    response.json({ ...(await readAllowlists()), actionsEnabled: config.actionsEnabled && !config.demoMode });
   } catch (error) {
     response.status(error.status || 500).json({ error: error.message });
   }
