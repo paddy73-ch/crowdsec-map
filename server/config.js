@@ -2,6 +2,7 @@ export const config = {
   port: Number(process.env.PORT || 8088),
   dataSource: process.env.DATA_SOURCE || "auto",
   demoMode: parseBoolean(process.env.DEMO_MODE, false),
+  actionsEnabled: parseBoolean(process.env.ACTIONS_ENABLED, false),
   attacksCacheSeconds: Number(process.env.ATTACKS_CACHE_SECONDS || 5),
   demoSnapshotFile: process.env.DEMO_SNAPSHOT_FILE || "data/demo-snapshot.json",
   refreshSeconds: Number(process.env.REFRESH_SECONDS || 30),

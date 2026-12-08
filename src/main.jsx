@@ -69,7 +69,7 @@ function App() {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [eventDrilldown, setEventDrilldown] = useState(null);
   const [mapExpanded, setMapExpanded] = useState(false);
-  const [viewRefreshSignals, setViewRefreshSignals] = useState({ protection: 0, decisions: 0 });
+  const [viewRefreshSignals, setViewRefreshSignals] = useState({ protection: 0, decisions: 0, whitelists: 0 });
   const [selectedMapGroup, setSelectedMapGroup] = useState(null);
   const [filters, setFilters] = useState({ query: "", country: "all", scenario: "all", age: "all" });
   const requestControllerRef = useRef(null);
@@ -133,7 +133,7 @@ function App() {
   }, [filteredAttacks, selectedEvent]);
 
   const refreshCurrentView = useCallback(() => {
-    if (view === "protection" || view === "decisions") {
+    if (view === "protection" || view === "decisions" || view === "whitelists") {
       setViewRefreshSignals((current) => ({ ...current, [view]: current[view] + 1 }));
       return;
     }
@@ -168,7 +168,7 @@ function App() {
               <AgeLegend />
             </div>
             <EventTable attacks={filteredAttacks} activeBans={data?.activeBans || []} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent} />
-            {selectedEvent && <EventDetailDrawer event={selectedEvent} activeBans={data?.activeBans || []} onClose={() => setSelectedEvent(null)} onInvestigate={(ip) => { setSelectedEvent(null); setSelectedIp(ip); }} />}
+            {selectedEvent && <EventDetailDrawer event={selectedEvent} activeBans={data?.activeBans || []} actions={data?.actionsEnabled ? { allowlist: Boolean(data.allowlistEnabled), onDone: loadData } : null} onClose={() => setSelectedEvent(null)} onInvestigate={(ip) => { setSelectedEvent(null); setSelectedIp(ip); }} />}
             {eventDrilldown && <EventCollectionDrawer detail={eventDrilldown} activeBans={data?.activeBans || []} onClose={() => setEventDrilldown(null)} onInvestigate={(ip) => { setEventDrilldown(null); setSelectedIp(ip); }} />}
             {mapExpanded && <ExpandedMapModal attacks={filteredAttacks} home={homeOverride || data?.home} error={error || data?.warning} selectedGroup={selectedMapGroup} onSelectGroup={setSelectedMapGroup} onClose={() => { setMapExpanded(false); setSelectedMapGroup(null); }} onInspect={(detail) => { setMapExpanded(false); setSelectedMapGroup(null); setEventDrilldown(detail); }} onInvestigate={(ip) => { setMapExpanded(false); setSelectedMapGroup(null); setSelectedIp(ip); }} />}
           </>
@@ -176,6 +176,8 @@ function App() {
           <HistoryView />
         ) : view === "protection" ? (
           <ProtectionView refreshSignal={viewRefreshSignals.protection} onSelectIp={setSelectedIp} hideInternal={hideInternal} />
+        ) : view === "whitelists" ? (
+          <WhitelistsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.whitelists} />
         ) : (
           <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
@@ -287,7 +289,7 @@ function EventTable({ attacks, activeBans, selectedEvent, onSelectEvent }) {
   );
 }
 
-function EventDetailDrawer({ event, activeBans, onClose, onInvestigate }) {
+function EventDetailDrawer({ event, activeBans, actions, onClose, onInvestigate }) {
   const ban = activeBans.find((item) => (item.ip || item.value) === event.ip);
   const blocked = Boolean(ban || event.decisionType === "ban");
   useEffect(() => {
@@ -295,11 +297,58 @@ function EventDetailDrawer({ event, activeBans, onClose, onInvestigate }) {
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [onClose]);
+  const [pending, setPending] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+  useEffect(() => { setPending(null); setResult(null); }, [event.ip]);
+  const runAction = async (kind) => {
+    setBusy(true);
+    setResult(null);
+    try {
+      const response = await fetch(`/api/actions/${kind}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" },
+        body: JSON.stringify({ ip: event.ip })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      setResult({ ok: true, text: kind === "allowlist" ? "IP added to the allowlist and decisions removed." : "Decisions deleted." });
+      actions.onDone?.();
+    } catch (error) {
+      setResult({ ok: false, text: error.message });
+    } finally {
+      setBusy(false);
+      setPending(null);
+    }
+  };
+  const confirmText = {
+    "delete-decision": `Delete all CrowdSec decisions for ${event.ip}? The IP can be banned again if it keeps attacking.`,
+    allowlist: `Add ${event.ip} to the CrowdSec allowlist and remove its decisions? It will no longer be banned.`
+  };
   return (
     <aside className="eventDrawer" aria-label={`Event details for ${event.ip}`}>
       <header><div><span>Selected event</span><h3>{event.ip}</h3><p>{event.country || "Unknown location"}{event.city ? ` · ${event.city}` : ""}</p></div><button type="button" onClick={onClose} aria-label="Close event details"><X size={18} /></button></header>
       <div className="eventDrawerStatus"><span className={`eventStatus ${blocked ? "blocked" : "observed"}`}>{blocked ? "Blocked" : "Observed"}</span><time>{formatRelativeTime(event.createdAt)}</time></div>
       <dl><div><dt>Scenario</dt><dd>{readableScenario(event.scenario)}</dd></div><div><dt>Attempts</dt><dd>{event.count || 1}</dd></div><div><dt>Country</dt><dd>{event.country || "Unknown"}</dd></div><div><dt>ASN / provider</dt><dd>{event.asn || event.asName || "Not available"}</dd></div><div><dt>Decision</dt><dd>{ban?.type || event.decisionType || "observe"}</dd></div><div><dt>Detected</dt><dd>{new Date(event.createdAt).toLocaleString()}</dd></div></dl>
+      {actions && (
+        <div className="eventActions">
+          {result && <p className={`eventActionResult ${result.ok ? "ok" : "error"}`} role="status">{result.text}</p>}
+          {pending ? (
+            <div className="eventActionConfirm">
+              <p>{confirmText[pending]}</p>
+              <div>
+                <button type="button" disabled={busy} onClick={() => setPending(null)}>Cancel</button>
+                <button type="button" className="danger" disabled={busy} onClick={() => runAction(pending)}>{busy ? "Working…" : "Confirm"}</button>
+              </div>
+            </div>
+          ) : (
+            <div className="eventActionButtons">
+              <button type="button" onClick={() => { setResult(null); setPending("delete-decision"); }}>Delete decision</button>
+              {actions.allowlist && <button type="button" onClick={() => { setResult(null); setPending("allowlist"); }}>Add to allowlist</button>}
+            </div>
+          )}
+        </div>
+      )}
       <button type="button" className="investigateEvent" onClick={() => onInvestigate(event.ip)}>Investigate IP <ArrowUpRight size={16} /></button>
     </aside>
   );
@@ -632,8 +681,8 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
 
   useEffect(() => cancelHiddenMenuLongPress, []);
 
-  const title = view === "live" ? (data?.demoMode ? "Demo snapshot" : "Live attacks") : view === "history" ? "History" : view === "protection" ? "Protection" : "Block decisions";
-  const subtitle = view === "live" ? `${data?.demoMode ? "Sanitized snapshot updated" : "Last update"} ${formatTime(data?.generatedAt)}` : view === "history" ? `Repeated sources ${formatTime(data?.generatedAt)}` : view === "protection" ? "Proxy access logs · no Grafana or Prometheus required" : "Enforcement data · not detected attacks";
+  const title = view === "live" ? (data?.demoMode ? "Demo snapshot" : "Live attacks") : view === "history" ? "History" : view === "protection" ? "Protection" : view === "whitelists" ? "Whitelists" : "Block decisions";
+  const subtitle = view === "live" ? `${data?.demoMode ? "Sanitized snapshot updated" : "Last update"} ${formatTime(data?.generatedAt)}` : view === "history" ? `Repeated sources ${formatTime(data?.generatedAt)}` : view === "protection" ? "Proxy access logs · no Grafana or Prometheus required" : view === "whitelists" ? "CrowdSec allowlists · IPs that are never banned" : "Enforcement data · not detected attacks";
   return (
     <header className={`toolbar ${view === "live" ? "toolbarLive" : "toolbarHistory"}`}>
       <div>
@@ -644,41 +693,7 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
         <p>{subtitle}</p>
       </div>
       <div className="toolbarControls">
-        <div className="viewSwitch" role="group" aria-label="Dashboard view">
-          <button
-            type="button"
-            className={view === "live" ? "active" : ""}
-            onClick={() => setView("live")}
-            title="Live map"
-          >
-            <MapIcon size={15} /> Live
-          </button>
-          <button
-            type="button"
-            className={view === "history" ? "active" : ""}
-            onClick={() => setView("history")}
-            title="History analysis"
-          >
-            <BarChart3 size={15} /> History
-          </button>
-          <button
-            type="button"
-            className={view === "protection" ? "active" : ""}
-            onClick={() => setView("protection")}
-            title="Protection statistics from access logs"
-          >
-            <ShieldCheck size={15} /> Protection
-          </button>
-          <button
-            type="button"
-            className={view === "decisions" ? "active" : ""}
-            onClick={() => setView("decisions")}
-            title="Block decisions"
-          >
-            <ShieldAlert size={15} /> Decisions
-          </button>
-        </div>
-        {view !== "decisions" && view !== "protection" && <div className="toolbarStatus">
+        {view === "live" || view === "history" && <div className="toolbarStatus">
           {!data?.demoMode && <>
           <div className="toolbarMenuWrap">
             <span>Source</span>
@@ -750,7 +765,49 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
             )}
           </div>
         </div>}
-        <button type="button" onClick={onRefresh} disabled={loading && view !== "decisions" && view !== "protection"} title="Refresh" aria-label="Refresh">
+        <div className="viewSwitch" role="group" aria-label="Dashboard view">
+          <button
+            type="button"
+            className={view === "live" ? "active" : ""}
+            onClick={() => setView("live")}
+            title="Live map"
+          >
+            <MapIcon size={15} /> Live
+          </button>
+          <button
+            type="button"
+            className={view === "history" ? "active" : ""}
+            onClick={() => setView("history")}
+            title="History analysis"
+          >
+            <BarChart3 size={15} /> History
+          </button>
+          <button
+            type="button"
+            className={view === "protection" ? "active" : ""}
+            onClick={() => setView("protection")}
+            title="Protection statistics from access logs"
+          >
+            <ShieldCheck size={15} /> Protection
+          </button>
+          <button
+            type="button"
+            className={view === "decisions" ? "active" : ""}
+            onClick={() => setView("decisions")}
+            title="Block decisions"
+          >
+            <ShieldAlert size={15} /> Decisions
+          </button>
+          <button
+            type="button"
+            className={view === "whitelists" ? "active" : ""}
+            onClick={() => setView("whitelists")}
+            title="Allowlisted IPs"
+          >
+            <ShieldCheck size={15} /> Whitelists
+          </button>
+        </div>
+        <button type="button" onClick={onRefresh} disabled={loading && (view === "live" || view === "history")} title="Refresh" aria-label="Refresh">
           <RefreshCcw size={17} className={loading ? "spin" : ""} />
         </button>
         <button type="button" className="settingsToggle" onClick={onOpenSettings} title="Settings" aria-label="Settings">
@@ -1200,6 +1257,68 @@ function ProtectionIpModal({ hostname, kind, days, hideInternal, onClose, onSele
         )}
       </section>
     </div>
+  );
+}
+
+function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/allowlists");
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      setData(payload);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load, refreshSignal]);
+  useEffect(() => {
+    const interval = window.setInterval(load, refreshSeconds * 1000);
+    return () => window.clearInterval(interval);
+  }, [load, refreshSeconds]);
+
+  return (
+    <section className="decisionsView whitelistsView">
+      <div className="decisionsSummary">
+        <Metric icon={<ShieldCheck />} label="Allowlists" value={data?.lists?.length || 0} />
+        <Metric icon={<Search />} label="Allowlisted entries" value={data?.total || 0} />
+      </div>
+      {error && <div className="warning">whitelists: {error}</div>}
+      {!error && data?.warning && <div className="warning">{data.warning}</div>}
+      {!error && loading && !data && <div className="modalLoading">Loading CrowdSec allowlists...</div>}
+      {data?.available && data.lists.length === 0 && <p className="empty">No allowlists found</p>}
+      {data?.lists?.map((list) => (
+        <div className="decisionsTableWrap whitelistList" key={list.name}>
+          <h3>{list.name} <small>{list.items.length} {list.items.length === 1 ? "entry" : "entries"}</small></h3>
+          {list.description && <p className="whitelistDescription">{list.description}</p>}
+          {list.error && <div className="warning">{list.error}</div>}
+          {list.items.length > 0 && (
+            <table className="decisionsTable">
+              <thead><tr><th>Value</th><th>Description</th><th>Added</th><th>Expires</th></tr></thead>
+              <tbody>
+                {list.items.map((item) => (
+                  <tr className={isIpv4(item.value) ? "clickableRow" : ""} key={item.value} onClick={() => isIpv4(item.value) && onSelectIp(item.value)}>
+                    <td><strong>{item.value}</strong></td>
+                    <td>{item.description || "–"}</td>
+                    <td>{item.createdAt ? new Date(item.createdAt).toLocaleString() : "–"}</td>
+                    <td>{item.expiration && !item.expiration.startsWith("0001") ? new Date(item.expiration).toLocaleString() : "never"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      ))}
+    </section>
   );
 }
 
