@@ -20,7 +20,8 @@ export default [
       },
       globals: {
         ...globals.browser,
-        ...globals.node
+        ...globals.node,
+        __APP_COMMIT__: "readonly"
       }
     },
     plugins: {

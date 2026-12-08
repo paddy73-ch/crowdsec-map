@@ -4,6 +4,8 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
+ARG APP_COMMIT=""
+ENV APP_COMMIT=$APP_COMMIT
 RUN npm run build
 
 FROM node:22-alpine

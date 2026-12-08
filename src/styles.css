@@ -3819,3 +3819,50 @@ button:not(:disabled):active,
   .mapSourcePanel { background: rgb(7, 20, 25); }
   .expandedMapBackdrop { background: rgb(2, 8, 11); }
 }
+
+.versionLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8da39f;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.versionLink:hover {
+  color: #c9dcd8;
+}
+
+.versionLink:active {
+  opacity: 0.7;
+}
+
+.changelogBody {
+  max-height: min(640px, calc(100dvh - 160px));
+  overflow: auto;
+  line-height: 1.5;
+}
+
+.changelogBody h3,
+.changelogBody h4,
+.changelogBody h5 {
+  margin: 16px 0 6px;
+}
+
+.changelogBody ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.changelogBody li {
+  margin: 4px 0;
+}
+
+.changelogBody code {
+  font-size: 0.92em;
+}

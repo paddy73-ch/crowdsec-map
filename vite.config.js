@@ -3,6 +3,9 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   base: "./",
+  define: {
+    __APP_COMMIT__: JSON.stringify((process.env.APP_COMMIT || "").slice(0, 7))
+  },
   plugins: [react()],
   server: {
     port: 5173,
