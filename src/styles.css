@@ -3623,7 +3623,8 @@ p {
 @media (min-width: 901px) {
   .mapStage--history,
   .mapStage--decisions,
-  .mapStage--protection {
+  .mapStage--protection,
+  .mapStage--whitelists {
     grid-template-rows: auto minmax(0, 1fr);
     align-content: start;
   }
@@ -3636,7 +3637,7 @@ p {
 
   .toolbarControls {
     display: grid;
-    grid-template-columns: 330px max-content 42px 42px;
+    grid-template-columns: max-content max-content 42px 42px;
     align-items: end;
     gap: 12px;
     margin-right: 4px;
@@ -3754,3 +3755,25 @@ p {
 .whitelistAddForm button { min-height: 36px; border: 0; border-radius: 7px; padding: 0 14px; color: #06211e; background: #68ddc6; cursor: pointer; font-weight: 800; font-size: 12px; }
 .whitelistAddForm button:disabled { opacity: .55; cursor: default; }
 .themeLight .whitelistAddForm input { color: #122321; border-color: rgba(39, 87, 82, 0.2); background: #fff; }
+
+
+.mapStage { grid-template-columns: minmax(0, 1fr); }
+
+/* Five view tabs no longer fit beside the title on smaller screens: wrap instead of squeezing. */
+@media (min-width: 621px) and (max-width: 1400px) {
+  .toolbar { height: auto; min-height: auto; flex-wrap: wrap; row-gap: 8px; }
+  .toolbar .toolbarControls { margin-left: auto; }
+  .toolbar .hiddenMenuTrigger { top: calc(100% + 14px); }
+}
+
+@media (min-width: 621px) and (max-width: 1100px) {
+  .toolbar .toolbarControls { display: grid; grid-template-columns: max-content 42px 42px; align-items: end; gap: 8px 12px; }
+  .toolbar .toolbarControls .viewSwitch { grid-column: 1; grid-row: 1; }
+  .toolbar .toolbarControls > button[title="Refresh"] { grid-column: 2; grid-row: 1; }
+  .toolbar .toolbarControls .themeToggle { grid-column: 3; grid-row: 1; margin: 0; }
+  .toolbar .toolbarControls .toolbarStatus { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; }
+}
+
+@media (max-width: 620px) {
+  .toolbar .hiddenMenuTrigger { top: 16px; right: 14px; }
+}
