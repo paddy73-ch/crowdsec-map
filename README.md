@@ -233,7 +233,7 @@ ghcr.io/paddy73-ch/crowdsec-map:0.4      # newest patch of a minor version
 ghcr.io/paddy73-ch/crowdsec-map:sha-<id> # exact commit
 ```
 
-The sidebar shows the app version and the commit ID of the running build (e.g. `v0.4.0 · a1b2c3d`), so builds are easy to tell apart.
+The sidebar shows the app version and the commit ID of the running build (e.g. `v0.4.0 · a1b2c3d`), so builds are easy to tell apart. Clicking the version opens the changelog.
 
 ## Releases and Changelog
 

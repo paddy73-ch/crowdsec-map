@@ -6,6 +6,7 @@ import { feature } from "topojson-client";
 import world from "world-atlas/countries-110m.json";
 import { isInternalIp } from "../server/internalIp.js";
 import packageInfo from "../package.json";
+import changelogText from "../CHANGELOG.md?raw";
 import "./styles.css";
 
 const countries = feature(world, world.objects.countries).features;
@@ -60,6 +61,7 @@ function App() {
   const [view, setView] = useState("live");
   const [hiddenMenuOpen, setHiddenMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState(false);
   const [hideInternal, setHideInternal] = useState(readStoredHideInternal);
   const [homeOverride, setHomeOverride] = useState(readStoredHome);
   const [rawData, setData] = useState(null);
@@ -143,7 +145,7 @@ function App() {
 
   return (
     <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
-      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} />
+      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} />
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
           view={view}
@@ -183,6 +185,7 @@ function App() {
           <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
         {settingsOpen && <SettingsModal hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} />}
+        {changelogOpen && <ChangelogModal onClose={() => setChangelogOpen(false)} />}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>
       {metricMode && (
@@ -201,7 +204,7 @@ function App() {
   );
 }
 
-function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings }) {
+function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenChangelog }) {
   const rankings = useMemo(() => buildRankings(data?.alerts || [], data?.activeBans || []), [data?.alerts, data?.activeBans]);
   const uniqueAttackers = useMemo(() => new Set((data?.alerts || []).map((item) => item.ip).filter(Boolean)).size, [data?.alerts]);
   const anomaly = useMemo(() => buildAnomaly(attacks), [attacks]);
@@ -212,7 +215,7 @@ function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings }) {
         <span className="brandMark"><ShieldAlert size={22} /></span>
         <div>
           <h1>CrowdSec Map</h1>
-          <p>Live attacks <small>{APP_VERSION}</small></p>
+          <p>Live attacks <button type="button" className="versionLink" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button></p>
         </div>
         <button type="button" className="sidebarSettings" onClick={onOpenSettings} title="Settings" aria-label="Settings"><Settings size={16} /></button>
       </div>
@@ -841,6 +844,52 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
         </button>
       )}
     </header>
+  );
+}
+
+// Minimal renderer for the subset of Markdown used in CHANGELOG.md.
+function renderInline(text) {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("`") && part.endsWith("`")) return <code key={index}>{part.slice(1, -1)}</code>;
+    return part.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+  });
+}
+
+function ChangelogModal({ onClose }) {
+  const blocks = [];
+  let list = null;
+  changelogText.split("\n").forEach((line, index) => {
+    const bullet = line.match(/^\s*[*-]\s+(.*)$/);
+    if (bullet) {
+      if (!list) { list = []; blocks.push(<ul key={`l${index}`}>{list}</ul>); }
+      list.push(<li key={index}>{renderInline(bullet[1])}</li>);
+      return;
+    }
+    list = null;
+    const heading = line.match(/^(#{1,3})\s+(.*)$/);
+    if (heading) {
+      const Tag = `h${heading[1].length + 2}`;
+      blocks.push(<Tag key={index}>{renderInline(heading[2])}</Tag>);
+    } else if (line.trim()) {
+      blocks.push(<p key={index}>{renderInline(line)}</p>);
+    }
+  });
+  return (
+    <div className="modalBackdrop" role="presentation" onClick={onClose}>
+      <section className="hiddenMenuModal changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelog-title" onClick={(event) => event.stopPropagation()}>
+        <header className="modalHeader">
+          <div>
+            <h3 id="changelog-title">Changelog</h3>
+            <p>Running {APP_VERSION}</p>
+          </div>
+          <button type="button" onClick={onClose} title="Close" aria-label="Close">
+            <X size={18} />
+          </button>
+        </header>
+        <div className="hiddenMenuContent changelogBody">{blocks}</div>
+      </section>
+    </div>
   );
 }
 
