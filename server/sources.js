@@ -68,6 +68,10 @@ async function readDemoSnapshotFile() {
   return JSON.parse(await readFile(config.demoSnapshotFile, "utf8"));
 }
 
+export function invalidateDecisionCache() {
+  decisionCache = null;
+}
+
 export async function readActiveBans() {
   const command = config.crowdsecContainer
     ? ["docker", ["exec", config.crowdsecContainer, "cscli", "decisions", "list", "-o", "raw", "--limit", "0"]]

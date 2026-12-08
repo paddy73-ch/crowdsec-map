@@ -3486,7 +3486,16 @@ p {
 .eventDrawer dl div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; border-bottom: 1px solid rgba(151, 181, 176, 0.09); padding: 11px 0; }
 .eventDrawer dt { color: #78918d; font-size: 11px; }
 .eventDrawer dd { overflow: hidden; margin: 0; color: #dceae7; font-size: 12px; font-weight: 700; text-overflow: ellipsis; }
-.investigateEvent { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; margin-top: auto; border: 1px solid rgba(104, 221, 198, 0.35); border-radius: 7px; color: #06211e; background: #68ddc6; cursor: pointer; font-weight: 900; }
+.eventActions { display: grid; gap: 8px; margin-top: auto; }
+.eventActionButtons, .eventActionConfirm > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.eventActionButtons button, .eventActionConfirm button { min-height: 38px; border: 1px solid rgba(151, 181, 176, 0.22); border-radius: 7px; color: #dceae7; background: #102025; cursor: pointer; font-weight: 800; font-size: 12px; }
+.eventActionConfirm { display: grid; gap: 8px; border: 1px solid rgba(255, 170, 90, 0.4); border-radius: 7px; padding: 10px; background: rgba(255, 170, 90, 0.07); }
+.eventActionConfirm p, .eventActionResult { margin: 0; font-size: 12px; line-height: 1.4; color: #dceae7; }
+.eventActionConfirm button.danger { color: #2b0d05; border-color: transparent; background: #ff9a62; }
+.eventActionConfirm button:disabled { opacity: .6; cursor: wait; }
+.eventActionResult.ok { color: #68ddc6; }
+.eventActionResult.error { color: #ff8f8f; }
+.investigateEvent { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; margin-top: 0; border: 1px solid rgba(104, 221, 198, 0.35); border-radius: 7px; color: #06211e; background: #68ddc6; cursor: pointer; font-weight: 900; }
 
 .themeLight .liveFilterBar,
 .themeLight .toolbar { background: rgba(242, 250, 248, 0.96); }

@@ -155,6 +155,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `ATTACKS_CACHE_SECONDS` | In-memory cache duration for the live dashboard response; default `5` |
 | `CROWDSEC_CONTAINER` | Docker container name for `docker exec ... cscli` |
 | `CSCLI_COMMAND` | Command executed inside the CrowdSec container |
+| `ACTIONS_ENABLED` | Show "Delete decision" and "Allowlist IP" in the Selected event panel, default `false`. The app has no login, so enable it only behind authentication. Allowlisting needs `CROWDSEC_CONTAINER`, Docker socket access and CrowdSec 1.6.8+ |
 | `LAPI_LIMIT` | Maximum number of LAPI records; default `0` loads all records |
 | `LAPI_URL` | CrowdSec LAPI URL |
 | `LAPI_LOGIN` / `LAPI_PASSWORD` | Watcher/machine credentials for alerts |
