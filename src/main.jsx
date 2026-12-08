@@ -1307,6 +1307,29 @@ function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     }
   };
 
+  const [confirming, setConfirming] = useState(null);
+  const [removing, setRemoving] = useState(false);
+  const removeEntry = async (listName, value) => {
+    setRemoving(true);
+    setAddResult(null);
+    try {
+      const response = await fetch("/api/actions/allowlist-remove", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" },
+        body: JSON.stringify({ list: listName, value })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      setAddResult({ ok: true, text: `${value} removed from ${listName}.` });
+      load();
+    } catch (removeError) {
+      setAddResult({ ok: false, text: removeError.message });
+    } finally {
+      setRemoving(false);
+      setConfirming(null);
+    }
+  };
+
   useEffect(() => { load(); }, [load, refreshSignal]);
   useEffect(() => {
     const interval = window.setInterval(load, refreshSeconds * 1000);
@@ -1323,9 +1346,9 @@ function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
         <form className="whitelistAddForm" onSubmit={addIp}>
           <input value={newIp} onChange={(event) => setNewIp(event.target.value)} placeholder="IP address to allowlist, e.g. 203.0.113.7" aria-label="IP address to allowlist" spellCheck="false" />
           <button type="submit" disabled={adding || !newIp.trim()}>{adding ? "Adding…" : "Add to cs_map_allow"}</button>
-          {addResult && <span className={`eventActionResult ${addResult.ok ? "ok" : "error"}`} role="status">{addResult.text}</span>}
         </form>
       )}
+      {addResult && <p className={`eventActionResult ${addResult.ok ? "ok" : "error"}`} role="status">{addResult.text}</p>}
       {error && <div className="warning">whitelists: {error}</div>}
       {!error && data?.warning && <div className="warning">{data.warning}</div>}
       {!error && loading && !data && <div className="modalLoading">Loading CrowdSec allowlists...</div>}
@@ -1337,7 +1360,7 @@ function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
           {list.error && <div className="warning">{list.error}</div>}
           {list.items.length > 0 && (
             <table className="decisionsTable">
-              <thead><tr><th>Value</th><th>Description</th><th>Added</th><th>Expires</th></tr></thead>
+              <thead><tr><th>Value</th><th>Description</th><th>Added</th><th>Expires</th>{data.actionsEnabled && <th></th>}</tr></thead>
               <tbody>
                 {list.items.map((item) => (
                   <tr className={isIpv4(item.value) ? "clickableRow" : ""} key={item.value} onClick={() => isIpv4(item.value) && onSelectIp(item.value)}>
@@ -1345,6 +1368,19 @@ function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
                     <td>{item.description || "–"}</td>
                     <td>{item.createdAt ? new Date(item.createdAt).toLocaleString() : "–"}</td>
                     <td>{item.expiration && !item.expiration.startsWith("0001") ? new Date(item.expiration).toLocaleString() : "never"}</td>
+                    {data.actionsEnabled && (
+                      <td className="whitelistRemoveCell" onClick={(event) => event.stopPropagation()}>
+                        {confirming?.list === list.name && confirming.value === item.value ? (
+                          <span className="whitelistConfirm">
+                            Remove?
+                            <button type="button" className="danger" disabled={removing} onClick={() => removeEntry(list.name, item.value)}>{removing ? "…" : "Yes"}</button>
+                            <button type="button" disabled={removing} onClick={() => setConfirming(null)}>No</button>
+                          </span>
+                        ) : (
+                          <button type="button" className="whitelistRemove" aria-label={`Remove ${item.value} from ${list.name}`} title="Remove from allowlist" onClick={() => setConfirming({ list: list.name, value: item.value })}>Remove</button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
