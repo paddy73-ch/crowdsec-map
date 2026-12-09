@@ -6,6 +6,7 @@
       "package-name": "crowdsec-map",
       "changelog-path": "CHANGELOG.md",
       "include-v-in-tag": true,
+      "include-component-in-tag": false,
       "bump-minor-pre-major": false
     }
   }
