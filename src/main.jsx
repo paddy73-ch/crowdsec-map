@@ -293,14 +293,97 @@ function EventTable({ attacks, activeBans, selectedEvent, onSelectEvent }) {
   );
 }
 
+const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const DRAWER_EXIT_MS = 190;
+const DRAWER_SPRING_MS = 420;
+
+// Animated close (exit animation) plus swipe-right-to-dismiss for side drawers.
+// The drawer follows the finger 1:1; on release velocity/distance decides between dismissing and springing back.
+function useDrawerMotion(onClose) {
+  const ref = useRef(null);
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+  const dragRef = useRef(null);
+  const finishRef = useRef(onClose);
+  finishRef.current = onClose;
+
+  const finish = useCallback(() => finishRef.current(), []);
+  const close = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    if (!ref.current || prefersReducedMotion()) { finish(); return; }
+    setClosing(true);
+    window.setTimeout(finish, DRAWER_EXIT_MS);
+  }, [finish]);
+
+  const onPointerDown = (event) => {
+    if (closingRef.current || event.pointerType === "mouse" || !event.isPrimary) return;
+    dragRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY, t: event.timeStamp, dx: 0, vx: 0, active: false };
+  };
+  const onPointerMove = (event) => {
+    const drag = dragRef.current;
+    const el = ref.current;
+    if (!drag || drag.id !== event.pointerId || !el) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!drag.active) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { dragRef.current = null; return; } // vertical scroll wins
+      if (dx < 10 || Math.abs(dx) < Math.abs(dy)) return;
+      drag.active = true;
+      el.setPointerCapture?.(event.pointerId);
+      el.classList.add("dragging");
+    }
+    const next = Math.max(0, dx);
+    const dt = Math.max(1, event.timeStamp - drag.t);
+    drag.vx = (next - drag.dx) / dt;
+    drag.dx = next;
+    drag.t = event.timeStamp;
+    el.style.transform = `translateX(${next}px)`;
+  };
+  const endDrag = (event, cancelled) => {
+    const drag = dragRef.current;
+    const el = ref.current;
+    if (!drag || drag.id !== event.pointerId) return;
+    dragRef.current = null;
+    if (!drag.active || !el) return;
+    el.classList.remove("dragging");
+    const shouldClose = !cancelled && (drag.dx > el.offsetWidth * 0.35 || drag.vx > 0.5);
+    const reduce = prefersReducedMotion();
+    if (shouldClose) {
+      closingRef.current = true;
+      if (reduce) { finish(); return; }
+      el.style.transition = `transform ${DRAWER_EXIT_MS}ms cubic-bezier(0.3, 0.7, 0.4, 1)`;
+      el.style.transform = "translateX(100%)";
+      window.setTimeout(finish, DRAWER_EXIT_MS);
+    } else {
+      el.style.transition = reduce ? "none" : `transform ${DRAWER_SPRING_MS}ms var(--spring)`;
+      el.style.transform = "";
+      window.setTimeout(() => { if (ref.current) ref.current.style.transition = ""; }, DRAWER_SPRING_MS);
+    }
+  };
+
+  return {
+    close,
+    drawerProps: {
+      ref,
+      className: closing ? "closing" : "",
+      onPointerDown,
+      onPointerMove,
+      onPointerUp: (event) => endDrag(event, false),
+      onPointerCancel: (event) => endDrag(event, true)
+    }
+  };
+}
+
 function EventDetailDrawer({ event, activeBans, actions, onClose, onInvestigate }) {
+  const { close, drawerProps } = useDrawerMotion(onClose);
   const ban = activeBans.find((item) => (item.ip || item.value) === event.ip);
   const blocked = Boolean(ban || event.decisionType === "ban");
   useEffect(() => {
-    const closeOnEscape = (keyboardEvent) => keyboardEvent.key === "Escape" && onClose();
+    const closeOnEscape = (keyboardEvent) => keyboardEvent.key === "Escape" && close();
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [onClose]);
+  }, [close]);
   const [pending, setPending] = useState(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
@@ -330,8 +413,8 @@ function EventDetailDrawer({ event, activeBans, actions, onClose, onInvestigate 
     allowlist: `Add ${event.ip} to the CrowdSec allowlist and remove its decisions? It will no longer be banned.`
   };
   return (
-    <aside className="eventDrawer" aria-label={`Event details for ${event.ip}`}>
-      <header><div><span>Selected event</span><h3>{event.ip}</h3><p>{event.country || "Unknown location"}{event.city ? ` · ${event.city}` : ""}</p></div><button type="button" onClick={onClose} aria-label="Close event details"><X size={18} /></button></header>
+    <aside {...drawerProps} className={`eventDrawer ${drawerProps.className}`} aria-label={`Event details for ${event.ip}`}>
+      <header><div><span>Selected event</span><h3>{event.ip}</h3><p>{event.country || "Unknown location"}{event.city ? ` · ${event.city}` : ""}</p></div><button type="button" onClick={close} aria-label="Close event details"><X size={18} /></button></header>
       <div className="eventDrawerStatus"><span className={`eventStatus ${blocked ? "blocked" : "observed"}`}>{blocked ? "Blocked" : "Observed"}</span><time>{formatRelativeTime(event.createdAt)}</time></div>
       <dl><div><dt>Scenario</dt><dd>{readableScenario(event.scenario)}</dd></div><div><dt>Attempts</dt><dd>{event.count || 1}</dd></div><div><dt>Country</dt><dd>{event.country || "Unknown"}</dd></div><div><dt>ASN / provider</dt><dd>{event.asn || event.asName || "Not available"}</dd></div><div><dt>Decision</dt><dd>{ban?.type || event.decisionType || "observe"}</dd></div><div><dt>Detected</dt><dd>{new Date(event.createdAt).toLocaleString()}</dd></div></dl>
       {actions && (
@@ -359,16 +442,17 @@ function EventDetailDrawer({ event, activeBans, actions, onClose, onInvestigate 
 }
 
 function EventCollectionDrawer({ detail, activeBans, onClose, onInvestigate }) {
+  const { close, drawerProps } = useDrawerMotion(onClose);
   const banned = useMemo(() => new Set(activeBans.map((item) => item.ip || item.value).filter(Boolean)), [activeBans]);
   const sources = useMemo(() => groupEventSources(detail.attacks), [detail.attacks]);
   useEffect(() => {
-    const closeOnEscape = (event) => event.key === "Escape" && onClose();
+    const closeOnEscape = (event) => event.key === "Escape" && close();
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [onClose]);
+  }, [close]);
   return (
-    <aside className="eventDrawer collectionDrawer" aria-label={detail.title}>
-      <header><div><span>Event drill-down</span><h3>{detail.title}</h3><p>{detail.subtitle}</p></div><button type="button" onClick={onClose} aria-label="Close event details"><X size={18} /></button></header>
+    <aside {...drawerProps} className={`eventDrawer collectionDrawer ${drawerProps.className}`} aria-label={detail.title}>
+      <header><div><span>Event drill-down</span><h3>{detail.title}</h3><p>{detail.subtitle}</p></div><button type="button" onClick={close} aria-label="Close event details"><X size={18} /></button></header>
       <div className="collectionSummary"><span><strong>{sources.length}</strong> source IPs</span><span><strong>{new Set(detail.attacks.map((item) => item.asn || item.asName).filter(Boolean)).size}</strong> ASNs</span><span><strong>{new Set(detail.attacks.map((item) => item.scenario).filter(Boolean)).size}</strong> scenarios</span></div>
       <div className="collectionSources">
         {sources.map((source) => <article key={source.ip}><div><strong>{source.ip}</strong><span>{source.country || "Unknown"} · {source.asn || "ASN unavailable"}</span><small>{source.scenarios.join(" · ")}</small></div><div><span className={`eventStatus ${banned.has(source.ip) ? "blocked" : "observed"}`}>{banned.has(source.ip) ? "Blocked" : `${source.attempts} attempts`}</span><button type="button" onClick={() => onInvestigate(source.ip)}>Investigate IP <ArrowUpRight size={14} /></button></div></article>)}
