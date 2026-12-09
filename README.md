@@ -105,7 +105,7 @@ The Live map uses `LAPI alerts` as its primary source. In `Auto` mode it falls b
 - Ranking panels for `Countries`, `IPs`, `Scenarios`, and `Bans`.
 - Search and live filters for source IP, ASN, country, scenario, and alert age.
 - Filter-aware attack activity chart and recent security event table.
-- Inline event detail drawer with a direct path into full IP investigation.
+- Inline event detail drawer with a direct path into full IP investigation. On touch screens swipe it to the right to dismiss it; it follows the finger and springs back or closes depending on your swipe speed. Escape and the close button animate it out too. Honors `prefers-reduced-motion`.
 - Active banned IP list with remaining ban duration.
 - Timeline grouped by source IP and minute, expandable up to three rows.
 - Cached and server-paginated `Decisions` view for CrowdSec enforcement and blocklist data.

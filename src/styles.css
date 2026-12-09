@@ -3472,10 +3472,23 @@ p {
   color: #e8f3f1;
   background: rgba(7, 18, 23, 0.98);
   box-shadow: -20px 0 50px rgba(0, 0, 0, 0.38);
-  animation: eventDrawerIn 180ms ease-out;
+  touch-action: pan-y;
+  animation: eventDrawerIn 800ms var(--spring-smooth) backwards;
 }
 
-@keyframes eventDrawerIn { from { opacity: 0; transform: translateX(18px); } }
+@keyframes eventDrawerIn { from { opacity: 0; transform: translateX(100%); } }
+
+/* Spring curves (damped springs sampled into linear()); the first value is the fallback. */
+:root {
+  --spring-smooth: ease-out;
+  --spring-bounce: ease-out;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring-smooth: linear(0, 0.0616, 0.1912, 0.3374, 0.4751, 0.594, 0.6916, 0.7689, 0.8288, 0.8743, 0.9084, 0.9337, 0.9523, 0.9658, 0.9756, 0.9826, 0.9877, 0.9913, 0.9939, 0.9957, 0.997, 0.9979, 0.9985, 0.999, 1);
+    --spring-bounce: linear(0, 0.0438, 0.1483, 0.2818, 0.4226, 0.5563, 0.6749, 0.7745, 0.8544, 0.9155, 0.9601, 0.991, 1.0107, 1.0221, 1.0273, 1.0283, 1.0267, 1.0235, 1.0196, 1.0156, 1.0119, 1.0086, 1.0059, 1.0038, 1);
+  }
+}
 .eventDrawer > header { display: flex; align-items: start; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid rgba(151, 181, 176, 0.13); }
 .eventDrawer header span { color: #68ddc6; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; }
 .eventDrawer h3 { margin: 6px 0 3px; font-size: 24px; }
