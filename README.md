@@ -34,6 +34,23 @@ Then open `http://localhost:8088`. Configure LAPI credentials or the `cscli` fal
 > [!IMPORTANT]
 > **Unofficial community project:** CrowdSec Map is an independent project and is not an official CrowdSec product, service, or solution. It is not developed, maintained, endorsed, or supported by CrowdSec. CrowdSec and related names or marks belong to their respective owners.
 
+## Requirements
+
+| What | Needed for | Details |
+| --- | --- | --- |
+| Docker with Compose (or Unraid) | Always | The image `ghcr.io/paddy73-ch/crowdsec-map:latest` contains everything else. Port `8088` (change with `PORT` / the port mapping), a persistent volume at `/app/data` for History, Protection and caches |
+| A running CrowdSec with reachable LAPI | Real data | Default `http://crowdsec:8080` (`LAPI_URL`). The Map container must reach it over the Docker network or the host IP. Without it the Map shows sample data |
+| Watcher (machine) login: `LAPI_LOGIN` + `LAPI_PASSWORD` | Alerts, History, "Delete decision" without socket | Create with `cscli machines add crowdsec-map --auto`, or run `scripts/autosetup-crowdsec-map.sh` |
+| Bouncer key: `LAPI_API_KEY` | Decisions view | Create with `cscli bouncers add crowdsec-map` |
+| `CROWDSEC_CONTAINER` + Docker socket (`/var/run/docker.sock`) | `cscli` fallback, Whitelists view, "Allowlist IP", log auto-detect | Optional. The socket gives the app practically root access to the host. Set both or neither |
+| CrowdSec 1.6.8 or newer | Whitelists view, "Allowlist IP" | Allowlists do not exist in older versions |
+| Access logs mounted read-only + `PROTECTION_LOG_PATHS` | Protection view | Zoraxy or Nginx Proxy Manager, see below |
+| `ACTIONS_ENABLED=true` | "Delete decision", "Allowlist IP" buttons | The app has no login: enable only on a trusted LAN or behind authentication |
+| `TRUST_PROXY=true` (default) | Behind a reverse proxy | Uses `X-Forwarded-For` for visitor IPs. Do not expose the app to the internet without authentication |
+| `CTI_API_KEY` | CrowdSec CTI reputation | Optional |
+
+Minimum for a working dashboard with your own data: a reachable LAPI plus the watcher login (and the bouncer key for the Decisions view). Everything else is optional. The [Guided Setup](#guided-setup) script creates both credentials for you; for Unraid see [docs/unraid.md](docs/unraid.md) ([Deutsch](docs/unraid-de.md)). German summary: [docs/voraussetzungen-de.md](docs/voraussetzungen-de.md).
+
 ## Quick Start
 
 For local builds or the existing Proxmox/LXC deployment:
