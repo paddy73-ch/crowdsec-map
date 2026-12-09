@@ -17,14 +17,21 @@ ghcr.io/paddy73-ch/crowdsec-map:latest
 
 ## Vorlage automatisch installieren oder aktualisieren
 
-Führe dies im Unraid-Terminal aus, um die aktuelle `dev`-Vorlage in das Verzeichnis der Benutzer-Vorlagen herunterzuladen. Die bisherige Vorlage wird als `crowdsec-map.xml.bak` gesichert.
+Führe dies im Unraid-Terminal aus, um die aktuelle Vorlage in das Verzeichnis der Benutzer-Vorlagen herunterzuladen. Die bisherige Vorlage wird als `crowdsec-map.xml.bak` gesichert.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/paddy73-ch/crowdsec-map/dev/packaging/unraid/install-template.sh -o /tmp/crowdsec-map-template.sh
-bash /tmp/crowdsec-map-template.sh dev
+curl -fsSL https://raw.githubusercontent.com/paddy73-ch/crowdsec-map/main/packaging/unraid/install-template.sh -o /tmp/crowdsec-map-template.sh
+bash /tmp/crowdsec-map-template.sh main
 ```
 
-Für die stabile Vorlage `main` statt `dev` verwenden. Das Aktualisieren der Vorlage ändert keinen bereits erstellten Container; zum Laden eines neuen Docker-Images in Unraid **Force Update** verwenden.
+Optionale Schalter füllen die Vorlage anhand deines Servers vor:
+
+```bash
+bash /tmp/crowdsec-map-template.sh main --detect                 # Nginx Proxy Manager: setzt PROTECTION_LOG_PATHS und die schreibgeschützte /host-logs-Einbindung
+bash /tmp/crowdsec-map-template.sh main --enable-docker-socket   # setzt CROWDSEC_CONTAINER und den Docker-Socket-Pfad zusammen (Root-Äquivalent)
+```
+
+Ohne Schalter wird nichts aktiviert. LAPI-Login/-Passwort oder -Key legt das Skript nicht an; dafür `LAPI_AUTO_SETUP` (braucht den Socket) oder `cscli` verwenden. Das Aktualisieren der Vorlage ändert keinen bereits erstellten Container; zum Laden eines neuen Docker-Images in Unraid **Force Update** verwenden.
 
 ## Wichtige Einstellungen
 
@@ -52,6 +59,7 @@ Für die stabile Vorlage `main` statt `dev` verwenden. Das Aktualisieren der Vor
 - `INVESTIGATION_TIMEOUT_MS`: maximale Dauer eines Scans; Standard: `8000`.
 - `ACTIONS_ENABLED`: Standard: `false`. Die App hat kein Login: Mit `true` kann jeder, der den Port erreicht, Sperren aufheben (mit eingebundenem Docker-Socket auch IPs freigeben). Nicht über einen Reverse Proxy wie NPM ins Internet freigeben.
 - Docker-Socket und `CROWDSEC_CONTAINER` sind beide optional und im Template leer. Weg A (empfohlen): beides leer lassen. «Delete decision» läuft dann über die LAPI mit dem Watcher-Login; die Whitelists-Ansicht und «Allowlist IP» stehen nicht zur Verfügung, die Allowlist pflegst du im Unraid-Terminal: `docker exec crowdsec cscli allowlists create meine_ips -d "Eigene IPs"` und `docker exec crowdsec cscli allowlists add meine_ips <IP>`. Weg B: Unter **Edit** einen Path hinzufügen (Name `Docker Socket`, Container- und Host-Pfad `/var/run/docker.sock`, Read Only) und `CROWDSEC_CONTAINER` auf den genauen Namen des CrowdSec-Containers setzen. Das aktiviert die Whitelists-Ansicht, «Allowlist IP» und die automatische Log-Erkennung. Achtung: Wer die App übernimmt, hat damit praktisch Root-Rechte auf dem Host; Read Only schützt davor nicht. Ist `CROWDSEC_CONTAINER` gesetzt, Docker aber nicht erreichbar, fällt «Delete decision» auf die LAPI zurück und die Whitelists-Ansicht zeigt einen Hinweis.
+- Update von einer älteren Vorlage: Ein bereits erstellter Container behält seine alten Werte. Ist `CROWDSEC_CONTAINER` gesetzt (z. B. `crowdsec`), aber kein Docker-Socket-Pfad eingebunden, zeigen die Whitelists-Ansicht und «Allowlist IP» Docker-Fehler. Unter **Edit** entweder `CROWDSEC_CONTAINER` leeren (Weg A) oder den Docker-Socket-Pfad hinzufügen (Weg B), dann **Apply**.
 - Der LAPI-Modus kommt ohne Docker-Socket-Zugriff aus und wird empfohlen, wenn Watcher- oder Bouncer-Zugangsdaten vorhanden sind.
 
 Für die IP-Untersuchung liest CrowdSec Map Datei-Akquisitionen automatisch aus `acquis.yaml` und `acquis.d`, wenn `CROWDSEC_CONTAINER` und der Docker-Socket konfiguriert sind. Die Logdateien werden dabei direkt aus dem CrowdSec-Container gelesen; eine zusätzliche Log-Einbindung ist nicht nötig. Für weitere Logs, die CrowdSec nicht erfasst, können Host-Logverzeichnisse oder -dateien schreibgeschützt eingebunden und die im Container sichtbaren Pfade in `INVESTIGATION_LOG_PATHS` eingetragen werden.

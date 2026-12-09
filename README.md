@@ -34,6 +34,23 @@ Then open `http://localhost:8088`. Configure LAPI credentials or the `cscli` fal
 > [!IMPORTANT]
 > **Unofficial community project:** CrowdSec Map is an independent project and is not an official CrowdSec product, service, or solution. It is not developed, maintained, endorsed, or supported by CrowdSec. CrowdSec and related names or marks belong to their respective owners.
 
+## Requirements
+
+| What | Needed for | Details |
+| --- | --- | --- |
+| Docker with Compose (or Unraid) | Always | The image `ghcr.io/paddy73-ch/crowdsec-map:latest` contains everything else. Port `8088` (change with `PORT` / the port mapping), a persistent volume at `/app/data` for History, Protection and caches |
+| A running CrowdSec with reachable LAPI | Real data | Default `http://crowdsec:8080` (`LAPI_URL`). The Map container must reach it over the Docker network or the host IP. Without it the Map shows sample data |
+| Watcher (machine) login: `LAPI_LOGIN` + `LAPI_PASSWORD` | Alerts, History, "Delete decision" without socket | Create with `cscli machines add crowdsec-map --auto`, or run `scripts/autosetup-crowdsec-map.sh` |
+| Bouncer key: `LAPI_API_KEY` | Decisions view | Create with `cscli bouncers add crowdsec-map` |
+| `CROWDSEC_CONTAINER` + Docker socket (`/var/run/docker.sock`) | `cscli` fallback, Whitelists view, "Allowlist IP", log auto-detect | Optional. The socket gives the app practically root access to the host. Set both or neither |
+| CrowdSec 1.6.8 or newer | Whitelists view, "Allowlist IP" | Allowlists do not exist in older versions |
+| Access logs mounted read-only + `PROTECTION_LOG_PATHS` | Protection view | Zoraxy or Nginx Proxy Manager, see below |
+| `ACTIONS_ENABLED=true` | "Delete decision", "Allowlist IP" buttons | The app has no login: enable only on a trusted LAN or behind authentication |
+| `TRUST_PROXY=true` (default) | Behind a reverse proxy | Uses `X-Forwarded-For` for visitor IPs. Do not expose the app to the internet without authentication |
+| `CTI_API_KEY` | CrowdSec CTI reputation | Optional |
+
+Minimum for a working dashboard with your own data: a reachable LAPI plus the watcher login (and the bouncer key for the Decisions view). Everything else is optional. The [Guided Setup](#guided-setup) script creates both credentials for you; for Unraid see [docs/unraid.md](docs/unraid.md) ([Deutsch](docs/unraid-de.md)). Step-by-step guide (requirements, what the script does, what you do): [docs/installation.md](docs/installation.md) ([Deutsch](docs/installation-de.md)).
+
 ## Quick Start
 
 For local builds or the existing Proxmox/LXC deployment:
@@ -41,6 +58,8 @@ For local builds or the existing Proxmox/LXC deployment:
 ```bash
 docker compose up -d --build
 ```
+
+`docker-compose.yml` joins the external Docker network `security-stack_proxy`. If it does not exist on your host, create it first with `docker network create security-stack_proxy` or use `docker-compose.image.yml` instead (no external network needed).
 
 Open the dashboard:
 
@@ -50,23 +69,28 @@ http://192.168.192.101:8088
 
 ### Deployment ports
 
-The three deployments on `.101` use separate host ports:
+The maintainer's setup on `.101` uses separate host ports:
 
-| Environment | Branch | URL |
+| Environment | Source | URL |
 | --- | --- | --- |
-| Production | `main` | `http://192.168.192.101:8088` |
-| Development | `dev` | `http://192.168.192.101:8089` |
-| Demo | — | `http://192.168.192.101:8090` |
+| Production | image `ghcr.io/paddy73-ch/crowdsec-map:latest` (built from `main`) | `http://192.168.192.101:8088` |
+| Development | local build of a feature branch | `http://192.168.192.101:8089` |
+| Demo | `docker-compose.demo.yml` | `http://192.168.192.101:8090` |
 
-Start the development deployment from the `dev` branch. It uses a separate
+Production pulls the published image; it is not built on the host. To update it:
+
+```bash
+docker compose pull crowdsec-map && docker compose up -d --no-deps crowdsec-map
+```
+
+To try a branch before merging, check it out and start the development deployment. It uses a separate
 container and persistent data volume, so it can run beside production:
 
 ```bash
 docker compose -p crowdsec-map-dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 ```
 
-When the work is approved, merge `dev` into `main` and deploy `main` normally
-on port `8088`.
+There is no long-lived `dev` branch: open a pull request against `main` and merge it when approved.
 
 ## Data Sources
 

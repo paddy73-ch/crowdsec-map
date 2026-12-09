@@ -17,14 +17,21 @@ ghcr.io/paddy73-ch/crowdsec-map:latest
 
 ## Install or update the template automatically
 
-Run this from the Unraid terminal to download the current `dev` template into the user templates directory. The existing template is saved as `crowdsec-map.xml.bak`.
+Run this from the Unraid terminal to download the current template into the user templates directory. The existing template is saved as `crowdsec-map.xml.bak`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/paddy73-ch/crowdsec-map/dev/packaging/unraid/install-template.sh -o /tmp/crowdsec-map-template.sh
-bash /tmp/crowdsec-map-template.sh dev
+curl -fsSL https://raw.githubusercontent.com/paddy73-ch/crowdsec-map/main/packaging/unraid/install-template.sh -o /tmp/crowdsec-map-template.sh
+bash /tmp/crowdsec-map-template.sh main
 ```
 
-Use `main` instead of `dev` for the stable template. Updating the template does not update an already-created container; use **Force Update** in Unraid to pull a new Docker image.
+Optional flags pre-fill the template from what runs on your server:
+
+```bash
+bash /tmp/crowdsec-map-template.sh main --detect                 # Nginx Proxy Manager: sets PROTECTION_LOG_PATHS and the read-only /host-logs mount
+bash /tmp/crowdsec-map-template.sh main --enable-docker-socket   # sets CROWDSEC_CONTAINER and the Docker Socket path together (root-equivalent access)
+```
+
+Nothing is enabled without its flag. LAPI login/password or key are not created by the script; use `LAPI_AUTO_SETUP` (needs the socket) or create them with `cscli`. Updating the template does not update an already-created container; use **Force Update** in Unraid to pull a new Docker image.
 
 ## Important settings
 
@@ -52,6 +59,7 @@ Use `main` instead of `dev` for the stable template. Updating the template does 
 - `INVESTIGATION_TIMEOUT_MS`: maximum scan time, default `8000`.
 - `ACTIONS_ENABLED`: default `false`. The app has no login: with `true`, anyone who can reach the port can delete decisions (and allowlist IPs when the Docker socket is mounted). Do not expose it to the internet via a reverse proxy such as NPM.
 - Docker socket mount and `CROWDSEC_CONTAINER` are both optional and empty in the template. Option A (recommended): leave both empty. "Delete decision" then works through the LAPI with the watcher login; the Whitelists view and "Allowlist IP" are not available, so manage allowlists in the Unraid terminal: `docker exec crowdsec cscli allowlists create my_ips -d "My IPs"` and `docker exec crowdsec cscli allowlists add my_ips <IP>`. Option B: under **Edit** add a Path (Name `Docker Socket`, Container Path and Host Path `/var/run/docker.sock`, Read Only) and set `CROWDSEC_CONTAINER` to the exact name of your CrowdSec container. This enables the Whitelists view, "Allowlist IP" and log auto-detect. Warning: whoever takes over the app then has practically root access to the host; Read Only does not prevent that. If `CROWDSEC_CONTAINER` is set but Docker is not reachable, "Delete decision" falls back to the LAPI and the Whitelists view shows a hint.
+- Upgrading from an older template: an already-created container keeps its old values. If `CROWDSEC_CONTAINER` is set (e.g. `crowdsec`) but no Docker Socket path is mounted, the Whitelists view and "Allowlist IP" show Docker errors. Under **Edit**, either clear `CROWDSEC_CONTAINER` (option A) or add the Docker Socket path (option B), then **Apply**.
 - LAPI mode avoids Docker socket access and is preferred when you have watcher or bouncer credentials.
 
 For Investigation, CrowdSec Map automatically reads file acquisitions from `acquis.yaml` and `acquis.d` when `CROWDSEC_CONTAINER` and the Docker socket are configured. It reads those files from the CrowdSec container directly, so no additional log mount is needed. For extra logs that CrowdSec does not acquire, mount the relevant host log directories or files read-only and point `INVESTIGATION_LOG_PATHS` to the paths visible inside the container.

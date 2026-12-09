@@ -1,0 +1,77 @@
+# Installationsanleitung
+
+English: [installation.md](installation.md). Der Ablauf ist immer gleich: **1. Voraussetzungen, 2. Was das Skript für dich erledigt, 3. Was du selbst tun musst.**
+
+## 1. Voraussetzungen
+
+| Was | Wofür | Details |
+| --- | --- | --- |
+| Docker mit Compose (oder Unraid) | Immer | Das Image `ghcr.io/paddy73-ch/crowdsec-map:latest` enthält alles Weitere. Port `8088`, persistentes Volume unter `/app/data` |
+| Laufendes CrowdSec mit erreichbarer LAPI | Echte Daten | Standard `http://crowdsec:8080`. Ohne LAPI zeigt die Map Beispieldaten |
+| Watcher-(Machine-)Login `LAPI_LOGIN` + `LAPI_PASSWORD` | Alerts, History, «Delete decision» ohne Socket | Legt das Skript an (oder `cscli machines add crowdsec-map --auto`) |
+| Bouncer-Key `LAPI_API_KEY` | Decisions-Ansicht | Legt das Skript an (oder `cscli bouncers add crowdsec-map`) |
+| `CROWDSEC_CONTAINER` + Docker-Socket | `cscli`-Fallback, Whitelists-Ansicht, «Allowlist IP», Log-Erkennung | Optional. Der Socket gibt praktisch Root-Rechte auf dem Host. Beides setzen oder beides leer lassen |
+| CrowdSec 1.6.8+ | Whitelists-Ansicht, «Allowlist IP» | Allowlists gibt es in älteren Versionen nicht |
+| Proxy-Zugriffslogs + `PROTECTION_LOG_PATHS` | Protection-Ansicht | Zoraxy oder Nginx Proxy Manager (NPM), schreibgeschützt eingebunden |
+| `ACTIONS_ENABLED=true` | Buttons «Delete decision» / «Allowlist IP» | Die App hat kein Login: nur im vertrauenswürdigen LAN oder hinter Authentifizierung |
+| `TRUST_PROXY=true` (Standard) | Hinter einem Reverse Proxy | Ohne Authentifizierung nicht ins Internet freigeben |
+
+Minimum für eigene Daten: erreichbare LAPI + Watcher-Login (+ Bouncer-Key für Decisions). Alles andere ist optional.
+
+## Variante A: Docker / Compose
+
+### 2. Was das Skript macht (`scripts/autosetup-crowdsec-map.sh`)
+
+1. Erkennt den CrowdSec-Container (oder ein natives `cscli`) und dessen LAPI-URL.
+2. Legt Machine `crowdsec-map` und Bouncer `crowdsec-map` an und schreibt `LAPI_URL`, `LAPI_LOGIN`, `LAPI_PASSWORD`, `LAPI_API_KEY` in die `.env` (Rechte 600). Vorhandene Zugangsdaten bleiben, ausser du übergibst `--rotate`.
+3. Erkennt das Docker-Netzwerk des CrowdSec-Containers und schreibt `docker-compose.autosetup.yml`, damit die Map ihm beitritt (nötig, um die LAPI über den Containernamen zu erreichen), dazu passende schreibgeschützte Log-Einbindungen für die IP-Untersuchung.
+4. Speichert optional einen CTI-Key (`--cti-key` / `--cti-key-stdin`).
+5. Gibt eine Zusammenfassung aus; `--check` führt nur die Diagnose aus.
+
+Es aktiviert **nicht** `ACTIONS_ENABLED` und setzt **nicht** `PROTECTION_LOG_PATHS`. Liegt CrowdSec nur im Standard-Bridge-Netzwerk (das keine Containernamen auflöst), warnt es, und du übergibst `--lapi-url http://<host-ip>:8080`.
+
+### 3. Das musst du tun
+
+1. Dateien holen und das Skript auf dem Host ausführen, auf dem CrowdSec läuft:
+   ```bash
+   git clone https://github.com/paddy73-ch/crowdsec-map && cd crowdsec-map
+   bash scripts/autosetup-crowdsec-map.sh
+   ```
+2. Starten:
+   ```bash
+   docker compose -f docker-compose.image.yml -f docker-compose.autosetup.yml up -d
+   ```
+   (Das Skript gibt genau diesen Befehl am Ende aus. `docker-compose.yml` ist die Build-Datei des Maintainers und braucht das externe Netzwerk `security-stack_proxy`.)
+3. `http://<host>:8088` öffnen.
+4. Optional in der `.env`: `ACTIONS_ENABLED=true` (Warnung oben beachten), `PROTECTION_LOG_PATHS` plus schreibgeschützte Einbindung des Zoraxy-/NPM-Logordners (NPM-Beispiel: `/path/to/npm/data/logs:/host-logs:ro` einbinden, `PROTECTION_LOG_PATHS=/host-logs/*_access.log`), `HOME_LAT`/`HOME_LON`.
+5. Prüfen: `bash scripts/autosetup-crowdsec-map.sh --check`.
+
+## Variante B: Unraid
+
+### 2. Was das Skript macht (`packaging/unraid/install-template.sh`)
+
+1. Lädt die aktuelle Vorlage in die Benutzer-Vorlagen von Unraid (die alte bleibt als `.bak`).
+2. Mit `--detect`: findet einen laufenden Nginx Proxy Manager, bindet dessen Log-Ordner schreibgeschützt unter `/host-logs` ein und setzt `PROTECTION_LOG_PATHS=/host-logs/*_access.log`.
+3. Mit `--enable-docker-socket`: findet den CrowdSec-Container und setzt `CROWDSEC_CONTAINER` und den Docker-Socket-Pfad zusammen.
+
+Ohne Schalter wird nichts aktiviert. Es legt **keine** LAPI-Zugangsdaten an und ändert **keine** bestehenden Container.
+
+### 3. Das musst du tun
+
+1. Im Unraid-Terminal:
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/paddy73-ch/crowdsec-map/main/packaging/unraid/install-template.sh -o /tmp/crowdsec-map-template.sh
+   bash /tmp/crowdsec-map-template.sh main --detect
+   ```
+   (`--enable-docker-socket` nur, wenn du Whitelists / «Allowlist IP» willst und den Root-äquivalenten Socket akzeptierst.)
+2. Zugangsdaten im CrowdSec-Container anlegen:
+   ```bash
+   docker exec crowdsec cscli machines add crowdsec-map --auto
+   docker exec crowdsec cscli bouncers add crowdsec-map
+   ```
+3. In Unraid: **Docker > Add Container**, Vorlage **CrowdSec Map** wählen, `LAPI URL`, `LAPI Login`, `LAPI Password`, `LAPI API Key` eintragen, **Apply**. (Oder `LAPI_AUTO_SETUP=true`, das braucht den Docker-Socket.)
+4. `http://<unraid-ip>:8088` (bzw. dein Port) öffnen.
+5. Bestehenden Container aktualisieren: Die Vorlage ändert ihn nicht. Unter **Edit** entweder `CROWDSEC_CONTAINER` leeren oder den Docker-Socket-Pfad hinzufügen, dann **Apply**. Für ein neues Image **Force Update**.
+6. `ACTIONS_ENABLED=false` lassen, wenn du die Buttons nicht brauchst, und den Port nie über NPM ins Internet freigeben.
+
+Mehr Details: [unraid-de.md](unraid-de.md), [setup-assistant.md](setup-assistant.md).
