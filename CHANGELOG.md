@@ -34,6 +34,7 @@ by release-please from Conventional Commit titles.
 
 * classify proxy 444 responses as blocked ([64b4448](https://github.com/paddy73-ch/crowdsec-map/commit/64b444801945f3fef190139b72b40a4bed06ad30))
 * complete install scripts and templates for current features ([#33](https://github.com/paddy73-ch/crowdsec-map/issues/33)) ([20c41e6](https://github.com/paddy73-ch/crowdsec-map/commit/20c41e690c27a471135ecedf83b0ae8423da2d6b))
+  * Unraid template installer detects Nginx Proxy Manager and CrowdSec (`--detect`, `--enable-docker-socket`), autosetup joins the CrowdSec Docker network, new step-by-step installation guide (EN/DE) and requirements section
 * detect list-style CrowdSec acquisition logs ([76f0672](https://github.com/paddy73-ch/crowdsec-map/commit/76f0672d96cb1b15672f088ea8ba50a3dc270179))
 * expose demo container on LAN ([8114b84](https://github.com/paddy73-ch/crowdsec-map/commit/8114b84e8f220cf5cfce9851e297907a80171651))
 * keep protection log offsets on line boundaries ([3a47125](https://github.com/paddy73-ch/crowdsec-map/commit/3a4712570f6cd69a31562374b56e71200d08c654))

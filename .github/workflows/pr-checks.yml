@@ -1,0 +1,45 @@
+name: PR checks
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: PR title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Conventional Commit title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|perf|docs|chore|ci|refactor|test|build|revert|style)(\([a-z0-9._/-]+\))?!?: .+'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "::error::PR title must follow Conventional Commits, e.g. 'feat: add X' or 'fix: correct Y'. Got: $TITLE"
+            exit 1
+          fi
+
+  docs:
+    name: Docs hint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Warn when code changed without documentation
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          case "$TITLE" in
+            docs*|chore*|ci*|test*|refactor*|style*) exit 0 ;;
+          esac
+          files=$(git diff --name-only "$BASE" "$HEAD")
+          if echo "$files" | grep -qE '^(src/|server/|packaging/|scripts/|Dockerfile|docker-compose)' \
+             && ! echo "$files" | grep -qE '^(README\.md|docs/)'; then
+            echo "::warning::Code or setup files changed but README.md/docs/ did not. Update the documentation if behaviour, settings or setup changed."
+          fi
