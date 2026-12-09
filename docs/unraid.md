@@ -24,7 +24,14 @@ curl -fsSL https://raw.githubusercontent.com/paddy73-ch/crowdsec-map/main/packag
 bash /tmp/crowdsec-map-template.sh main
 ```
 
-Updating the template does not update an already-created container; use **Force Update** in Unraid to pull a new Docker image.
+Optional flags pre-fill the template from what runs on your server:
+
+```bash
+bash /tmp/crowdsec-map-template.sh main --detect                 # Nginx Proxy Manager: sets PROTECTION_LOG_PATHS and the read-only /host-logs mount
+bash /tmp/crowdsec-map-template.sh main --enable-docker-socket   # sets CROWDSEC_CONTAINER and the Docker Socket path together (root-equivalent access)
+```
+
+Nothing is enabled without its flag. LAPI login/password or key are not created by the script; use `LAPI_AUTO_SETUP` (needs the socket) or create them with `cscli`. Updating the template does not update an already-created container; use **Force Update** in Unraid to pull a new Docker image.
 
 ## Important settings
 
