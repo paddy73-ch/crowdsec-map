@@ -37,8 +37,8 @@ Only paths backed by Docker bind mounts can be mapped automatically. Journald, D
 Review the generated override before starting the stack:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.autosetup.yml config
-docker compose -f docker-compose.yml -f docker-compose.autosetup.yml up -d --build
+docker compose -f docker-compose.image.yml -f docker-compose.autosetup.yml config
+docker compose -f docker-compose.image.yml -f docker-compose.autosetup.yml up -d
 ```
 
 ## CrowdSec CTI API key

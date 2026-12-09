@@ -24,11 +24,11 @@ Minimum für eigene Daten: erreichbare LAPI + Watcher-Login (+ Bouncer-Key für 
 
 1. Erkennt den CrowdSec-Container (oder ein natives `cscli`) und dessen LAPI-URL.
 2. Legt Machine `crowdsec-map` und Bouncer `crowdsec-map` an und schreibt `LAPI_URL`, `LAPI_LOGIN`, `LAPI_PASSWORD`, `LAPI_API_KEY` in die `.env` (Rechte 600). Vorhandene Zugangsdaten bleiben, ausser du übergibst `--rotate`.
-3. Liest die Log-Akquisitionen von CrowdSec und schreibt `docker-compose.autosetup.yml` mit passenden schreibgeschützten Log-Einbindungen für die IP-Untersuchung.
+3. Erkennt das Docker-Netzwerk des CrowdSec-Containers und schreibt `docker-compose.autosetup.yml`, damit die Map ihm beitritt (nötig, um die LAPI über den Containernamen zu erreichen), dazu passende schreibgeschützte Log-Einbindungen für die IP-Untersuchung.
 4. Speichert optional einen CTI-Key (`--cti-key` / `--cti-key-stdin`).
 5. Gibt eine Zusammenfassung aus; `--check` führt nur die Diagnose aus.
 
-Es aktiviert **nicht** `ACTIONS_ENABLED`, setzt **nicht** `PROTECTION_LOG_PATHS` und bindet **keine** Docker-Netzwerke an.
+Es aktiviert **nicht** `ACTIONS_ENABLED` und setzt **nicht** `PROTECTION_LOG_PATHS`. Liegt CrowdSec nur im Standard-Bridge-Netzwerk (das keine Containernamen auflöst), warnt es, und du übergibst `--lapi-url http://<host-ip>:8080`.
 
 ### 3. Das musst du tun
 
@@ -37,15 +37,14 @@ Es aktiviert **nicht** `ACTIONS_ENABLED`, setzt **nicht** `PROTECTION_LOG_PATHS`
    git clone https://github.com/paddy73-ch/crowdsec-map && cd crowdsec-map
    bash scripts/autosetup-crowdsec-map.sh
    ```
-2. **Netzwerk:** Die LAPI-URL nutzt den CrowdSec-Containernamen, die Map muss also mit ihm ein Docker-Netzwerk teilen. `docker-compose.yml` nutzt das externe Netzwerk `security-stack_proxy` (mit `docker network create security-stack_proxy` anlegen oder den Namen auf dein CrowdSec-Netzwerk ändern). Bei `docker-compose.image.yml` dein CrowdSec-Netzwerk genauso ergänzen.
-3. Starten:
+2. Starten:
    ```bash
-   docker compose -f docker-compose.yml -f docker-compose.autosetup.yml up -d --build
+   docker compose -f docker-compose.image.yml -f docker-compose.autosetup.yml up -d
    ```
-   (oder `-f docker-compose.image.yml`, um das fertige Image statt eines lokalen Builds zu nutzen.)
-4. `http://<host>:8088` öffnen.
-5. Optional in der `.env`: `ACTIONS_ENABLED=true` (Warnung oben beachten), `PROTECTION_LOG_PATHS` plus schreibgeschützte Einbindung des Zoraxy-/NPM-Logordners (NPM-Beispiel: `/path/to/npm/data/logs:/host-logs:ro` einbinden, `PROTECTION_LOG_PATHS=/host-logs/*_access.log`), `HOME_LAT`/`HOME_LON`.
-6. Prüfen: `bash scripts/autosetup-crowdsec-map.sh --check`.
+   (Das Skript gibt genau diesen Befehl am Ende aus. `docker-compose.yml` ist die Build-Datei des Maintainers und braucht das externe Netzwerk `security-stack_proxy`.)
+3. `http://<host>:8088` öffnen.
+4. Optional in der `.env`: `ACTIONS_ENABLED=true` (Warnung oben beachten), `PROTECTION_LOG_PATHS` plus schreibgeschützte Einbindung des Zoraxy-/NPM-Logordners (NPM-Beispiel: `/path/to/npm/data/logs:/host-logs:ro` einbinden, `PROTECTION_LOG_PATHS=/host-logs/*_access.log`), `HOME_LAT`/`HOME_LON`.
+5. Prüfen: `bash scripts/autosetup-crowdsec-map.sh --check`.
 
 ## Variante B: Unraid
 
