@@ -43,6 +43,7 @@ Nothing is enabled without its flag. LAPI login/password or key are not created 
 - `PUBLIC_TARGET_IP`: optional manual public IP shown in the dashboard header.
 - `PUBLIC_TARGET_IP_AUTO`: auto-detect the public IP when `PUBLIC_TARGET_IP` is empty, default `true`.
 - `PUBLIC_TARGET_IP_REFRESH_MINUTES`: public IP auto-detect refresh interval, default `60`.
+- `UPDATE_CHECK`: default `true`. Checks GitHub every 6 hours for a newer release and shows a yellow arrow badge next to the version in the sidebar (tooltip "Update available: vX.Y.Z"). To update, use **Force Update** on the container. Set `false` to disable the check.
 - `CTI_API_KEY`: optional CrowdSec CTI API key for on-demand IP reputation checks.
 - `CTI_CACHE_FILE`: `/app/data/cti-cache.json`
 - `CTI_CACHE_HOURS`: `72`

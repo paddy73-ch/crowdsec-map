@@ -11,7 +11,7 @@ import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCr
 import { groupCounts } from "./normalize.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { readActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
-import { readImageUpdateStatus } from "./updateStatus.js";
+import { readUpdateStatus } from "./updateStatus.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -311,7 +311,7 @@ app.get("/api/protection/ips", async (request, response) => {
 
 app.get("/api/system/update-status", async (_request, response) => {
   try {
-    response.json(await readImageUpdateStatus());
+    response.json(await readUpdateStatus());
   } catch (error) {
     response.status(500).json({ error: error.message });
   }
