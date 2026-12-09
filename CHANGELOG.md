@@ -5,6 +5,54 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [0.5.0](https://github.com/paddy73-ch/crowdsec-map/compare/crowdsec-map-v0.4.0...crowdsec-map-v0.5.0) (2026-12-09)
+
+
+### Features
+
+* add decision IP source summary ([bd9e968](https://github.com/paddy73-ch/crowdsec-map/commit/bd9e9682186bf3d62678d012ae318129d4f0b70a))
+* add demo history and decisions ([683e863](https://github.com/paddy73-ch/crowdsec-map/commit/683e86399225ebeb5cdf014e73cc000cb20a2476))
+* add isolated demo snapshot mode ([62fa062](https://github.com/paddy73-ch/crowdsec-map/commit/62fa062dbb9f3ba186949684f5adaaff149771cc))
+* add log-based protection dashboard ([731456d](https://github.com/paddy73-ch/crowdsec-map/commit/731456d8040c870659e7f40c2cb1a508906a3776))
+* add settings menu with internal IP filter ([a8e9ef7](https://github.com/paddy73-ch/crowdsec-map/commit/a8e9ef73329f53b044f810b92249d5a488737ea8))
+* add Unraid template installer ([1e19021](https://github.com/paddy73-ch/crowdsec-map/commit/1e19021d63ed8d4bccd101b2a943e65c1ba344a4))
+* auto-detect CrowdSec acquisition logs ([bd3efa9](https://github.com/paddy73-ch/crowdsec-map/commit/bd3efa9381b5e99619dd2c70da6a38f26fc017cc))
+* automate Unraid LAPI credentials setup ([6be489a](https://github.com/paddy73-ch/crowdsec-map/commit/6be489a20b0c2ffdeaff0957fb85c239aa6d74ae))
+* persist protection metrics in SQLite ([7aeb98d](https://github.com/paddy73-ch/crowdsec-map/commit/7aeb98d0822ba1200e61c8a9826c5252688aa41a))
+* protection view, blocked IP summary and decisions auto-refresh ([#4](https://github.com/paddy73-ch/crowdsec-map/issues/4)) ([1ba39cc](https://github.com/paddy73-ch/crowdsec-map/commit/1ba39cce66d179653f5817280a04c9c7f6400a33))
+* refresh decisions on live interval ([23d34b1](https://github.com/paddy73-ch/crowdsec-map/commit/23d34b1677fdcdf57efca8d01a2f76793695cf67))
+* retain attack IPs in demo snapshots ([dd769a4](https://github.com/paddy73-ch/crowdsec-map/commit/dd769a4d6d82900992dbc79142a26bedbe66bd9e))
+* show dev image update status in pi menu ([a0cba7b](https://github.com/paddy73-ch/crowdsec-map/commit/a0cba7b2eff2e22085ffa638915c3cc14c7b85f5))
+* show investigation log paths in pi menu ([1c14192](https://github.com/paddy73-ch/crowdsec-map/commit/1c141922a61296493b708d252599d0890f69dd3e))
+* show LAPI credentials status in pi menu ([91048d0](https://github.com/paddy73-ch/crowdsec-map/commit/91048d0d7f0c128a338e74535fc56d3919c7e745))
+* sortable column headers in History and Live tables ([#3](https://github.com/paddy73-ch/crowdsec-map/issues/3)) ([2995224](https://github.com/paddy73-ch/crowdsec-map/commit/2995224b9ef8283bf5c7390698ccf2353bf71b72))
+* sortable column headers in the Protection view ([#5](https://github.com/paddy73-ch/crowdsec-map/issues/5)) ([45330ab](https://github.com/paddy73-ch/crowdsec-map/commit/45330abc56468c8860b5c2cebb8c92f0e0d22a38))
+* unify protection and decisions refresh controls ([7834e3f](https://github.com/paddy73-ch/crowdsec-map/commit/7834e3f0949bd4444742e8dc1e069a6b7aa0a549))
+
+
+### Bug Fixes
+
+* classify proxy 444 responses as blocked ([64b4448](https://github.com/paddy73-ch/crowdsec-map/commit/64b444801945f3fef190139b72b40a4bed06ad30))
+* complete install scripts and templates for current features ([#33](https://github.com/paddy73-ch/crowdsec-map/issues/33)) ([20c41e6](https://github.com/paddy73-ch/crowdsec-map/commit/20c41e690c27a471135ecedf83b0ae8423da2d6b))
+* detect list-style CrowdSec acquisition logs ([76f0672](https://github.com/paddy73-ch/crowdsec-map/commit/76f0672d96cb1b15672f088ea8ba50a3dc270179))
+* expose demo container on LAN ([8114b84](https://github.com/paddy73-ch/crowdsec-map/commit/8114b84e8f220cf5cfce9851e297907a80171651))
+* keep protection log offsets on line boundaries ([3a47125](https://github.com/paddy73-ch/crowdsec-map/commit/3a4712570f6cd69a31562374b56e71200d08c654))
+* keep toolbar layout unchanged, move settings button to sidebar ([#8](https://github.com/paddy73-ch/crowdsec-map/issues/8)) ([8fec684](https://github.com/paddy73-ch/crowdsec-map/commit/8fec684b22e4de9b91b385d4018369400e3a0730))
+* parse Zoraxy access log format ([6d3ae43](https://github.com/paddy73-ch/crowdsec-map/commit/6d3ae4371987abf95588da26413d20ce987e1778))
+* put source/interval left of the view tabs so the tabs keep one position ([#18](https://github.com/paddy73-ch/crowdsec-map/issues/18)) ([a08aed1](https://github.com/paddy73-ch/crowdsec-map/commit/a08aed16347b3827af6616494152539a89b880ec))
+* rebuild protection_hourly when internal column is missing ([d77b022](https://github.com/paddy73-ch/crowdsec-map/commit/d77b0226eee28a424dc9842ed803e86283f1867e))
+* rebuild protection_hourly when internal column is missing ([8e5785e](https://github.com/paddy73-ch/crowdsec-map/commit/8e5785eed0a0955f1ced7be381730d4559713c21))
+* restore social preview ([69f6a71](https://github.com/paddy73-ch/crowdsec-map/commit/69f6a716ba170090665769f697e9e0cc7c461944))
+* restore toolbar order and status on Live, stop view tabs overlapping controls ([6bf34d8](https://github.com/paddy73-ch/crowdsec-map/commit/6bf34d86b4798d9273a1a7dbab751643f64bf237))
+* size toolbar status column to content so the interval no longer overlaps refresh ([#10](https://github.com/paddy73-ch/crowdsec-map/issues/10)) ([ec950f8](https://github.com/paddy73-ch/crowdsec-map/commit/ec950f8bdd37d0edbbad59598c848941a82ac959))
+* size whitelist cards to their content and scroll the list ([#19](https://github.com/paddy73-ch/crowdsec-map/issues/19)) ([c2ad854](https://github.com/paddy73-ch/crowdsec-map/commit/c2ad8547009c8f0ef267a2034d8bfd13342024c3))
+
+
+### Performance Improvements
+
+* cache dashboard attack data ([fba8f6f](https://github.com/paddy73-ch/crowdsec-map/commit/fba8f6f0e612a7c2383ebf2e129e84fe96ef379c))
+* limit protection log scans to recent data ([40b9187](https://github.com/paddy73-ch/crowdsec-map/commit/40b9187ad46a7b1f5d18affc9906d62a11704031))
+
 ## 0.4.0 (2026-12-08)
 
 First tracked release. It summarises everything merged since the Protection view landed (PRs #3 to #30).
