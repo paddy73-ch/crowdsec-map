@@ -5,6 +5,18 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [0.6.0](https://github.com/paddy73-ch/crowdsec-map/compare/v0.5.0...v0.6.0) (2026-12-09)
+
+
+### Features
+
+* animated drawer exit and swipe-to-dismiss with spring settle ([#37](https://github.com/paddy73-ch/crowdsec-map/issues/37)) ([2e21db7](https://github.com/paddy73-ch/crowdsec-map/commit/2e21db7f226289295f34d9868dfea338ab71d4d5))
+
+
+### Bug Fixes
+
+* create plain vX.Y.Z release tags ([#34](https://github.com/paddy73-ch/crowdsec-map/issues/34)) ([61c719a](https://github.com/paddy73-ch/crowdsec-map/commit/61c719a236e05dacf45d4fa23655c3444d12b0f6))
+
 ## [0.5.0](https://github.com/paddy73-ch/crowdsec-map/compare/crowdsec-map-v0.4.0...crowdsec-map-v0.5.0) (2026-12-09)
 
 
