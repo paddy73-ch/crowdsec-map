@@ -273,7 +273,8 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases and the cha
    - `docs:`, `chore:`, `ci:`, `refactor:`, `test:` and `build:` appear in no release by themselves.
 2. After each merge to `main`, release-please keeps one pull request named "chore(main): release x.y.z" up to date. It bumps `package.json` and adds the changelog entry built from the merged PR titles.
 3. Merging that release PR creates the tag `vX.Y.Z` and the GitHub release, and publishes the image tags `X.Y.Z`, `X.Y` and `latest`.
-4. The sidebar shows the version and commit ID of the running build; clicking it opens the changelog.
+4. For the release PR to run the `PR title` check, add a repository secret `RELEASE_PLEASE_TOKEN`: a fine-grained personal access token (or GitHub App token) for this repository with read and write access to *Contents* and *Pull requests*. Without it, release-please uses `GITHUB_TOKEN`, the check never starts and the release PR stays blocked.
+5. The sidebar shows the version and commit ID of the running build; clicking it opens the changelog.
 
 Documentation is part of every change: if behaviour, settings, environment variables or installation steps change, update `README.md` and the files in `docs/` in the same pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

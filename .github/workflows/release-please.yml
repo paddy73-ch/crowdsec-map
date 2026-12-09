@@ -16,16 +16,27 @@ jobs:
     outputs:
       release_created: ${{ steps.rp.outputs.release_created }}
       tag_name: ${{ steps.rp.outputs.tag_name }}
+      uses_pat: ${{ steps.token.outputs.uses_pat }}
     steps:
+      # With the RELEASE_PLEASE_TOKEN secret (fine-grained PAT or GitHub App
+      # token), the release PR triggers the "PR title" check and the release
+      # tag triggers docker-image.yml by itself. Without it, release-please
+      # falls back to GITHUB_TOKEN, whose events trigger no workflows.
+      - id: token
+        run: echo "uses_pat=${{ secrets.RELEASE_PLEASE_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+
       - id: rp
         uses: googleapis/release-please-action@v4
         with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
   image:
     needs: release-please
-    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    # Only needed with GITHUB_TOKEN: a tag pushed with the PAT already starts
+    # docker-image.yml through its push-tag trigger.
+    if: ${{ needs.release-please.outputs.release_created == 'true' && needs.release-please.outputs.uses_pat != 'true' }}
     uses: ./.github/workflows/docker-image.yml
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
