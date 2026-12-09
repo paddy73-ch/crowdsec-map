@@ -272,6 +272,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases and the cha
    - `feat: ...` is a minor release, `fix: ...` and `perf: ...` are patch releases, `feat!: ...` or a `BREAKING CHANGE:` footer is a major release.
    - `docs:`, `chore:`, `ci:`, `refactor:`, `test:` and `build:` appear in no release by themselves.
 2. After each merge to `main`, release-please keeps one pull request named "chore(main): release x.y.z" up to date. It bumps `package.json` and adds the changelog entry built from the merged PR titles.
+   The release workflow starts the `PR title` check on that PR itself, because pull requests opened by release-please with `GITHUB_TOKEN` do not trigger workflows. No secret or manual step is needed.
 3. Merging that release PR creates the tag `vX.Y.Z` and the GitHub release, and publishes the image tags `X.Y.Z`, `X.Y` and `latest`.
 4. The sidebar shows the version and commit ID of the running build; clicking it opens the changelog.
 

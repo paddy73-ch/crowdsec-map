@@ -6,6 +6,7 @@ on:
       - main
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
   packages: write
@@ -17,11 +18,38 @@ jobs:
       release_created: ${{ steps.rp.outputs.release_created }}
       tag_name: ${{ steps.rp.outputs.tag_name }}
     steps:
+      # Release 0.5.0 was published as crowdsec-map-v0.5.0 before tags became
+      # plain vX.Y.Z (#34). release-please only finds it under v0.5.0, otherwise
+      # it puts the whole history into the next changelog. Runs once; after
+      # that the old release no longer exists and the step does nothing.
+      - name: Move release 0.5.0 to tag v0.5.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view crowdsec-map-v0.5.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/crowdsec-map-v0.5.0" --jq .object.sha)
+            gh release edit crowdsec-map-v0.5.0 -R "$GITHUB_REPOSITORY" --tag v0.5.0 --target "$sha" --title v0.5.0
+          fi
+
       - id: rp
         uses: googleapis/release-please-action@v4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+      # The release PR is opened with GITHUB_TOKEN, whose events start no
+      # workflows, so the required "PR title" check would never run on it.
+      # workflow_dispatch is allowed with GITHUB_TOKEN, so start it here.
+      - name: Run PR checks on the release PR
+        if: ${{ steps.rp.outputs.release_created != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.head.ref | startswith("release-please--")) | [.head.ref, .title] | @tsv' |
+          while IFS=$'\t' read -r ref title; do
+            gh workflow run pr-checks.yml -R "$GITHUB_REPOSITORY" --ref "$ref" -f title="$title"
+          done
 
   image:
     needs: release-please
