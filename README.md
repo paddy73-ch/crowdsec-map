@@ -49,7 +49,7 @@ Then open `http://localhost:8088`. Configure LAPI credentials or the `cscli` fal
 | `TRUST_PROXY=true` (default) | Behind a reverse proxy | Uses `X-Forwarded-For` for visitor IPs. Do not expose the app to the internet without authentication |
 | `CTI_API_KEY` | CrowdSec CTI reputation | Optional |
 
-Minimum for a working dashboard with your own data: a reachable LAPI plus the watcher login (and the bouncer key for the Decisions view). Everything else is optional. The [Guided Setup](#guided-setup) script creates both credentials for you; for Unraid see [docs/unraid.md](docs/unraid.md) ([Deutsch](docs/unraid-de.md)). German summary: [docs/voraussetzungen-de.md](docs/voraussetzungen-de.md).
+Minimum for a working dashboard with your own data: a reachable LAPI plus the watcher login (and the bouncer key for the Decisions view). Everything else is optional. The [Guided Setup](#guided-setup) script creates both credentials for you; for Unraid see [docs/unraid.md](docs/unraid.md) ([Deutsch](docs/unraid-de.md)). Step-by-step guide (requirements, what the script does, what you do): [docs/installation.md](docs/installation.md) ([Deutsch](docs/installation-de.md)).
 
 ## Quick Start
 
