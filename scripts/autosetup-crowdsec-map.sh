@@ -310,7 +310,7 @@ check_setup() {
     [[ -n "$value" || "$key" == CTI_API_KEY ]] || errors=$((errors + 1))
   done
   for kind in machines bouncers; do
-    registered "$kind" && value=present || { value=missing; errors=$((errors + 1)); }
+    if registered "$kind"; then value=present; else value=missing; errors=$((errors + 1)); fi
     printf '%-28s %s\n' "$kind registration" "$value"
   done
   [[ -f "$OVERRIDE_FILE" ]] && value="$OVERRIDE_FILE" || value="not generated"

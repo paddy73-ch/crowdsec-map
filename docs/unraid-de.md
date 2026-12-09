@@ -17,14 +17,14 @@ ghcr.io/paddy73-ch/crowdsec-map:latest
 
 ## Vorlage automatisch installieren oder aktualisieren
 
-Führe dies im Unraid-Terminal aus, um die aktuelle `dev`-Vorlage in das Verzeichnis der Benutzer-Vorlagen herunterzuladen. Die bisherige Vorlage wird als `crowdsec-map.xml.bak` gesichert.
+Führe dies im Unraid-Terminal aus, um die aktuelle Vorlage in das Verzeichnis der Benutzer-Vorlagen herunterzuladen. Die bisherige Vorlage wird als `crowdsec-map.xml.bak` gesichert.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/paddy73-ch/crowdsec-map/dev/packaging/unraid/install-template.sh -o /tmp/crowdsec-map-template.sh
-bash /tmp/crowdsec-map-template.sh dev
+curl -fsSL https://raw.githubusercontent.com/paddy73-ch/crowdsec-map/main/packaging/unraid/install-template.sh -o /tmp/crowdsec-map-template.sh
+bash /tmp/crowdsec-map-template.sh main
 ```
 
-Für die stabile Vorlage `main` statt `dev` verwenden. Das Aktualisieren der Vorlage ändert keinen bereits erstellten Container; zum Laden eines neuen Docker-Images in Unraid **Force Update** verwenden.
+Das Aktualisieren der Vorlage ändert keinen bereits erstellten Container; zum Laden eines neuen Docker-Images in Unraid **Force Update** verwenden.
 
 ## Wichtige Einstellungen
 

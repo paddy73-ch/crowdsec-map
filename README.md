@@ -42,6 +42,8 @@ For local builds or the existing Proxmox/LXC deployment:
 docker compose up -d --build
 ```
 
+`docker-compose.yml` joins the external Docker network `security-stack_proxy`. If it does not exist on your host, create it first with `docker network create security-stack_proxy` or use `docker-compose.image.yml` instead (no external network needed).
+
 Open the dashboard:
 
 ```text

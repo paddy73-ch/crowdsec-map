@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-branch="${1:-dev}"
+branch="${1:-main}"
 case "$branch" in
   dev|main) ;;
   *) echo "Usage: $0 [dev|main]" >&2; exit 2 ;;

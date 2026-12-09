@@ -18,6 +18,8 @@ services:
       PUBLIC_TARGET_IP: "${PUBLIC_TARGET_IP:-}"
       PUBLIC_TARGET_IP_AUTO: "${PUBLIC_TARGET_IP_AUTO:-true}"
       PUBLIC_TARGET_IP_REFRESH_MINUTES: "${PUBLIC_TARGET_IP_REFRESH_MINUTES:-60}"
+      # Delete decision / Allowlist IP buttons. The app has no login: enable only behind authentication.
+      ACTIONS_ENABLED: "${ACTIONS_ENABLED:-false}"
       HOME_LAT: "${HOME_LAT:-}"
       HOME_LON: "${HOME_LON:-}"
       HISTORY_FILE: "/app/data/history.jsonl"
@@ -34,6 +36,7 @@ services:
       # Optional dedicated source for the Protection view (Zoraxy or Nginx Proxy Manager access logs).
       # NPM example: mount its logs below and set PROTECTION_LOG_PATHS=/host-logs/*_access.log
       PROTECTION_LOG_PATHS: "${PROTECTION_LOG_PATHS:-/opt/security-stack/zoraxy/config/log/*.log}"
+      PROTECTION_RETENTION_DAYS: "${PROTECTION_RETENTION_DAYS:-7}"
       INVESTIGATION_MAX_LINES: "${INVESTIGATION_MAX_LINES:-50}"
       INVESTIGATION_TIMEOUT_MS: "${INVESTIGATION_TIMEOUT_MS:-8000}"
     volumes:
