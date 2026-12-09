@@ -259,18 +259,23 @@ ghcr.io/paddy73-ch/crowdsec-map:sha-<id> # exact commit
 
 The sidebar shows the app version and the commit ID of the running build (e.g. `v0.4.0 · a1b2c3d`), so builds are easy to tell apart. Clicking the version opens the changelog.
 
-## Releases and Changelog
-
-Versions follow [Semantic Versioning](https://semver.org/). Releases are automated with [release-please](https://github.com/googleapis/release-please):
-
-1. Give commits and squash-merged PR titles a [Conventional Commit](https://www.conventionalcommits.org/) prefix: `feat:` (minor bump), `fix:` (patch bump), `feat!:` or a `BREAKING CHANGE:` footer (major bump), or `docs:`, `chore:`, `ci:` (no release by themselves).
-2. After each merge to `main`, release-please keeps one "chore(main): release x.y.z" pull request up to date. It bumps `package.json` and extends [CHANGELOG.md](CHANGELOG.md).
-3. Merging that PR creates the `vX.Y.Z` tag and GitHub release and publishes the image tags `X.Y.Z`, `X.Y` and `latest`.
-
 - Unraid: see [docs/unraid.md](docs/unraid.md) and [packaging/unraid/crowdsec-map.xml](packaging/unraid/crowdsec-map.xml). The template is provided but has not yet been verified on a real Unraid installation.
 - Home Assistant: see [docs/home-assistant.md](docs/home-assistant.md)
 - Home Assistant login ban (German): block failed Home Assistant logins via the CrowdSec LAPI, see [docs/ha-login-ban-de.md](docs/ha-login-ban-de.md) (v2, via LAPI) and the older SSH variant [docs/ha-login-ban-ssh-de.md](docs/ha-login-ban-ssh-de.md) (v1)
 - Generic Docker Compose image setup: see [docker-compose.image.yml](docker-compose.image.yml)
+
+## Releases and Changelog
+
+Versions follow [Semantic Versioning](https://semver.org/). Releases and the changelog are generated automatically by [release-please](https://github.com/googleapis/release-please). Nobody edits `CHANGELOG.md` or the version in `package.json` by hand.
+
+1. Every pull request title must be a [Conventional Commit](https://www.conventionalcommits.org/) title, because the squash-merge uses it as the commit message. A CI check (`PR title`) enforces this:
+   - `feat: ...` is a minor release, `fix: ...` and `perf: ...` are patch releases, `feat!: ...` or a `BREAKING CHANGE:` footer is a major release.
+   - `docs:`, `chore:`, `ci:`, `refactor:`, `test:` and `build:` appear in no release by themselves.
+2. After each merge to `main`, release-please keeps one pull request named "chore(main): release x.y.z" up to date. It bumps `package.json` and adds the changelog entry built from the merged PR titles.
+3. Merging that release PR creates the tag `vX.Y.Z` and the GitHub release, and publishes the image tags `X.Y.Z`, `X.Y` and `latest`.
+4. The sidebar shows the version and commit ID of the running build; clicking it opens the changelog.
+
+Documentation is part of every change: if behaviour, settings, environment variables or installation steps change, update `README.md` and the files in `docs/` in the same pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Local Development
 

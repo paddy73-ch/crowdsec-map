@@ -1,0 +1,14 @@
+# Contributing
+
+## Pull request rules
+
+1. **Title in Conventional Commit format.** The squash-merge commit takes the PR title, and release-please builds the changelog and the next version from it. The `PR title` check fails otherwise.
+   - `feat: add X` (minor), `fix: correct Y` (patch), `perf: ...` (patch), `feat!: ...` (major)
+   - `docs:`, `chore:`, `ci:`, `refactor:`, `test:`, `build:` do not release on their own
+2. **Documentation in the same PR.** Changes to behaviour, settings, environment variables, Docker or Unraid setup need matching updates in `README.md` and `docs/` (English, and the German `*-de.md` file where one exists). The `Docs hint` check warns when code changed but no documentation did.
+3. **Do not edit `CHANGELOG.md` or the version in `package.json`.** release-please does that in its release PR.
+4. Squash-merge. Delete the branch afterwards.
+
+## Release flow
+
+Merge feature PRs into `main`. release-please opens or updates the "chore(main): release x.y.z" PR. Merging it creates tag `vX.Y.Z`, the GitHub release and the image tags `X.Y.Z`, `X.Y`, `latest`. Details are in the README section "Releases and Changelog".
