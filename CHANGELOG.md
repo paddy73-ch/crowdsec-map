@@ -5,6 +5,20 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [0.7.0](https://github.com/paddy73-ch/crowdsec-map/compare/v0.6.0...v0.7.0) (2026-12-11)
+
+
+### Features
+
+* show update-available badge when a newer release exists ([5c74165](https://github.com/paddy73-ch/crowdsec-map/commit/5c74165cf68ac5ffb148658e670e6a752549bdcb))
+* show update-available badge when a newer release exists ([9871ba2](https://github.com/paddy73-ch/crowdsec-map/commit/9871ba2585bf39687a8cc7a17613b96b4a1f14ba))
+
+
+### Bug Fixes
+
+* remove misaligned fade overlay from top-list cards ([0fdb0be](https://github.com/paddy73-ch/crowdsec-map/commit/0fdb0be134315561d870ec9c0af4fb1033041715))
+* remove misaligned fade overlay from top-list cards ([cc85e25](https://github.com/paddy73-ch/crowdsec-map/commit/cc85e25165e97572dbc1549230719a7ba266521f))
+
 ## [0.6.0](https://github.com/paddy73-ch/crowdsec-map/compare/v0.5.0...v0.6.0) (2026-12-09)
 
 
