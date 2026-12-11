@@ -272,10 +272,6 @@ select {
   background: rgba(255, 255, 255, 0.76);
 }
 
-.themeLight .rankOverflowHint {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.92));
-}
-
 .themeLight .historyTable th {
   background: rgba(238, 247, 245, 0.96);
 }
@@ -734,16 +730,6 @@ p {
 
 .rankList::-webkit-scrollbar-track {
   background: transparent;
-}
-
-.rankOverflowHint {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  left: 16px;
-  height: 26px;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(14, 28, 32, 0), rgba(14, 28, 32, 0.92));
 }
 
 .rankRow {

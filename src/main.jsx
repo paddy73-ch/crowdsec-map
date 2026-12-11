@@ -649,17 +649,14 @@ function MetricDrilldownModal({ data, initialMode, onClose, onSelectIp }) {
 
 function Panel({ rankings, initialMode, storageKey, wide = false }) {
   const [mode, setMode] = useState(() => readStoredRankMode(storageKey, initialMode));
-  const [visibleCount, setVisibleCount] = useState(Number.POSITIVE_INFINITY);
+  const [, setVisibleCount] = useState(Number.POSITIVE_INFINITY);
   const panelRef = useRef(null);
   const headerRef = useRef(null);
   const measureRef = useRef(null);
   const items = rankings[mode] || EMPTY_RANK_ITEMS;
   const isBanMode = mode === "bans";
   const max = Math.max(...items.map((item) => item.count), 1);
-  const hasMeasuredLimit = Number.isFinite(visibleCount);
-  const collapsedLimit = hasMeasuredLimit ? Math.max(1, visibleCount) : items.length;
   const visibleItems = items;
-  const hasMore = items.length > collapsedLimit;
 
   useEffect(() => {
     window.localStorage.setItem(`${RANK_MODE_STORAGE_PREFIX}:${storageKey}`, mode);
@@ -736,7 +733,6 @@ function Panel({ rankings, initialMode, storageKey, wide = false }) {
           </div>
         ))}
       </div>
-      {hasMore && <div className="rankOverflowHint" aria-hidden="true" />}
       <div className="rankList rankMeasure" ref={measureRef} aria-hidden="true">
         {items.map((item) => (
           <div className={isBanMode ? "rankRow banRow" : "rankRow"} key={`${item.label}-measure`}>
