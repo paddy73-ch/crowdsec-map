@@ -43,6 +43,7 @@ Ohne Schalter wird nichts aktiviert. LAPI-Login/-Passwort oder -Key legt das Skr
 - `PUBLIC_TARGET_IP`: optionale manuell festgelegte öffentliche IP-Adresse, die in der Kopfzeile des Dashboards angezeigt wird.
 - `PUBLIC_TARGET_IP_AUTO`: erkennt die öffentliche IP-Adresse automatisch, wenn `PUBLIC_TARGET_IP` leer ist; Standard: `true`.
 - `PUBLIC_TARGET_IP_REFRESH_MINUTES`: Aktualisierungsintervall für die automatische Erkennung der öffentlichen IP-Adresse; Standard: `60`.
+- `UPDATE_CHECK`: Standard: `true`. Prüft alle 6 Stunden bei GitHub, ob ein neueres Release existiert, und zeigt neben der Version in der Seitenleiste ein gelbes Pfeil-Symbol (Tooltip «Update available: vX.Y.Z»). Zum Aktualisieren beim Container **Force Update** wählen. Mit `false` wird die Prüfung abgeschaltet.
 - `CTI_API_KEY`: optionaler CrowdSec-CTI-API-Schlüssel für bedarfsgesteuerte IP-Reputationsabfragen.
 - `CTI_CACHE_FILE`: `/app/data/cti-cache.json`
 - `CTI_CACHE_HOURS`: `72`

@@ -27,6 +27,7 @@ services:
       PUBLIC_TARGET_IP_REFRESH_MINUTES: "${PUBLIC_TARGET_IP_REFRESH_MINUTES:-60}"
       # Delete decision / Allowlist IP buttons. The app has no login: enable only behind authentication.
       ACTIONS_ENABLED: "${ACTIONS_ENABLED:-false}"
+      UPDATE_CHECK: "${UPDATE_CHECK:-true}"
       HOME_LAT: "${HOME_LAT:-}"
       HOME_LON: "${HOME_LON:-}"
       HISTORY_FILE: "/app/data/history.jsonl"

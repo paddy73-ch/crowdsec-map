@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Activity, AlertTriangle, ArrowUpRight, BarChart3, ChevronDown, ChevronUp, Copy, Crosshair, Filter, Globe2, Map as MapIcon, Maximize2, Moon, RefreshCcw, Search, Settings, ShieldAlert, ShieldCheck, Sun, Timer, UserRoundSearch, X } from "lucide-react";
+import { Activity, AlertTriangle, ArrowUpCircle, ArrowUpRight, BarChart3, ChevronDown, ChevronUp, Copy, Crosshair, Filter, Globe2, Map as MapIcon, Maximize2, Moon, RefreshCcw, Search, Settings, ShieldAlert, ShieldCheck, Sun, Timer, UserRoundSearch, X } from "lucide-react";
 import { geoEqualEarth, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import world from "world-atlas/countries-110m.json";
@@ -62,6 +62,14 @@ function App() {
   const [hiddenMenuOpen, setHiddenMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState(null);
+
+  useEffect(() => {
+    fetch("/api/system/update-status")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload) => setUpdateStatus(payload))
+      .catch(() => {});
+  }, []);
   const [hideInternal, setHideInternal] = useState(readStoredHideInternal);
   const [homeOverride, setHomeOverride] = useState(readStoredHome);
   const [rawData, setData] = useState(null);
@@ -145,7 +153,7 @@ function App() {
 
   return (
     <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
-      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} />
+      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} />
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
           view={view}
@@ -185,7 +193,7 @@ function App() {
           <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
         {settingsOpen && <SettingsModal hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} />}
-        {changelogOpen && <ChangelogModal onClose={() => setChangelogOpen(false)} />}
+        {changelogOpen && <ChangelogModal updateStatus={updateStatus} onClose={() => setChangelogOpen(false)} />}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>
       {metricMode && (
@@ -204,7 +212,7 @@ function App() {
   );
 }
 
-function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenChangelog }) {
+function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenChangelog, updateStatus }) {
   const rankings = useMemo(() => buildRankings(data?.alerts || [], data?.activeBans || []), [data?.alerts, data?.activeBans]);
   const uniqueAttackers = useMemo(() => new Set((data?.alerts || []).map((item) => item.ip).filter(Boolean)).size, [data?.alerts]);
   const anomaly = useMemo(() => buildAnomaly(attacks), [attacks]);
@@ -215,7 +223,7 @@ function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenCh
         <span className="brandMark"><ShieldAlert size={22} /></span>
         <div>
           <h1>CrowdSec Map</h1>
-          <p>Live attacks <button type="button" className="versionLink" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button></p>
+          <p>Live attacks <button type="button" className="versionLink" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button>{updateStatus?.state === "update_available" && <a className="updateBadge" href={updateStatus.releaseUrl} target="_blank" rel="noreferrer" title={`Update available: v${updateStatus.latestVersion}`} aria-label={`Update available: v${updateStatus.latestVersion}`}><ArrowUpCircle size={14} /></a>}</p>
         </div>
         <button type="button" className="sidebarSettings" onClick={onOpenSettings} title="Settings" aria-label="Settings"><Settings size={16} /></button>
       </div>
@@ -953,7 +961,7 @@ function renderInline(text) {
   });
 }
 
-function ChangelogModal({ onClose }) {
+function ChangelogModal({ onClose, updateStatus }) {
   const blocks = [];
   let list = null;
   changelogText.split("\n").forEach((line, index) => {
@@ -984,6 +992,11 @@ function ChangelogModal({ onClose }) {
             <X size={18} />
           </button>
         </header>
+        {updateStatus?.state === "update_available" && <div className="updateNotice">
+          <strong>Update available: v{updateStatus.latestVersion}</strong>
+          <span>Docker Compose: <code>docker compose pull &amp;&amp; docker compose up -d</code> · Unraid: Force Update</span>
+          <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer">Release notes</a>
+        </div>}
         <div className="hiddenMenuContent changelogBody">{blocks}</div>
       </section>
     </div>
@@ -1225,11 +1238,10 @@ function HiddenMenuModal({ onClose }) {
               {investigationSources.sources.length === 0 && <p>No readable log sources. Configured: {investigationSources.configuredPaths.join(", ") || "none"}</p>}
             </div>}
             {updateStatus && <div className="hiddenRecent updateStatus">
-              <h4>Container image · GitHub dev</h4>
-              <p className={`updateState ${updateStatus.state}`}>{updateStatus.state === "current" ? "Current" : updateStatus.state === "update_available" ? "Update available" : "Check unavailable"}</p>
-              <p>{updateStatus.message}</p>
-              {updateStatus.image && <code title={updateStatus.image}>{updateStatus.image}</code>}
-              {updateStatus.runningRevision && <p>Running: <code>{updateStatus.runningRevision.slice(0, 12)}</code> · Dev: {updateStatus.devUrl ? <a href={updateStatus.devUrl} target="_blank" rel="noreferrer"><code>{updateStatus.devRevision.slice(0, 12)}</code></a> : <code>{updateStatus.devRevision.slice(0, 12)}</code>}</p>}
+              <h4>Updates · GitHub releases</h4>
+              <p className={`updateState ${updateStatus.state}`}>{updateStatus.state === "current" ? "Up to date" : updateStatus.state === "update_available" ? `Update available: v${updateStatus.latestVersion}` : updateStatus.state === "disabled" ? "Update check disabled (UPDATE_CHECK=false)" : "Check unavailable"}</p>
+              {updateStatus.message && <p>{updateStatus.message}</p>}
+              <p>Running: <code>v{updateStatus.currentVersion}</code>{updateStatus.latestVersion && <> · Latest: <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer"><code>v{updateStatus.latestVersion}</code></a></>}</p>
             </div>}
           </div>
         )}

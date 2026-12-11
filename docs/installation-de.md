@@ -43,7 +43,7 @@ Es aktiviert **nicht** `ACTIONS_ENABLED` und setzt **nicht** `PROTECTION_LOG_PAT
    ```
    (Das Skript gibt genau diesen Befehl am Ende aus. `docker-compose.yml` ist die Build-Datei des Maintainers und braucht das externe Netzwerk `security-stack_proxy`.)
 3. `http://<host>:8088` öffnen.
-4. Optional in der `.env`: `ACTIONS_ENABLED=true` (Warnung oben beachten), `PROTECTION_LOG_PATHS` plus schreibgeschützte Einbindung des Zoraxy-/NPM-Logordners (NPM-Beispiel: `/path/to/npm/data/logs:/host-logs:ro` einbinden, `PROTECTION_LOG_PATHS=/host-logs/*_access.log`), `HOME_LAT`/`HOME_LON`.
+4. Optional in der `.env`: `ACTIONS_ENABLED=true` (Warnung oben beachten), `PROTECTION_LOG_PATHS` plus schreibgeschützte Einbindung des Zoraxy-/NPM-Logordners (NPM-Beispiel: `/path/to/npm/data/logs:/host-logs:ro` einbinden, `PROTECTION_LOG_PATHS=/host-logs/*_access.log`), `HOME_LAT`/`HOME_LON`, `UPDATE_CHECK=false` (schaltet die Prüfung auf neue Releases bei GitHub ab; standardmässig zeigt ein gelbes Symbol neben der Version, dass ein Update existiert, dann `docker compose pull && docker compose up -d` ausführen).
 5. Prüfen: `bash scripts/autosetup-crowdsec-map.sh --check`.
 
 ## Variante B: Unraid

@@ -190,6 +190,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `PUBLIC_TARGET_IP` | Optional manual public target IP shown in the dashboard header |
 | `PUBLIC_TARGET_IP_AUTO` | Auto-detect public target IP when `PUBLIC_TARGET_IP` is empty, default `true` |
 | `PUBLIC_TARGET_IP_REFRESH_MINUTES` | Public IP auto-detect refresh interval, default `60` |
+| `UPDATE_CHECK` | Check GitHub every 6 hours for a newer release and show a yellow update badge next to the version in the sidebar, default `true`. Set `false` to disable; no request to GitHub is made then. Offline installs just show no badge |
 | `HOME_LAT` / `HOME_LON` | Optional manual coordinates of the home pin on the map (both required). Can be overridden per browser under Settings > Home location, see [docs/geolocation.md](docs/geolocation.md) |
 | `HISTORY_FILE` | Legacy JSONL history source used once during automatic SQLite migration |
 | `HISTORY_DATABASE_FILE` | Persistent SQLite history database, default `data/history.sqlite`; existing JSONL data is migrated automatically |
@@ -265,6 +266,8 @@ The sidebar shows the app version and the commit ID of the running build (e.g. `
 - Generic Docker Compose image setup: see [docker-compose.image.yml](docker-compose.image.yml)
 
 ## Releases and Changelog
+
+The app checks the latest GitHub release every 6 hours (`UPDATE_CHECK`, default on). When a newer version exists, a yellow arrow badge appears next to the version in the sidebar; clicking the version opens the changelog with update instructions. The check fails silently when offline.
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases and the changelog are generated automatically by [release-please](https://github.com/googleapis/release-please). Nobody edits `CHANGELOG.md` or the version in `package.json` by hand.
 
