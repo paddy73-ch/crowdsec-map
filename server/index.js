@@ -11,7 +11,7 @@ import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCr
 import { groupCounts } from "./normalize.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { readActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
-import { readUpdateStatus } from "./updateStatus.js";
+import { readUpdateStatus, startUpdateNotifier } from "./updateStatus.js";
 import { selfUpdateAvailable, triggerSelfUpdate } from "./selfUpdate.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -345,6 +345,7 @@ app.get("*", (_request, response) => {
 
 app.listen(config.port, () => {
   console.log(`CrowdSec Map listening on ${config.port}`);
+  startUpdateNotifier();
   autoConfigureLapiCredentials()
     .then((result) => result.configured && console.log(`LAPI automatic setup completed (alerts: ${result.alerts}, decisions: ${result.decisions})`))
     .catch((error) => console.error(`LAPI automatic setup failed: ${error.message}`));

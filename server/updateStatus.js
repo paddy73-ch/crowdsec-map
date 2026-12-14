@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config } from "./config.js";
+import { notifyUpdateAvailable } from "./updateNotify.js";
 
 const REPOSITORY = "paddy73-ch/crowdsec-map";
 const SUCCESS_CACHE_MS = 6 * 60 * 60 * 1000;
@@ -30,6 +31,9 @@ export async function readUpdateStatus() {
       checkedAt: new Date().toISOString()
     };
     cacheExpiresAt = Date.now() + SUCCESS_CACHE_MS;
+    if (status.state === "update_available") {
+      notifyUpdateAvailable(status).catch((error) => console.error(`Update notification failed: ${error.message}`));
+    }
   } catch (error) {
     status = { state: "unavailable", currentVersion, message: error.message, checkedAt: new Date().toISOString() };
     cacheExpiresAt = Date.now() + FAILURE_CACHE_MS;
@@ -76,4 +80,12 @@ function readCurrentVersion() {
   } catch {
     return "";
   }
+}
+
+// Checks in the background so the Gotify message does not depend on someone opening the app.
+export function startUpdateNotifier() {
+  if (!config.updateCheckEnabled) return;
+  const run = () => readUpdateStatus().catch(() => {});
+  setTimeout(run, 60 * 1000).unref();
+  setInterval(run, SUCCESS_CACHE_MS + 60 * 1000).unref();
 }

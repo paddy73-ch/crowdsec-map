@@ -23,6 +23,10 @@ services:
       # Optional "Update now" button via Watchtower's HTTP API, see README.
       WATCHTOWER_URL: "${WATCHTOWER_URL:-}"
       WATCHTOWER_TOKEN: "${WATCHTOWER_TOKEN:-}"
+      # Optional Gotify message when a new release exists, see README.
+      GOTIFY_URL: "${GOTIFY_URL:-}"
+      GOTIFY_TOKEN: "${GOTIFY_TOKEN:-}"
+      APP_URL: "${APP_URL:-}"
       HOME_LAT: "${HOME_LAT:-}"
       HOME_LON: "${HOME_LON:-}"
       HISTORY_FILE: "/app/data/history.jsonl"

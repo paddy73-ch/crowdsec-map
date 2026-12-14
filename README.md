@@ -191,6 +191,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `PUBLIC_TARGET_IP_AUTO` | Auto-detect public target IP when `PUBLIC_TARGET_IP` is empty, default `true` |
 | `PUBLIC_TARGET_IP_REFRESH_MINUTES` | Public IP auto-detect refresh interval, default `60` |
 | `UPDATE_CHECK` | Check GitHub every 6 hours for a newer release and show a yellow update badge next to the version in the sidebar, default `true`. Set `false` to disable; no request to GitHub is made then. Offline installs just show no badge |
+| `GOTIFY_URL` / `GOTIFY_TOKEN` / `APP_URL` | Optional Gotify message when a new release exists; `APP_URL` is the link in the message. See "Gotify message for new releases" |
 | `WATCHTOWER_URL` / `WATCHTOWER_TOKEN` | Adds an **Update now** button to the changelog when a newer release exists, see [Update button](#update-button-watchtower). Both empty by default. The app has no login, so anyone who reaches it can trigger the update |
 | `HOME_LAT` / `HOME_LON` | Optional manual coordinates of the home pin on the map (both required). Can be overridden per browser under Settings > Home location, see [docs/geolocation.md](docs/geolocation.md) |
 | `HISTORY_FILE` | Legacy JSONL history source used once during automatic SQLite migration |
@@ -287,6 +288,12 @@ Notes:
 - Watchtower updates every container it watches that uses the `ghcr.io/paddy73-ch/crowdsec-map` image (any tag). Images you build yourself are not matched.
 - Shortly after a release the image may still be building. The button then reports that the old version is still running; try again later.
 - The app has no login: anyone who reaches it can press the button. Do not publish the Watchtower port to the internet.
+
+### Gotify message for new releases
+
+Set `GOTIFY_URL` (e.g. `http://gotify:80`) and `GOTIFY_TOKEN` (a Gotify application token) and the app sends one Gotify message per new release (title "CrowdSec Map x.y.z available"). With `APP_URL` (e.g. `http://192.168.1.10:8088`) a tap on the message opens the app directly on the changelog with the **Update now** button (link `APP_URL/#update`); you still confirm there. The link only opens the page and never starts the update by itself, so link previews cannot trigger it. The app checks GitHub every 6 hours in the background (`UPDATE_CHECK` must stay on); the last notified version is stored in `data/update-notified.json`, so restarts do not repeat the message. This also works on Unraid, where you then update with Force Update.
+
+Combined with the button, leave out `WATCHTOWER_HTTP_API_PERIODIC_POLLS` in Watchtower: it then updates only when you press the button, and Gotify tells you when there is something to update. Note that this stops Watchtower's schedule for all containers it watches.
 
 ## Releases and Changelog
 

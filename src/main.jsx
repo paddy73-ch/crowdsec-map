@@ -67,7 +67,14 @@ function App() {
   useEffect(() => {
     fetch("/api/system/update-status")
       .then((response) => (response.ok ? response.json() : null))
-      .then((payload) => setUpdateStatus(payload))
+      .then((payload) => {
+        setUpdateStatus(payload);
+        // The Gotify message links to /#update: open the changelog with the Update now button.
+        if (payload?.state === "update_available" && window.location.hash === "#update") {
+          setChangelogOpen(true);
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+      })
       .catch(() => {});
   }, []);
   const [hideInternal, setHideInternal] = useState(readStoredHideInternal);
