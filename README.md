@@ -267,7 +267,7 @@ The sidebar shows the app version and the commit ID of the running build (e.g. `
 
 ## Releases and Changelog
 
-The app checks the latest GitHub release every 6 hours (`UPDATE_CHECK`, default on). When a newer version exists, a yellow arrow badge appears next to the version in the sidebar; clicking the version opens the changelog with update instructions. The check fails silently when offline.
+The app checks the latest GitHub release every 6 hours (`UPDATE_CHECK`, default on). When a newer version exists, a yellow arrow badge appears next to the version in the sidebar; clicking the version opens the changelog with update instructions. Each version shows its release date on the right of its heading. The check fails silently when offline.
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases and the changelog are generated automatically by [release-please](https://github.com/googleapis/release-please). Nobody edits `CHANGELOG.md` or the version in `package.json` by hand.
 

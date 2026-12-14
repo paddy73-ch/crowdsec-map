@@ -3853,6 +3853,22 @@ button:not(:disabled):active,
   margin: 16px 0 6px;
 }
 
+.changelogBody .changelogRelease {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.changelogBody .changelogRelease time {
+  font-size: 0.8em;
+  font-weight: 400;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+
 .changelogBody ul {
   margin: 0;
   padding-left: 20px;
