@@ -11,7 +11,8 @@ import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCr
 import { groupCounts } from "./normalize.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { readActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
-import { readUpdateStatus } from "./updateStatus.js";
+import { readUpdateStatus, startUpdateNotifier } from "./updateStatus.js";
+import { selfUpdateAvailable, triggerSelfUpdate } from "./selfUpdate.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -311,9 +312,23 @@ app.get("/api/protection/ips", async (request, response) => {
 
 app.get("/api/system/update-status", async (_request, response) => {
   try {
-    response.json(await readUpdateStatus());
+    response.json({ ...(await readUpdateStatus()), selfUpdate: selfUpdateAvailable() });
   } catch (error) {
     response.status(500).json({ error: error.message });
+  }
+});
+
+// Same guard as the write actions: a custom header blocks cross-site form posts.
+app.post("/api/system/update", async (request, response) => {
+  try {
+    if (request.get("x-crowdsec-map-action") !== "1") {
+      response.status(403).json({ error: "Missing action header" });
+      return;
+    }
+    await triggerSelfUpdate();
+    response.status(202).json({ ok: true });
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
   }
 });
 
@@ -330,6 +345,7 @@ app.get("*", (_request, response) => {
 
 app.listen(config.port, () => {
   console.log(`CrowdSec Map listening on ${config.port}`);
+  startUpdateNotifier();
   autoConfigureLapiCredentials()
     .then((result) => result.configured && console.log(`LAPI automatic setup completed (alerts: ${result.alerts}, decisions: ${result.decisions})`))
     .catch((error) => console.error(`LAPI automatic setup failed: ${error.message}`));

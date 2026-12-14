@@ -67,7 +67,14 @@ function App() {
   useEffect(() => {
     fetch("/api/system/update-status")
       .then((response) => (response.ok ? response.json() : null))
-      .then((payload) => setUpdateStatus(payload))
+      .then((payload) => {
+        setUpdateStatus(payload);
+        // The Gotify message links to /#update: open the changelog with the Update now button.
+        if (payload?.state === "update_available" && window.location.hash === "#update") {
+          setChangelogOpen(true);
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+      })
       .catch(() => {});
   }, []);
   const [hideInternal, setHideInternal] = useState(readStoredHideInternal);
@@ -1003,11 +1010,76 @@ function ChangelogModal({ onClose, updateStatus }) {
         </header>
         {updateStatus?.state === "update_available" && <div className="updateNotice">
           <strong>Update available: v{updateStatus.latestVersion}</strong>
-          <span>Docker Compose: <code>docker compose pull &amp;&amp; docker compose up -d</code> · Unraid: Force Update</span>
+          {updateStatus.selfUpdate
+            ? <SelfUpdate currentVersion={updateStatus.currentVersion} />
+            : <span>Docker Compose: <code>docker compose pull &amp;&amp; docker compose up -d</code> · Unraid: Force Update</span>}
           <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer">Release notes</a>
         </div>}
         <div className="hiddenMenuContent changelogBody">{blocks}</div>
       </section>
+    </div>
+  );
+}
+
+const UPDATE_POLL_MS = 3000;
+const UPDATE_TIMEOUT_MS = 3 * 60 * 1000;
+
+// Triggers Watchtower, then reloads once the restarted app reports a new version.
+function SelfUpdate({ currentVersion }) {
+  const [phase, setPhase] = useState("idle");
+  const [message, setMessage] = useState("");
+  const timer = useRef(0);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; window.clearTimeout(timer.current); };
+  }, []);
+
+  const waitForRestart = (deadline) => {
+    timer.current = window.setTimeout(async () => {
+      try {
+        const payload = await (await fetch("/api/system/update-status")).json();
+        if (payload.currentVersion && payload.currentVersion !== currentVersion) {
+          window.location.reload();
+          return;
+        }
+      } catch {
+        // The app is unreachable while its container is replaced.
+      }
+      if (!mounted.current) return;
+      if (Date.now() < deadline) {
+        waitForRestart(deadline);
+        return;
+      }
+      setPhase("idle");
+      setMessage("Still on the old version. The new image may not be published yet; check the Watchtower log.");
+    }, UPDATE_POLL_MS);
+  };
+
+  const start = async () => {
+    setPhase("running");
+    setMessage("");
+    try {
+      const response = await fetch("/api/system/update", { method: "POST", headers: { "X-CrowdSec-Map-Action": "1" } });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      if (mounted.current) waitForRestart(Date.now() + UPDATE_TIMEOUT_MS);
+    } catch (error) {
+      setPhase("idle");
+      setMessage(error.message);
+    }
+  };
+
+  return (
+    <div className="selfUpdate">
+      {phase === "idle" && <button type="button" onClick={() => setPhase("confirm")}>Update now</button>}
+      {phase === "confirm" && <>
+        <span>Watchtower replaces the container; the app is unreachable for a moment.</span>
+        <button type="button" onClick={start}>Confirm update</button>
+        <button type="button" onClick={() => setPhase("idle")}>Cancel</button>
+      </>}
+      {phase === "running" && <span role="status">Updating… the page reloads when the new version is up.</span>}
+      {message && <span role="alert">{message}</span>}
     </div>
   );
 }
