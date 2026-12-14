@@ -961,6 +961,11 @@ function renderInline(text) {
   });
 }
 
+function formatChangelogDate(isoDate) {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+}
+
 function ChangelogModal({ onClose, updateStatus }) {
   const blocks = [];
   let list = null;
@@ -975,7 +980,11 @@ function ChangelogModal({ onClose, updateStatus }) {
     const heading = line.match(/^(#{1,3})\s+(.*)$/);
     if (heading) {
       const Tag = `h${heading[1].length + 2}`;
-      blocks.push(<Tag key={index}>{renderInline(heading[2])}</Tag>);
+      // release-please writes "## [0.7.0](compare-url) (2026-12-11)": show the date as its own muted label.
+      const release = heading[1].length === 2 && heading[2].match(/^(.*?)\s*\((\d{4}-\d{2}-\d{2})\)\s*$/);
+      blocks.push(release
+        ? <Tag key={index} className="changelogRelease"><span>{renderInline(release[1])}</span><time dateTime={release[2]}>{formatChangelogDate(release[2])}</time></Tag>
+        : <Tag key={index}>{renderInline(heading[2])}</Tag>);
     } else if (line.trim()) {
       blocks.push(<p key={index}>{renderInline(line)}</p>);
     }
