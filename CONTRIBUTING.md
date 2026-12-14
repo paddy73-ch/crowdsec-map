@@ -12,3 +12,5 @@
 ## Release flow
 
 Merge feature PRs into `main`. release-please opens or updates the "chore(main): release x.y.z" PR. Merging it creates tag `vX.Y.Z`, the GitHub release and the image tags `X.Y.Z`, `X.Y`, `latest`. Details are in the README section "Releases and Changelog".
+
+In Claude Code, `/release-please status` shows the current release and the open release PR, `/release-please create` re-runs the release workflow (Actions → Release → Run workflow does the same), and `/release-please merge` merges the release PR (see `.claude/commands/release-please.md`).
