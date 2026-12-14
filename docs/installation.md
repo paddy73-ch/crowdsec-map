@@ -44,6 +44,8 @@ It does **not** enable `ACTIONS_ENABLED` or set `PROTECTION_LOG_PATHS`. If Crowd
    (The script prints this exact command at the end. `docker-compose.yml` is the maintainer's build-based file and needs the external network `security-stack_proxy`.)
 3. Open `http://<host>:8088`.
 4. Optional, in `.env`: `ACTIONS_ENABLED=true` (see the warning above), `PROTECTION_LOG_PATHS` plus a read-only mount of the Zoraxy/NPM log folder (NPM example: mount `/path/to/npm/data/logs:/host-logs:ro`, set `PROTECTION_LOG_PATHS=/host-logs/*_access.log`), `HOME_LAT`/`HOME_LON`, `UPDATE_CHECK=false` (disables the GitHub check for new releases; by default a yellow badge next to the version shows when an update exists, then run `docker compose pull && docker compose up -d`).
+
+   Optional "Update now" button: if a [Watchtower](https://github.com/nicholas-fedor/watchtower) container runs with its HTTP API (`WATCHTOWER_HTTP_API_UPDATE=true` and `WATCHTOWER_HTTP_API_TOKEN=<token>`, which switches off its own periodic polling unless `WATCHTOWER_HTTP_API_PERIODIC_POLLS=true`), set `WATCHTOWER_URL=http://watchtower:8080` and `WATCHTOWER_TOKEN=<token>` plus `ACTIONS_ENABLED=true` here. The changelog then offers "Update now". The app has no login, so only on a trusted LAN.
 5. Verify: `bash scripts/autosetup-crowdsec-map.sh --check`.
 
 ## Option B: Unraid

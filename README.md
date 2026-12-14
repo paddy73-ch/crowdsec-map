@@ -191,6 +191,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `PUBLIC_TARGET_IP_AUTO` | Auto-detect public target IP when `PUBLIC_TARGET_IP` is empty, default `true` |
 | `PUBLIC_TARGET_IP_REFRESH_MINUTES` | Public IP auto-detect refresh interval, default `60` |
 | `UPDATE_CHECK` | Check GitHub every 6 hours for a newer release and show a yellow update badge next to the version in the sidebar, default `true`. Set `false` to disable; no request to GitHub is made then. Offline installs just show no badge |
+| `WATCHTOWER_URL` / `WATCHTOWER_TOKEN` / `WATCHTOWER_IMAGE` | Optional "Update now" button in the changelog, shown when an update exists. Needs `ACTIONS_ENABLED=true` and a [Watchtower](https://github.com/nicholas-fedor/watchtower) container with its HTTP API on (`WATCHTOWER_HTTP_API_UPDATE=true`, `WATCHTOWER_HTTP_API_TOKEN`). `WATCHTOWER_URL` is e.g. `http://watchtower:8080` (same Docker network), `WATCHTOWER_TOKEN` the API token. `WATCHTOWER_IMAGE` limits the update to this image, default `ghcr.io/paddy73-ch/crowdsec-map`. The app never gets the Docker socket for this; Watchtower does the update. The app has no login, so only enable it on a trusted LAN |
 | `HOME_LAT` / `HOME_LON` | Optional manual coordinates of the home pin on the map (both required). Can be overridden per browser under Settings > Home location, see [docs/geolocation.md](docs/geolocation.md) |
 | `HISTORY_FILE` | Legacy JSONL history source used once during automatic SQLite migration |
 | `HISTORY_DATABASE_FILE` | Persistent SQLite history database, default `data/history.sqlite`; existing JSONL data is migrated automatically |
@@ -267,7 +268,7 @@ The sidebar shows the app version and the commit ID of the running build (e.g. `
 
 ## Releases and Changelog
 
-The app checks the latest GitHub release every 6 hours (`UPDATE_CHECK`, default on). When a newer version exists, a yellow arrow badge appears next to the version in the sidebar; clicking the version opens the changelog with update instructions. Each version shows its release date on the right of its heading. The check fails silently when offline.
+The app checks the latest GitHub release every 6 hours (`UPDATE_CHECK`, default on). When a newer version exists, a yellow arrow badge appears next to the version in the sidebar; clicking the version opens the changelog with update instructions. Each version shows its release date on the right of its heading. With `WATCHTOWER_URL` set, the changelog notice has an "Update now" button that asks Watchtower to update the container (see the configuration table). Unraid uses **Force Update** instead. The check fails silently when offline.
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases and the changelog are generated automatically by [release-please](https://github.com/googleapis/release-please). Nobody edits `CHANGELOG.md` or the version in `package.json` by hand.
 

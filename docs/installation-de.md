@@ -44,6 +44,8 @@ Es aktiviert **nicht** `ACTIONS_ENABLED` und setzt **nicht** `PROTECTION_LOG_PAT
    (Das Skript gibt genau diesen Befehl am Ende aus. `docker-compose.yml` ist die Build-Datei des Maintainers und braucht das externe Netzwerk `security-stack_proxy`.)
 3. `http://<host>:8088` öffnen.
 4. Optional in der `.env`: `ACTIONS_ENABLED=true` (Warnung oben beachten), `PROTECTION_LOG_PATHS` plus schreibgeschützte Einbindung des Zoraxy-/NPM-Logordners (NPM-Beispiel: `/path/to/npm/data/logs:/host-logs:ro` einbinden, `PROTECTION_LOG_PATHS=/host-logs/*_access.log`), `HOME_LAT`/`HOME_LON`, `UPDATE_CHECK=false` (schaltet die Prüfung auf neue Releases bei GitHub ab; standardmässig zeigt ein gelbes Symbol neben der Version, dass ein Update existiert, dann `docker compose pull && docker compose up -d` ausführen).
+
+   Optional Knopf «Update now»: Läuft ein [Watchtower](https://github.com/nicholas-fedor/watchtower)-Container mit HTTP-API (`WATCHTOWER_HTTP_API_UPDATE=true` und `WATCHTOWER_HTTP_API_TOKEN=<token>`; das schaltet sein eigenes periodisches Prüfen ab, ausser `WATCHTOWER_HTTP_API_PERIODIC_POLLS=true`), hier `WATCHTOWER_URL=http://watchtower:8080`, `WATCHTOWER_TOKEN=<token>` und `ACTIONS_ENABLED=true` setzen. Im Changelog erscheint dann «Update now». Die App hat kein Login, deshalb nur im vertrauenswürdigen LAN.
 5. Prüfen: `bash scripts/autosetup-crowdsec-map.sh --check`.
 
 ## Variante B: Unraid

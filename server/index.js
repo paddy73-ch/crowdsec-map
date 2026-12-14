@@ -12,6 +12,7 @@ import { groupCounts } from "./normalize.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { readActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
 import { readUpdateStatus } from "./updateStatus.js";
+import { selfUpdateAvailable, triggerSelfUpdate } from "./selfUpdate.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -124,6 +125,15 @@ function actionRoute(handler) {
 }
 app.post("/api/actions/delete-decision", express.json({ limit: "1kb" }), actionRoute(deleteDecisionsForIp));
 app.post("/api/actions/allowlist", express.json({ limit: "1kb" }), actionRoute(allowlistIp));
+
+app.post("/api/actions/self-update", async (request, response) => {
+  try {
+    if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
+    response.json({ ok: true, ...(await triggerSelfUpdate()) });
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
+  }
+});
 
 app.post("/api/actions/allowlist-remove", express.json({ limit: "1kb" }), async (request, response) => {
   try {
@@ -311,7 +321,7 @@ app.get("/api/protection/ips", async (request, response) => {
 
 app.get("/api/system/update-status", async (_request, response) => {
   try {
-    response.json(await readUpdateStatus());
+    response.json({ ...(await readUpdateStatus()), selfUpdate: selfUpdateAvailable() });
   } catch (error) {
     response.status(500).json({ error: error.message });
   }

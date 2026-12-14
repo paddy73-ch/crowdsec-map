@@ -3907,3 +3907,18 @@ button:not(:disabled):active,
 
 .updateNotice strong { color: #f0bd66; }
 .updateNotice a { color: #f0bd66; }
+
+.updateNowButton {
+  justify-self: start;
+  padding: 6px 12px;
+  border: 1px solid #f0bd66;
+  border-radius: 6px;
+  background: transparent;
+  color: #f0bd66;
+  cursor: pointer;
+}
+
+.updateNowButton:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

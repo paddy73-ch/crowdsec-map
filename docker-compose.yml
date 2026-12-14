@@ -28,6 +28,9 @@ services:
       # Delete decision / Allowlist IP buttons. The app has no login: enable only behind authentication.
       ACTIONS_ENABLED: "${ACTIONS_ENABLED:-false}"
       UPDATE_CHECK: "${UPDATE_CHECK:-true}"
+      # Optional "Update now" button in the changelog (needs ACTIONS_ENABLED and a Watchtower with its HTTP API on).
+      WATCHTOWER_URL: "${WATCHTOWER_URL:-}"
+      WATCHTOWER_TOKEN: "${WATCHTOWER_TOKEN:-}"
       HOME_LAT: "${HOME_LAT:-}"
       HOME_LON: "${HOME_LON:-}"
       HISTORY_FILE: "/app/data/history.jsonl"

@@ -967,6 +967,18 @@ function formatChangelogDate(isoDate) {
 }
 
 function ChangelogModal({ onClose, updateStatus }) {
+  const [updateState, setUpdateState] = useState({ phase: "idle" });
+  async function startUpdate() {
+    setUpdateState({ phase: "working" });
+    try {
+      const response = await fetch("/api/actions/self-update", { method: "POST", headers: { "X-CrowdSec-Map-Action": "1" } });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      setUpdateState({ phase: "started" });
+    } catch (error) {
+      setUpdateState({ phase: "error", text: error.message });
+    }
+  }
   const blocks = [];
   let list = null;
   changelogText.split("\n").forEach((line, index) => {
@@ -1005,6 +1017,9 @@ function ChangelogModal({ onClose, updateStatus }) {
           <strong>Update available: v{updateStatus.latestVersion}</strong>
           <span>Docker Compose: <code>docker compose pull &amp;&amp; docker compose up -d</code> · Unraid: Force Update</span>
           <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer">Release notes</a>
+          {updateStatus.selfUpdate && updateState.phase !== "started" && <button type="button" className="updateNowButton" onClick={startUpdate} disabled={updateState.phase === "working"}>{updateState.phase === "working" ? "Updating…" : "Update now"}</button>}
+          {updateState.phase === "started" && <span>Update started. The app restarts in a moment; reload this page after about a minute.</span>}
+          {updateState.phase === "error" && <span role="alert">{updateState.text}</span>}
         </div>}
         <div className="hiddenMenuContent changelogBody">{blocks}</div>
       </section>
