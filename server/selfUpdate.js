@@ -1,0 +1,36 @@
+import { config } from "./config.js";
+
+// Watchtower matches this image with any tag.
+const IMAGE = "ghcr.io/paddy73-ch/crowdsec-map";
+
+export function selfUpdateAvailable() {
+  return Boolean(config.watchtowerUrl && config.watchtowerToken) && !config.demoMode;
+}
+
+// Asks Watchtower to update this image. The app needs no Docker socket for this.
+// async=true makes Watchtower answer before it stops this container.
+export async function triggerSelfUpdate() {
+  if (!selfUpdateAvailable()) {
+    throw updateError("Updating from the app is disabled. Set WATCHTOWER_URL and WATCHTOWER_TOKEN.", 403);
+  }
+  const query = new URLSearchParams({ image: IMAGE, async: "true" });
+  let response;
+  try {
+    response = await fetch(`${config.watchtowerUrl}/v1/update?${query}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${config.watchtowerToken}` },
+      signal: AbortSignal.timeout(10000)
+    });
+  } catch (error) {
+    throw updateError(`Watchtower is not reachable: ${error.cause?.message || error.message}`, 502);
+  }
+  if (response.ok) return;
+  if (response.status === 401) throw updateError("Watchtower rejected the token. Check WATCHTOWER_TOKEN.", 502);
+  if (response.status === 404) throw updateError("The Watchtower update API is not enabled (WATCHTOWER_HTTP_API_ENDPOINTS=update).", 502);
+  if (response.status === 429) throw updateError("An update is already running in Watchtower.", 409);
+  throw updateError(`Watchtower returned HTTP ${response.status}`, 502);
+}
+
+function updateError(message, status) {
+  return Object.assign(new Error(message), { status });
+}

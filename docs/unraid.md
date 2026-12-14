@@ -44,6 +44,7 @@ Nothing is enabled without its flag. LAPI login/password or key are not created 
 - `PUBLIC_TARGET_IP_AUTO`: auto-detect the public IP when `PUBLIC_TARGET_IP` is empty, default `true`.
 - `PUBLIC_TARGET_IP_REFRESH_MINUTES`: public IP auto-detect refresh interval, default `60`.
 - `UPDATE_CHECK`: default `true`. Checks GitHub every 6 hours for a newer release and shows a yellow arrow badge next to the version in the sidebar (tooltip "Update available: vX.Y.Z"). To update, use **Force Update** on the container. Set `false` to disable the check.
+- `WATCHTOWER_URL` / `WATCHTOWER_TOKEN`: optional, empty by default. Adds an **Update now** button to the changelog. Needs [nickfedor/watchtower](https://github.com/nicholas-fedor/watchtower) with its HTTP API, see [Update button](../README.md#update-button-watchtower). Put both containers on the same custom network, or publish Watchtower's port on the LAN and use `http://<unraid-ip>:<port>`.
 - `CTI_API_KEY`: optional CrowdSec CTI API key for on-demand IP reputation checks.
 - `CTI_CACHE_FILE`: `/app/data/cti-cache.json`
 - `CTI_CACHE_HOURS`: `72`

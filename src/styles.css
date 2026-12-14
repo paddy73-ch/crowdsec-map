@@ -3907,3 +3907,20 @@ button:not(:disabled):active,
 
 .updateNotice strong { color: #f0bd66; }
 .updateNotice a { color: #f0bd66; }
+
+.selfUpdate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.selfUpdate button {
+  padding: 5px 12px;
+  border: 1px solid #f0bd66;
+  border-radius: 6px;
+  background: transparent;
+  color: #f0bd66;
+  font: inherit;
+  cursor: pointer;
+}

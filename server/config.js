@@ -4,6 +4,8 @@ export const config = {
   demoMode: parseBoolean(process.env.DEMO_MODE, false),
   updateCheckEnabled: parseBoolean(process.env.UPDATE_CHECK, true),
   actionsEnabled: parseBoolean(process.env.ACTIONS_ENABLED, false),
+  watchtowerUrl: trimTrailingSlash(process.env.WATCHTOWER_URL || ""),
+  watchtowerToken: process.env.WATCHTOWER_TOKEN || "",
   attacksCacheSeconds: Number(process.env.ATTACKS_CACHE_SECONDS || 5),
   demoSnapshotFile: process.env.DEMO_SNAPSHOT_FILE || "data/demo-snapshot.json",
   refreshSeconds: Number(process.env.REFRESH_SECONDS || 30),

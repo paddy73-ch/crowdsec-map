@@ -191,6 +191,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `PUBLIC_TARGET_IP_AUTO` | Auto-detect public target IP when `PUBLIC_TARGET_IP` is empty, default `true` |
 | `PUBLIC_TARGET_IP_REFRESH_MINUTES` | Public IP auto-detect refresh interval, default `60` |
 | `UPDATE_CHECK` | Check GitHub every 6 hours for a newer release and show a yellow update badge next to the version in the sidebar, default `true`. Set `false` to disable; no request to GitHub is made then. Offline installs just show no badge |
+| `WATCHTOWER_URL` / `WATCHTOWER_TOKEN` | Adds an **Update now** button to the changelog when a newer release exists, see [Update button](#update-button-watchtower). Both empty by default. The app has no login, so anyone who reaches it can trigger the update |
 | `HOME_LAT` / `HOME_LON` | Optional manual coordinates of the home pin on the map (both required). Can be overridden per browser under Settings > Home location, see [docs/geolocation.md](docs/geolocation.md) |
 | `HISTORY_FILE` | Legacy JSONL history source used once during automatic SQLite migration |
 | `HISTORY_DATABASE_FILE` | Persistent SQLite history database, default `data/history.sqlite`; existing JSONL data is migrated automatically |
@@ -264,6 +265,28 @@ The sidebar shows the app version and the commit ID of the running build (e.g. `
 - Home Assistant: see [docs/home-assistant.md](docs/home-assistant.md)
 - Home Assistant login ban (German): block failed Home Assistant logins via the CrowdSec LAPI, see [docs/ha-login-ban-de.md](docs/ha-login-ban-de.md) (v2, via LAPI) and the older SSH variant [docs/ha-login-ban-ssh-de.md](docs/ha-login-ban-ssh-de.md) (v1)
 - Generic Docker Compose image setup: see [docker-compose.image.yml](docker-compose.image.yml)
+
+## Update button (Watchtower)
+
+If [nickfedor/watchtower](https://github.com/nicholas-fedor/watchtower) runs next to CrowdSec Map, the changelog can start the update itself: click the version in the sidebar, then **Update now**. The app only calls Watchtower's HTTP API, so it needs no Docker socket for this. The page reloads once the new version is up.
+
+1. Give Watchtower the API and a token (e.g. `openssl rand -hex 32`), then recreate it:
+   ```yaml
+   environment:
+     WATCHTOWER_HTTP_API_ENDPOINTS: "update"
+     WATCHTOWER_HTTP_API_TOKEN: "<token>"
+     # Without this, enabling the API switches scheduled updates off.
+     WATCHTOWER_HTTP_API_PERIODIC_POLLS: "true"
+   ```
+2. Give CrowdSec Map `WATCHTOWER_URL=http://watchtower:8080` and `WATCHTOWER_TOKEN=<token>`, then recreate it. Both containers must share a Docker network; the Watchtower port does not have to be published.
+
+To update only with the button, leave out `WATCHTOWER_HTTP_API_PERIODIC_POLLS` (this stops the schedule for all containers Watchtower watches).
+
+Notes:
+
+- Watchtower updates every container it watches that uses the `ghcr.io/paddy73-ch/crowdsec-map` image (any tag). Images you build yourself are not matched.
+- Shortly after a release the image may still be building. The button then reports that the old version is still running; try again later.
+- The app has no login: anyone who reaches it can press the button. Do not publish the Watchtower port to the internet.
 
 ## Releases and Changelog
 
