@@ -76,6 +76,7 @@ unset CTI_KEY
 --override-file PATH   Generated Compose override
 --detect-logs          Discover file acquisitions (default)
 --no-detect-logs       Skip Investigation log discovery
+--log-access MODE      Unreadable logs for the non-root container: ask (default), group, root or none
 --cti-key KEY          Store an existing CTI API key
 --cti-key-stdin        Prompt securely for an existing CTI API key
 --rotate               Replace existing Map credentials
