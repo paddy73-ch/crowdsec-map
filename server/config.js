@@ -8,6 +8,8 @@ export const config = {
   authToken: process.env.AUTH_TOKEN || "",
   authUser: process.env.AUTH_USER || "",
   authPassword: process.env.AUTH_PASSWORD || "",
+  // "all" (default): login for everything. "actions": reading stays open, only changes need the login.
+  authScope: process.env.AUTH_SCOPE === "actions" ? "actions" : "all",
   // Optional Gotify message when a newer release appears (needs UPDATE_CHECK).
   gotifyUrl: trimTrailingSlash(process.env.GOTIFY_URL || ""),
   gotifyToken: process.env.GOTIFY_TOKEN || "",

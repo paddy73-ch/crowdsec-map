@@ -207,6 +207,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `CTI_CACHE_FILE` | Persistent CTI cache file, default `data/cti-cache.json` |
 | `CTI_CACHE_HOURS` | CTI cache duration, default `72` |
 | `AUTH_USER`, `AUTH_PASSWORD` | Optional HTTP Basic Auth for pages and API. Both must be set. Browsers show a login prompt. Default: off |
+| `AUTH_SCOPE` | `all` (default): the login protects the whole app. `actions`: viewing stays open and only changes (delete decision, allowlist, Whitelists edits, Update now) ask for the login. Only has an effect when a login is set. See [Login](#login) |
 | `AUTH_TOKEN` | Optional token for scripts and proxies, sent as `Authorization: Bearer <token>` or `X-Auth-Token: <token>`. Default: off |
 | `TRUST_PROXY` | Trust reverse proxy headers such as `X-Forwarded-For`, default `true` |
 | `ACCESS_LOG_ENABLED` | Optional demo visit logging, default `false` |
@@ -320,6 +321,7 @@ environment:
 
 - With Basic Auth the browser shows its login prompt. A token alone cannot be entered in a browser, use it for scripts or a reverse proxy that adds the header.
 - Only `GET /api/health` stays open (it answers just `{"ok":true}` without a login), so Docker and uptime checks keep working.
+- **Login only for changes:** with `AUTH_SCOPE=actions` everyone on the network can still view the map, and the browser asks for the password only when someone deletes a decision, allowlists an IP, edits the Whitelists tab or presses "Update now". The browser then remembers the login until it is closed. Keep the default `AUTH_SCOPE=all` if the app is reachable from outside your LAN. Put the password in the environment file or the `environment:` block next to `AUTH_USER`, never in the image or the repository, and restart the container after changing it.
 - Credentials are sent in clear text over HTTP. Use HTTPS, for example through your reverse proxy.
 - If `ACTIONS_ENABLED=true` and no login is configured, the app prints a warning at startup.
 - This is a simple shared login, not a replacement for a proper identity provider such as Authelia.

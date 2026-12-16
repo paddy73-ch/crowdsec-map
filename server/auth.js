@@ -6,6 +6,9 @@ import { config } from "./config.js";
 //   - Basic Auth: AUTH_USER + AUTH_PASSWORD (the browser shows a login prompt)
 //   - Token: AUTH_TOKEN as "Authorization: Bearer <token>" or "X-Auth-Token: <token>"
 //     (for scripts, Home Assistant, reverse proxies)
+// AUTH_SCOPE=actions keeps reading open (handy on a trusted LAN) and asks for
+// the login only for requests that change something (every method except
+// GET, HEAD and OPTIONS), e.g. deleting a decision or editing the allowlist.
 // This does not replace a reverse proxy with real authentication (Authelia etc.)
 // and should be combined with HTTPS.
 
@@ -48,6 +51,13 @@ export function isAuthorized(authorization, tokenHeader, settings = config) {
   return false;
 }
 
+const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+// True when this request may be answered without a login.
+export function isOpenRequest(method, settings = config) {
+  return settings.authScope === "actions" && READ_METHODS.has(String(method).toUpperCase());
+}
+
 export function authMiddleware(settings = config) {
   return (request, response, next) => {
     if (!isAuthEnabled(settings)) return next();
@@ -55,6 +65,7 @@ export function authMiddleware(settings = config) {
     if (request.path === "/api/health" && request.method === "GET") {
       return next();
     }
+    if (isOpenRequest(request.method, settings)) return next();
     if (isAuthorized(request.get("authorization"), request.get("x-auth-token"), settings)) return next();
 
     if (settings.authUser && settings.authPassword) {
