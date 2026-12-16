@@ -333,7 +333,8 @@ http://localhost:8088/api/attacks
 ## Notes
 
 - If CrowdSec does not provide coordinates, the app tries to resolve locations with the offline `geoip-lite` database. Accuracy limits and the home pin (`HOME_LAT` / `HOME_LON`, Settings > Home location) are described in [docs/geolocation.md](docs/geolocation.md).
-- If `DATA_SOURCE=auto` cannot reach a real source, the app falls back to sample data and shows a warning in the timeline.
+- If `DATA_SOURCE=auto` cannot reach a real source, the app falls back to sample data and shows an amber banner above the map. With an explicit source such as `DATA_SOURCE=lapi-alerts` it never falls back to sample data: when the source fails you get a red error banner and an empty map.
+- The LAPI watcher token is renewed automatically: if the LAPI answers 401 (for example after the CrowdSec container restarted), CrowdSec Map logs in again and retries the request once.
 - Using `cscli` from a separate container requires Docker socket access. Use LAPI if you want to avoid mounting the Docker socket.
 
 ## License

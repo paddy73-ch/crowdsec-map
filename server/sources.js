@@ -2,16 +2,13 @@ import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import { config } from "./config.js";
-import { getLapiApiKey, getLapiCredentials } from "./lapiCredentials.js";
+import { fetchWithWatcherToken, lapiHeaders } from "./lapiAuth.js";
+import { getLapiApiKey } from "./lapiCredentials.js";
 import { normalizeCrowdSecPayload } from "./normalize.js";
 import { sampleAlerts } from "./sampleData.js";
 
 const execFileAsync = promisify(execFile);
-let tokenCache = null;
 let decisionCache = null;
-const lapiHeaders = {
-  "User-Agent": "crowdsec-map/v0.3.25"
-};
 const DECISION_FIELDS = {
   value: (item) => item.ip || item.value,
   ip: (item) => item.ip || item.value,
@@ -47,8 +44,18 @@ export async function readCrowdSecData(requestedSource = config.dataSource) {
     }
   }
 
+  // A source that was chosen explicitly must never be replaced by sample data:
+  // that would show fake attacks as if they were live. Return an empty result
+  // with the error so the UI can show it prominently instead.
+  if (source !== "auto") {
+    const failed = normalizeCrowdSecPayload([], source);
+    failed.sourceError = errors.join(" | ") || "No data source returned data";
+    return failed;
+  }
+
   const fallback = normalizeCrowdSecPayload(sampleAlerts, "sample");
   fallback.warning = errors.join(" | ") || "No data source returned data";
+  fallback.sampleFallback = true;
   return fallback;
 }
 
@@ -113,16 +120,10 @@ async function readCscliAlerts() {
 }
 
 async function readLapiAlerts() {
-  const token = await getWatcherToken();
   const url = new URL(`${config.lapiUrl}/v1/alerts`);
   url.searchParams.set("limit", String(config.lapiLimit));
 
-  const response = await fetch(url, {
-    headers: {
-      ...lapiHeaders,
-      Authorization: `Bearer ${token}`
-    }
-  });
+  const response = await fetchWithWatcherToken(url);
 
   if (!response.ok) {
     throw new Error(`LAPI alerts failed with HTTP ${response.status}`);
@@ -473,43 +474,4 @@ function shellQuote(value) {
     return text;
   }
   return `'${text.replaceAll("'", "'\\''")}'`;
-}
-
-async function getWatcherToken() {
-  if (tokenCache?.expiresAt > Date.now() + 60000) {
-    return tokenCache.token;
-  }
-
-  const credentials = await getLapiCredentials();
-  if (!credentials.login || !credentials.password) {
-    throw new Error("LAPI watcher credentials are missing");
-  }
-
-  const response = await fetch(`${config.lapiUrl}/v1/watchers/login`, {
-    method: "POST",
-    headers: {
-      ...lapiHeaders,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      machine_id: credentials.login,
-      password: credentials.password
-    })
-  });
-
-  if (!response.ok) {
-    throw new Error(`Watcher login failed with HTTP ${response.status}`);
-  }
-
-  const data = await response.json();
-  const token = data.token || data.jwt;
-  if (!token) {
-    throw new Error("Watcher login did not return a token");
-  }
-
-  tokenCache = {
-    token,
-    expiresAt: Date.now() + 1000 * 60 * 45
-  };
-  return token;
 }

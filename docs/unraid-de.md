@@ -79,7 +79,7 @@ Wenn die Decisions-Ansicht ebenfalls LAPI statt `cscli` verwenden soll, zusätzl
 ## Quellmodi
 
 - `auto`: versucht nacheinander LAPI-Warnungen, LAPI-Entscheidungen, cscli und anschließend Beispieldaten.
-- `lapi-alerts`: verwendet Watcher-Zugangsdaten.
+- `lapi-alerts`: verwendet Watcher-Zugangsdaten. Das Watcher-Token wird automatisch erneuert (neuer Login bei HTTP 401, z. B. nach einem Neustart des CrowdSec-Containers). Ist die LAPI nicht erreichbar, zeigt die Karte einen roten Fehlerhinweis und fällt nie auf Beispieldaten zurück.
 - `lapi-decisions`: verwendet einen Bouncer-API-Schlüssel.
 - `cscli`: führt `cscli` im konfigurierten CrowdSec-Container aus.
 - `sample`: Beispieldaten für eine Demo.

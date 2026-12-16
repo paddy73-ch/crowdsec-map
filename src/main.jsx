@@ -179,6 +179,7 @@ function App() {
         />
         {view === "live" ? (
           <>
+            <DataSourceBanner error={error} sourceError={data?.sourceError} sampleFallback={data?.sampleFallback} warning={data?.warning} source={data?.source} />
             <LiveFilterBar filters={filters} setFilters={setFilters} options={filterOptions} resultCount={filteredAttacks.length} totalCount={attacks.length} />
             <div className="liveMapStack">
               <WorldMap attacks={filteredAttacks} home={homeOverride || data?.home} initialLoading={loading && !data} onExpand={() => { setSelectedMapGroup(null); setMapExpanded(true); }} />
@@ -765,6 +766,15 @@ function Panel({ rankings, initialMode, storageKey, wide = false }) {
       </div>
     </section>
   );
+}
+
+// Makes a failing data source impossible to miss: a red banner for real errors
+// and an amber one when the app silently switched to sample data.
+function DataSourceBanner({ error, sourceError, sampleFallback, warning, source }) {
+  if (error) return <div className="dataBanner dataBannerError" role="alert"><strong>Could not load data.</strong> {error}</div>;
+  if (sourceError) return <div className="dataBanner dataBannerError" role="alert"><strong>Data source "{source}" is not working, no live data is shown.</strong> {sourceError}</div>;
+  if (sampleFallback) return <div className="dataBanner dataBannerWarn" role="alert"><strong>Showing sample data, not live attacks.</strong> {warning}</div>;
+  return null;
 }
 
 function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSeconds, setRefreshSeconds, data, loading, onRefresh, onOpenHiddenMenu, onOpenSettings }) {

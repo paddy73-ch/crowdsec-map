@@ -1,13 +1,11 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { config } from "./config.js";
 import { notifyUpdateAvailable } from "./updateNotify.js";
+import { appVersion } from "./version.js";
 
 const REPOSITORY = "paddy73-ch/crowdsec-map";
 const SUCCESS_CACHE_MS = 6 * 60 * 60 * 1000;
 const FAILURE_CACHE_MS = 30 * 60 * 1000;
-const currentVersion = readCurrentVersion();
+const currentVersion = appVersion;
 let cachedStatus = null;
 let cacheExpiresAt = 0;
 
@@ -71,15 +69,6 @@ export function isNewer(latest, current) {
     if (a[i] !== b[i]) return a[i] > b[i];
   }
   return false;
-}
-
-function readCurrentVersion() {
-  try {
-    const file = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "package.json");
-    return JSON.parse(readFileSync(file, "utf8")).version || "";
-  } catch {
-    return "";
-  }
 }
 
 // Checks in the background so the Gotify message does not depend on someone opening the app.
