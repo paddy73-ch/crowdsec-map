@@ -36,8 +36,8 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
               <small>Excludes traffic from private and local addresses (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, IPv6 ::1, fc00::/7, fe80::/10) from Protection statistics and Live attacks.</small>
             </span>
           </label>
-          <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />
           <PasskeySettings />
+          <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />
         </div>
       </section>
     </div>
