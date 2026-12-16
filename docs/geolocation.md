@@ -61,3 +61,4 @@ For those alerts the app looks up the AS through the free [Team Cymru IP-to-ASN]
 - Only public IPs of alerts without an AS name are queried. Internal addresses never leave the host.
 - Results are cached in memory for 24 hours (failed lookups for one hour). A slow resolver delays the dashboard by 3 seconds at most.
 - Set `ASN_LOOKUP=false` to disable the lookup and keep the app fully offline. The container then needs no DNS access beyond what CrowdSec itself uses.
+- A failed lookup (for example a DNS timeout) is retried once, remembered for one minute only and logged as `ASN lookup for <ip> failed: <code>` (at most every 10 minutes), so a short DNS hiccup does not hide the provider.

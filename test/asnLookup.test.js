@@ -8,7 +8,7 @@ const fakeDns = (calls = []) => async (name) => {
   calls.push(name);
   if (name === "4.3.2.1.origin.asn.cymru.com") return ["64500 | 1.2.3.0/24 | CH | ripencc | 2010-01-01"];
   if (name === "AS64500.asn.cymru.com") return ["64500 | CH | ripencc | 2010-01-01 | EXAMPLE-NET Example Net AG, CH"];
-  throw new Error("ENOTFOUND");
+  throw Object.assign(new Error("ENOTFOUND"), { code: "ENOTFOUND" });
 };
 
 test("builds the Team Cymru query names", () => {
@@ -53,4 +53,25 @@ test("enrichAsn survives resolver failures and can be disabled", async () => {
   const other = [{ ip: "1.2.3.4", asName: "" }];
   await enrichAsn(other, { enabled: false, resolveTxt: fakeDns() });
   assert.equal(other[0].asName, "");
+});
+
+test("enrichAsn retries once after a transient DNS error", async () => {
+  let failures = 1;
+  const flaky = async (name) => {
+    if (name === "4.3.2.1.origin.asn.cymru.com" && failures-- > 0) throw Object.assign(new Error("timeout"), { code: "ETIMEOUT" });
+    return fakeDns()(name);
+  };
+  const alerts = [{ ip: "1.2.3.4", asName: "" }];
+  await enrichAsn(alerts, { enabled: true, resolveTxt: flaky });
+  assert.match(alerts[0].asName, /^AS64500 /);
+});
+
+test("a failed lookup is retried after a minute, not after an hour", async () => {
+  const down = async () => { throw Object.assign(new Error("timeout"), { code: "ETIMEOUT" }); };
+  const alerts = [{ ip: "1.2.3.4", asName: "" }];
+  const start = Date.now();
+  await enrichAsn(alerts, { enabled: true, resolveTxt: down, now: start });
+  assert.equal(alerts[0].asName, "");
+  await enrichAsn(alerts, { enabled: true, resolveTxt: fakeDns(), now: start + 61 * 1000 });
+  assert.match(alerts[0].asName, /^AS64500 /);
 });

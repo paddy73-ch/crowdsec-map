@@ -8,13 +8,18 @@ import { isInternalIp } from "./internalIp.js";
 // script) carry none. For those the AS is looked up here through the free
 // Team Cymru IP-to-ASN DNS service. Results are cached in memory.
 const POSITIVE_TTL_MS = 24 * 60 * 60 * 1000;
-const NEGATIVE_TTL_MS = 60 * 60 * 1000;
+// A failed lookup is only remembered briefly, so a single DNS hiccup does not
+// hide the provider for long. "No such AS" answers are final for longer.
+const NEGATIVE_TTL_MS = 60 * 1000;
+const NOT_FOUND_TTL_MS = 60 * 60 * 1000;
+const WARN_INTERVAL_MS = 10 * 60 * 1000;
 const MAX_LOOKUPS_PER_CALL = 40;
 const CONCURRENCY = 6;
 const MAX_CACHE_ENTRIES = 5000;
 
 const cache = new Map();
 let resolver = null;
+let lastWarnAt = 0;
 
 export function parseOriginTxt(record) {
   const parts = String(record || "").split("|").map((part) => part.trim());
@@ -69,13 +74,29 @@ async function cachedLookup(ip, resolveTxt, now) {
   const hit = cache.get(ip);
   if (hit && hit.expiresAt > now) return hit.value;
   let value = null;
-  try {
-    value = await lookupAsn(ip, resolveTxt);
-  } catch {
-    value = null;
+  let failed = false;
+  // One retry: a single dropped UDP packet should not leave the AS blank.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      value = await lookupAsn(ip, resolveTxt);
+      failed = false;
+      break;
+    } catch (error) {
+      failed = true;
+      // ENOTFOUND / ENODATA mean "no record", which a retry will not change.
+      if (error?.code === "ENOTFOUND" || error?.code === "ENODATA") {
+        failed = false;
+        break;
+      }
+      if (Date.now() - lastWarnAt > WARN_INTERVAL_MS && attempt === 1) {
+        lastWarnAt = Date.now();
+        console.warn(`ASN lookup for ${ip} failed: ${error?.code || error?.message}`);
+      }
+    }
   }
+  const ttl = value ? POSITIVE_TTL_MS : failed ? NEGATIVE_TTL_MS : NOT_FOUND_TTL_MS;
   if (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value);
-  cache.set(ip, { value, expiresAt: now + (value ? POSITIVE_TTL_MS : NEGATIVE_TTL_MS) });
+  cache.set(ip, { value, expiresAt: now + ttl });
   return value;
 }
 
