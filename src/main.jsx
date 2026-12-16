@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Activity, AlertTriangle, ArrowUpCircle, ArrowUpRight, BarChart3, ChevronDown, ChevronUp, Copy, Crosshair, Filter, Globe2, Map as MapIcon, Maximize2, Moon, RefreshCcw, Search, Settings, ShieldAlert, ShieldCheck, Sun, Timer, UserRoundSearch, X } from "lucide-react";
+import { Activity, AlertTriangle, ArrowUpCircle, ArrowUpRight, BarChart3, Check, ChevronDown, ChevronUp, Copy, Crosshair, Filter, Globe2, Map as MapIcon, Maximize2, Moon, RefreshCcw, Search, Settings, ShieldAlert, ShieldCheck, Sun, Timer, UserRoundSearch, X } from "lucide-react";
 import { geoEqualEarth, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import world from "world-atlas/countries-110m.json";
@@ -63,6 +63,20 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [updateStatus, setUpdateStatus] = useState(null);
+  const [updateChecking, setUpdateChecking] = useState(false);
+
+  // Manual check: the server skips its 6 h cache and asks GitHub again.
+  const checkForUpdate = useCallback(async () => {
+    setUpdateChecking(true);
+    try {
+      const response = await fetch("/api/system/update-status?refresh=1");
+      if (response.ok) setUpdateStatus(await response.json());
+    } catch {
+      // keep the previous status
+    } finally {
+      setUpdateChecking(false);
+    }
+  }, []);
 
   useEffect(() => {
     fetch("/api/system/update-status")
@@ -160,7 +174,7 @@ function App() {
 
   return (
     <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
-      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} />
+      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} />
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
           view={view}
@@ -176,6 +190,7 @@ function App() {
           onRefresh={refreshCurrentView}
           onOpenHiddenMenu={() => setHiddenMenuOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenChangelog={() => setChangelogOpen(true)}
         />
         {view === "live" ? (
           <>
@@ -200,7 +215,7 @@ function App() {
         ) : (
           <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
-        {settingsOpen && <SettingsModal hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} />}
+        {settingsOpen && <SettingsModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} />}
         {changelogOpen && <ChangelogModal updateStatus={updateStatus} onClose={() => setChangelogOpen(false)} />}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>
@@ -220,7 +235,7 @@ function App() {
   );
 }
 
-function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenChangelog, updateStatus }) {
+function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenChangelog, updateStatus, updateChecking, onCheckUpdate }) {
   const rankings = useMemo(() => buildRankings(data?.alerts || [], data?.activeBans || []), [data?.alerts, data?.activeBans]);
   const uniqueAttackers = useMemo(() => new Set((data?.alerts || []).map((item) => item.ip).filter(Boolean)).size, [data?.alerts]);
   const anomaly = useMemo(() => buildAnomaly(attacks), [attacks]);
@@ -233,6 +248,7 @@ function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenCh
           <h1>CrowdSec Map</h1>
           <p>Live attacks <button type="button" className="versionLink" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button>{updateStatus?.state === "update_available" && <a className="updateBadge" href={updateStatus.releaseUrl} target="_blank" rel="noreferrer" title={`Update available: v${updateStatus.latestVersion}`} aria-label={`Update available: v${updateStatus.latestVersion}`}><ArrowUpCircle size={14} /></a>}</p>
         </div>
+        <UpdateCheckButton className="sidebarUpdateCheck" updateStatus={updateStatus} checking={updateChecking} onCheck={onCheckUpdate} size={16} />
         <button type="button" className="sidebarSettings" onClick={onOpenSettings} title="Settings" aria-label="Settings"><Settings size={16} /></button>
       </div>
 
@@ -777,7 +793,7 @@ function DataSourceBanner({ error, sourceError, sampleFallback, warning, source 
   return null;
 }
 
-function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSeconds, setRefreshSeconds, data, loading, onRefresh, onOpenHiddenMenu, onOpenSettings }) {
+function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSeconds, setRefreshSeconds, data, loading, onRefresh, onOpenHiddenMenu, onOpenSettings, onOpenChangelog }) {
   const [sourceOpen, setSourceOpen] = useState(false);
   const [intervalOpen, setIntervalOpen] = useState(false);
   const hiddenMenuPressTimer = useRef(null);
@@ -817,6 +833,7 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
           {data?.publicTargetIp && <span title={`Public target IP: ${data.publicTargetIpSource || "unknown"}`}>{data.publicTargetIp}</span>}
         </div>
         <p>{subtitle}</p>
+        <button type="button" className="versionLink toolbarVersion" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button>
       </div>
       <div className="toolbarControls">
         {(view === "live" || view === "history") && <div className="toolbarStatus">
@@ -1094,7 +1111,28 @@ function SelfUpdate({ currentVersion }) {
   );
 }
 
-function SettingsModal({ hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
+// Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
+function UpdateCheckButton({ className, updateStatus, checking, onCheck, size }) {
+  const [justChecked, setJustChecked] = useState(false);
+  const wasChecking = useRef(false);
+  useEffect(() => {
+    const finished = wasChecking.current && !checking;
+    wasChecking.current = checking;
+    if (!finished) return undefined;
+    setJustChecked(true);
+    const timer = window.setTimeout(() => setJustChecked(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [checking]);
+  const label = checking ? "Checking for updates…" : "Check for updates";
+  const showCheck = justChecked && updateStatus?.state === "current";
+  return (
+    <button type="button" className={className} onClick={onCheck} disabled={checking} title={label} aria-label={label}>
+      {showCheck ? <Check size={size} /> : <RefreshCcw size={size} className={checking ? "spin" : ""} />}
+    </button>
+  );
+}
+
+function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
   return (
     <div className="modalBackdrop" role="presentation" onClick={onClose}>
       <section className="hiddenMenuModal settingsModal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}>
@@ -1108,6 +1146,13 @@ function SettingsModal({ hideInternal, setHideInternal, home, homeIsCustom, onHo
           </button>
         </header>
         <div className="hiddenMenuContent">
+          <div className="settingsRow settingsVersion">
+            <span>Version <button type="button" className="versionLink" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button></span>
+            {updateStatus?.state === "update_available" && <a className="updateBadge" href={updateStatus.releaseUrl} target="_blank" rel="noreferrer" aria-label={`Update available: v${updateStatus.latestVersion}`}><ArrowUpCircle size={14} /> v{updateStatus.latestVersion}</a>}
+            {updateStatus?.state === "current" && <small>Up to date</small>}
+            {updateStatus?.state === "unavailable" && <small>Check unavailable</small>}
+            <UpdateCheckButton className="settingsUpdateCheck" updateStatus={updateStatus} checking={updateChecking} onCheck={onCheckUpdate} size={15} />
+          </div>
           <label className="settingsRow">
             <input type="checkbox" checked={hideInternal} onChange={(event) => setHideInternal(event.target.checked)} />
             <span>

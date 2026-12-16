@@ -318,9 +318,9 @@ app.get("/api/protection/ips", async (request, response) => {
   }
 });
 
-app.get("/api/system/update-status", async (_request, response) => {
+app.get("/api/system/update-status", async (request, response) => {
   try {
-    response.json({ ...(await readUpdateStatus()), selfUpdate: selfUpdateAvailable() });
+    response.json({ ...(await readUpdateStatus({ force: request.query.refresh === "1" })), selfUpdate: selfUpdateAvailable() });
   } catch (error) {
     response.status(500).json({ error: error.message });
   }
