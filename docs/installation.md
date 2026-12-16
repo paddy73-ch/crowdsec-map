@@ -14,7 +14,7 @@ Deutsch: [installation-de.md](installation-de.md). The flow is always the same: 
 | CrowdSec 1.6.8+ | Whitelists view, "Allowlist IP" | Allowlists do not exist in older versions |
 | Proxy access logs + `PROTECTION_LOG_PATHS` | Protection view | Zoraxy or Nginx Proxy Manager (NPM), mounted read-only |
 | `ACTIONS_ENABLED=true` | "Delete decision" / "Allowlist IP" buttons | The app has no login: only on a trusted LAN or behind authentication |
-| `AUTH_USER` + `AUTH_PASSWORD` (optional `AUTH_SCOPE=actions`) | Login for the app | Off by default. With `AUTH_SCOPE=actions` viewing stays open and only changes (Delete decision, Allowlist IP, Whitelists, Update now) ask for the password. Store the password in the env file or `environment:` block of the container (for example `crowdsec-map.env`) and restart the container |
+| `AUTH_USER` + `AUTH_PASSWORD` (optional `AUTH_SCOPE=actions`) | Login for the app | Off by default. With `AUTH_SCOPE=actions` viewing stays open and only changes (Delete decision, Allowlist IP, Whitelists, Update now) ask for the password. Optional: add passkeys in Settings > Passkeys (HTTPS only, see the README section "Login"). Store the password in the env file or `environment:` block of the container (for example `crowdsec-map.env`) and restart the container |
 | `TRUST_PROXY=true` (default) | Behind a reverse proxy | Do not expose the app to the internet without authentication |
 
 Minimum for your own data: reachable LAPI + watcher login (+ bouncer key for Decisions). Everything else is optional.

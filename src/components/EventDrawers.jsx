@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
 import { getEventStatus, groupEventSources, readableScenario } from "../lib/events.js";
 import { formatRelativeTime } from "../lib/format.js";
+import { actionFetch } from "../lib/actionFetch.js";
 
 // Swipe-to-dismiss for side drawers: follows the pointer 1:1, projects the release
 // velocity to decide between closing and springing back, and can be grabbed mid-flight.
@@ -118,11 +119,7 @@ export function EventDetailDrawer({ event, activeBans, bansKnown, endedBans, act
     setBusy(true);
     setResult(null);
     try {
-      const response = await fetch(`/api/actions/${kind}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" },
-        body: JSON.stringify({ ip: event.ip })
-      });
+      const response = await actionFetch(`/api/actions/${kind}`, { body: { ip: event.ip } });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setResult({ ok: true, text: kind === "allowlist" ? "IP added to the allowlist and decisions removed." : "Decisions deleted." });

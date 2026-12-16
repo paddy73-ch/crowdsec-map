@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Search, ShieldCheck } from "lucide-react";
 import { Metric } from "../components/Metrics.jsx";
 import { isIpv4 } from "../lib/format.js";
+import { actionFetch } from "../lib/actionFetch.js";
 
 export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   const [data, setData] = useState(null);
@@ -33,11 +34,7 @@ export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     setAdding(true);
     setAddResult(null);
     try {
-      const response = await fetch("/api/actions/allowlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" },
-        body: JSON.stringify({ ip })
-      });
+      const response = await actionFetch("/api/actions/allowlist", { body: { ip } });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setAddResult({ ok: true, text: `${ip} added to ${payload.allowlist || "the allowlist"}; existing decisions removed.` });
@@ -56,11 +53,7 @@ export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     setRemoving(true);
     setAddResult(null);
     try {
-      const response = await fetch("/api/actions/allowlist-remove", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" },
-        body: JSON.stringify({ list: listName, value })
-      });
+      const response = await actionFetch("/api/actions/allowlist-remove", { body: { list: listName, value } });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setAddResult({ ok: true, text: `${value} removed from ${listName}.` });

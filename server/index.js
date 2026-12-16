@@ -2,6 +2,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { authMiddleware, isAuthEnabled, isAuthorized, isOpenRequest } from "./auth.js";
+import { authRouter } from "./authRoutes.js";
+import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
@@ -22,6 +24,7 @@ const app = express();
 app.set("trust proxy", config.trustProxy);
 app.disable("x-powered-by");
 app.use(authMiddleware());
+app.use(authRouter);
 
 // The dashboard often asks for the same data more than once while it starts
 // (or when several browser tabs are open). Cache the assembled response, not
@@ -356,6 +359,8 @@ app.use(express.static(staticRoot));
 app.get("/{*splat}", (_request, response) => {
   response.sendFile(path.join(staticRoot, "index.html"));
 });
+
+await initPasskeys();
 
 app.listen(config.port, () => {
   console.log(`CrowdSec Map listening on ${config.port}`);

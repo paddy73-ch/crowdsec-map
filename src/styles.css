@@ -3967,3 +3967,8 @@ button:not(:disabled):active,
   .toolbar .toolbarVersion { display: inline; width: auto; min-height: 0; border: 0; background: none; color: #8da39f; place-items: initial; }
   .toolbar .toolbarUpdateCheck { width: 32px; min-height: 32px; flex: none; }
 }
+
+.passkeyList { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.passkeyList li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.passkeyList li small { color: #78918d; }
+.passkeyList button { padding: 4px 10px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
