@@ -159,6 +159,8 @@ docker exec crowdsec cscli alerts list -o json --limit 5
 
 The dedicated Decisions view uses a bouncer key against `/v1/decisions`. Decisions can include tens of thousands of Community and third-party blocklist entries, so they are cached for 60 seconds and returned to the browser in pages of 50. They never enter the attack Timeline or Recorded History.
 
+The search box also accepts regular expressions, for example `scenario=/ssh/i`. A regex search is cancelled after one second and reports an error, so a pattern with catastrophic backtracking such as `(a+)+$` cannot freeze the server.
+
 ```yaml
 environment:
   LAPI_URL: "http://crowdsec:8080"
