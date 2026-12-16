@@ -5,6 +5,29 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.0.0](https://github.com/paddy73-ch/crowdsec-map/compare/v0.8.0...v1.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* do not mount the Docker socket in Compose files by default ([#50](https://github.com/paddy73-ch/crowdsec-map/issues/50))
+
+### Features
+
+* add a Docker HEALTHCHECK that probes /api/health ([#65](https://github.com/paddy73-ch/crowdsec-map/issues/65)) ([671d173](https://github.com/paddy73-ch/crowdsec-map/commit/671d17352a28f8d69cfbcf0685a9538481ce0103))
+* add check-for-updates button and show version on phones ([#63](https://github.com/paddy73-ch/crowdsec-map/issues/63)) ([e0bac71](https://github.com/paddy73-ch/crowdsec-map/commit/e0bac717ae4f918fa22a7b667caa06533795d579))
+* add optional login with Basic Auth or token ([#54](https://github.com/paddy73-ch/crowdsec-map/issues/54)) ([fb27b9f](https://github.com/paddy73-ch/crowdsec-map/commit/fb27b9f7f5f239af7b6f75f514d08479ab1934c2))
+* look up the provider (ASN) of alerts that CrowdSec gave none ([#67](https://github.com/paddy73-ch/crowdsec-map/issues/67)) ([abe9906](https://github.com/paddy73-ch/crowdsec-map/commit/abe990682bba22b1e10bb8d4cbc669fc6360f7fb))
+
+
+### Bug Fixes
+
+* do not mount the Docker socket in Compose files by default ([#50](https://github.com/paddy73-ch/crowdsec-map/issues/50)) ([fbffe68](https://github.com/paddy73-ch/crowdsec-map/commit/fbffe6875c3ee6f4365d13fe217776c019f26f70))
+* re-login to the LAPI on 401 and never fall back to sample data with an explicit source ([#51](https://github.com/paddy73-ch/crowdsec-map/issues/51)) ([7d4ce2a](https://github.com/paddy73-ch/crowdsec-map/commit/7d4ce2a4d16bbd4c25138ff7807b9e2710ccb21f))
+* show Deleted only for bans removed by hand, Expired for bans that ran out ([#68](https://github.com/paddy73-ch/crowdsec-map/issues/68)) ([f8885dd](https://github.com/paddy73-ch/crowdsec-map/commit/f8885dde16bd504698ac3cb4a9ef0f3255ea8e56))
+* show lifted or expired bans as such instead of Blocked ([#66](https://github.com/paddy73-ch/crowdsec-map/issues/66)) ([1362ad1](https://github.com/paddy73-ch/crowdsec-map/commit/1362ad1d99cdebc568288ddcfd32780d917b004c))
+* update Express to 5 and geoip-lite to 2, move build tools to devDependencies ([#52](https://github.com/paddy73-ch/crowdsec-map/issues/52)) ([1436fde](https://github.com/paddy73-ch/crowdsec-map/commit/1436fdecded86a48514d1e04c44d2382e419a416))
+
 ## [0.8.0](https://github.com/paddy73-ch/crowdsec-map/compare/v0.7.1...v0.8.0) (2026-12-14)
 
 
