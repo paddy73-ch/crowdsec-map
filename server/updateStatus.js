@@ -5,19 +5,26 @@ import { appVersion } from "./version.js";
 const REPOSITORY = "paddy73-ch/crowdsec-map";
 const SUCCESS_CACHE_MS = 6 * 60 * 60 * 1000;
 const FAILURE_CACHE_MS = 30 * 60 * 1000;
+// Manual re-checks skip the cache but never hit GitHub more often than this.
+const FORCE_MIN_INTERVAL_MS = 15 * 1000;
 const currentVersion = appVersion;
 let cachedStatus = null;
 let cacheExpiresAt = 0;
+let lastFetchAt = 0;
 
 // Compares the running version with the latest GitHub release.
 // Never throws: when GitHub is unreachable the state is "unavailable".
-export async function readUpdateStatus() {
+// With force the cache is skipped (manual "check now"), rate-limited to one GitHub request per 15 s.
+export async function readUpdateStatus({ force = false } = {}) {
   if (!config.updateCheckEnabled) {
     return { state: "disabled", currentVersion };
   }
-  if (cachedStatus && cacheExpiresAt > Date.now()) {
+  const now = Date.now();
+  const fresh = cachedStatus && cacheExpiresAt > now;
+  if (fresh && (!force || now - lastFetchAt < FORCE_MIN_INTERVAL_MS)) {
     return cachedStatus;
   }
+  lastFetchAt = now;
   let status;
   try {
     const release = await fetchLatestRelease();

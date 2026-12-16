@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Activity, AlertTriangle, ArrowUpCircle, ArrowUpRight, BarChart3, ChevronDown, ChevronUp, Copy, Crosshair, Filter, Globe2, Map as MapIcon, Maximize2, Moon, RefreshCcw, Search, Settings, ShieldAlert, ShieldCheck, Sun, Timer, UserRoundSearch, X } from "lucide-react";
+import { Activity, AlertTriangle, ArrowUpCircle, ArrowUpRight, BarChart3, Check, ChevronDown, ChevronUp, Copy, Crosshair, Filter, Globe2, Map as MapIcon, Maximize2, Moon, RefreshCcw, Search, Settings, ShieldAlert, ShieldCheck, Sun, Timer, UserRoundSearch, X } from "lucide-react";
 import { geoEqualEarth, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import world from "world-atlas/countries-110m.json";
@@ -63,6 +63,20 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [updateStatus, setUpdateStatus] = useState(null);
+  const [updateChecking, setUpdateChecking] = useState(false);
+
+  // Manual check: the server skips its 6 h cache and asks GitHub again.
+  const checkForUpdate = useCallback(async () => {
+    setUpdateChecking(true);
+    try {
+      const response = await fetch("/api/system/update-status?refresh=1");
+      if (response.ok) setUpdateStatus(await response.json());
+    } catch {
+      // keep the previous status
+    } finally {
+      setUpdateChecking(false);
+    }
+  }, []);
 
   useEffect(() => {
     fetch("/api/system/update-status")
@@ -160,7 +174,7 @@ function App() {
 
   return (
     <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
-      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} />
+      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} />
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
           view={view}
@@ -176,6 +190,7 @@ function App() {
           onRefresh={refreshCurrentView}
           onOpenHiddenMenu={() => setHiddenMenuOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenChangelog={() => setChangelogOpen(true)}
         />
         {view === "live" ? (
           <>
@@ -186,8 +201,8 @@ function App() {
               <ActivityTrend attacks={filteredAttacks} onSelectBucket={(bucket) => setEventDrilldown({ title: `Attack activity · ${bucket.label}`, subtitle: `${bucket.count} attempts in this time segment`, attacks: bucket.attacks })} />
               <AgeLegend />
             </div>
-            <EventTable attacks={filteredAttacks} activeBans={data?.activeBans || []} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent} />
-            {selectedEvent && <EventDetailDrawer event={selectedEvent} activeBans={data?.activeBans || []} actions={data?.actionsEnabled ? { allowlist: Boolean(data.allowlistEnabled), onDone: loadData } : null} onClose={() => setSelectedEvent(null)} onInvestigate={(ip) => { setSelectedEvent(null); setSelectedIp(ip); }} />}
+            <EventTable attacks={filteredAttacks} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent} />
+            {selectedEvent && <EventDetailDrawer event={selectedEvent} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} actions={data?.actionsEnabled ? { allowlist: Boolean(data.allowlistEnabled), onDone: loadData } : null} onClose={() => setSelectedEvent(null)} onInvestigate={(ip) => { setSelectedEvent(null); setSelectedIp(ip); }} />}
             {eventDrilldown && <EventCollectionDrawer detail={eventDrilldown} activeBans={data?.activeBans || []} onClose={() => setEventDrilldown(null)} onInvestigate={(ip) => { setEventDrilldown(null); setSelectedIp(ip); }} />}
             {mapExpanded && <ExpandedMapModal attacks={filteredAttacks} home={homeOverride || data?.home} error={error || data?.warning} selectedGroup={selectedMapGroup} onSelectGroup={setSelectedMapGroup} onClose={() => { setMapExpanded(false); setSelectedMapGroup(null); }} onInspect={(detail) => { setMapExpanded(false); setSelectedMapGroup(null); setEventDrilldown(detail); }} onInvestigate={(ip) => { setMapExpanded(false); setSelectedMapGroup(null); setSelectedIp(ip); }} />}
           </>
@@ -200,7 +215,7 @@ function App() {
         ) : (
           <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
-        {settingsOpen && <SettingsModal hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} />}
+        {settingsOpen && <SettingsModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} />}
         {changelogOpen && <ChangelogModal updateStatus={updateStatus} onClose={() => setChangelogOpen(false)} />}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>
@@ -220,7 +235,7 @@ function App() {
   );
 }
 
-function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenChangelog, updateStatus }) {
+function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenChangelog, updateStatus, updateChecking, onCheckUpdate }) {
   const rankings = useMemo(() => buildRankings(data?.alerts || [], data?.activeBans || []), [data?.alerts, data?.activeBans]);
   const uniqueAttackers = useMemo(() => new Set((data?.alerts || []).map((item) => item.ip).filter(Boolean)).size, [data?.alerts]);
   const anomaly = useMemo(() => buildAnomaly(attacks), [attacks]);
@@ -233,6 +248,7 @@ function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenCh
           <h1>CrowdSec Map</h1>
           <p>Live attacks <button type="button" className="versionLink" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button>{updateStatus?.state === "update_available" && <a className="updateBadge" href={updateStatus.releaseUrl} target="_blank" rel="noreferrer" title={`Update available: v${updateStatus.latestVersion}`} aria-label={`Update available: v${updateStatus.latestVersion}`}><ArrowUpCircle size={14} /></a>}</p>
         </div>
+        <UpdateCheckButton className="sidebarUpdateCheck" updateStatus={updateStatus} checking={updateChecking} onCheck={onCheckUpdate} size={16} />
         <button type="button" className="sidebarSettings" onClick={onOpenSettings} title="Settings" aria-label="Settings"><Settings size={16} /></button>
       </div>
 
@@ -291,18 +307,37 @@ const EVENT_SORT_COLUMNS = [
   { key: "status", label: "Status", type: "text", value: () => "" },
 ];
 
-function EventTable({ attacks, activeBans, selectedEvent, onSelectEvent }) {
+// Active bans are only a reliable reference when the server could read them.
+// In demo mode or after a failed lookup the list is empty, so alerts must keep
+// the status of their own decision instead of looking "lifted".
+function activeBansKnown(data) {
+  return Boolean(data) && !data.demoMode && !String(data.warning || "").includes("active-bans:");
+}
+
+// An alert keeps its original decision type forever. If the ban is no longer
+// among the active bans, it was deleted (cscli decisions delete) or ran out.
+function getEventStatus(item, banned, bansKnown) {
+  if (banned.has(item.ip)) return { key: "blocked", label: "Blocked" };
+  if (item.decisionType !== "ban") return { key: "observed", label: "Observed" };
+  if (!bansKnown) return { key: "blocked", label: "Blocked" };
+  const until = Date.parse(item.until || "");
+  return Number.isFinite(until) && until <= Date.now()
+    ? { key: "lifted", label: "Expired" }
+    : { key: "lifted", label: "Lifted" };
+}
+
+function EventTable({ attacks, activeBans, bansKnown, selectedEvent, onSelectEvent }) {
   const banned = useMemo(() => new Set(activeBans.map((item) => item.ip || item.value).filter(Boolean)), [activeBans]);
   const [sort, toggleSort] = useTableSort(EVENT_SORT_STORAGE_KEY, EVENT_SORT_COLUMNS);
   const columns = useMemo(() => EVENT_SORT_COLUMNS.map((column) => column.key === "status"
-    ? { ...column, value: (item) => (banned.has(item.ip) || item.decisionType === "ban" ? "Blocked" : "Observed") }
-    : column), [banned]);
+    ? { ...column, value: (item) => getEventStatus(item, banned, bansKnown).label }
+    : column), [banned, bansKnown]);
   const rows = useMemo(() => sortTableItems(attacks, sort, columns).slice(0, 12), [attacks, sort, columns]);
   return (
     <section className="eventTablePanel">
       <header><div><h3>Recent security events</h3><p>Click an event to investigate its source IP.</p></div><span>{attacks.length} matching</span></header>
       <div className="eventTableScroll"><table className="eventTable"><thead><tr>{EVENT_SORT_COLUMNS.map((column) => <SortableHeader key={column.key} column={column} sort={sort} onSort={toggleSort} />)}</tr></thead><tbody>
-        {rows.map((item, index) => { const isBanned = banned.has(item.ip) || item.decisionType === "ban"; const selected = selectedEvent === item; return <tr className={selected ? "selected" : ""} aria-selected={selected} key={`${item.id || item.ip}-${index}`} onClick={() => item.ip && onSelectEvent(item)} tabIndex={0} onKeyDown={(event) => event.key === "Enter" && item.ip && onSelectEvent(item)}><td>{formatTime(item.createdAt)}</td><td><strong>{item.ip || "unknown"}</strong></td><td>{item.country || "Unknown"}</td><td title={item.scenario}>{readableScenario(item.scenario)}</td><td>{item.asn || item.asName || "—"}</td><td>{item.count || 1}</td><td><span className={`eventStatus ${isBanned ? "blocked" : "observed"}`}>{isBanned ? "Blocked" : "Observed"}</span></td></tr>; })}
+        {rows.map((item, index) => { const status = getEventStatus(item, banned, bansKnown); const selected = selectedEvent === item; return <tr className={selected ? "selected" : ""} aria-selected={selected} key={`${item.id || item.ip}-${index}`} onClick={() => item.ip && onSelectEvent(item)} tabIndex={0} onKeyDown={(event) => event.key === "Enter" && item.ip && onSelectEvent(item)}><td>{formatTime(item.createdAt)}</td><td><strong>{item.ip || "unknown"}</strong></td><td>{item.country || "Unknown"}</td><td title={item.scenario}>{readableScenario(item.scenario)}</td><td>{item.asn || item.asName || "—"}</td><td>{item.count || 1}</td><td><span className={`eventStatus ${status.key}`}>{status.label}</span></td></tr>; })}
         {!rows.length && <tr><td colSpan="7" className="eventTableEmpty">No events match the current filters.</td></tr>}
       </tbody></table></div>
     </section>
@@ -406,11 +441,11 @@ function useDrawerGesture(onClose) {
   };
 }
 
-function EventDetailDrawer({ event, activeBans, actions, onClose, onInvestigate }) {
+function EventDetailDrawer({ event, activeBans, bansKnown, actions, onClose, onInvestigate }) {
   const drawer = useDrawerGesture(onClose);
   const closeDrawer = drawer.requestClose;
   const ban = activeBans.find((item) => (item.ip || item.value) === event.ip);
-  const blocked = Boolean(ban || event.decisionType === "ban");
+  const status = getEventStatus(event, new Set(activeBans.map((item) => item.ip || item.value).filter(Boolean)), bansKnown);
   useEffect(() => {
     const closeOnEscape = (keyboardEvent) => keyboardEvent.key === "Escape" && closeDrawer();
     window.addEventListener("keydown", closeOnEscape);
@@ -447,7 +482,7 @@ function EventDetailDrawer({ event, activeBans, actions, onClose, onInvestigate 
   return (
     <aside className="eventDrawer" ref={drawer.ref} {...drawer.handlers} aria-label={`Event details for ${event.ip}`}>
       <header><div><span>Selected event</span><h3>{event.ip}</h3><p>{event.country || "Unknown location"}{event.city ? ` · ${event.city}` : ""}</p></div><button type="button" onClick={closeDrawer} aria-label="Close event details"><X size={18} /></button></header>
-      <div className="eventDrawerStatus"><span className={`eventStatus ${blocked ? "blocked" : "observed"}`}>{blocked ? "Blocked" : "Observed"}</span><time>{formatRelativeTime(event.createdAt)}</time></div>
+      <div className="eventDrawerStatus"><span className={`eventStatus ${status.key}`}>{status.label}</span><time>{formatRelativeTime(event.createdAt)}</time></div>
       <dl><div><dt>Scenario</dt><dd>{readableScenario(event.scenario)}</dd></div><div><dt>Attempts</dt><dd>{event.count || 1}</dd></div><div><dt>Country</dt><dd>{event.country || "Unknown"}</dd></div><div><dt>ASN / provider</dt><dd>{event.asn || event.asName || "Not available"}</dd></div><div><dt>Decision</dt><dd>{ban?.type || event.decisionType || "observe"}</dd></div><div><dt>Detected</dt><dd>{new Date(event.createdAt).toLocaleString()}</dd></div></dl>
       {actions && (
         <div className="eventActions">
@@ -777,7 +812,7 @@ function DataSourceBanner({ error, sourceError, sampleFallback, warning, source 
   return null;
 }
 
-function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSeconds, setRefreshSeconds, data, loading, onRefresh, onOpenHiddenMenu, onOpenSettings }) {
+function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSeconds, setRefreshSeconds, data, loading, onRefresh, onOpenHiddenMenu, onOpenSettings, onOpenChangelog }) {
   const [sourceOpen, setSourceOpen] = useState(false);
   const [intervalOpen, setIntervalOpen] = useState(false);
   const hiddenMenuPressTimer = useRef(null);
@@ -817,6 +852,7 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
           {data?.publicTargetIp && <span title={`Public target IP: ${data.publicTargetIpSource || "unknown"}`}>{data.publicTargetIp}</span>}
         </div>
         <p>{subtitle}</p>
+        <button type="button" className="versionLink toolbarVersion" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button>
       </div>
       <div className="toolbarControls">
         {(view === "live" || view === "history") && <div className="toolbarStatus">
@@ -1094,7 +1130,28 @@ function SelfUpdate({ currentVersion }) {
   );
 }
 
-function SettingsModal({ hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
+// Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
+function UpdateCheckButton({ className, updateStatus, checking, onCheck, size }) {
+  const [justChecked, setJustChecked] = useState(false);
+  const wasChecking = useRef(false);
+  useEffect(() => {
+    const finished = wasChecking.current && !checking;
+    wasChecking.current = checking;
+    if (!finished) return undefined;
+    setJustChecked(true);
+    const timer = window.setTimeout(() => setJustChecked(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [checking]);
+  const label = checking ? "Checking for updates…" : "Check for updates";
+  const showCheck = justChecked && updateStatus?.state === "current";
+  return (
+    <button type="button" className={className} onClick={onCheck} disabled={checking} title={label} aria-label={label}>
+      {showCheck ? <Check size={size} /> : <RefreshCcw size={size} className={checking ? "spin" : ""} />}
+    </button>
+  );
+}
+
+function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
   return (
     <div className="modalBackdrop" role="presentation" onClick={onClose}>
       <section className="hiddenMenuModal settingsModal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}>
@@ -1108,6 +1165,13 @@ function SettingsModal({ hideInternal, setHideInternal, home, homeIsCustom, onHo
           </button>
         </header>
         <div className="hiddenMenuContent">
+          <div className="settingsRow settingsVersion">
+            <span>Version <button type="button" className="versionLink" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button></span>
+            {updateStatus?.state === "update_available" && <a className="updateBadge" href={updateStatus.releaseUrl} target="_blank" rel="noreferrer" aria-label={`Update available: v${updateStatus.latestVersion}`}><ArrowUpCircle size={14} /> v{updateStatus.latestVersion}</a>}
+            {updateStatus?.state === "current" && <small>Up to date</small>}
+            {updateStatus?.state === "unavailable" && <small>Check unavailable</small>}
+            <UpdateCheckButton className="settingsUpdateCheck" updateStatus={updateStatus} checking={updateChecking} onCheck={onCheckUpdate} size={15} />
+          </div>
           <label className="settingsRow">
             <input type="checkbox" checked={hideInternal} onChange={(event) => setHideInternal(event.target.checked)} />
             <span>

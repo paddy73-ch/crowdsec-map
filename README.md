@@ -109,7 +109,7 @@ The Live map uses `LAPI alerts` as its primary source. In `Auto` mode it falls b
 - `Active Bans` metric in the top-left summary area.
 - Ranking panels for `Countries`, `IPs`, `Scenarios`, and `Bans`.
 - Search and live filters for source IP, ASN, country, scenario, and alert age.
-- Filter-aware attack activity chart and recent security event table.
+- Filter-aware attack activity chart and recent security event table. The status column shows `Blocked` while the IP has an active ban, `Observed` for alerts without a ban, and `Lifted` or `Expired` when the ban was deleted (for example with `cscli decisions delete`) or ran out.
 - Inline event detail drawer with a direct path into full IP investigation. On touch screens swipe it to the right to dismiss it; it follows the finger and springs back or closes depending on your swipe speed. Escape and the close button animate it out too. Honors `prefers-reduced-motion`.
 - Active banned IP list with remaining ban duration.
 - Timeline grouped by source IP and minute, expandable up to three rows.
@@ -198,6 +198,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `UPDATE_CHECK` | Check GitHub every 6 hours for a newer release and show a yellow update badge next to the version in the sidebar, default `true`. Set `false` to disable; no request to GitHub is made then. Offline installs just show no badge |
 | `GOTIFY_URL` / `GOTIFY_TOKEN` / `APP_URL` | Optional Gotify message when a new release exists; `APP_URL` is the link in the message. See "Gotify message for new releases" |
 | `WATCHTOWER_URL` / `WATCHTOWER_TOKEN` | Adds an **Update now** button to the changelog when a newer release exists, see [Update button](#update-button-watchtower). Both empty by default. The app has no login, so anyone who reaches it can trigger the update |
+| `ASN_LOOKUP` | Default `true`. For alerts without an AS name (typically alerts injected through the LAPI, e.g. by the Home Assistant login-ban script) the app asks the free Team Cymru IP-to-ASN DNS service. Only the IP of such alerts is sent, internal IPs never, results are cached for 24 hours. Set `false` to stay fully offline, see [docs/geolocation.md](docs/geolocation.md) |
 | `HOME_LAT` / `HOME_LON` | Optional manual coordinates of the home pin on the map (both required). Can be overridden per browser under Settings > Home location, see [docs/geolocation.md](docs/geolocation.md) |
 | `HISTORY_FILE` | Legacy JSONL history source used once during automatic SQLite migration |
 | `HISTORY_DATABASE_FILE` | Persistent SQLite history database, default `data/history.sqlite`; existing JSONL data is migrated automatically |
@@ -267,6 +268,8 @@ ghcr.io/paddy73-ch/crowdsec-map:0.4      # newest patch of a minor version
 ghcr.io/paddy73-ch/crowdsec-map:sha-<id> # exact commit
 ```
 
+The image is published for `linux/amd64` and `linux/arm64`, so it also runs on Raspberry Pi and other ARM64 hosts (Docker picks the matching variant automatically).
+
 The image has a built-in Docker `HEALTHCHECK` that calls `GET /api/health` every 30 seconds, so `docker ps` shows `healthy` or `unhealthy` and Compose `depends_on: condition: service_healthy` works. It uses the container's `PORT` and needs no login, even when authentication is enabled.
 
 The sidebar shows the app version and the commit ID of the running build (e.g. `v0.4.0 · a1b2c3d`), so builds are easy to tell apart. Clicking the version opens the changelog.
@@ -323,7 +326,7 @@ environment:
 
 ## Releases and Changelog
 
-The app checks the latest GitHub release every 6 hours (`UPDATE_CHECK`, default on). When a newer version exists, a yellow arrow badge appears next to the version in the sidebar; clicking the version opens the changelog with update instructions. Each version shows its release date on the right of its heading. The check fails silently when offline.
+The app checks the latest GitHub release every 6 hours (`UPDATE_CHECK`, default on). When a newer version exists, a yellow arrow badge appears next to the version in the sidebar; clicking the version opens the changelog with update instructions. Each version shows its release date on the right of its heading. The circular-arrows button next to the settings gear checks again right away and skips the 6-hour cache (GitHub is asked at most every 15 seconds); `GET /api/system/update-status?refresh=1` does the same. On phones, where the sidebar is hidden, the version is shown under the toolbar title and in Settings, and Settings has the same check button. The check fails silently when offline.
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases and the changelog are generated automatically by [release-please](https://github.com/googleapis/release-please). Nobody edits `CHANGELOG.md` or the version in `package.json` by hand.
 

@@ -3441,6 +3441,7 @@ p {
 .eventStatus { display: inline-flex; align-items: center; min-height: 20px; border-radius: 4px; padding: 0 6px; font-size: 10px; font-weight: 800; }
 .eventStatus.blocked { color: #77e19c; background: rgba(36, 142, 76, 0.2); }
 .eventStatus.observed { color: #ffcf6e; background: rgba(171, 111, 22, 0.22); }
+.eventStatus.lifted { color: #aab4c3; background: rgba(120, 134, 156, 0.2); }
 .eventTableEmpty { height: 74px; color: #78918d; text-align: center !important; }
 
 .eventDrawer {
@@ -3948,3 +3949,17 @@ button:not(:disabled):active,
 
 .themeLight .dataBannerError { color: #9b1c24; }
 .themeLight .dataBannerWarn { color: #7a4a00; }
+
+/* Update check: circular arrows left of the sidebar gear; on mobile the version and check live in Settings. */
+.sidebarUpdateCheck { position: absolute; bottom: 0; right: 26px; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid rgba(151, 181, 176, 0.18); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
+.sidebarUpdateCheck:hover:not(:disabled) { border-color: rgba(151, 181, 176, 0.4); background: rgba(104, 221, 198, 0.08); }
+.sidebarUpdateCheck:disabled, .settingsUpdateCheck:disabled { cursor: default; opacity: .7; }
+.settingsVersion { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.settingsVersion small { color: #78918d; }
+.settingsUpdateCheck { margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
+
+/* The sidebar (with the version) is hidden on phones, so show the version under the toolbar title there. */
+.toolbarVersion { display: none; }
+@media (max-width: 620px) {
+  .toolbarVersion { display: inline-block; margin-top: 2px; }
+}
