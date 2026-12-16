@@ -10,6 +10,10 @@
 4. Squash-merge. Delete the branch afterwards.
 5. Dependencies: Dependabot opens weekly PRs for npm, the Dockerfile and GitHub Actions (`.github/dependabot.yml`). `vite` and its plugin are devDependencies, so the production image only contains runtime packages. Check with `pnpm audit --prod`.
 
+## Checks
+
+The `CI` workflow runs `pnpm lint`, `pnpm build` and `pnpm test` on every pull request. Run `pnpm test` locally (Node 22, `node --test`). Tests live in `test/*.test.js` and cover pure functions; when you add logic to `server/`, add a test next to the existing ones.
+
 ## Release flow
 
 Merge feature PRs into `main`. release-please opens or updates the "chore(main): release x.y.z" PR. Merging it creates tag `vX.Y.Z`, the GitHub release and the image tags `X.Y.Z`, `X.Y`, `latest`. Details are in the README section "Releases and Changelog".

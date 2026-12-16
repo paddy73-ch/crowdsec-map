@@ -641,7 +641,7 @@ function parseNginxProxyManagerLine(text) {
   return { hostname: normalizeHostname(match[2]), ip: normalizeClientIp(match[3]), timestamp: parseNginxTime(text), blocked: status === 403 || status === 429 || status === 444 };
 }
 
-function parseAccessLogLine(line) {
+export function parseAccessLogLine(line) {
   const text = String(line || "").trim();
   if (!text) return null;
   const npmEntry = parseNginxProxyManagerLine(text);
@@ -713,7 +713,7 @@ function isForbiddenLine(line) {
   return /\s403(\s|$)|" 403\s/.test(line);
 }
 
-function parseDurationSeconds(value) {
+export function parseDurationSeconds(value) {
   const text = String(value || "");
   if (!text) {
     return NaN;
