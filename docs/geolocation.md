@@ -51,3 +51,13 @@ Open **Settings** (gear icon) and use the **Home location** box:
 - It overrides `HOME_LAT` / `HOME_LON` for that browser only. Other browsers, devices, or users still see the server default.
 - **Reset** removes the override and returns to the server default.
 - Clearing the site data of the browser also removes the override.
+
+## ASN / provider lookup
+
+CrowdSec adds the autonomous system (provider) to alerts it detects itself. Alerts that were injected through the LAPI, for example by the Home Assistant login-ban script (origin `home-assistant`), have none, because `geoip-lite` contains no ASN data.
+
+For those alerts the app looks up the AS through the free [Team Cymru IP-to-ASN](https://team-cymru.com/community-services/ip-asn-mapping/) DNS service (`origin.asn.cymru.com`). The country is filled from the same answer if the offline database did not know it.
+
+- Only public IPs of alerts without an AS name are queried. Internal addresses never leave the host.
+- Results are cached in memory for 24 hours (failed lookups for one hour). A slow resolver delays the dashboard by 3 seconds at most.
+- Set `ASN_LOOKUP=false` to disable the lookup and keep the app fully offline. The container then needs no DNS access beyond what CrowdSec itself uses.
