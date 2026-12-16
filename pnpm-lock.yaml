@@ -52,8 +52,8 @@ importers:
         specifier: ^5.1.0
         version: 5.2.0(eslint@9.39.4(supports-color@11.0.0))
       globals:
-        specifier: ^15.14.0
-        version: 15.15.0
+        specifier: ^17.15.0
+        version: 17.15.0
       vite:
         specifier: ^6.4.4
         version: 6.4.6
@@ -994,8 +994,8 @@ packages:
     resolution: {integrity: sha512-oahGvuMGQlPw/ivIYBjVSrWAfWLBeku5tpPE2fOPLi+WHffIWbuh2tCjhyQhTBPMf5E9jDEH4FOmTYgYwbKwtQ==}
     engines: {node: '>=18'}
 
-  globals@15.15.0:
-    resolution: {integrity: sha512-7ACyT3wmyp3I61S4fG682L0VA2RGD9otkqGJIwNUMF1SWUombIIk+af1unuDYgMm082aHYwD+mzJvv9Iu8dsgg==}
+  globals@17.15.0:
+    resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
     engines: {node: '>=18'}
 
   globalthis@1.0.4:
@@ -2786,7 +2786,7 @@ snapshots:
 
   globals@14.0.0: {}
 
-  globals@15.15.0: {}
+  globals@17.15.0: {}
 
   globalthis@1.0.4:
     dependencies:
