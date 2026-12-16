@@ -309,7 +309,7 @@ const EVENT_SORT_COLUMNS = [
 
 // Active bans are only a reliable reference when the server could read them.
 // In demo mode or after a failed lookup the list is empty, so alerts must keep
-// the status of their own decision instead of looking "lifted".
+// the status of their own decision instead of looking "deleted".
 function activeBansKnown(data) {
   return Boolean(data) && !data.demoMode && !String(data.warning || "").includes("active-bans:");
 }
@@ -322,8 +322,8 @@ function getEventStatus(item, banned, bansKnown) {
   if (!bansKnown) return { key: "blocked", label: "Blocked" };
   const until = Date.parse(item.until || "");
   return Number.isFinite(until) && until <= Date.now()
-    ? { key: "lifted", label: "Expired" }
-    : { key: "lifted", label: "Lifted" };
+    ? { key: "deleted", label: "Expired" }
+    : { key: "deleted", label: "Deleted" };
 }
 
 function EventTable({ attacks, activeBans, bansKnown, selectedEvent, onSelectEvent }) {
