@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
+import { authMiddleware, isAuthEnabled, isAuthorized } from "./auth.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
@@ -17,13 +18,20 @@ import { selfUpdateAvailable, triggerSelfUpdate } from "./selfUpdate.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.set("trust proxy", config.trustProxy);
+app.disable("x-powered-by");
+app.use(authMiddleware());
 
 // The dashboard often asks for the same data more than once while it starts
 // (or when several browser tabs are open). Cache the assembled response, not
 // just individual source calls, so Docker/LAPI and IP lookups are coalesced.
 const attacksCache = new Map();
 
-app.get("/api/health", async (_request, response) => {
+app.get("/api/health", async (request, response) => {
+  // Without a valid login only the liveness answer is given.
+  if (isAuthEnabled() && !isAuthorized(request.get("authorization"), request.get("x-auth-token"))) {
+    response.json({ ok: true });
+    return;
+  }
   const publicTargetIp = await readPublicTargetIp();
   response.json({
     ok: true,
@@ -345,6 +353,14 @@ app.get("*", (_request, response) => {
 
 app.listen(config.port, () => {
   console.log(`CrowdSec Map listening on ${config.port}`);
+  if (isAuthEnabled()) {
+    console.log("Login required (AUTH_TOKEN / AUTH_USER+AUTH_PASSWORD).");
+  } else if (config.actionsEnabled) {
+    console.warn("ACTIONS_ENABLED=true without AUTH_TOKEN or AUTH_USER/AUTH_PASSWORD: anyone who can reach this port can delete decisions. Set a login or put the app behind an authenticating proxy.");
+  }
+  if ((config.authUser && !config.authPassword) || (!config.authUser && config.authPassword)) {
+    console.warn("AUTH_USER and AUTH_PASSWORD must both be set for Basic Auth; it is disabled.");
+  }
   startUpdateNotifier();
   autoConfigureLapiCredentials()
     .then((result) => result.configured && console.log(`LAPI automatic setup completed (alerts: ${result.alerts}, decisions: ${result.decisions})`))
