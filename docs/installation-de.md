@@ -14,6 +14,7 @@ English: [installation.md](installation.md). Der Ablauf ist immer gleich: **1. V
 | CrowdSec 1.6.8+ | Whitelists-Ansicht, «Allowlist IP» | Allowlists gibt es in älteren Versionen nicht |
 | Proxy-Zugriffslogs + `PROTECTION_LOG_PATHS` | Protection-Ansicht | Zoraxy oder Nginx Proxy Manager (NPM), schreibgeschützt eingebunden |
 | `ACTIONS_ENABLED=true` | Buttons «Delete decision» / «Allowlist IP» | Die App hat kein Login: nur im vertrauenswürdigen LAN oder hinter Authentifizierung |
+| `AUTH_USER` + `AUTH_PASSWORD` (optional `AUTH_SCOPE=actions`) | Login für die App | Standardmässig aus. Mit `AUTH_SCOPE=actions` bleibt das Ansehen offen und nur Änderungen («Delete decision», «Allowlist IP», Whitelists, «Update now») fragen nach dem Passwort. Das Passwort steht in der Env-Datei oder im `environment:`-Block des Containers (z. B. `crowdsec-map.env`); danach Container neu starten |
 | `TRUST_PROXY=true` (Standard) | Hinter einem Reverse Proxy | Ohne Authentifizierung nicht ins Internet freigeben |
 
 Minimum für eigene Daten: erreichbare LAPI + Watcher-Login (+ Bouncer-Key für Decisions). Alles andere ist optional.

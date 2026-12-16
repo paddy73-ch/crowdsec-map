@@ -70,3 +70,20 @@ test("middleware passes valid logins and leaves only the health probe open", () 
   assert.equal(run(both, { path: "/" }).passed, false);
   assert.equal(run(both, { path: "/api/actions/delete-decision", method: "POST" }).passed, false);
 });
+
+test("AUTH_SCOPE=actions keeps reading open and protects every change", () => {
+  const scoped = { ...both, authScope: "actions" };
+  assert.equal(run(scoped, { path: "/api/attacks" }).passed, true);
+  assert.equal(run(scoped, { path: "/api/attacks", method: "HEAD" }).passed, true);
+  const denied = run(scoped, { path: "/api/actions/delete-decision", method: "POST" });
+  assert.equal(denied.passed, false);
+  assert.equal(denied.status, 401);
+  assert.match(denied.headers["WWW-Authenticate"], /^Basic realm=/);
+  assert.equal(run(scoped, { path: "/api/system/update", method: "POST" }).passed, false);
+  assert.equal(run(scoped, { path: "/api/actions/allowlist", method: "POST", headers: { authorization: basic("admin", "pa:ss") } }).passed, true);
+  assert.equal(run({ ...both, authScope: "all" }, { path: "/api/attacks" }).passed, false);
+});
+
+test("AUTH_SCOPE=actions does nothing while auth is disabled", () => {
+  assert.equal(run({ authToken: "", authUser: "", authPassword: "", authScope: "actions" }, { method: "POST" }).passed, true);
+});

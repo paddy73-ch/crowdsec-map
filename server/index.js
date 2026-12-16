@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
-import { authMiddleware, isAuthEnabled, isAuthorized } from "./auth.js";
+import { authMiddleware, isAuthEnabled, isAuthorized, isOpenRequest } from "./auth.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
@@ -30,7 +30,7 @@ const attacksCache = new Map();
 
 app.get("/api/health", async (request, response) => {
   // Without a valid login only the liveness answer is given.
-  if (isAuthEnabled() && !isAuthorized(request.get("authorization"), request.get("x-auth-token"))) {
+  if (isAuthEnabled() && !isOpenRequest(request.method) && !isAuthorized(request.get("authorization"), request.get("x-auth-token"))) {
     response.json({ ok: true });
     return;
   }
@@ -360,7 +360,9 @@ app.get("/{*splat}", (_request, response) => {
 app.listen(config.port, () => {
   console.log(`CrowdSec Map listening on ${config.port}`);
   if (isAuthEnabled()) {
-    console.log("Login required (AUTH_TOKEN / AUTH_USER+AUTH_PASSWORD).");
+    console.log(config.authScope === "actions"
+      ? "Login required for changes only (AUTH_SCOPE=actions); reading is open."
+      : "Login required (AUTH_TOKEN / AUTH_USER+AUTH_PASSWORD).");
   } else if (config.actionsEnabled) {
     console.warn("ACTIONS_ENABLED=true without AUTH_TOKEN or AUTH_USER/AUTH_PASSWORD: anyone who can reach this port can delete decisions. Set a login or put the app behind an authenticating proxy.");
   }

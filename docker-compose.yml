@@ -31,6 +31,7 @@ services:
       AUTH_USER: "${AUTH_USER:-}"
       AUTH_PASSWORD: "${AUTH_PASSWORD:-}"
       AUTH_TOKEN: "${AUTH_TOKEN:-}"
+      AUTH_SCOPE: "${AUTH_SCOPE:-all}"
       ACTIONS_ENABLED: "${ACTIONS_ENABLED:-false}"
       # Optional "Update now" button via Watchtower's HTTP API, see README.
       WATCHTOWER_URL: "${WATCHTOWER_URL:-}"
