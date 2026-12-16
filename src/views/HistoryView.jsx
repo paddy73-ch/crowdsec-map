@@ -1,0 +1,263 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Activity, BarChart3, RefreshCcw, Timer, X } from "lucide-react";
+import { HISTORY_GROUP_OPTIONS } from "../lib/constants.js";
+import { Metric } from "../components/Metrics.jsx";
+import { SortableHeader, sortTableItems, useTableSort } from "../lib/tableSort.jsx";
+import { IpDetailModal } from "../components/IpDetailModal.jsx";
+import { formatRelativeTime, getHistoryGroupLabel, isIpv4 } from "../lib/format.js";
+
+const HISTORY_DAYS_OPTIONS = [7, 30, 90];
+
+const HISTORY_SORT_STORAGE_KEY = "crowdsec-map.historySort";
+
+const HISTORY_SORT_COLUMNS = [
+  { key: "label", type: "text", value: (item) => item.label },
+  { key: "daysSeen", label: "Days", type: "number", value: (item) => item.daysSeen },
+  { key: "alerts", label: "Log events", type: "number", value: (item) => item.alerts },
+  { key: "ipCount", label: "IPs", type: "number", value: (item) => item.ipCount },
+  { key: "lastSeen", label: "Last seen", type: "time", value: (item) => item.lastSeen },
+  { key: "topScenario", label: "Top scenario", type: "text", value: (item) => item.topScenario },
+  { key: "topCountry", label: "Country", type: "text", value: (item) => item.topCountry },
+];
+
+export function HistoryView() {
+  const [days, setDays] = useState(30);
+  const [groupBy, setGroupBy] = useState("cidr24");
+  const [history, setHistory] = useState(null);
+  const [selectedIp, setSelectedIp] = useState("");
+  const [selectedGroup, setSelectedGroup] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [sort, toggleSort] = useTableSort(HISTORY_SORT_STORAGE_KEY, HISTORY_SORT_COLUMNS);
+
+  const loadHistory = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const params = new URLSearchParams({ days: String(days), groupBy });
+      const response = await fetch(`/api/history?${params}`);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      setHistory(await response.json());
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [days, groupBy]);
+
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
+
+  const maxAlerts = Math.max(...(history?.items || []).map((item) => item.alerts), 1);
+  const sortedItems = useMemo(() => sortTableItems(history?.items || [], sort, HISTORY_SORT_COLUMNS), [history, sort]);
+
+  return (
+    <section className="historyView">
+      <div className="historyControls">
+        <div className="segmented" role="group" aria-label="History time range">
+          {HISTORY_DAYS_OPTIONS.map((value) => (
+            <button
+              type="button"
+              className={days === value ? "active" : ""}
+              key={value}
+              onClick={() => setDays(value)}
+            >
+              {value}d
+            </button>
+          ))}
+        </div>
+        <div className="segmented wide" role="group" aria-label="History grouping">
+          {HISTORY_GROUP_OPTIONS.map(([value, label]) => (
+            <button
+              type="button"
+              className={groupBy === value ? "active" : ""}
+              key={value}
+              onClick={() => setGroupBy(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="historyRefresh" onClick={loadHistory} disabled={loading} title="Refresh history">
+          <RefreshCcw size={16} className={loading ? "spin" : ""} />
+        </button>
+      </div>
+
+      <div className="historySummary">
+        <Metric icon={<BarChart3 />} label="Groups" value={history?.items?.length || 0} />
+        <Metric icon={<Activity />} label="Recorded Alerts" value={history?.matchedEvents || 0} />
+        <Metric icon={<Timer />} label="Window" value={`${history?.days || days}d`} />
+      </div>
+
+      <p className="historySourceNote">Recorded locally by CrowdSec Map. This archive can include alerts that CrowdSec no longer retains.</p>
+
+      <div className="historyTableWrap">
+        {error && <div className="warning">{error}</div>}
+        {!error && history?.items?.length === 0 && (
+          <div className="historyEmpty">
+            <strong>No history yet</strong>
+            <span>History starts filling when live data is refreshed.</span>
+          </div>
+        )}
+        {history?.items?.length > 0 && (
+          <table className="historyTable">
+            <thead>
+              <tr>
+                {HISTORY_SORT_COLUMNS.map((column) => (
+                  <SortableHeader
+                    key={column.key}
+                    column={column}
+                    label={column.key === "label" ? getHistoryGroupLabel(groupBy) : column.label}
+                    sort={sort}
+                    onSort={toggleSort}
+                  />
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sortedItems.map((item) => {
+                const isIpRow = groupBy === "ip" && isIpv4(item.label);
+                const isGroupRow = !isIpRow;
+                return (
+                <tr
+                  className={isIpRow || isGroupRow ? "clickableRow" : ""}
+                  key={item.label}
+                  onClick={() => {
+                    if (isIpRow) {
+                      setSelectedIp(item.label);
+                      return;
+                    }
+                    setSelectedGroup({ groupBy, label: item.label });
+                  }}
+                >
+                  <td>
+                    <strong title={item.label}>{item.label}</strong>
+                    <div className="historyBar"><i style={{ width: `${Math.max(4, (item.alerts / maxAlerts) * 100)}%` }} /></div>
+                  </td>
+                  <td>{item.daysSeen}/{history.days}</td>
+                  <td>{item.alerts}</td>
+                  <td>{item.ipCount}</td>
+                  <td title={item.lastSeen}>{formatRelativeTime(item.lastSeen)}</td>
+                  <td title={item.topScenario}>{item.topScenario}</td>
+                  <td>{item.topCountry}</td>
+                </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+      {selectedIp && (
+        <IpDetailModal
+          days={days}
+          ip={selectedIp}
+          onClose={() => setSelectedIp("")}
+        />
+      )}
+      {selectedGroup && (
+        <GroupDetailModal
+          days={days}
+          group={selectedGroup}
+          onClose={() => setSelectedGroup(null)}
+          onSelectIp={(ip) => {
+            setSelectedGroup(null);
+            setSelectedIp(ip);
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+function GroupDetailModal({ group, days, onClose, onSelectIp }) {
+  const [detail, setDetail] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadDetail = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const params = new URLSearchParams({
+        days: String(days),
+        groupBy: group.groupBy,
+        label: group.label
+      });
+      const response = await fetch(`/api/history/group?${params}`);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      setDetail(await response.json());
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [days, group.groupBy, group.label]);
+
+  useEffect(() => {
+    loadDetail();
+  }, [loadDetail]);
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  const maxAlerts = Math.max(...(detail?.items || []).map((item) => item.alerts), 1);
+
+  return (
+    <div className="modalBackdrop" role="presentation" onClick={onClose}>
+      <section className="ipModal groupModal" role="dialog" aria-modal="true" aria-labelledby="group-detail-title" onClick={(event) => event.stopPropagation()}>
+        <header className="modalHeader">
+          <div>
+            <h3 id="group-detail-title">{group.label}</h3>
+            <p>{getHistoryGroupLabel(group.groupBy)} · {days}d window · select an IP for cscli details</p>
+          </div>
+          <button type="button" onClick={onClose} title="Close" aria-label="Close">
+            <X size={18} />
+          </button>
+        </header>
+
+        {error && <div className="warning">{error}</div>}
+        {loading && <div className="modalLoading">Loading group IPs...</div>}
+        {!loading && detail && (
+          <>
+            <div className="ipSummaryGrid">
+              <Metric icon={<BarChart3 />} label="IPs" value={detail.items.length || 0} />
+              <Metric icon={<Activity />} label="Recorded Alerts" value={detail.matchedEvents || 0} />
+              <Metric icon={<Timer />} label="Window" value={`${detail.days}d`} />
+            </div>
+
+            <div className="groupIpList">
+              {detail.items.length === 0 ? (
+                <p>No IPs found in the selected window.</p>
+              ) : (
+                detail.items.map((item) => (
+                  <button type="button" className="groupIpRow" key={item.ip} onClick={() => onSelectIp(item.ip)}>
+                    <span>
+                      <strong>{item.ip}</strong>
+                      <i style={{ width: `${Math.max(4, (item.alerts / maxAlerts) * 100)}%` }} />
+                    </span>
+                    <em>{item.alerts} log events</em>
+                    <small>{item.daysSeen}/{detail.days} days</small>
+                    <small title={item.topScenario}>{item.topScenario}</small>
+                    <small>{item.topCountry}</small>
+                  </button>
+                ))
+              )}
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

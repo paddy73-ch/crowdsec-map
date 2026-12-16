@@ -10,6 +10,15 @@
 4. Squash-merge. Delete the branch afterwards.
 5. Dependencies: Dependabot opens weekly PRs for npm, the Dockerfile and GitHub Actions (`.github/dependabot.yml`). `vite` and its plugin are devDependencies, so the production image only contains runtime packages. Check with `pnpm audit --prod`.
 
+## Frontend layout
+
+The React app lives in `src/`. `main.jsx` only mounts `App.jsx`; everything else is split by purpose:
+
+- `components/`: toolbar, sidebar, drawers, modals and other building blocks.
+- `views/`: the History, Protection, Decisions and Whitelists pages.
+- `map/`: the world map and timeline. The map (with the country shapes) and the settings and changelog modals are lazy-loaded, so they stay out of the first bundle.
+- `lib/`: constants, formatting, storage and data helpers without UI.
+
 ## Checks
 
 The `CI` workflow runs `pnpm audit --prod`, `pnpm lint`, `pnpm build` and `pnpm test` on every pull request. Run `pnpm test` locally (Node 22, `node --test`). Tests live in `test/*.test.js` and cover pure functions; when you add logic to `server/`, add a test next to the existing ones.

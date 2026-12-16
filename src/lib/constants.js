@@ -1,0 +1,46 @@
+import packageInfo from "../../package.json";
+
+// __APP_COMMIT__ is injected at build time (short git SHA, empty for local builds).
+export const APP_VERSION = __APP_COMMIT__ ? `v${packageInfo.version} · ${__APP_COMMIT__}` : `v${packageInfo.version}`;
+
+export const DEFAULT_HOME = { latitude: 47.4426, longitude: 9.5329 };
+
+export const REFRESH_OPTIONS = [
+  [30, "30s"],
+  [60, "1min"],
+  [300, "5min"],
+  [1800, "30min"]
+];
+
+export const REFRESH_STORAGE_KEY = "crowdsec-map-refresh-seconds";
+
+export const MAX_TIMELINE_COLUMNS = 9;
+
+export const MAX_TIMELINE_ROWS = 3;
+
+export const RANK_MODES = [
+  ["countries", "Countries"],
+  ["ips", "IPs"],
+  ["scenarios", "Scenarios"],
+  ["bans", "Bans"]
+];
+
+export const EMPTY_RANK_ITEMS = [];
+
+export const RANK_MODE_STORAGE_PREFIX = "crowdsec-map-rank-mode";
+
+export const TIMELINE_ROWS_STORAGE_KEY = "crowdsec-map-timeline-rows";
+
+export const THEME_STORAGE_KEY = "crowdsec-map-theme";
+
+export const HOME_STORAGE_KEY = "crowdsec-map-home-location";
+
+export const HIDE_INTERNAL_STORAGE_KEY = "crowdsec-map-hide-internal-ips";
+
+export const HISTORY_GROUP_OPTIONS = [
+  ["cidr24", "CIDR /24"],
+  ["asn", "ASN"],
+  ["ip", "IP"],
+  ["scenario", "Scenario"],
+  ["country", "Country"]
+];
