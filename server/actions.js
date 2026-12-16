@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { isIP } from "node:net";
 import { promisify } from "node:util";
 import { config } from "./config.js";
-import { getLapiCredentials } from "./lapiCredentials.js";
+import { fetchWithWatcherToken } from "./lapiAuth.js";
 import { invalidateDecisionCache } from "./sources.js";
 
 const execFileAsync = promisify(execFile);
@@ -40,10 +40,9 @@ export async function deleteDecisionsForIp(value) {
     }
   }
 
-  const token = await watcherToken();
   const url = new URL(`${config.lapiUrl}/v1/decisions`);
   url.searchParams.set("ip", ip);
-  const response = await fetch(url, { method: "DELETE", headers: { "User-Agent": "crowdsec-map", Authorization: `Bearer ${token}` } });
+  const response = await fetchWithWatcherToken(url, { method: "DELETE" });
   if (!response.ok) throw actionError(`LAPI delete failed with HTTP ${response.status}`, 502);
   invalidateDecisionCache();
   return { ip, method: "lapi", message: "" };
@@ -113,21 +112,6 @@ function cscliError(error) {
   if (isDockerUnavailable(error)) return actionError(DOCKER_HINT, 501);
   const detail = String(error.stderr || error.stdout || error.message).trim().split("\n").slice(-1)[0];
   return actionError(`cscli failed: ${detail}`, 502);
-}
-
-async function watcherToken() {
-  const credentials = await getLapiCredentials();
-  if (!credentials.login || !credentials.password) throw actionError("LAPI watcher credentials are missing", 501);
-  const response = await fetch(`${config.lapiUrl}/v1/watchers/login`, {
-    method: "POST",
-    headers: { "User-Agent": "crowdsec-map", "Content-Type": "application/json" },
-    body: JSON.stringify({ machine_id: credentials.login, password: credentials.password })
-  });
-  if (!response.ok) throw actionError(`Watcher login failed with HTTP ${response.status}`, 502);
-  const data = await response.json();
-  const token = data.token || data.jwt;
-  if (!token) throw actionError("Watcher login did not return a token", 502);
-  return token;
 }
 
 // Reads every allowlist with its entries: `cscli allowlists list`, then

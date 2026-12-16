@@ -3924,3 +3924,27 @@ button:not(:disabled):active,
   font: inherit;
   cursor: pointer;
 }
+
+.dataBanner {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.dataBannerError {
+  border: 1px solid rgba(255, 87, 94, 0.6);
+  background: rgba(255, 87, 94, 0.16);
+  color: #ffb4b8;
+}
+
+.dataBannerWarn {
+  border: 1px solid rgba(255, 190, 80, 0.6);
+  background: rgba(255, 190, 80, 0.14);
+  color: #ffd699;
+}
+
+.themeLight .dataBannerError { color: #9b1c24; }
+.themeLight .dataBannerWarn { color: #7a4a00; }

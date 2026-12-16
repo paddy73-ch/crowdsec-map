@@ -79,7 +79,7 @@ Set `LAPI_AUTO_SETUP_DECISIONS` to `true` as well if the Decisions view should u
 ## Source modes
 
 - `auto`: try LAPI alerts, LAPI decisions, cscli, then sample data.
-- `lapi-alerts`: use watcher credentials.
+- `lapi-alerts`: use watcher credentials. The watcher token is renewed automatically (re-login on HTTP 401, e.g. after the CrowdSec container restarted). If the LAPI cannot be reached the map shows a red error banner and never falls back to sample data.
 - `lapi-decisions`: use bouncer API key.
 - `cscli`: execute `cscli` in the configured CrowdSec container.
 - `sample`: demo data.
