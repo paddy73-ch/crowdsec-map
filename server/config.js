@@ -4,6 +4,12 @@ export const config = {
   demoMode: parseBoolean(process.env.DEMO_MODE, false),
   updateCheckEnabled: parseBoolean(process.env.UPDATE_CHECK, true),
   actionsEnabled: parseBoolean(process.env.ACTIONS_ENABLED, false),
+  // Optional login for the whole app, see server/auth.js. Off unless set.
+  authToken: process.env.AUTH_TOKEN || "",
+  authUser: process.env.AUTH_USER || "",
+  authPassword: process.env.AUTH_PASSWORD || "",
+  // "all" (default): login for everything. "actions": reading stays open, only changes need the login.
+  authScope: process.env.AUTH_SCOPE === "actions" ? "actions" : "all",
   // Optional Gotify message when a newer release appears (needs UPDATE_CHECK).
   gotifyUrl: trimTrailingSlash(process.env.GOTIFY_URL || ""),
   gotifyToken: process.env.GOTIFY_TOKEN || "",
@@ -27,6 +33,9 @@ export const config = {
   publicTargetIp: process.env.PUBLIC_TARGET_IP || "",
   publicTargetIpAuto: parseBoolean(process.env.PUBLIC_TARGET_IP_AUTO, true),
   publicTargetIpRefreshMinutes: Number(process.env.PUBLIC_TARGET_IP_REFRESH_MINUTES || 60),
+  // Looks up the AS of alerts that CrowdSec gave none (e.g. injected via the LAPI).
+  banTrackerFile: process.env.BAN_TRACKER_FILE || "data/ban-tracker.json",
+  asnLookupEnabled: parseBoolean(process.env.ASN_LOOKUP, true),
   // Optional manual override for the home pin. Both values must be valid.
   home: parseHome(process.env.HOME_LAT, process.env.HOME_LON),
   historyFile: process.env.HISTORY_FILE || "data/history.jsonl",

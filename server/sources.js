@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
+import vm from "node:vm";
 import { config } from "./config.js";
 import { fetchWithWatcherToken, lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey } from "./lapiCredentials.js";
@@ -151,9 +152,7 @@ function buildDecisionOverview(decisions, options, cachedAt) {
   const limit = clampNumber(options.limit, 50, 1, 200);
   const offset = clampNumber(options.offset, 0, 0, Number.MAX_SAFE_INTEGER);
   const predicates = buildDecisionPredicates(query);
-  const filtered = predicates.length
-    ? decisions.filter((item) => predicates.every((predicate) => predicate(item)))
-    : decisions;
+  const filtered = filterDecisions(decisions, predicates);
   const sort = Object.hasOwn(DECISION_FIELDS, options.sort) ? options.sort : "";
   const direction = options.direction === "desc" ? "desc" : "asc";
   const sorted = sort ? sortDecisions(filtered, sort, direction) : filtered;
@@ -288,6 +287,24 @@ function durationToSeconds(value) {
     matchedLength += match[0].length;
   }
   return matchedLength === text.length ? seconds : null;
+}
+
+// Custom regex searches run user-supplied patterns, so a catastrophic one such as
+// /(a+)+$/ could block the event loop. The filter runs under a hard time limit
+// (the V8 watchdog terminates the running regex) and the search is rejected instead.
+export const DECISION_FILTER_TIMEOUT_MS = 1000;
+
+export function filterDecisions(decisions, predicates, timeoutMs = DECISION_FILTER_TIMEOUT_MS) {
+  if (!predicates.length) return decisions;
+  const run = () => decisions.filter((item) => predicates.every((predicate) => predicate(item)));
+  try {
+    return vm.runInNewContext("run()", { run }, { timeout: timeoutMs });
+  } catch (error) {
+    if (error?.code === "ERR_SCRIPT_EXECUTION_TIMEOUT") {
+      throw decisionQueryError("The search took too long and was cancelled. Simplify the regex (avoid nested quantifiers such as (a+)+).");
+    }
+    throw error;
+  }
 }
 
 function decisionQueryError(message) {

@@ -3441,6 +3441,8 @@ p {
 .eventStatus { display: inline-flex; align-items: center; min-height: 20px; border-radius: 4px; padding: 0 6px; font-size: 10px; font-weight: 800; }
 .eventStatus.blocked { color: #77e19c; background: rgba(36, 142, 76, 0.2); }
 .eventStatus.observed { color: #ffcf6e; background: rgba(171, 111, 22, 0.22); }
+.eventStatus.deleted { color: #aab4c3; background: rgba(120, 134, 156, 0.2); }
+.eventStatus.expired { color: #aab4c3; background: rgba(120, 134, 156, 0.2); }
 .eventTableEmpty { height: 74px; color: #78918d; text-align: center !important; }
 
 .eventDrawer {
@@ -3948,3 +3950,20 @@ button:not(:disabled):active,
 
 .themeLight .dataBannerError { color: #9b1c24; }
 .themeLight .dataBannerWarn { color: #7a4a00; }
+
+/* Update check: circular arrows left of the sidebar gear; on mobile the version and check live in Settings. */
+.sidebarUpdateCheck { position: absolute; bottom: 0; right: 26px; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid rgba(151, 181, 176, 0.18); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
+.sidebarUpdateCheck:hover:not(:disabled) { border-color: rgba(151, 181, 176, 0.4); background: rgba(104, 221, 198, 0.08); }
+.sidebarUpdateCheck:disabled, .settingsUpdateCheck:disabled { cursor: default; opacity: .7; }
+.settingsVersion { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.settingsVersion small { color: #78918d; }
+.settingsUpdateCheck { margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
+
+/* The sidebar (with the version) is hidden on phones, so show the version under the toolbar title there. */
+.toolbarVersionRow { display: none; }
+@media (max-width: 620px) {
+  .toolbarVersionRow { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  /* Undo the generic ".toolbar button" box so the version reads as a text link. */
+  .toolbar .toolbarVersion { display: inline; width: auto; min-height: 0; border: 0; background: none; color: #8da39f; place-items: initial; }
+  .toolbar .toolbarUpdateCheck { width: 32px; min-height: 32px; flex: none; }
+}

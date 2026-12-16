@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import { promisify } from "node:util";
 import { config } from "./config.js";
 import { fetchWithWatcherToken } from "./lapiAuth.js";
+import { markDeletedByApp } from "./banTracker.js";
 import { invalidateDecisionCache } from "./sources.js";
 
 const execFileAsync = promisify(execFile);
@@ -33,6 +34,7 @@ export async function deleteDecisionsForIp(value) {
     try {
       const { stdout, stderr } = await runCscli(["decisions", "delete", "--ip", ip]);
       invalidateDecisionCache();
+      markDeletedByApp(ip);
       return { ip, method: "cscli", message: `${stdout}${stderr}`.trim() };
     } catch (error) {
       // Docker not reachable (no socket mounted): fall back to the LAPI.
@@ -45,6 +47,7 @@ export async function deleteDecisionsForIp(value) {
   const response = await fetchWithWatcherToken(url, { method: "DELETE" });
   if (!response.ok) throw actionError(`LAPI delete failed with HTTP ${response.status}`, 502);
   invalidateDecisionCache();
+  markDeletedByApp(ip);
   return { ip, method: "lapi", message: "" };
 }
 
@@ -53,7 +56,7 @@ export async function deleteDecisionsForIp(value) {
 export async function allowlistIp(value) {
   const ip = validateIp(value);
   if (!config.crowdsecContainer) {
-    throw actionError("Allowlisting needs CROWDSEC_CONTAINER and Docker socket access (cscli)", 501);
+    throw actionError(`Allowlisting is not enabled. ${SOCKET_SETUP_HINT}`, 501);
   }
 
   try {
@@ -77,7 +80,7 @@ export async function removeFromAllowlist(listName, value) {
   if (!/^[A-Za-z0-9_.-]{1,64}$/.test(name)) throw actionError("A valid allowlist name is required");
   const entry = validateAllowlistValue(value);
   if (!config.crowdsecContainer) {
-    throw actionError("Removing from allowlists needs CROWDSEC_CONTAINER and Docker socket access (cscli)", 501);
+    throw actionError(`Removing from allowlists is not enabled. ${SOCKET_SETUP_HINT}`, 501);
   }
   try {
     const { stdout, stderr } = await runCscli(["allowlists", "remove", name, entry]);
@@ -101,7 +104,8 @@ async function runCscli(args) {
   return execFileAsync("docker", ["exec", config.crowdsecContainer, "cscli", ...args], { timeout: 15000, maxBuffer: 1024 * 1024 });
 }
 
-const DOCKER_HINT = "Docker is not reachable. Mount /var/run/docker.sock (read-only) into the CrowdSec Map container, or remove CROWDSEC_CONTAINER to use the LAPI only.";
+export const SOCKET_SETUP_HINT = "This feature needs the Docker socket. Compose: uncomment CROWDSEC_CONTAINER and the /var/run/docker.sock volume, then run docker compose up -d. Unraid: set 'CrowdSec Container' and 'Docker Socket' in the container settings. Or run the setup script with its Docker socket option. Warning: the socket gives the app root-equivalent access to the host.";
+const DOCKER_HINT = "Docker is not reachable. Mount /var/run/docker.sock into the CrowdSec Map container (the container user is added to the socket's group automatically; with a group-0 socket use group_add or RUN_AS_ROOT=true), or remove CROWDSEC_CONTAINER to use the LAPI only.";
 
 export function isDockerUnavailable(error) {
   const text = `${error?.code || ""} ${error?.stderr || ""} ${error?.stdout || ""} ${error?.message || ""}`;
@@ -119,7 +123,7 @@ function cscliError(error) {
 export async function readAllowlists() {
   if (config.demoMode) return { generatedAt: new Date().toISOString(), lists: [], available: false, warning: "Not available in demo mode" };
   if (!config.crowdsecContainer) {
-    return { generatedAt: new Date().toISOString(), lists: [], available: false, warning: "Allowlists need CROWDSEC_CONTAINER and Docker socket access (cscli)" };
+    return { generatedAt: new Date().toISOString(), lists: [], available: false, warning: `Allowlists are not enabled. ${SOCKET_SETUP_HINT}` };
   }
 
   let names;

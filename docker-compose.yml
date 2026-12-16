@@ -12,7 +12,8 @@ services:
 
       # Variante A: cscli im bestehenden CrowdSec-Container ausfuehren.
       # Dafuer Docker-Socket mounten und den Container-Namen setzen.
-      CROWDSEC_CONTAINER: "crowdsec"
+      # Only together with the Docker socket mount below (cscli fallback, Whitelists view).
+      # CROWDSEC_CONTAINER: "crowdsec"
       CSCLI_COMMAND: "cscli alerts list -o json --limit 0"
 
       # Variante B: LAPI Alerts mit Watcher-Credentials.
@@ -26,6 +27,11 @@ services:
       PUBLIC_TARGET_IP_AUTO: "${PUBLIC_TARGET_IP_AUTO:-true}"
       PUBLIC_TARGET_IP_REFRESH_MINUTES: "${PUBLIC_TARGET_IP_REFRESH_MINUTES:-60}"
       # Delete decision / Allowlist IP buttons. The app has no login: enable only behind authentication.
+      # Optional login for the whole app (off when empty), see README "Login".
+      AUTH_USER: "${AUTH_USER:-}"
+      AUTH_PASSWORD: "${AUTH_PASSWORD:-}"
+      AUTH_TOKEN: "${AUTH_TOKEN:-}"
+      AUTH_SCOPE: "${AUTH_SCOPE:-all}"
       ACTIONS_ENABLED: "${ACTIONS_ENABLED:-false}"
       # Optional "Update now" button via Watchtower's HTTP API, see README.
       WATCHTOWER_URL: "${WATCHTOWER_URL:-}"
@@ -55,7 +61,9 @@ services:
       INVESTIGATION_MAX_LINES: "${INVESTIGATION_MAX_LINES:-50}"
       INVESTIGATION_TIMEOUT_MS: "${INVESTIGATION_TIMEOUT_MS:-8000}"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Optional, off by default: the Docker socket gives the app practically root
+      # access to the host. Only enable it together with CROWDSEC_CONTAINER above.
+      # - /var/run/docker.sock:/var/run/docker.sock:ro
       - crowdsec-map-data:/app/data
       # Optional for the IP Investigation panel. Enable only when these host paths exist.
       # - /opt/security-stack/zoraxy/config/log:/opt/security-stack/zoraxy/config/log:ro

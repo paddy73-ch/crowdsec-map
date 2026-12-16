@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildDecisionPredicates } from "../server/sources.js";
+import { buildDecisionPredicates, filterDecisions } from "../server/sources.js";
 
 const items = [
   { ip: "1.2.3.4", scope: "Ip", country: "DE", scenario: "crowdsecurity/ssh-bf", origin: "crowdsec", duration: "3h" },
@@ -44,4 +44,18 @@ test("invalid input throws a readable error", () => {
   assert.throws(() => buildDecisionPredicates("/abc/g"), /Invalid regex flags/);
   assert.throws(() => buildDecisionPredicates("/(/"), /Invalid regex/);
   assert.throws(() => buildDecisionPredicates("a".repeat(257)), /256 characters/);
+});
+
+test("catastrophic regex searches are cancelled instead of blocking the server", () => {
+  const evil = [{ ip: `${"a".repeat(40)}!`, scope: "Ip", country: "", scenario: "", origin: "", duration: "" }];
+  const predicates = buildDecisionPredicates("value=/(a+)+$/");
+  const started = Date.now();
+  assert.throws(() => filterDecisions(evil, predicates, 200), (error) => error.name === "DecisionQueryError" && /took too long/.test(error.message));
+  assert.ok(Date.now() - started < 3000);
+});
+
+test("normal regex searches still pass through filterDecisions", () => {
+  const predicates = buildDecisionPredicates("scenario=/ssh/i");
+  assert.deepEqual(filterDecisions(items, predicates).map((item) => item.ip), ["1.2.3.4"]);
+  assert.equal(filterDecisions(items, []).length, 2);
 });

@@ -14,6 +14,12 @@ NETWORK=""
 ENV_PATHS=""
 VOLUMES=""
 EXTRA_HOSTS=""
+LOG_ACCESS="ask"
+LOG_SOURCES=()
+GROUP_ADD=""
+DOCKER_SOCKET="ask"
+SOCKET_ENABLED=false
+RUN_AS_ROOT=""
 
 usage() {
   cat <<'EOF'
@@ -26,6 +32,10 @@ Usage: scripts/autosetup-crowdsec-map.sh [options]
   --override-file PATH   Compose override for detected logs
   --detect-logs          Detect file acquisitions (default)
   --no-detect-logs       Do not generate Investigation log mounts
+  --log-access MODE      Unreadable log files (container runs as uid 1000): ask (default), group,
+                         root (RUN_AS_ROOT=true) or none
+  --docker-socket MODE   Mount the Docker socket and set CROWDSEC_CONTAINER (Whitelists view,
+                         "Allowlist IP", cscli fallback): ask (default), yes or no
   --cti-key KEY          Store an existing CrowdSec CTI API key
   --cti-key-stdin        Prompt for a CTI key without exposing it in arguments
   --rotate               Replace existing crowdsec-map credentials
@@ -45,6 +55,8 @@ while (($#)); do
     --override-file) OVERRIDE_FILE="${2:?missing override path}"; shift 2 ;;
     --detect-logs) DETECT_LOGS=true; shift ;;
     --no-detect-logs) DETECT_LOGS=false; shift ;;
+    --log-access) LOG_ACCESS="${2:?missing mode}"; [[ "$LOG_ACCESS" =~ ^(ask|group|root|none)$ ]] || fail "--log-access must be ask, group, root or none"; shift 2 ;;
+    --docker-socket) DOCKER_SOCKET="${2:?missing mode}"; [[ "$DOCKER_SOCKET" =~ ^(ask|yes|no)$ ]] || fail "--docker-socket must be ask, yes or no"; shift 2 ;;
     --cti-key) CTI_KEY="${2:?missing CTI key}"; shift 2 ;;
     --cti-key-stdin) IFS= read -rsp "CTI API key: " CTI_KEY; printf '\n'; shift ;;
     --rotate) ROTATE=true; shift ;;
@@ -301,6 +313,7 @@ detect_logs() {
     relative="${path#"$best_dest"}"
     index=$((index + 1))
     env_paths+="${env_paths:+,}/investigation/source-${index}${relative}"
+    LOG_SOURCES+=("$best_source")
     volumes+="      - ${best_source}:/investigation/source-${index}:ro"$'\n'
     printf 'Detected %s -> %s%s\n' "$path" "$best_source" "$relative"
   done <<< "$paths"
@@ -309,14 +322,105 @@ detect_logs() {
   VOLUMES="${volumes%$'\n'}"
 }
 
+# CrowdSec Map runs as user node (uid 1000). Log files that "others" cannot read are invisible to it.
+check_log_access() {
+  local source file gid unreadable=() gids=() needs_root=false
+  ((${#LOG_SOURCES[@]})) || return 0
+  for source in "${LOG_SOURCES[@]}"; do
+    while IFS= read -r file; do
+      [[ -n "$file" ]] || continue
+      unreadable+=("$file")
+      if find "$file" -maxdepth 0 -perm -g=r 2>/dev/null | grep -q .; then
+        gid="$(stat -c %g "$file" 2>/dev/null || true)"
+        [[ -z "$gid" || " ${gids[*]:-} " == *" $gid "* ]] || gids+=("$gid")
+      else
+        needs_root=true
+      fi
+    done < <(find "$source" -maxdepth 2 -type f ! -perm -o=r 2>/dev/null)
+  done
+  ((${#unreadable[@]})) || { printf 'All detected log files are readable by the container user.\n'; return 0; }
+
+  warn "The container runs as a normal user (uid 1000), but these log files are not world-readable:"
+  printf '  %s\n' "${unreadable[@]:0:10}" >&2
+  ((${#unreadable[@]} > 10)) && printf '  ... and %d more\n' "$((${#unreadable[@]} - 10))" >&2
+  warn "Without access, the IP Investigation (log hit counts, 403 counts, log lines) and the Protection view will not see these files."
+
+  local choice="$LOG_ACCESS"
+  if [[ "$choice" == ask ]]; then
+    if [[ -t 0 ]]; then
+      printf 'Options:\n'
+      if [[ "$needs_root" == false && ${#gids[@]} -gt 0 ]]; then printf '  [g] group_add the log group(s) %s to the container (recommended, no root)\n' "${gids[*]}"; fi
+      printf '  [r] RUN_AS_ROOT=true: run the whole app as root again (everything works, less secure)\n'
+      printf '  [n] do nothing (the files above stay unreadable)\n'
+      read -rp "Choice [g/r/N]: " choice
+      case "$choice" in g|G) choice=group ;; r|R) choice=root ;; *) choice=none ;; esac
+    else
+      choice=none
+      warn "Not interactive: nothing changed. Re-run with --log-access group|root."
+    fi
+  fi
+  case "$choice" in
+    group)
+      if [[ "$needs_root" == true || ${#gids[@]} -eq 0 ]]; then
+        warn "Some files are not even group-readable, so group_add cannot help. Use --log-access root or chmod the files."
+      else
+        GROUP_ADD="${gids[*]}"; printf 'Will add group(s) %s via group_add.\n' "$GROUP_ADD"
+      fi ;;
+    root) RUN_AS_ROOT=true; printf 'Will set RUN_AS_ROOT=true.\n' ;;
+    *) printf 'Log access unchanged.\n' ;;
+  esac
+}
+
+# Whitelists view, "Allowlist IP" and the cscli fallback run `docker exec cscli` in the CrowdSec
+# container, so they need the Docker socket. Everything else works through the LAPI.
+choose_docker_socket() {
+  [[ "$MODE" == "docker" && -n "$CONTAINER" ]] || return 0
+  local answer="$DOCKER_SOCKET"
+  if [[ "$answer" == ask ]]; then
+    if [[ -t 0 ]]; then
+      printf '\nDocker socket (optional)\n'
+      printf '  Needed for: Whitelists view, "Allowlist IP" button, cscli fallback, log auto-detect.\n'
+      printf '  Without it these features are disabled (the map, alerts, history, Protection and\n'
+      printf '  "Delete decision" work through the LAPI anyway).\n'
+      printf '  Risk: the socket gives the app root-equivalent access to this host. Use it only on a\n'
+      printf '  trusted network or behind a login.\n'
+      read -rp "Mount the Docker socket and use container '$CONTAINER'? [y/N] " answer
+      case "$answer" in y|Y|yes) answer=yes ;; *) answer=no ;; esac
+    else
+      answer=no
+      warn "Not interactive: Docker socket not enabled. Whitelists and Allowlist IP stay off. Re-run with --docker-socket yes to enable them."
+    fi
+  fi
+  if [[ "$answer" == yes ]]; then
+    SOCKET_ENABLED=true
+    printf 'Will mount /var/run/docker.sock (read-only) and set CROWDSEC_CONTAINER=%s.\n' "$CONTAINER"
+  else
+    printf 'Docker socket not enabled: Whitelists view and "Allowlist IP" will show how to enable them later.\n'
+  fi
+}
+
 write_override() {
   [[ "$MODE" == "native" ]] && EXTRA_HOSTS=$'    extra_hosts:\n      - "host.docker.internal:host-gateway"\n'
-  if [[ -z "$ENV_PATHS" && -z "$EXTRA_HOSTS" && -z "$NETWORK" ]]; then return; fi
+  if [[ -z "$ENV_PATHS" && -z "$EXTRA_HOSTS" && -z "$NETWORK" && -z "$GROUP_ADD" && -z "$RUN_AS_ROOT" && "$SOCKET_ENABLED" == false ]]; then return; fi
   {
     printf '# Generated by scripts/autosetup-crowdsec-map.sh\nservices:\n  crowdsec-map:\n'
     [[ -z "$EXTRA_HOSTS" ]] || printf '%s' "$EXTRA_HOSTS"
     [[ -z "$NETWORK" ]] || printf '    networks:\n      - crowdsec_net\n'
-    [[ -z "$ENV_PATHS" ]] || printf '    environment:\n      INVESTIGATION_LOG_PATHS: "%s"\n    volumes:\n%s\n' "$ENV_PATHS" "$VOLUMES"
+    if [[ -n "$GROUP_ADD" ]]; then
+      printf '    group_add:\n'
+      for gid in $GROUP_ADD; do printf '      - "%s"\n' "$gid"; done
+    fi
+    if [[ -n "$ENV_PATHS" || -n "$RUN_AS_ROOT" || "$SOCKET_ENABLED" == true ]]; then
+      printf '    environment:\n'
+      [[ "$SOCKET_ENABLED" == false ]] || printf '      CROWDSEC_CONTAINER: "%s"\n' "$CONTAINER"
+      [[ -z "$ENV_PATHS" ]] || printf '      INVESTIGATION_LOG_PATHS: "%s"\n' "$ENV_PATHS"
+      [[ -z "$RUN_AS_ROOT" ]] || printf '      RUN_AS_ROOT: "true"\n'
+    fi
+    if [[ -n "$ENV_PATHS" || "$SOCKET_ENABLED" == true ]]; then
+      printf '    volumes:\n'
+      [[ "$SOCKET_ENABLED" == false ]] || printf '      - /var/run/docker.sock:/var/run/docker.sock:ro\n'
+      [[ -z "$ENV_PATHS" ]] || printf '%s\n' "$VOLUMES"
+    fi
     [[ -z "$NETWORK" ]] || printf 'networks:\n  crowdsec_net:\n    external: true\n    name: %s\n' "$NETWORK"
   } > "$OVERRIDE_FILE"
   printf 'Wrote %s; review the mounts and network before starting.\n' "$OVERRIDE_FILE"
@@ -349,7 +453,8 @@ set_env LAPI_URL "$LAPI_URL"
 configure_machine
 configure_bouncer
 if [[ -n "$CTI_KEY" ]]; then set_env CTI_API_KEY "$CTI_KEY"; printf 'Stored CTI_API_KEY.\n'; fi
-if [[ "$DETECT_LOGS" == true ]]; then say "Detecting file acquisitions"; detect_logs; fi
+if [[ "$DETECT_LOGS" == true ]]; then say "Detecting file acquisitions"; detect_logs; check_log_access; fi
+choose_docker_socket
 write_override
 say "Configuration summary"
 check_setup || true

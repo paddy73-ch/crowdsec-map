@@ -6,6 +6,8 @@ CrowdSec Map is a small Docker web app that visualizes CrowdSec alerts and decis
 
 > See where your CrowdSec detections come from, spot patterns at a glance, and investigate a suspicious IP without leaving your dashboard.
 
+> **Security:** CrowdSec Map shows attacker IPs, your public IP and your hosts, and can delete decisions. Do not expose it to the internet as is. Run it only on a trusted LAN or behind a reverse proxy with authentication (for example Authelia), or enable the built-in login with `AUTH_USER` + `AUTH_PASSWORD` or `AUTH_TOKEN` (see [Login](#login)).
+
 ## Public demo
 
 Try the [public CrowdSec Map demo](https://crowdsec-map-demo.paddy73.ch). It uses a static snapshot of real CrowdSec alerts; it has no connection to a live CrowdSec deployment and does not expose a target IP.
@@ -45,7 +47,8 @@ Then open `http://localhost:8088`. Configure LAPI credentials or the `cscli` fal
 | `CROWDSEC_CONTAINER` + Docker socket (`/var/run/docker.sock`) | `cscli` fallback, Whitelists view, "Allowlist IP", log auto-detect | Optional. The socket gives the app practically root access to the host. Set both or neither |
 | CrowdSec 1.6.8 or newer | Whitelists view, "Allowlist IP" | Allowlists do not exist in older versions |
 | Access logs mounted read-only + `PROTECTION_LOG_PATHS` | Protection view | Zoraxy or Nginx Proxy Manager, see below |
-| `ACTIONS_ENABLED=true` | "Delete decision", "Allowlist IP" buttons | The app has no login: enable only on a trusted LAN or behind authentication |
+| `ACTIONS_ENABLED=true` | "Delete decision", "Allowlist IP" buttons | Enable only on a trusted LAN, behind authentication, or together with `AUTH_USER` + `AUTH_PASSWORD` |
+| `AUTH_USER` + `AUTH_PASSWORD` and/or `AUTH_TOKEN` | Optional login for the whole app | Off by default. See [Login](#login) |
 | `TRUST_PROXY=true` (default) | Behind a reverse proxy | Uses `X-Forwarded-For` for visitor IPs. Do not expose the app to the internet without authentication |
 | `CTI_API_KEY` | CrowdSec CTI reputation | Optional |
 
@@ -58,6 +61,10 @@ For local builds or the existing Proxmox/LXC deployment:
 ```bash
 docker compose up -d --build
 ```
+
+The Compose files do not mount the Docker socket by default (it is root-equivalent on the host). To use the `cscli` fallback, Whitelists view or "Allowlist IP", uncomment both `CROWDSEC_CONTAINER` and the `/var/run/docker.sock` volume in the Compose file you use. **Upgrading:** if you rely on these features, re-add both lines after updating your Compose file.
+
+**Runs as a normal user.** The container no longer runs as root: the entrypoint starts as root only to hand `/app/data` to the `node` user (uid 1000) and, if the Docker socket is mounted, to add `node` to the socket's group, then drops privileges. Existing installs need no change. Two cases to check: log files mounted for the IP Investigation or Protection view must be readable by uid 1000 (or the group you add with `group_add`); if they are root-only, either `chmod`/`group_add` them or set `RUN_AS_ROOT=true` to keep the old behaviour. If the data folder is a bind mount that cannot be changed from inside the container, run `chown -R 1000:1000` on it on the host. The setup scripts check this for you: when detected log files are not readable for uid 1000 they list them, warn what stops working (IP Investigation and Protection), and ask whether to add the log group (`group_add` / Unraid Extra Parameters `--group-add`) or to set `RUN_AS_ROOT=true`. For `scripts/autosetup-crowdsec-map.sh` you can answer non-interactively with `--log-access group|root|none`. The setup scripts ask about this: `scripts/autosetup-crowdsec-map.sh` offers to mount the socket and set `CROWDSEC_CONTAINER` (`--docker-socket yes|no|ask`), and the Unraid script asks too (`--enable-docker-socket` / `--no-docker-socket`). Without the socket the Whitelists view and "Allowlist IP" show a hint with these steps; the map, alerts, history, Protection and "Delete decision" keep working through the LAPI.
 
 `docker-compose.yml` joins the external Docker network `security-stack_proxy`. If it does not exist on your host, create it first with `docker network create security-stack_proxy` or use `docker-compose.image.yml` instead (no external network needed).
 
@@ -104,7 +111,7 @@ The Live map uses `LAPI alerts` as its primary source. In `Auto` mode it falls b
 - `Active Bans` metric in the top-left summary area.
 - Ranking panels for `Countries`, `IPs`, `Scenarios`, and `Bans`.
 - Search and live filters for source IP, ASN, country, scenario, and alert age.
-- Filter-aware attack activity chart and recent security event table.
+- Filter-aware attack activity chart and recent security event table. The status column shows `Blocked` while the IP has an active ban and `Observed` for alerts without a ban. When a ban ends, the app (which checks the active bans on every refresh) tells the reason: `Deleted` if it was removed with the Delete or allowlist button of this app, `Expired` if it ran out, and `Ended` for anything else (for example `cscli decisions delete` on the host, or bans that ended before the app saw them). This is remembered in `data/ban-tracker.json` for 30 days (`BAN_TRACKER_FILE`).
 - Inline event detail drawer with a direct path into full IP investigation. On touch screens swipe it to the right to dismiss it; it follows the finger and springs back or closes depending on your swipe speed. Escape and the close button animate it out too. Honors `prefers-reduced-motion`.
 - Active banned IP list with remaining ban duration.
 - Timeline grouped by source IP and minute, expandable up to three rows.
@@ -154,6 +161,8 @@ docker exec crowdsec cscli alerts list -o json --limit 5
 
 The dedicated Decisions view uses a bouncer key against `/v1/decisions`. Decisions can include tens of thousands of Community and third-party blocklist entries, so they are cached for 60 seconds and returned to the browser in pages of 50. They never enter the attack Timeline or Recorded History.
 
+The search box also accepts regular expressions, for example `scenario=/ssh/i`. A regex search is cancelled after one second and reports an error, so a pattern with catastrophic backtracking such as `(a+)+$` cannot freeze the server.
+
 ```yaml
 environment:
   LAPI_URL: "http://crowdsec:8080"
@@ -180,11 +189,12 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `ATTACKS_CACHE_SECONDS` | In-memory cache duration for the live dashboard response; default `5` |
 | `CROWDSEC_CONTAINER` | Name of your CrowdSec Docker container (not auto-detected; set it to the actual name, e.g. `crowdsec`). Used for `docker exec <name> cscli ...`: `cscli` source fallback, IP investigation, the Whitelists view and "Allowlist IP". Needs the Docker socket mount. Without it these features are disabled. "Delete decision" then falls back to the LAPI with the watcher login |
 | `CSCLI_COMMAND` | Command executed inside the CrowdSec container |
-| `ACTIONS_ENABLED` | Show "Delete decision" and "Allowlist IP" in the Selected event panel, default `false`. The app has no login, so enable it only behind authentication. Allowlisting (list `cs_map_allow`, created if missing) needs this flag plus `CROWDSEC_CONTAINER`, Docker socket access and CrowdSec 1.6.8+. Removing entries in the Whitelists view needs the same. The Whitelists view itself is read-only without the flag and only needs `CROWDSEC_CONTAINER` and the Docker socket |
+| `ACTIONS_ENABLED` | Show "Delete decision" and "Allowlist IP" in the Selected event panel, default `false`. Enable it only behind authentication or together with the built-in login (`AUTH_USER` + `AUTH_PASSWORD`). Allowlisting (list `cs_map_allow`, created if missing) needs this flag plus `CROWDSEC_CONTAINER`, Docker socket access and CrowdSec 1.6.8+. Removing entries in the Whitelists view needs the same. The Whitelists view itself is read-only without the flag and only needs `CROWDSEC_CONTAINER` and the Docker socket |
 | `LAPI_LIMIT` | Maximum number of LAPI records; default `0` loads all records |
 | `LAPI_URL` | CrowdSec LAPI URL |
 | `LAPI_LOGIN` / `LAPI_PASSWORD` | Watcher/machine credentials for alerts |
 | `LAPI_API_KEY` | Bouncer key for decisions |
+| `RUN_AS_ROOT` | Set to `true` to keep the container running as root (default `false`: runs as user `node`) |
 | `LAPI_AUTO_SETUP` | Create and persist LAPI watcher credentials with `cscli` on startup, default `false` |
 | `LAPI_AUTO_SETUP_DECISIONS` | Also create and persist a Decisions bouncer key, default `false` |
 | `PUBLIC_TARGET_IP` | Optional manual public target IP shown in the dashboard header |
@@ -193,6 +203,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `UPDATE_CHECK` | Check GitHub every 6 hours for a newer release and show a yellow update badge next to the version in the sidebar, default `true`. Set `false` to disable; no request to GitHub is made then. Offline installs just show no badge |
 | `GOTIFY_URL` / `GOTIFY_TOKEN` / `APP_URL` | Optional Gotify message when a new release exists; `APP_URL` is the link in the message. See "Gotify message for new releases" |
 | `WATCHTOWER_URL` / `WATCHTOWER_TOKEN` | Adds an **Update now** button to the changelog when a newer release exists, see [Update button](#update-button-watchtower). Both empty by default. The app has no login, so anyone who reaches it can trigger the update |
+| `ASN_LOOKUP` | Default `true`. For alerts without an AS name (typically alerts injected through the LAPI, e.g. by the Home Assistant login-ban script) the app asks the free Team Cymru IP-to-ASN DNS service. Only the IP of such alerts is sent, internal IPs never, results are cached for 24 hours. Set `false` to stay fully offline, see [docs/geolocation.md](docs/geolocation.md) |
 | `HOME_LAT` / `HOME_LON` | Optional manual coordinates of the home pin on the map (both required). Can be overridden per browser under Settings > Home location, see [docs/geolocation.md](docs/geolocation.md) |
 | `HISTORY_FILE` | Legacy JSONL history source used once during automatic SQLite migration |
 | `HISTORY_DATABASE_FILE` | Persistent SQLite history database, default `data/history.sqlite`; existing JSONL data is migrated automatically |
@@ -200,6 +211,9 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `CTI_API_KEY` | Optional CrowdSec CTI API key for on-demand IP reputation checks |
 | `CTI_CACHE_FILE` | Persistent CTI cache file, default `data/cti-cache.json` |
 | `CTI_CACHE_HOURS` | CTI cache duration, default `72` |
+| `AUTH_USER`, `AUTH_PASSWORD` | Optional HTTP Basic Auth for pages and API. Both must be set. Browsers show a login prompt. Default: off |
+| `AUTH_SCOPE` | `all` (default): the login protects the whole app. `actions`: viewing stays open and only changes (delete decision, allowlist, Whitelists edits, Update now) ask for the login. Only has an effect when a login is set. See [Login](#login) |
+| `AUTH_TOKEN` | Optional token for scripts and proxies, sent as `Authorization: Bearer <token>` or `X-Auth-Token: <token>`. Default: off |
 | `TRUST_PROXY` | Trust reverse proxy headers such as `X-Forwarded-For`, default `true` |
 | `ACCESS_LOG_ENABLED` | Optional demo visit logging, default `false` |
 | `ACCESS_LOG_FILE` | Persistent demo visit log file, default `data/access-log.jsonl` |
@@ -260,6 +274,10 @@ ghcr.io/paddy73-ch/crowdsec-map:0.4      # newest patch of a minor version
 ghcr.io/paddy73-ch/crowdsec-map:sha-<id> # exact commit
 ```
 
+The image is published for `linux/amd64` and `linux/arm64`, so it also runs on Raspberry Pi and other ARM64 hosts (Docker picks the matching variant automatically).
+
+The image has a built-in Docker `HEALTHCHECK` that calls `GET /api/health` every 30 seconds, so `docker ps` shows `healthy` or `unhealthy` and Compose `depends_on: condition: service_healthy` works. It uses the container's `PORT` and needs no login, even when authentication is enabled.
+
 The sidebar shows the app version and the commit ID of the running build (e.g. `v0.4.0 · a1b2c3d`), so builds are easy to tell apart. Clicking the version opens the changelog.
 
 - Unraid: see [docs/unraid.md](docs/unraid.md) and [packaging/unraid/crowdsec-map.xml](packaging/unraid/crowdsec-map.xml). The template is provided but has not yet been verified on a real Unraid installation.
@@ -295,9 +313,27 @@ Set `GOTIFY_URL` (e.g. `http://gotify:80`) and `GOTIFY_TOKEN` (a Gotify applicat
 
 Combined with the button, leave out `WATCHTOWER_HTTP_API_PERIODIC_POLLS` in Watchtower: it then updates only when you press the button, and Gotify tells you when there is something to update. Note that this stops Watchtower's schedule for all containers it watches.
 
+## Login
+
+By default CrowdSec Map has no login (backward compatible). To protect the whole app, including all read endpoints, set one or both:
+
+```yaml
+environment:
+  AUTH_USER: "admin"
+  AUTH_PASSWORD: "a-long-random-password"   # Basic Auth, the browser asks once
+  AUTH_TOKEN: "another-long-random-string"  # for scripts: Authorization: Bearer <token>
+```
+
+- With Basic Auth the browser shows its login prompt. A token alone cannot be entered in a browser, use it for scripts or a reverse proxy that adds the header.
+- Only `GET /api/health` stays open (it answers just `{"ok":true}` without a login), so Docker and uptime checks keep working.
+- **Login only for changes:** with `AUTH_SCOPE=actions` everyone on the network can still view the map, and the browser asks for the password only when someone deletes a decision, allowlists an IP, edits the Whitelists tab or presses "Update now". The browser then remembers the login until it is closed. Keep the default `AUTH_SCOPE=all` if the app is reachable from outside your LAN. Put the password in the environment file or the `environment:` block next to `AUTH_USER`, never in the image or the repository, and restart the container after changing it.
+- Credentials are sent in clear text over HTTP. Use HTTPS, for example through your reverse proxy.
+- If `ACTIONS_ENABLED=true` and no login is configured, the app prints a warning at startup.
+- This is a simple shared login, not a replacement for a proper identity provider such as Authelia.
+
 ## Releases and Changelog
 
-The app checks the latest GitHub release every 6 hours (`UPDATE_CHECK`, default on). When a newer version exists, a yellow arrow badge appears next to the version in the sidebar; clicking the version opens the changelog with update instructions. Each version shows its release date on the right of its heading. The check fails silently when offline.
+The app checks the latest GitHub release every 6 hours (`UPDATE_CHECK`, default on). When a newer version exists, a yellow arrow badge appears next to the version in the sidebar; clicking the version opens the changelog with update instructions. Each version shows its release date on the right of its heading. The circular-arrows button next to the settings gear checks again right away and skips the 6-hour cache (GitHub is asked at most every 15 seconds); `GET /api/system/update-status?refresh=1` does the same. On phones, where the sidebar is hidden, the version is shown under the toolbar title and in Settings, and Settings has the same check button. The check fails silently when offline. On phones the version, the update arrow and the "Check for updates" button sit under the page title instead of the sidebar.
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases and the changelog are generated automatically by [release-please](https://github.com/googleapis/release-please). Nobody edits `CHANGELOG.md` or the version in `package.json` by hand.
 

@@ -27,3 +27,23 @@ test("isNewer is false for equal, older or unparsable versions", () => {
   assert.equal(isNewer("garbage", "0.7.1"), false);
   assert.equal(isNewer("0.7.1", ""), false);
 });
+
+test("readUpdateStatus force skips the cache but is rate-limited", async () => {
+  const { readUpdateStatus } = await import("../server/updateStatus.js");
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return { ok: true, json: async () => ({ tag_name: "v99.0.0", html_url: "https://example.test/r" }) };
+  };
+  try {
+    const first = await readUpdateStatus();
+    assert.equal(first.state, "update_available");
+    await readUpdateStatus();
+    assert.equal(calls, 1, "normal reads use the cache");
+    await readUpdateStatus({ force: true });
+    assert.equal(calls, 1, "forced reads within 15 s reuse the cache");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
