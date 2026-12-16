@@ -9,6 +9,10 @@
 3. **Do not edit `CHANGELOG.md` or the version in `package.json`.** release-please does that in its release PR.
 4. Squash-merge. Delete the branch afterwards.
 
+## Checks
+
+The `CI` workflow runs `pnpm lint`, `pnpm build`, `pnpm test` and `pnpm audit --prod` on every pull request. Run `pnpm test` locally (Node 22, `node --test`). Tests live in `test/*.test.js` and cover pure functions; when you add logic to `server/`, add a test next to the existing ones.
+
 ## Release flow
 
 Merge feature PRs into `main`. release-please opens or updates the "chore(main): release x.y.z" PR. Merging it creates tag `vX.Y.Z`, the GitHub release and the image tags `X.Y.Z`, `X.Y`, `latest`. Details are in the README section "Releases and Changelog".
