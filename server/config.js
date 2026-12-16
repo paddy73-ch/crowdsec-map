@@ -32,6 +32,7 @@ export const config = {
   publicTargetIpAuto: parseBoolean(process.env.PUBLIC_TARGET_IP_AUTO, true),
   publicTargetIpRefreshMinutes: Number(process.env.PUBLIC_TARGET_IP_REFRESH_MINUTES || 60),
   // Looks up the AS of alerts that CrowdSec gave none (e.g. injected via the LAPI).
+  banTrackerFile: process.env.BAN_TRACKER_FILE || "data/ban-tracker.json",
   asnLookupEnabled: parseBoolean(process.env.ASN_LOOKUP, true),
   // Optional manual override for the home pin. Both values must be valid.
   home: parseHome(process.env.HOME_LAT, process.env.HOME_LON),

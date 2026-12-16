@@ -3442,6 +3442,7 @@ p {
 .eventStatus.blocked { color: #77e19c; background: rgba(36, 142, 76, 0.2); }
 .eventStatus.observed { color: #ffcf6e; background: rgba(171, 111, 22, 0.22); }
 .eventStatus.deleted { color: #aab4c3; background: rgba(120, 134, 156, 0.2); }
+.eventStatus.expired { color: #aab4c3; background: rgba(120, 134, 156, 0.2); }
 .eventTableEmpty { height: 74px; color: #78918d; text-align: center !important; }
 
 .eventDrawer {
