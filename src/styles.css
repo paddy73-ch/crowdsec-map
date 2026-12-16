@@ -3441,7 +3441,8 @@ p {
 .eventStatus { display: inline-flex; align-items: center; min-height: 20px; border-radius: 4px; padding: 0 6px; font-size: 10px; font-weight: 800; }
 .eventStatus.blocked { color: #77e19c; background: rgba(36, 142, 76, 0.2); }
 .eventStatus.observed { color: #ffcf6e; background: rgba(171, 111, 22, 0.22); }
-.eventStatus.lifted { color: #aab4c3; background: rgba(120, 134, 156, 0.2); }
+.eventStatus.deleted { color: #aab4c3; background: rgba(120, 134, 156, 0.2); }
+.eventStatus.expired { color: #aab4c3; background: rgba(120, 134, 156, 0.2); }
 .eventTableEmpty { height: 74px; color: #78918d; text-align: center !important; }
 
 .eventDrawer {

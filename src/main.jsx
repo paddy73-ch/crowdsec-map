@@ -201,8 +201,8 @@ function App() {
               <ActivityTrend attacks={filteredAttacks} onSelectBucket={(bucket) => setEventDrilldown({ title: `Attack activity · ${bucket.label}`, subtitle: `${bucket.count} attempts in this time segment`, attacks: bucket.attacks })} />
               <AgeLegend />
             </div>
-            <EventTable attacks={filteredAttacks} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent} />
-            {selectedEvent && <EventDetailDrawer event={selectedEvent} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} actions={data?.actionsEnabled ? { allowlist: Boolean(data.allowlistEnabled), onDone: loadData } : null} onClose={() => setSelectedEvent(null)} onInvestigate={(ip) => { setSelectedEvent(null); setSelectedIp(ip); }} />}
+            <EventTable attacks={filteredAttacks} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} endedBans={data?.endedBans} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent} />
+            {selectedEvent && <EventDetailDrawer event={selectedEvent} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} endedBans={data?.endedBans} actions={data?.actionsEnabled ? { allowlist: Boolean(data.allowlistEnabled), onDone: loadData } : null} onClose={() => setSelectedEvent(null)} onInvestigate={(ip) => { setSelectedEvent(null); setSelectedIp(ip); }} />}
             {eventDrilldown && <EventCollectionDrawer detail={eventDrilldown} activeBans={data?.activeBans || []} onClose={() => setEventDrilldown(null)} onInvestigate={(ip) => { setEventDrilldown(null); setSelectedIp(ip); }} />}
             {mapExpanded && <ExpandedMapModal attacks={filteredAttacks} home={homeOverride || data?.home} error={error || data?.warning} selectedGroup={selectedMapGroup} onSelectGroup={setSelectedMapGroup} onClose={() => { setMapExpanded(false); setSelectedMapGroup(null); }} onInspect={(detail) => { setMapExpanded(false); setSelectedMapGroup(null); setEventDrilldown(detail); }} onInvestigate={(ip) => { setMapExpanded(false); setSelectedMapGroup(null); setSelectedIp(ip); }} />}
           </>
@@ -309,35 +309,36 @@ const EVENT_SORT_COLUMNS = [
 
 // Active bans are only a reliable reference when the server could read them.
 // In demo mode or after a failed lookup the list is empty, so alerts must keep
-// the status of their own decision instead of looking "lifted".
+// the status of their own decision instead of looking "deleted".
 function activeBansKnown(data) {
   return Boolean(data) && !data.demoMode && !String(data.warning || "").includes("active-bans:");
 }
 
 // An alert keeps its original decision type forever. If the ban is no longer
 // among the active bans, it was deleted (cscli decisions delete) or ran out.
-function getEventStatus(item, banned, bansKnown) {
+function getEventStatus(item, banned, bansKnown, endedBans) {
   if (banned.has(item.ip)) return { key: "blocked", label: "Blocked" };
   if (item.decisionType !== "ban") return { key: "observed", label: "Observed" };
   if (!bansKnown) return { key: "blocked", label: "Blocked" };
-  const until = Date.parse(item.until || "");
-  return Number.isFinite(until) && until <= Date.now()
-    ? { key: "lifted", label: "Expired" }
-    : { key: "lifted", label: "Lifted" };
+  // The server watches the active bans: "deleted" = removed with this app, "expired" = ran out, otherwise removed some other way or before the app saw it.
+  const ended = endedBans?.[item.ip];
+  if (ended === "deleted") return { key: "deleted", label: "Deleted" };
+  if (ended === "expired") return { key: "expired", label: "Expired" };
+  return { key: "expired", label: "Ended" };
 }
 
-function EventTable({ attacks, activeBans, bansKnown, selectedEvent, onSelectEvent }) {
+function EventTable({ attacks, activeBans, bansKnown, endedBans, selectedEvent, onSelectEvent }) {
   const banned = useMemo(() => new Set(activeBans.map((item) => item.ip || item.value).filter(Boolean)), [activeBans]);
   const [sort, toggleSort] = useTableSort(EVENT_SORT_STORAGE_KEY, EVENT_SORT_COLUMNS);
   const columns = useMemo(() => EVENT_SORT_COLUMNS.map((column) => column.key === "status"
-    ? { ...column, value: (item) => getEventStatus(item, banned, bansKnown).label }
-    : column), [banned, bansKnown]);
+    ? { ...column, value: (item) => getEventStatus(item, banned, bansKnown, endedBans).label }
+    : column), [banned, bansKnown, endedBans]);
   const rows = useMemo(() => sortTableItems(attacks, sort, columns).slice(0, 12), [attacks, sort, columns]);
   return (
     <section className="eventTablePanel">
       <header><div><h3>Recent security events</h3><p>Click an event to investigate its source IP.</p></div><span>{attacks.length} matching</span></header>
       <div className="eventTableScroll"><table className="eventTable"><thead><tr>{EVENT_SORT_COLUMNS.map((column) => <SortableHeader key={column.key} column={column} sort={sort} onSort={toggleSort} />)}</tr></thead><tbody>
-        {rows.map((item, index) => { const status = getEventStatus(item, banned, bansKnown); const selected = selectedEvent === item; return <tr className={selected ? "selected" : ""} aria-selected={selected} key={`${item.id || item.ip}-${index}`} onClick={() => item.ip && onSelectEvent(item)} tabIndex={0} onKeyDown={(event) => event.key === "Enter" && item.ip && onSelectEvent(item)}><td>{formatTime(item.createdAt)}</td><td><strong>{item.ip || "unknown"}</strong></td><td>{item.country || "Unknown"}</td><td title={item.scenario}>{readableScenario(item.scenario)}</td><td>{item.asn || item.asName || "—"}</td><td>{item.count || 1}</td><td><span className={`eventStatus ${status.key}`}>{status.label}</span></td></tr>; })}
+        {rows.map((item, index) => { const status = getEventStatus(item, banned, bansKnown, endedBans); const selected = selectedEvent === item; return <tr className={selected ? "selected" : ""} aria-selected={selected} key={`${item.id || item.ip}-${index}`} onClick={() => item.ip && onSelectEvent(item)} tabIndex={0} onKeyDown={(event) => event.key === "Enter" && item.ip && onSelectEvent(item)}><td>{formatTime(item.createdAt)}</td><td><strong>{item.ip || "unknown"}</strong></td><td>{item.country || "Unknown"}</td><td title={item.scenario}>{readableScenario(item.scenario)}</td><td>{item.asn || item.asName || "—"}</td><td>{item.count || 1}</td><td><span className={`eventStatus ${status.key}`}>{status.label}</span></td></tr>; })}
         {!rows.length && <tr><td colSpan="7" className="eventTableEmpty">No events match the current filters.</td></tr>}
       </tbody></table></div>
     </section>
@@ -441,11 +442,11 @@ function useDrawerGesture(onClose) {
   };
 }
 
-function EventDetailDrawer({ event, activeBans, bansKnown, actions, onClose, onInvestigate }) {
+function EventDetailDrawer({ event, activeBans, bansKnown, endedBans, actions, onClose, onInvestigate }) {
   const drawer = useDrawerGesture(onClose);
   const closeDrawer = drawer.requestClose;
   const ban = activeBans.find((item) => (item.ip || item.value) === event.ip);
-  const status = getEventStatus(event, new Set(activeBans.map((item) => item.ip || item.value).filter(Boolean)), bansKnown);
+  const status = getEventStatus(event, new Set(activeBans.map((item) => item.ip || item.value).filter(Boolean)), bansKnown, endedBans);
   useEffect(() => {
     const closeOnEscape = (keyboardEvent) => keyboardEvent.key === "Escape" && closeDrawer();
     window.addEventListener("keydown", closeOnEscape);

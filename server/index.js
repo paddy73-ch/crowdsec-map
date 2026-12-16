@@ -12,6 +12,7 @@ import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCr
 import { groupCounts } from "./normalize.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { readActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
+import { trackBans } from "./banTracker.js";
 import { enrichAsn } from "./asnLookup.js";
 import { readUpdateStatus, startUpdateNotifier } from "./updateStatus.js";
 import { selfUpdateAvailable, triggerSelfUpdate } from "./selfUpdate.js";
@@ -93,6 +94,7 @@ async function buildAttacksResponse(source) {
   ]);
 
   await enrichAsn(data.alerts);
+  const endedBans = config.demoMode || bans.warning ? {} : await trackBans(bans.activeBans);
 
   // History persistence must not hold up the live map. It is idempotent and
   // errors are logged for diagnostics instead of failing the dashboard load.
@@ -103,6 +105,7 @@ async function buildAttacksResponse(source) {
   return {
     ...data,
     activeBans: bans.activeBans,
+    endedBans,
     refreshSeconds: config.refreshSeconds,
     publicTargetIp: publicTargetIp.ip,
     publicTargetIpSource: publicTargetIp.source,

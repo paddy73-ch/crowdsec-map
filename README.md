@@ -109,7 +109,7 @@ The Live map uses `LAPI alerts` as its primary source. In `Auto` mode it falls b
 - `Active Bans` metric in the top-left summary area.
 - Ranking panels for `Countries`, `IPs`, `Scenarios`, and `Bans`.
 - Search and live filters for source IP, ASN, country, scenario, and alert age.
-- Filter-aware attack activity chart and recent security event table. The status column shows `Blocked` while the IP has an active ban, `Observed` for alerts without a ban, and `Lifted` or `Expired` when the ban was deleted (for example with `cscli decisions delete`) or ran out.
+- Filter-aware attack activity chart and recent security event table. The status column shows `Blocked` while the IP has an active ban and `Observed` for alerts without a ban. When a ban ends, the app (which checks the active bans on every refresh) tells the reason: `Deleted` if it was removed with the Delete or allowlist button of this app, `Expired` if it ran out, and `Ended` for anything else (for example `cscli decisions delete` on the host, or bans that ended before the app saw them). This is remembered in `data/ban-tracker.json` for 30 days (`BAN_TRACKER_FILE`).
 - Inline event detail drawer with a direct path into full IP investigation. On touch screens swipe it to the right to dismiss it; it follows the finger and springs back or closes depending on your swipe speed. Escape and the close button animate it out too. Honors `prefers-reduced-motion`.
 - Active banned IP list with remaining ban duration.
 - Timeline grouped by source IP and minute, expandable up to three rows.
