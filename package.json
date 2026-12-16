@@ -14,12 +14,12 @@
     "test": "node --test \"test/**/*.test.js\""
   },
   "dependencies": {
-    "d3-geo": "^3.1.1",
+    "d3-geo": "^3.1.2",
     "express": "^5.3.0",
     "geoip-lite": "^2.0.3",
     "lucide-react": "^0.468.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2"
   },
