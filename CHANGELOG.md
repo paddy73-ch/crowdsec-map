@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [0.8.0](https://github.com/paddy73-ch/crowdsec-map/compare/v0.7.1...v0.8.0) (2026-12-14)
+
+
+### Features
+
+* add an Update now button that triggers Watchtower ([#47](https://github.com/paddy73-ch/crowdsec-map/issues/47)) ([92fdc2c](https://github.com/paddy73-ch/crowdsec-map/commit/92fdc2cbad7d9a31cd94a74f5bd13acf7db3e3ba))
+
 ## [0.7.1](https://github.com/paddy73-ch/crowdsec-map/compare/v0.7.0...v0.7.1) (2026-12-14)
 
 
