@@ -3163,6 +3163,18 @@ p {
     padding: 12px;
   }
 
+  /* Settings and similar dialogs must scroll by touch on phones, also when the
+     swipe starts on the map or an input. */
+  .hiddenMenuModal {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hiddenMenuModal .homePicker { touch-action: pan-y; }
+
   .ipModal {
     grid-template-rows: auto auto auto auto auto;
     max-height: calc(100dvh - 24px);

@@ -8,9 +8,13 @@ export function PasskeySettings() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
 
-  const refresh = useCallback(() => loadAuthStatus().then(setStatus).catch(() => setStatus(null)), []);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const refresh = useCallback(() => loadAuthStatus().then((next) => { setStatus(next); setLoadFailed(false); }).catch(() => setLoadFailed(true)), []);
   useEffect(() => { refresh(); }, [refresh]);
 
+  if (loadFailed && !status) {
+    return <div className="settingsGroup passkeySettings"><strong>Passkeys</strong><small className="homeError">Could not load the login status. Reload the page.</small></div>;
+  }
   if (!status?.authEnabled) return null;
 
   const supported = typeof window !== "undefined" && window.isSecureContext && Boolean(window.PublicKeyCredential);
