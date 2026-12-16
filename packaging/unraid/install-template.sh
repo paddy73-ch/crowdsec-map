@@ -4,7 +4,7 @@ set -euo pipefail
 
 usage() {
   cat <<'USAGE'
-Usage: install-template.sh [main] [--detect] [--enable-docker-socket]
+Usage: install-template.sh [main] [--detect] [--enable-docker-socket | --no-docker-socket]
 
   main                    Branch to download the template from (default: main)
   --detect                Detect a running Nginx Proxy Manager and pre-fill the Protection
@@ -13,17 +13,21 @@ Usage: install-template.sh [main] [--detect] [--enable-docker-socket]
                           Docker Socket path (Whitelists view, Allowlist IP, log auto-detect).
                           WARNING: the Docker socket gives the app practically root access.
 
-Nothing is enabled without the matching flag. Existing containers are not changed; apply the
+  --no-docker-socket      Do not ask about the Docker socket.
+
+Without either flag the script asks (when run in a terminal). Nothing else is enabled without
+the matching flag. Existing containers are not changed; apply the
 template again in Unraid (Add Container) or edit the container by hand.
 USAGE
 }
 
-branch="main"; detect=false; socket=false
+branch="main"; detect=false; socket=false; ask_socket=true
 for arg in "$@"; do
   case "$arg" in
     main|dev) branch="$arg" ;;
     --detect) detect=true ;;
-    --enable-docker-socket) socket=true ;;
+    --enable-docker-socket) socket=true; ask_socket=false ;;
+    --no-docker-socket) ask_socket=false ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
   esac
@@ -79,6 +83,19 @@ check_log_access() {
 }
 
 docker_ok() { command -v docker >/dev/null 2>&1 && docker ps >/dev/null 2>&1; }
+
+if [[ "$ask_socket" == true && -t 0 ]] && docker_ok; then
+  echo
+  echo "Docker socket (optional)"
+  echo "  Needed for: Whitelists view, 'Allowlist IP' button, cscli fallback, log auto-detect."
+  echo "  Without it these features are disabled; map, alerts, history, Protection and"
+  echo "  'Delete decision' work through the LAPI anyway."
+  echo "  Risk: the socket gives the app root-equivalent access to this server."
+  read -rp "Enable the Docker socket and set the CrowdSec container? [y/N] " answer
+  case "$answer" in y|Y|yes) socket=true ;; esac
+elif [[ "$ask_socket" == true ]]; then
+  echo "Docker socket stays off (not interactive). Re-run with --enable-docker-socket to enable Whitelists and Allowlist IP." >&2
+fi
 
 if [[ "$detect" == true || "$socket" == true ]] && ! docker_ok; then
   echo "Docker is not reachable; skipping detection." >&2
