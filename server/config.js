@@ -4,6 +4,10 @@ export const config = {
   demoMode: parseBoolean(process.env.DEMO_MODE, false),
   updateCheckEnabled: parseBoolean(process.env.UPDATE_CHECK, true),
   actionsEnabled: parseBoolean(process.env.ACTIONS_ENABLED, false),
+  // Optional login for the whole app, see server/auth.js. Off unless set.
+  authToken: process.env.AUTH_TOKEN || "",
+  authUser: process.env.AUTH_USER || "",
+  authPassword: process.env.AUTH_PASSWORD || "",
   // Optional Gotify message when a newer release appears (needs UPDATE_CHECK).
   gotifyUrl: trimTrailingSlash(process.env.GOTIFY_URL || ""),
   gotifyToken: process.env.GOTIFY_TOKEN || "",

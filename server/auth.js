@@ -1,0 +1,65 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { config } from "./config.js";
+
+// Optional access protection for the whole app (pages and API).
+// Off by default. Two independent ways to log in, either one is enough:
+//   - Basic Auth: AUTH_USER + AUTH_PASSWORD (the browser shows a login prompt)
+//   - Token: AUTH_TOKEN as "Authorization: Bearer <token>" or "X-Auth-Token: <token>"
+//     (for scripts, Home Assistant, reverse proxies)
+// This does not replace a reverse proxy with real authentication (Authelia etc.)
+// and should be combined with HTTPS.
+
+export function isAuthEnabled(settings = config) {
+  return Boolean(settings.authToken || (settings.authUser && settings.authPassword));
+}
+
+function digest(value) {
+  return createHash("sha256").update(String(value)).digest();
+}
+
+// Compares hashes, so the check takes the same time for every input length.
+export function safeEqual(a, b) {
+  return timingSafeEqual(digest(a), digest(b));
+}
+
+export function isAuthorized(authorization, tokenHeader, settings = config) {
+  const header = String(authorization || "");
+
+  if (settings.authToken) {
+    const bearer = header.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+    if (bearer && safeEqual(bearer, settings.authToken)) return true;
+    if (tokenHeader && safeEqual(tokenHeader, settings.authToken)) return true;
+  }
+
+  if (settings.authUser && settings.authPassword) {
+    const encoded = header.match(/^Basic\s+(.+)$/i)?.[1]?.trim();
+    if (encoded) {
+      const decoded = Buffer.from(encoded, "base64").toString("utf8");
+      const separator = decoded.indexOf(":");
+      if (separator >= 0) {
+        // Evaluate both comparisons so a wrong user name is not faster to reject.
+        const userOk = safeEqual(decoded.slice(0, separator), settings.authUser);
+        const passwordOk = safeEqual(decoded.slice(separator + 1), settings.authPassword);
+        if (userOk && passwordOk) return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+export function authMiddleware(settings = config) {
+  return (request, response, next) => {
+    if (!isAuthEnabled(settings)) return next();
+    // Liveness probe for Docker/monitoring: reveals nothing but "ok".
+    if (request.path === "/api/health" && request.method === "GET") {
+      return next();
+    }
+    if (isAuthorized(request.get("authorization"), request.get("x-auth-token"), settings)) return next();
+
+    if (settings.authUser && settings.authPassword) {
+      response.set("WWW-Authenticate", 'Basic realm="CrowdSec Map", charset="UTF-8"');
+    }
+    response.status(401).json({ error: "Authentication required" });
+  };
+}

@@ -6,6 +6,8 @@ CrowdSec Map is a small Docker web app that visualizes CrowdSec alerts and decis
 
 > See where your CrowdSec detections come from, spot patterns at a glance, and investigate a suspicious IP without leaving your dashboard.
 
+> **Security:** CrowdSec Map shows attacker IPs, your public IP and your hosts, and can delete decisions. Do not expose it to the internet as is. Run it only on a trusted LAN or behind a reverse proxy with authentication (for example Authelia), or enable the built-in login with `AUTH_USER` + `AUTH_PASSWORD` or `AUTH_TOKEN` (see [Login](#login)).
+
 ## Public demo
 
 Try the [public CrowdSec Map demo](https://crowdsec-map-demo.paddy73.ch). It uses a static snapshot of real CrowdSec alerts; it has no connection to a live CrowdSec deployment and does not expose a target IP.
@@ -45,7 +47,8 @@ Then open `http://localhost:8088`. Configure LAPI credentials or the `cscli` fal
 | `CROWDSEC_CONTAINER` + Docker socket (`/var/run/docker.sock`) | `cscli` fallback, Whitelists view, "Allowlist IP", log auto-detect | Optional. The socket gives the app practically root access to the host. Set both or neither |
 | CrowdSec 1.6.8 or newer | Whitelists view, "Allowlist IP" | Allowlists do not exist in older versions |
 | Access logs mounted read-only + `PROTECTION_LOG_PATHS` | Protection view | Zoraxy or Nginx Proxy Manager, see below |
-| `ACTIONS_ENABLED=true` | "Delete decision", "Allowlist IP" buttons | The app has no login: enable only on a trusted LAN or behind authentication |
+| `ACTIONS_ENABLED=true` | "Delete decision", "Allowlist IP" buttons | Enable only on a trusted LAN, behind authentication, or together with `AUTH_USER` + `AUTH_PASSWORD` |
+| `AUTH_USER` + `AUTH_PASSWORD` and/or `AUTH_TOKEN` | Optional login for the whole app | Off by default. See [Login](#login) |
 | `TRUST_PROXY=true` (default) | Behind a reverse proxy | Uses `X-Forwarded-For` for visitor IPs. Do not expose the app to the internet without authentication |
 | `CTI_API_KEY` | CrowdSec CTI reputation | Optional |
 
@@ -180,7 +183,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `ATTACKS_CACHE_SECONDS` | In-memory cache duration for the live dashboard response; default `5` |
 | `CROWDSEC_CONTAINER` | Name of your CrowdSec Docker container (not auto-detected; set it to the actual name, e.g. `crowdsec`). Used for `docker exec <name> cscli ...`: `cscli` source fallback, IP investigation, the Whitelists view and "Allowlist IP". Needs the Docker socket mount. Without it these features are disabled. "Delete decision" then falls back to the LAPI with the watcher login |
 | `CSCLI_COMMAND` | Command executed inside the CrowdSec container |
-| `ACTIONS_ENABLED` | Show "Delete decision" and "Allowlist IP" in the Selected event panel, default `false`. The app has no login, so enable it only behind authentication. Allowlisting (list `cs_map_allow`, created if missing) needs this flag plus `CROWDSEC_CONTAINER`, Docker socket access and CrowdSec 1.6.8+. Removing entries in the Whitelists view needs the same. The Whitelists view itself is read-only without the flag and only needs `CROWDSEC_CONTAINER` and the Docker socket |
+| `ACTIONS_ENABLED` | Show "Delete decision" and "Allowlist IP" in the Selected event panel, default `false`. Enable it only behind authentication or together with the built-in login (`AUTH_USER` + `AUTH_PASSWORD`). Allowlisting (list `cs_map_allow`, created if missing) needs this flag plus `CROWDSEC_CONTAINER`, Docker socket access and CrowdSec 1.6.8+. Removing entries in the Whitelists view needs the same. The Whitelists view itself is read-only without the flag and only needs `CROWDSEC_CONTAINER` and the Docker socket |
 | `LAPI_LIMIT` | Maximum number of LAPI records; default `0` loads all records |
 | `LAPI_URL` | CrowdSec LAPI URL |
 | `LAPI_LOGIN` / `LAPI_PASSWORD` | Watcher/machine credentials for alerts |
@@ -200,6 +203,8 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `CTI_API_KEY` | Optional CrowdSec CTI API key for on-demand IP reputation checks |
 | `CTI_CACHE_FILE` | Persistent CTI cache file, default `data/cti-cache.json` |
 | `CTI_CACHE_HOURS` | CTI cache duration, default `72` |
+| `AUTH_USER`, `AUTH_PASSWORD` | Optional HTTP Basic Auth for pages and API. Both must be set. Browsers show a login prompt. Default: off |
+| `AUTH_TOKEN` | Optional token for scripts and proxies, sent as `Authorization: Bearer <token>` or `X-Auth-Token: <token>`. Default: off |
 | `TRUST_PROXY` | Trust reverse proxy headers such as `X-Forwarded-For`, default `true` |
 | `ACCESS_LOG_ENABLED` | Optional demo visit logging, default `false` |
 | `ACCESS_LOG_FILE` | Persistent demo visit log file, default `data/access-log.jsonl` |
@@ -294,6 +299,23 @@ Notes:
 Set `GOTIFY_URL` (e.g. `http://gotify:80`) and `GOTIFY_TOKEN` (a Gotify application token) and the app sends one Gotify message per new release (title "CrowdSec Map x.y.z available"). With `APP_URL` (e.g. `http://192.168.1.10:8088`) a tap on the message opens the app directly on the changelog with the **Update now** button (link `APP_URL/#update`); you still confirm there. The link only opens the page and never starts the update by itself, so link previews cannot trigger it. The app checks GitHub every 6 hours in the background (`UPDATE_CHECK` must stay on); the last notified version is stored in `data/update-notified.json`, so restarts do not repeat the message. This also works on Unraid, where you then update with Force Update.
 
 Combined with the button, leave out `WATCHTOWER_HTTP_API_PERIODIC_POLLS` in Watchtower: it then updates only when you press the button, and Gotify tells you when there is something to update. Note that this stops Watchtower's schedule for all containers it watches.
+
+## Login
+
+By default CrowdSec Map has no login (backward compatible). To protect the whole app, including all read endpoints, set one or both:
+
+```yaml
+environment:
+  AUTH_USER: "admin"
+  AUTH_PASSWORD: "a-long-random-password"   # Basic Auth, the browser asks once
+  AUTH_TOKEN: "another-long-random-string"  # for scripts: Authorization: Bearer <token>
+```
+
+- With Basic Auth the browser shows its login prompt. A token alone cannot be entered in a browser, use it for scripts or a reverse proxy that adds the header.
+- Only `GET /api/health` stays open (it answers just `{"ok":true}` without a login), so Docker and uptime checks keep working.
+- Credentials are sent in clear text over HTTP. Use HTTPS, for example through your reverse proxy.
+- If `ACTIONS_ENABLED=true` and no login is configured, the app prints a warning at startup.
+- This is a simple shared login, not a replacement for a proper identity provider such as Authelia.
 
 ## Releases and Changelog
 
