@@ -83,3 +83,5 @@ Set `LAPI_AUTO_SETUP_DECISIONS` to `true` as well if the Decisions view should u
 - `lapi-decisions`: use bouncer API key.
 - `cscli`: execute `cscli` in the configured CrowdSec container.
 - `sample`: demo data.
+
+**Runs as a normal user.** The container no longer runs as root: the entrypoint starts as root only to hand `/app/data` to the `node` user (uid 1000) and, if the Docker socket is mounted, to add `node` to the socket's group, then drops privileges. Existing installs need no change. Two cases to check: log files mounted for the IP Investigation or Protection view must be readable by uid 1000 (or by a group you add with `group_add`); if they are root-only, adjust the permissions or set `RUN_AS_ROOT=true` to keep the old behaviour. If the data folder is a bind mount that cannot be changed from inside the container (Unraid appdata, NFS), run `chown -R 1000:1000` on it on the host.

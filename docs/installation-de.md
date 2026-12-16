@@ -18,6 +18,8 @@ English: [installation.md](installation.md). Der Ablauf ist immer gleich: **1. V
 
 Minimum für eigene Daten: erreichbare LAPI + Watcher-Login (+ Bouncer-Key für Decisions). Alles andere ist optional.
 
+**Läuft als normaler User.** Der Container läuft nicht mehr als root: Das Entrypoint-Skript startet nur kurz als root, übergibt `/app/data` an den Benutzer `node` (uid 1000) und nimmt `node` bei gemountetem Docker-Socket in dessen Gruppe auf, dann gibt es die Rechte ab. Bestehende Installationen brauchen keine Änderung. Zwei Punkte prüfen: Logdateien für die IP-Untersuchung oder die Protection-Ansicht müssen für uid 1000 (oder eine per `group_add` ergänzte Gruppe) lesbar sein; sind sie nur für root lesbar, die Rechte anpassen oder mit `RUN_AS_ROOT=true` das alte Verhalten behalten. Ist der Datenordner ein Bind-Mount, der im Container nicht geändert werden kann (Unraid-Appdata, NFS), auf dem Host `chown -R 1000:1000` ausführen.
+
 ## Variante A: Docker / Compose
 
 ### 2. Was das Skript macht (`scripts/autosetup-crowdsec-map.sh`)
