@@ -339,7 +339,7 @@ app.get("/api/access-log/summary", async (request, response) => {
 
 app.use(recordAccessVisit);
 app.use(express.static(staticRoot));
-app.get("*", (_request, response) => {
+app.get("/{*splat}", (_request, response) => {
   response.sendFile(path.join(staticRoot, "index.html"));
 });
 

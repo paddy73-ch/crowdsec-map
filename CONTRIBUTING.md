@@ -8,6 +8,7 @@
 2. **Documentation in the same PR.** Changes to behaviour, settings, environment variables, Docker or Unraid setup need matching updates in `README.md` and `docs/` (English, and the German `*-de.md` file where one exists). The `Docs hint` check warns when code changed but no documentation did.
 3. **Do not edit `CHANGELOG.md` or the version in `package.json`.** release-please does that in its release PR.
 4. Squash-merge. Delete the branch afterwards.
+5. Dependencies: Dependabot opens weekly PRs for npm, the Dockerfile and GitHub Actions (`.github/dependabot.yml`). `vite` and its plugin are devDependencies, so the production image only contains runtime packages. Check with `pnpm audit --prod`.
 
 ## Release flow
 
