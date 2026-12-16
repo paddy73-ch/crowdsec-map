@@ -49,6 +49,35 @@ set_config() {
   sed -E -i "/Name=\"$name\"/{ s#/>\$#>${value}</Config>#; t; s#>[^<]*</Config>\$#>${value}</Config>#; }" "$temporary_file"
 }
 
+# The container runs as user node (uid 1000). Warn when the mounted logs are not readable for it
+# and ask whether to add the log group (Extra Parameters --group-add) or run as root.
+check_log_access() {
+  local dir="$1" unreadable gids choice
+  unreadable="$(find "$dir" -maxdepth 2 -type f ! -perm -o=r 2>/dev/null | head -n 10)"
+  [[ -n "$unreadable" ]] || return 0
+  echo "WARNING: the container runs as a normal user (uid 1000), but these log files are not world-readable:" >&2
+  echo "$unreadable" | sed 's/^/  /' >&2
+  echo "Without access, the IP Investigation and Protection views will not see them." >&2
+  gids="$(find "$dir" -maxdepth 2 -type f ! -perm -o=r -perm -g=r -exec stat -c %g {} + 2>/dev/null | sort -u | tr '\n' ' ')"
+  if [[ -t 0 ]]; then
+    [[ -z "$gids" ]] || echo "  [g] add the log group(s) ($gids) via Extra Parameters --group-add (recommended, no root)"
+    echo "  [r] Run As Root = true (everything works, less secure)"
+    echo "  [n] do nothing"
+    read -rp "Choice [g/r/N]: " choice
+  else
+    choice=n; echo "Not interactive: nothing changed. Set 'Run As Root' or Extra Parameters --group-add by hand." >&2
+  fi
+  case "$choice" in
+    g|G) if [[ -n "$gids" ]]; then
+           extra=""; for g in $gids; do extra+="--group-add $g "; done
+           sed -E -i "s#<ExtraParams/>#<ExtraParams>${extra% }</ExtraParams>#" "$temporary_file"
+           echo "Extra Parameters set to: ${extra% }"
+         else echo "Files are not group-readable; group-add cannot help. Choose root or chmod them." >&2; fi ;;
+    r|R) set_config "Run As Root" "true"; echo "Run As Root set to true." ;;
+    *) echo "Log access unchanged." ;;
+  esac
+}
+
 docker_ok() { command -v docker >/dev/null 2>&1 && docker ps >/dev/null 2>&1; }
 
 if [[ "$detect" == true || "$socket" == true ]] && ! docker_ok; then
@@ -74,6 +103,7 @@ if [[ "$detect" == true ]]; then
     if [[ -n "$data_source" && -d "$data_source/logs" ]]; then
       set_config "Investigation Logs" "$data_source/logs"
       set_config "Protection Log Paths" "/host-logs/*_access.log"
+      check_log_access "$data_source/logs"
       echo "Nginx Proxy Manager '$npm' found: mounting $data_source/logs read-only at /host-logs, PROTECTION_LOG_PATHS=/host-logs/*_access.log."
     else
       echo "Nginx Proxy Manager '$npm' found, but its /data/logs directory is not a host path I can read." >&2
