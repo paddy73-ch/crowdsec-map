@@ -62,6 +62,8 @@ For local builds or the existing Proxmox/LXC deployment:
 docker compose up -d --build
 ```
 
+The Compose files do not mount the Docker socket by default (it is root-equivalent on the host). To use the `cscli` fallback, Whitelists view or "Allowlist IP", uncomment both `CROWDSEC_CONTAINER` and the `/var/run/docker.sock` volume in the Compose file you use. **Upgrading:** if you rely on these features, re-add both lines after updating your Compose file.
+
 `docker-compose.yml` joins the external Docker network `security-stack_proxy`. If it does not exist on your host, create it first with `docker network create security-stack_proxy` or use `docker-compose.image.yml` instead (no external network needed).
 
 Open the dashboard:
