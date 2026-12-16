@@ -5,6 +5,20 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.1.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.0.1...v1.1.0) (2026-12-16)
+
+
+### Features
+
+* ask for the login only when changing things (AUTH_SCOPE=actions) ([#75](https://github.com/paddy73-ch/crowdsec-map/issues/75)) ([fb4400f](https://github.com/paddy73-ch/crowdsec-map/commit/fb4400f103c265d11578125082e2691015189e58))
+* run the container as a non-root user ([#73](https://github.com/paddy73-ch/crowdsec-map/issues/73)) ([b7996c1](https://github.com/paddy73-ch/crowdsec-map/commit/b7996c1c222399a5ebcab4d6f346832e57023c97))
+* setup scripts ask whether to enable the Docker socket ([#77](https://github.com/paddy73-ch/crowdsec-map/issues/77)) ([0c12f35](https://github.com/paddy73-ch/crowdsec-map/commit/0c12f3596557369118831d875238daaa215eecfa))
+
+
+### Bug Fixes
+
+* cancel runaway regex searches in the Decisions view ([#71](https://github.com/paddy73-ch/crowdsec-map/issues/71)) ([f47e25f](https://github.com/paddy73-ch/crowdsec-map/commit/f47e25f4d08a279679df9ae6ad1c1681e7989f3e))
+
 ## [1.0.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.0.0...v1.0.1) (2026-12-16)
 
 
