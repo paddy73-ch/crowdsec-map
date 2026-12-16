@@ -267,6 +267,8 @@ ghcr.io/paddy73-ch/crowdsec-map:0.4      # newest patch of a minor version
 ghcr.io/paddy73-ch/crowdsec-map:sha-<id> # exact commit
 ```
 
+The image is published for `linux/amd64` and `linux/arm64`, so it also runs on Raspberry Pi and other ARM64 hosts (Docker picks the matching variant automatically).
+
 The sidebar shows the app version and the commit ID of the running build (e.g. `v0.4.0 · a1b2c3d`), so builds are easy to tell apart. Clicking the version opens the changelog.
 
 - Unraid: see [docs/unraid.md](docs/unraid.md) and [packaging/unraid/crowdsec-map.xml](packaging/unraid/crowdsec-map.xml). The template is provided but has not yet been verified on a real Unraid installation.
