@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import changelogText from "../../CHANGELOG.md?raw";
 import { APP_VERSION } from "../lib/constants.js";
 import { formatChangelogDate } from "../lib/format.js";
+import { actionFetch } from "../lib/actionFetch.js";
 
 // Minimal renderer for the subset of Markdown used in CHANGELOG.md.
 function renderInline(text) {
@@ -101,7 +102,7 @@ function SelfUpdate({ currentVersion }) {
     setPhase("running");
     setMessage("");
     try {
-      const response = await fetch("/api/system/update", { method: "POST", headers: { "X-CrowdSec-Map-Action": "1" } });
+      const response = await actionFetch("/api/system/update");
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       if (mounted.current) waitForRestart(Date.now() + UPDATE_TIMEOUT_MS);

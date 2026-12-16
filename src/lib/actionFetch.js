@@ -1,0 +1,60 @@
+import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
+
+const ACTION_HEADERS = { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" };
+
+async function postJson(url, body, extraHeaders = {}, method = "POST") {
+  return fetch(url, { method, headers: { ...ACTION_HEADERS, ...extraHeaders }, body: body === undefined ? undefined : JSON.stringify(body) });
+}
+
+// Logs in with a registered passkey. Returns true when the server accepted it.
+export async function passkeyLogin() {
+  try {
+    const optionsResponse = await postJson("/api/auth/passkey/login/options", {});
+    if (!optionsResponse.ok) return false;
+    const { options, challengeId } = await optionsResponse.json();
+    const assertion = await startAuthentication({ optionsJSON: options });
+    const verifyResponse = await postJson("/api/auth/passkey/login/verify", { challengeId, response: assertion });
+    return verifyResponse.ok;
+  } catch {
+    return false;
+  }
+}
+
+// POST for write actions. If the server wants a login and passkeys exist, the
+// passkey is tried first; if that fails or is cancelled, the browser's
+// password prompt is shown instead.
+export async function actionFetch(url, { method = "POST", body } = {}) {
+  const send = (extraHeaders) => postJson(url, body, extraHeaders, method);
+  let response = await send();
+  if (response.status !== 401) return response;
+  const payload = await response.clone().json().catch(() => ({}));
+  if (!payload.passkey) return response;
+  response = (await passkeyLogin()) ? await send() : await send({ "X-Auth-Prompt": "1" });
+  return response;
+}
+
+export async function loadAuthStatus() {
+  const response = await fetch("/api/auth/status");
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+export async function registerPasskey(name) {
+  const optionsResponse = await actionFetch("/api/auth/passkey/register/options", { body: {} });
+  const optionsPayload = await optionsResponse.json().catch(() => ({}));
+  if (!optionsResponse.ok) throw new Error(optionsPayload.error || `HTTP ${optionsResponse.status}`);
+  const attestation = await startRegistration({ optionsJSON: optionsPayload.options });
+  const verifyResponse = await actionFetch("/api/auth/passkey/register/verify", { body: { challengeId: optionsPayload.challengeId, response: attestation, name } });
+  const verifyPayload = await verifyResponse.json().catch(() => ({}));
+  if (!verifyResponse.ok) throw new Error(verifyPayload.error || `HTTP ${verifyResponse.status}`);
+}
+
+export async function removePasskey(id) {
+  const response = await actionFetch(`/api/auth/passkey/${encodeURIComponent(id)}`, { method: "DELETE" });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+}
+
+export async function logoutSession() {
+  await postJson("/api/auth/logout", {});
+}

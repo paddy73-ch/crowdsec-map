@@ -9,6 +9,11 @@ export const config = {
   authUser: process.env.AUTH_USER || "",
   authPassword: process.env.AUTH_PASSWORD || "",
   // "all" (default): login for everything. "actions": reading stays open, only changes need the login.
+  // Passkeys (WebAuthn) as a second way to log in, see server/passkeys.js.
+  // RP ID and origin are taken from the request unless set here.
+  passkeyFile: process.env.PASSKEY_FILE || "data/passkeys.json",
+  webauthnRpId: process.env.WEBAUTHN_RP_ID || "",
+  webauthnOrigin: process.env.WEBAUTHN_ORIGIN || "",
   authScope: process.env.AUTH_SCOPE === "actions" ? "actions" : "all",
   // Optional Gotify message when a newer release appears (needs UPDATE_CHECK).
   gotifyUrl: trimTrailingSlash(process.env.GOTIFY_URL || ""),

@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { config } from "./config.js";
+import { SESSION_COOKIE, hasPasskeysLoaded, isValidSessionToken, readCookie } from "./passkeys.js";
 
 // Optional access protection for the whole app (pages and API).
 // Off by default. Two independent ways to log in, either one is enough:
@@ -58,6 +59,13 @@ export function isOpenRequest(method, settings = config) {
   return settings.authScope === "actions" && READ_METHODS.has(String(method).toUpperCase());
 }
 
+// Passkey login and logout must work before there is a login.
+const OPEN_POSTS = new Set(["/api/auth/passkey/login/options", "/api/auth/passkey/login/verify", "/api/auth/logout"]);
+
+function hasSession(request) {
+  return isValidSessionToken(readCookie(request.get("cookie"), SESSION_COOKIE));
+}
+
 export function authMiddleware(settings = config) {
   return (request, response, next) => {
     if (!isAuthEnabled(settings)) return next();
@@ -66,11 +74,16 @@ export function authMiddleware(settings = config) {
       return next();
     }
     if (isOpenRequest(request.method, settings)) return next();
+    if (request.method === "POST" && OPEN_POSTS.has(request.path)) return next();
     if (isAuthorized(request.get("authorization"), request.get("x-auth-token"), settings)) return next();
+    if (hasSession(request)) return next();
 
-    if (settings.authUser && settings.authPassword) {
+    // The app asks for a passkey first (action header, no "X-Auth-Prompt") and
+    // only shows the browser's password prompt when it sends X-Auth-Prompt: 1.
+    const passkeyFirst = request.get("x-crowdsec-map-action") === "1" && request.get("x-auth-prompt") !== "1" && hasPasskeysLoaded();
+    if (settings.authUser && settings.authPassword && !passkeyFirst) {
       response.set("WWW-Authenticate", 'Basic realm="CrowdSec Map", charset="UTF-8"');
     }
-    response.status(401).json({ error: "Authentication required" });
+    response.status(401).json({ error: "Authentication required", passkey: passkeyFirst });
   };
 }

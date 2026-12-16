@@ -5,6 +5,7 @@ import { geoEqualEarth, geoPath } from "d3-geo";
 import { countries } from "../map/countries.js";
 import { APP_VERSION } from "../lib/constants.js";
 import { parseHomeInput } from "../lib/storage.js";
+import { PasskeySettings } from "./PasskeySettings.jsx";
 
 // Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
 export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
@@ -36,6 +37,7 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
             </span>
           </label>
           <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />
+          <PasskeySettings />
         </div>
       </section>
     </div>
