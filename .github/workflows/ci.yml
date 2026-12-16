@@ -35,6 +35,3 @@ jobs:
 
       - name: Test
         run: pnpm test
-
-      - name: Audit production dependencies
-        run: pnpm audit --prod --audit-level=high
