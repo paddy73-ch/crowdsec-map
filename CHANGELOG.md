@@ -5,6 +5,18 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.2.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.1.0...v1.2.0) (2026-12-16)
+
+
+### Features
+
+* confirm changes with a passkey (WebAuthn) as an alternative to the password ([#82](https://github.com/paddy73-ch/crowdsec-map/issues/82)) ([f8082d2](https://github.com/paddy73-ch/crowdsec-map/commit/f8082d2b332168c8074d6d8fcfcd414aaf6ca52d))
+
+
+### Bug Fixes
+
+* retry the provider (ASN) lookup and log when it fails ([#80](https://github.com/paddy73-ch/crowdsec-map/issues/80)) ([785c675](https://github.com/paddy73-ch/crowdsec-map/commit/785c6753d6dee710994559df976386779757f5e8))
+
 ## [1.1.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.0.1...v1.1.0) (2026-12-16)
 
 
