@@ -4,15 +4,18 @@ import { config } from "./config.js";
 
 // An alert keeps its original "ban" decision after the decision is gone, so the
 // alert itself cannot tell why a ban ended. This tracker watches the active
-// bans on every refresh: a ban that disappears before its remaining time ran
-// out was deleted by hand (cscli or the Delete button), one that disappears
-// at its expiry simply expired. State is kept in a small JSON file.
+// bans on every refresh: a ban that disappears at its expiry expired, one that
+// the Delete or allowlist button of this app removed is "deleted", and any
+// other early removal (for example cscli on the host) is just "ended".
+// State is kept in a small JSON file.
 const EXPIRY_TOLERANCE_MS = 90 * 1000;
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_ENDED = 2000;
 
 let state = null;
 let loading = null;
+const appDeleted = new Map();
+const APP_DELETE_MEMORY_MS = 10 * 60 * 1000;
 
 export function parseRemainingMs(value) {
   const text = String(value || "").trim();
@@ -27,7 +30,7 @@ export function parseRemainingMs(value) {
   return matched ? total : null;
 }
 
-export function updateBanState(previous, activeBans, now) {
+export function updateBanState(previous, activeBans, now, deletedByApp = new Set()) {
   const active = { ...previous.active };
   const ended = { ...previous.ended };
   const current = new Set();
@@ -46,7 +49,8 @@ export function updateBanState(previous, activeBans, now) {
     if (current.has(ip)) continue;
     delete active[ip];
     const expired = info.expiresAt !== null && now >= info.expiresAt - EXPIRY_TOLERANCE_MS;
-    ended[ip] = { status: expired ? "expired" : "deleted", at: now };
+    const status = deletedByApp.has(ip) ? "deleted" : expired ? "expired" : "ended";
+    ended[ip] = { status, at: now };
   }
 
   const kept = Object.entries(ended)
@@ -77,10 +81,17 @@ async function save() {
   await rename(`${file}.tmp`, file);
 }
 
-// Call with a successful active-ban read only. Returns { ip: "deleted" | "expired" }.
+// Called by the Delete and allowlist actions after CrowdSec accepted the change.
+export function markDeletedByApp(ip, now = Date.now()) {
+  appDeleted.set(ip, now);
+}
+
+// Call with a successful active-ban read only. Returns { ip: "deleted" | "expired" | "ended" }.
 export async function trackBans(activeBans, now = Date.now()) {
   await load();
-  state = updateBanState(state, activeBans, now);
+  for (const [ip, at] of appDeleted) if (now - at > APP_DELETE_MEMORY_MS) appDeleted.delete(ip);
+  state = updateBanState(state, activeBans, now, new Set(appDeleted.keys()));
+  for (const ip of Object.keys(state.ended)) if (state.ended[ip].at === now) appDeleted.delete(ip);
   save().catch((error) => console.warn(`Could not save ban state: ${error.message}`));
   return Object.fromEntries(Object.entries(state.ended).map(([ip, info]) => [ip, info.status]));
 }

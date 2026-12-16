@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import { promisify } from "node:util";
 import { config } from "./config.js";
 import { fetchWithWatcherToken } from "./lapiAuth.js";
+import { markDeletedByApp } from "./banTracker.js";
 import { invalidateDecisionCache } from "./sources.js";
 
 const execFileAsync = promisify(execFile);
@@ -33,6 +34,7 @@ export async function deleteDecisionsForIp(value) {
     try {
       const { stdout, stderr } = await runCscli(["decisions", "delete", "--ip", ip]);
       invalidateDecisionCache();
+      markDeletedByApp(ip);
       return { ip, method: "cscli", message: `${stdout}${stderr}`.trim() };
     } catch (error) {
       // Docker not reachable (no socket mounted): fall back to the LAPI.
@@ -45,6 +47,7 @@ export async function deleteDecisionsForIp(value) {
   const response = await fetchWithWatcherToken(url, { method: "DELETE" });
   if (!response.ok) throw actionError(`LAPI delete failed with HTTP ${response.status}`, 502);
   invalidateDecisionCache();
+  markDeletedByApp(ip);
   return { ip, method: "lapi", message: "" };
 }
 

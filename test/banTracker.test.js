@@ -12,11 +12,12 @@ test("parses remaining durations", () => {
   assert.equal(parseRemainingMs("soon"), null);
 });
 
-test("a ban that vanishes early was deleted", () => {
+test("a ban removed by this app is deleted, any other early removal is ended", () => {
   const t0 = 1_000_000;
-  const seen = updateBanState(empty, [ban("1.2.3.4", "3h")], t0);
-  const gone = updateBanState(seen, [], t0 + 30_000);
+  const seen = updateBanState(empty, [ban("1.2.3.4", "3h"), ban("5.6.7.8", "3h")], t0);
+  const gone = updateBanState(seen, [], t0 + 30_000, new Set(["1.2.3.4"]));
   assert.equal(gone.ended["1.2.3.4"].status, "deleted");
+  assert.equal(gone.ended["5.6.7.8"].status, "ended");
   assert.deepEqual(gone.active, {});
 });
 
