@@ -3960,7 +3960,10 @@ button:not(:disabled):active,
 .settingsUpdateCheck { margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
 
 /* The sidebar (with the version) is hidden on phones, so show the version under the toolbar title there. */
-.toolbarVersion { display: none; }
+.toolbarVersionRow { display: none; }
 @media (max-width: 620px) {
-  .toolbarVersion { display: inline-block; margin-top: 2px; }
+  .toolbarVersionRow { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  /* Undo the generic ".toolbar button" box so the version reads as a text link. */
+  .toolbar .toolbarVersion { display: inline; width: auto; min-height: 0; border: 0; background: none; color: #8da39f; place-items: initial; }
+  .toolbar .toolbarUpdateCheck { width: 32px; min-height: 32px; flex: none; }
 }

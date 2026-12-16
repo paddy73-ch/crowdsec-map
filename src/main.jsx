@@ -190,6 +190,9 @@ function App() {
           onRefresh={refreshCurrentView}
           onOpenHiddenMenu={() => setHiddenMenuOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
+          updateStatus={updateStatus}
+          updateChecking={updateChecking}
+          onCheckUpdate={checkForUpdate}
           onOpenChangelog={() => setChangelogOpen(true)}
         />
         {view === "live" ? (
@@ -813,7 +816,7 @@ function DataSourceBanner({ error, sourceError, sampleFallback, warning, source 
   return null;
 }
 
-function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSeconds, setRefreshSeconds, data, loading, onRefresh, onOpenHiddenMenu, onOpenSettings, onOpenChangelog }) {
+function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSeconds, setRefreshSeconds, data, loading, onRefresh, onOpenHiddenMenu, onOpenSettings, onOpenChangelog, updateStatus, updateChecking, onCheckUpdate }) {
   const [sourceOpen, setSourceOpen] = useState(false);
   const [intervalOpen, setIntervalOpen] = useState(false);
   const hiddenMenuPressTimer = useRef(null);
@@ -853,7 +856,11 @@ function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSec
           {data?.publicTargetIp && <span title={`Public target IP: ${data.publicTargetIpSource || "unknown"}`}>{data.publicTargetIp}</span>}
         </div>
         <p>{subtitle}</p>
-        <button type="button" className="versionLink toolbarVersion" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button>
+        <div className="toolbarVersionRow">
+          <button type="button" className="versionLink toolbarVersion" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button>
+          {updateStatus?.state === "update_available" && <a className="updateBadge" href={updateStatus.releaseUrl} target="_blank" rel="noreferrer" title={`Update available: v${updateStatus.latestVersion}`} aria-label={`Update available: v${updateStatus.latestVersion}`}><ArrowUpCircle size={16} /></a>}
+          <UpdateCheckButton className="toolbarUpdateCheck" updateStatus={updateStatus} checking={updateChecking} onCheck={onCheckUpdate} size={15} />
+        </div>
       </div>
       <div className="toolbarControls">
         {(view === "live" || view === "history") && <div className="toolbarStatus">
