@@ -3900,9 +3900,16 @@ button:not(:disabled):active,
 
 .updateBadge {
   display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
   vertical-align: middle;
   margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: #f0bd66;
+  cursor: pointer;
 }
 
 .updateBadge:hover {
