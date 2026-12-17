@@ -3965,9 +3965,7 @@ button:not(:disabled):active,
 .themeLight .dataBannerWarn { color: #7a4a00; }
 
 /* Update check: circular arrows left of the sidebar gear; on mobile the version and check live in Settings. */
-.sidebarUpdateCheck { position: absolute; bottom: 0; right: 26px; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid rgba(151, 181, 176, 0.18); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
-.sidebarUpdateCheck:hover:not(:disabled) { border-color: rgba(151, 181, 176, 0.4); background: rgba(104, 221, 198, 0.08); }
-.sidebarUpdateCheck:disabled, .settingsUpdateCheck:disabled { cursor: default; opacity: .7; }
+.settingsUpdateCheck:disabled { cursor: default; opacity: .7; }
 .settingsVersion { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .settingsVersion small { color: #78918d; }
 .settingsUpdateCheck { margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
@@ -3978,7 +3976,6 @@ button:not(:disabled):active,
   .toolbarVersionRow { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
   /* Undo the generic ".toolbar button" box so the version reads as a text link. */
   .toolbar .toolbarVersion { display: inline; width: auto; min-height: 0; border: 0; background: none; color: #8da39f; place-items: initial; }
-  .toolbar .toolbarUpdateCheck { width: 32px; min-height: 32px; flex: none; }
 }
 
 .passkeyList { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
@@ -4060,7 +4057,6 @@ button:not(:disabled):active,
   .toolbar .toolbarVersionRow { grid-column: 2; grid-row: 2; margin: 0; gap: 4px; font-size: 12px; }
   .toolbarControls { display: flex; grid-column: 3; grid-row: 2; justify-self: end; align-items: center; margin: 0; min-width: 0; }
   .toolbarControls .toolbarStatus { gap: 8px; min-height: 0; font-size: 12px; }
-  .toolbar .toolbarUpdateCheck { width: 28px; height: 28px; min-height: 28px; }
   .toolbarControls > button[title="Refresh"],
   .toolbarControls .themeToggle,
   .toolbarControls .settingsToggle {
@@ -4079,3 +4075,6 @@ button:not(:disabled):active,
   /* Source and interval sit at the right edge on phones, so the menu opens to the left (it was cut off on the right) */
   .toolbar .sourceMenu { right: 0; left: auto; white-space: nowrap; }
 }
+
+.changelogActions { display: flex; align-items: center; gap: 8px; }
+.changelogUpdateCheck { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(151, 181, 176, 0.16); border-radius: 7px; color: inherit; background: transparent; cursor: pointer; }

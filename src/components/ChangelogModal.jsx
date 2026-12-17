@@ -4,6 +4,7 @@ import changelogText from "../../CHANGELOG.md?raw";
 import { APP_VERSION } from "../lib/constants.js";
 import { formatChangelogDate } from "../lib/format.js";
 import { actionFetch } from "../lib/actionFetch.js";
+import { UpdateCheckButton } from "./UpdateCheckButton.jsx";
 
 // Minimal renderer for the subset of Markdown used in CHANGELOG.md.
 function renderInline(text) {
@@ -14,7 +15,7 @@ function renderInline(text) {
   });
 }
 
-export function ChangelogModal({ onClose, updateStatus }) {
+export function ChangelogModal({ onClose, updateStatus, updateChecking, onCheckUpdate }) {
   const blocks = [];
   let list = null;
   changelogText.split("\n").forEach((line, index) => {
@@ -45,9 +46,12 @@ export function ChangelogModal({ onClose, updateStatus }) {
             <h3 id="changelog-title">Changelog</h3>
             <p>Running {APP_VERSION}</p>
           </div>
-          <button type="button" onClick={onClose} title="Close" aria-label="Close">
-            <X size={18} />
-          </button>
+          <div className="changelogActions">
+            <UpdateCheckButton className="changelogUpdateCheck" updateStatus={updateStatus} checking={updateChecking} onCheck={onCheckUpdate} size={16} />
+            <button type="button" onClick={onClose} title="Close" aria-label="Close">
+              <X size={18} />
+            </button>
+          </div>
         </header>
         {updateStatus?.state === "update_available" && <div className="updateNotice">
           <strong>Update available: v{updateStatus.latestVersion}</strong>

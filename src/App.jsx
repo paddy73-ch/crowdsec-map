@@ -145,7 +145,7 @@ export function App() {
 
   return (
     <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
-      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} />
+      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} />
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
           view={view}
@@ -162,8 +162,6 @@ export function App() {
           onOpenHiddenMenu={() => setHiddenMenuOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
           updateStatus={updateStatus}
-          updateChecking={updateChecking}
-          onCheckUpdate={checkForUpdate}
           onOpenChangelog={() => setChangelogOpen(true)}
         />
         {view === "live" ? (
@@ -190,7 +188,7 @@ export function App() {
           <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
         {settingsOpen && <Suspense fallback={null}><SettingsModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></Suspense>}
-        {changelogOpen && <Suspense fallback={null}><ChangelogModal updateStatus={updateStatus} onClose={() => setChangelogOpen(false)} /></Suspense>}
+        {changelogOpen && <Suspense fallback={null}><ChangelogModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onClose={() => setChangelogOpen(false)} /></Suspense>}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>
       {metricMode && (
