@@ -6,6 +6,7 @@ import { config } from "./config.js";
 import { isAuthEnabled } from "./auth.js";
 import { lookupAsn } from "./asnLookup.js";
 import { isDockerUnavailable } from "./actions.js";
+import { readBouncers } from "./bouncers.js";
 import { readInvestigationLogSources } from "./investigation.js";
 import { getWatcherToken, lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey, getLapiCredentials } from "./lapiCredentials.js";
@@ -26,6 +27,7 @@ export const CHECKS = [
   { id: "watcher", label: "LAPI login (alerts)", run: checkWatcherLogin },
   { id: "apiKey", label: "LAPI API key (decisions)", run: checkApiKey },
   { id: "docker", label: "Docker socket and CrowdSec container", run: checkDocker },
+  { id: "bouncers", label: "Bouncers pulling decisions", run: checkBouncers },
   { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
   { id: "data", label: "Data folder writable", run: checkDataFolder },
   { id: "auth", label: "Login and actions", run: checkAuth },
@@ -141,6 +143,18 @@ async function checkDocker() {
     }
     return { status: "fail", detail: safeMessage(error) };
   }
+}
+
+async function checkBouncers() {
+  if (config.demoMode) return { status: "info", detail: "Demo mode." };
+  const info = await readBouncers();
+  if (!info.available) return { status: "info", detail: info.warning || "Not available." };
+  if (info.bouncers.length === 0) return { status: "warn", detail: "No bouncer is registered, so nothing enforces the decisions. Add one (cscli bouncers add)." };
+  const problems = info.bouncers.filter((item) => item.status !== "ok");
+  if (problems.length) {
+    return { status: "warn", detail: `${problems.map((item) => `${item.name}: ${item.status}`).join(", ")} (of ${info.bouncers.length}). A bouncer that does not pull enforces nothing.` };
+  }
+  return { status: "ok", detail: `${info.bouncers.length} bouncer${info.bouncers.length === 1 ? "" : "s"} pulling.` };
 }
 
 async function checkLogPaths() {
