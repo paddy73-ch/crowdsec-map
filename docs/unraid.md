@@ -1,6 +1,6 @@
 # Unraid Template
 
-> This template is provided for Unraid users, but it has not yet been verified on a real Unraid installation by the project maintainer.
+> Verified on Unraid 7.4 with v1.4.3: the container runs as a normal user and reaches the Docker socket (group 281) and the Nginx Proxy Manager logs without `RUN_AS_ROOT` or `--group-add`. Login (`AUTH_SCOPE=actions`) and the allowlist work too.
 
 The Unraid template in `packaging/unraid/crowdsec-map.xml` runs the published Docker image:
 

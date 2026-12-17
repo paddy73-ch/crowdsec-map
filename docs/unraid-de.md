@@ -1,6 +1,6 @@
 # Unraid-Vorlage
 
-> Diese Vorlage wird für Unraid-Nutzer bereitgestellt, wurde vom Projektbetreuer jedoch noch nicht auf einer echten Unraid-Installation verifiziert.
+> Auf Unraid 7.4 mit v1.4.3 bestätigt: Der Container läuft als normaler User und erreicht den Docker-Socket (Gruppe 281) und die Nginx-Proxy-Manager-Logs ohne `RUN_AS_ROOT` oder `--group-add`. Login (`AUTH_SCOPE=actions`) und Allowlist funktionieren ebenfalls.
 
 Die Unraid-Vorlage in `packaging/unraid/crowdsec-map.xml` verwendet das veröffentlichte Docker-Image:
 

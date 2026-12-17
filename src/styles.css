@@ -4103,6 +4103,7 @@ button:not(:disabled):active,
 .changelogUpdateCheck { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(151, 181, 176, 0.16); border-radius: 7px; color: inherit; background: transparent; cursor: pointer; }
 
 .homeInputs button { white-space: nowrap; min-height: 34px; }
+.passkeyNotice { display: block; margin-top: 6px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255, 193, 7, 0.45); background: rgba(255, 193, 7, 0.1); color: inherit; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 .homeInputs.passkeyForm { grid-template-columns: minmax(0, 1fr) auto auto; }
 @media (max-width: 640px) {
   .homeInputs { grid-template-columns: 1fr 1fr; }
