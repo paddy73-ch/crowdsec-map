@@ -53,8 +53,19 @@ export async function deleteDecisionsForIp(value) {
 
 // Adds the IP to the "cs_map_allow" allowlist (CrowdSec 1.6.8+) and also
 // removes its current decisions, because an allowlist only affects new ones.
-export async function allowlistIp(value) {
+export const ALLOWLIST_DURATIONS = { "15m": "15m", "1h": "1h", "24h": "24h" };
+
+// Maps the UI choice to a cscli --expiration value. Empty or "permanent" means no expiry.
+export function parseAllowlistDuration(value) {
+  const text = String(value ?? "").trim();
+  if (!text || text === "permanent") return null;
+  if (!Object.hasOwn(ALLOWLIST_DURATIONS, text)) throw actionError("Duration must be permanent, 15m, 1h or 24h");
+  return ALLOWLIST_DURATIONS[text];
+}
+
+export async function allowlistIp(value, duration) {
   const ip = validateIp(value);
+  const expiration = parseAllowlistDuration(duration);
   if (!config.crowdsecContainer) {
     throw actionError(`Allowlisting is not enabled. ${SOCKET_SETUP_HINT}`, 501);
   }
@@ -64,13 +75,22 @@ export async function allowlistIp(value) {
   } catch (error) {
     if (!/already exist/i.test(`${error.stderr || ""}${error.stdout || ""}${error.message}`)) throw cscliError(error);
   }
+  const addArgs = ["allowlists", "add", ALLOWLIST_NAME, ip, "-d", "Added from CrowdSec Map", ...(expiration ? ["--expiration", expiration] : [])];
   try {
-    await runCscli(["allowlists", "add", ALLOWLIST_NAME, ip, "-d", "Added from CrowdSec Map"]);
+    await runCscli(addArgs);
   } catch (error) {
-    if (!/already|exist/i.test(`${error.stderr || ""}${error.stdout || ""}${error.message}`)) throw cscliError(error);
+    const text = `${error.stderr || ""}${error.stdout || ""}${error.message}`;
+    if (!/already|exist/i.test(text)) throw cscliError(error);
+    // Already listed: replace the entry so the chosen duration applies (also back to permanent).
+    try {
+      await runCscli(["allowlists", "remove", ALLOWLIST_NAME, ip]);
+      await runCscli(addArgs);
+    } catch (retryError) {
+      throw cscliError(retryError);
+    }
   }
   const removed = await deleteDecisionsForIp(ip);
-  return { ip, allowlist: ALLOWLIST_NAME, decisionsMessage: removed.message };
+  return { ip, allowlist: ALLOWLIST_NAME, expiration: expiration || "", decisionsMessage: removed.message };
 }
 
 // Removes one entry (IP or CIDR range) from an allowlist. It only edits the

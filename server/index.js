@@ -136,7 +136,7 @@ function actionRoute(handler) {
       assertActionsAvailable();
       if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
       const ip = validateIp(request.body?.ip);
-      response.json({ ok: true, ...(await handler(ip)) });
+      response.json({ ok: true, ...(await handler(ip, request.body?.duration)) });
     } catch (error) {
       response.status(error.status || 500).json({ error: error.message });
     }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normalizeAllowlist, validateAllowlistValue, validateIp } from "../server/actions.js";
+import { normalizeAllowlist, parseAllowlistDuration, validateAllowlistValue, validateIp } from "../server/actions.js";
 
 test("validateAllowlistValue accepts IPs and CIDR ranges", () => {
   for (const value of ["1.2.3.4", "10.0.0.0/8", "192.168.1.0/24", "1.2.3.4/32", "2001:db8::1", "2001:db8::/32", "::1/128"]) {
@@ -33,4 +33,15 @@ test("normalizeAllowlist tolerates missing fields and drops empty entries", () =
   assert.equal(list.items[0].createdAt, "2026-01-01");
   assert.equal(list.items[1].value, "5.6.7.8");
   assert.deepEqual(normalizeAllowlist("empty", null).items, []);
+});
+
+test("parseAllowlistDuration accepts fixed choices only", () => {
+  assert.equal(parseAllowlistDuration(undefined), null);
+  assert.equal(parseAllowlistDuration("permanent"), null);
+  assert.equal(parseAllowlistDuration("15m"), "15m");
+  assert.equal(parseAllowlistDuration("1h"), "1h");
+  assert.equal(parseAllowlistDuration("24h"), "24h");
+  for (const value of ["7d", "--help", "1h; ls", "__proto__"]) {
+    assert.throws(() => parseAllowlistDuration(value), (error) => error.status === 400, value);
+  }
 });
