@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normalizeBouncers } from "../server/bouncers.js";
+import { findOwnLeftovers, normalizeBouncers } from "../server/bouncers.js";
 
 const now = Date.parse("2026-12-17T12:00:00Z");
 
@@ -44,4 +44,35 @@ test("normalizeBouncers does not flag crowdsec-map's own entries as stale", () =
   assert.equal(byName["crowdsec-map@172.20.0.2"].status, "idle");
   assert.equal(byName["crowdsec-map-other"].status, "stale");
   assert.equal(byName["crowdsec-map@172.20.0.9"].status, "revoked");
+});
+
+test("findOwnEntry finds our entry by key hash or by a fresh pull, otherwise none", async () => {
+  const { createHash } = await import("node:crypto");
+  const { findOwnEntry } = await import("../server/bouncers.js");
+  const hash = (key) => createHash("sha256").update(key).digest("hex");
+  const byHash = [{ name: "crowdsec-map@1.1.1.1", api_key: hash("old") }, { name: "crowdsec-map@2.2.2.2", api_key: hash("mine") }];
+  assert.equal(findOwnEntry(byHash, "mine", now).name, "crowdsec-map@2.2.2.2");
+  const byPull = [
+    { name: "crowdsec-map@1.1.1.1", last_pull: "2026-12-10T00:00:00Z" },
+    { name: "crowdsec-map@2.2.2.2", last_pull: "2026-12-17T11:59:40Z" },
+    { name: "firewall", last_pull: "2026-12-17T11:59:55Z" }
+  ];
+  assert.equal(findOwnEntry(byPull, "mine", now).name, "crowdsec-map@2.2.2.2");
+  assert.equal(findOwnEntry(byPull.slice(0, 1), "mine", now), null);
+  assert.equal(findOwnEntry(byPull, "", now), null);
+});
+
+test("findOwnLeftovers deletes only old crowdsec-map@<ip> entries and never our own", () => {
+  const list = [
+    { name: "crowdsec-map@172.20.0.5", last_pull: "2026-12-17T11:59:40Z" },
+    { name: "crowdsec-map@172.20.0.2", last_pull: "2026-12-10T00:00:00Z" },
+    { name: "crowdsec-map@172.20.0.3", last_pull: null },
+    { name: "crowdsec-map@172.20.0.4", last_pull: "2026-12-17T11:59:00Z" },
+    { name: "crowdsec-map", last_pull: "2026-12-10T00:00:00Z" },
+    { name: "crowdsec-map-other@1.2.3.4", last_pull: null },
+    { name: "firewall", last_pull: "2026-12-10T00:00:00Z" },
+    { name: "crowdsec-map@1.1.1.1;rm", last_pull: null }
+  ];
+  assert.deepEqual(findOwnLeftovers(list, list[0], now).sort(), ["crowdsec-map@172.20.0.2", "crowdsec-map@172.20.0.3"]);
+  assert.deepEqual(findOwnLeftovers(list, null, now), []);
 });
