@@ -24,7 +24,7 @@
 .bouncer { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; }
 .bouncerDot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; }
 .bouncer--stale .bouncerDot, .bouncer--never .bouncerDot { background: #ff575e; }
-.bouncer--revoked .bouncerDot { background: #8fa7a3; }
+.bouncer--revoked .bouncerDot, .bouncer--idle .bouncerDot { background: #8fa7a3; }
 .bouncerName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bouncerMeta { grid-column: 2; color: #8fa7a3; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bouncerPull { grid-column: 3; grid-row: 1; font-variant-numeric: tabular-nums; }

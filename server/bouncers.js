@@ -23,8 +23,10 @@ export async function readBouncers(now = Date.now()) {
   }
 
   const bouncers = normalizeBouncers(parsed, config.bouncerStaleMinutes, now);
-  return { ...base, bouncers, available: true, problems: bouncers.filter((item) => item.status !== "ok").length };
+  return { ...base, bouncers, available: true, problems: bouncers.filter((item) => item.status !== "ok" && item.status !== "idle").length };
 }
+
+const OWN_BOUNCER = /^crowdsec-map(@.+)?$/;
 
 // Never passes api keys on: only the fields shown in the UI.
 export function normalizeBouncers(payload, staleMinutes, now = Date.now()) {
@@ -38,7 +40,13 @@ export function normalizeBouncers(payload, staleMinutes, now = Date.now()) {
     if (revoked) status = "revoked";
     else if (lastPull === null) status = "never";
     else if (staleMinutes > 0 && ageSeconds > staleMinutes * 60) status = "stale";
+    // crowdsec-map's own key asks for decisions on demand (Decisions view), so
+    // a long pause is normal. Recreating the container also registers the key
+    // again as "crowdsec-map@<ip>"; those leftovers never pull either.
+    const own = OWN_BOUNCER.test(String(item.name));
+    if (own && (status === "stale" || status === "never")) status = "idle";
     return {
+      own,
       name: String(item.name),
       type: String(item.type || ""),
       version: String(item.version || ""),
