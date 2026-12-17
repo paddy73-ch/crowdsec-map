@@ -120,6 +120,7 @@ The Live map uses `LAPI alerts` as its primary source. In `Auto` mode it falls b
 - IP Investigation panel inspired by `csfind`: on-demand log hit counts, 403 counts, sampled log lines, and a paginated `See all` log view with search, filter, and sorting.
 - Optional Protection view: derives request volume, HTTP 403/429 blocks, hostname rankings, and a time trend directly from Zoraxy or Nginx Proxy Manager (NPM) access logs. It does not require Grafana, Prometheus, or an exporter.
 - Whitelists view: lists all CrowdSec allowlists with their entries (read from `cscli allowlists`, needs CrowdSec 1.6.8+). With `ACTIONS_ENABLED=true` an IP can be added to the `cs_map_allow` list from there, and every entry has a Remove button (`cscli allowlists remove`, with confirmation). Requires `CROWDSEC_CONTAINER` and Docker socket access, see the configuration table.
+- Diagnostics (Settings > Diagnostics): green/red checks of the CrowdSec connection, Docker, log files and login, see [Diagnostics](#diagnostics).
 - Settings (gear icon in the sidebar header, or in the toolbar on narrow screens): "Hide internal IPs" excludes private/local client addresses (RFC 1918, CGNAT, loopback, link-local, IPv6 ULA) from the Protection statistics and the Live attacks view. The choice is stored per browser. "Home location" sets the home pin per browser (see [docs/geolocation.md](docs/geolocation.md)). After the upgrade the Protection aggregate is rebuilt once from the access logs.
 
 ## Source Option A: LAPI Alerts (Primary)
@@ -314,6 +315,10 @@ Notes:
 Set `GOTIFY_URL` (e.g. `http://gotify:80`) and `GOTIFY_TOKEN` (a Gotify application token) and the app sends one Gotify message per new release (title "CrowdSec Map x.y.z available"). With `APP_URL` (e.g. `http://192.168.1.10:8088`) a tap on the message opens the app directly on the changelog with the **Update now** button (link `APP_URL/#update`); you still confirm there. The link only opens the page and never starts the update by itself, so link previews cannot trigger it. The app checks GitHub every 6 hours in the background (`UPDATE_CHECK` must stay on); the last notified version is stored in `data/update-notified.json`, so restarts do not repeat the message. This also works on Unraid, where you then update with Force Update.
 
 Combined with the button, leave out `WATCHTOWER_HTTP_API_PERIODIC_POLLS` in Watchtower: it then updates only when you press the button, and Gotify tells you when there is something to update. Note that this stops Watchtower's schedule for all containers it watches.
+
+## Diagnostics
+
+Settings > Diagnostics ("Run checks") shows what works and what does not, so you do not need a terminal: LAPI reachable, watcher login and API key accepted, Docker socket and CrowdSec container found (when `CROWDSEC_CONTAINER` is set), readable log files for the Investigation view, data folder writable, login and actions, ASN lookup (DNS), plus version, Node version, whether the app runs as root and the data source. Each line is green (ok), yellow (warning), red (failed) or grey (information) with a hint on how to fix it. "Copy report" puts the result on the clipboard as text, handy for a bug report. No passwords, tokens or API keys appear in it. The same data is available as `GET /api/system/diagnostics`; with `AUTH_SCOPE=all` it needs the login like every other endpoint.
 
 ## Login
 

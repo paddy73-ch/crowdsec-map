@@ -51,6 +51,8 @@ It does **not** enable `ACTIONS_ENABLED` or set `PROTECTION_LOG_PATHS`. If Crowd
 4. Optional, in `.env`: `ACTIONS_ENABLED=true` (see the warning above), `PROTECTION_LOG_PATHS` plus a read-only mount of the Zoraxy/NPM log folder (NPM example: mount `/path/to/npm/data/logs:/host-logs:ro`, set `PROTECTION_LOG_PATHS=/host-logs/*_access.log`), `HOME_LAT`/`HOME_LON`, `UPDATE_CHECK=false` (disables the GitHub check for new releases; by default a yellow badge next to the version shows when an update exists, then run `docker compose pull && docker compose up -d`; the circular-arrows button next to the settings gear checks again immediately), `WATCHTOWER_URL` plus `WATCHTOWER_TOKEN` (adds an **Update now** button, needs Watchtower, see [Update button](../README.md#update-button-watchtower)). Optional Gotify message for new releases: `GOTIFY_URL`, `GOTIFY_TOKEN`, `APP_URL` (see the README, "Gotify message for new releases").
 5. Verify: `bash scripts/autosetup-crowdsec-map.sh --check`.
 
+> **Something not working?** Open Settings (gear icon) > Diagnostics and press "Run checks". It tests the LAPI, login, Docker socket, log files and data folder and says what to fix, see the README section "Diagnostics".
+
 ## Option B: Unraid
 
 ### 2. What the script does (`packaging/unraid/install-template.sh`)

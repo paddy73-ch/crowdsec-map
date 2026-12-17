@@ -3749,6 +3749,21 @@ p {
 .homeInputs button:disabled { opacity: .4; cursor: default; }
 .homeError { display: block; margin-top: 6px; color: #ff6b6b; font-size: 12px; }
 
+.diagnosticsActions { grid-template-columns: auto auto 1fr; }
+.diagnosticsActions button { display: inline-flex; align-items: center; gap: 6px; }
+.diagnosticsSummary { display: block; margin-top: 10px; color: #8da39f; font-size: 12px; }
+.diagnosticsList { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.diagnostic { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid rgba(151, 181, 176, 0.14); border-radius: 6px; }
+.diagnostic svg { flex: none; margin-top: 1px; }
+.diagnostic span { min-width: 0; }
+.diagnostic strong { display: block; font-size: 13px; }
+.diagnostic small { display: block; margin-top: 2px; color: #8da39f; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.diagnostic.ok svg { color: #68ddc6; }
+.diagnostic.warn svg { color: #ffb85c; }
+.diagnostic.fail svg { color: #ff6b6b; }
+.diagnostic.fail { border-color: rgba(255, 107, 107, 0.4); }
+.diagnostic.info svg { color: #8da39f; }
+
 .settingsModal {
   width: min(520px, 100%);
 }

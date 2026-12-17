@@ -1,0 +1,208 @@
+import { execFile } from "node:child_process";
+import { access, constants } from "node:fs/promises";
+import path from "node:path";
+import { promisify } from "node:util";
+import { config } from "./config.js";
+import { isAuthEnabled } from "./auth.js";
+import { lookupAsn } from "./asnLookup.js";
+import { isDockerUnavailable } from "./actions.js";
+import { readInvestigationLogSources } from "./investigation.js";
+import { getWatcherToken, lapiHeaders } from "./lapiAuth.js";
+import { getLapiApiKey, getLapiCredentials } from "./lapiCredentials.js";
+import { appVersion } from "./version.js";
+
+const execFileAsync = promisify(execFile);
+const CHECK_TIMEOUT_MS = 8000;
+
+// Diagnostics page (Settings > Diagnostics). Every check answers with
+// { id, label, status, detail } where status is "ok", "warn", "fail" or "info".
+// Nothing secret goes into a detail: no passwords, tokens, API keys or user names.
+//
+// To add a check, write an async function that returns { status, detail } and
+// add it to CHECKS below (the bouncer status goes there as well).
+export const CHECKS = [
+  { id: "version", label: "Version and runtime", run: checkRuntime },
+  { id: "lapi", label: "CrowdSec LAPI reachable", run: checkLapiReachable },
+  { id: "watcher", label: "LAPI login (alerts)", run: checkWatcherLogin },
+  { id: "apiKey", label: "LAPI API key (decisions)", run: checkApiKey },
+  { id: "docker", label: "Docker socket and CrowdSec container", run: checkDocker },
+  { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
+  { id: "data", label: "Data folder writable", run: checkDataFolder },
+  { id: "auth", label: "Login and actions", run: checkAuth },
+  { id: "asn", label: "ASN lookup (DNS)", run: checkAsn }
+];
+
+export async function runDiagnostics(checks = CHECKS) {
+  const results = await Promise.all(checks.map(async (check) => {
+    try {
+      const outcome = await withTimeout(check.run(), CHECK_TIMEOUT_MS);
+      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail };
+    } catch (error) {
+      return { id: check.id, label: check.label, status: "fail", detail: safeMessage(error) };
+    }
+  }));
+  return { generatedAt: new Date().toISOString(), version: appVersion, summary: summarize(results), checks: results };
+}
+
+export function summarize(results) {
+  const count = (status) => results.filter((item) => item.status === status).length;
+  return { ok: count("ok"), warn: count("warn"), fail: count("fail"), info: count("info") };
+}
+
+function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(`No answer within ${ms / 1000} s`)), ms);
+  });
+  return Promise.race([Promise.resolve(promise), timeout]).finally(() => clearTimeout(timer));
+}
+
+// Error text without anything that could carry a secret (URLs with credentials).
+export function safeMessage(error) {
+  const code = error?.cause?.code || error?.code;
+  const text = String(error?.message || error || "Unknown error").split("\n")[0];
+  return (code && !text.includes(code) ? `${text} (${code})` : text).replace(/\/\/[^/\s@]+@/g, "//");
+}
+
+// Host and port of a URL, never the credentials or the path.
+export function displayHost(value) {
+  try {
+    return new URL(value).host;
+  } catch {
+    return "invalid URL";
+  }
+}
+
+async function checkRuntime() {
+  const uid = typeof process.getuid === "function" ? process.getuid() : null;
+  const user = uid === null ? "unknown user" : uid === 0 ? "root" : `non-root (uid ${uid})`;
+  const source = config.demoMode ? "demo mode" : `data source ${config.dataSource}`;
+  return { status: "info", detail: `v${appVersion || "unknown"}, Node ${process.versions.node}, running as ${user}, ${source}` };
+}
+
+async function checkLapiReachable() {
+  if (config.demoMode) return { status: "info", detail: "Demo mode: the LAPI is not used." };
+  const host = displayHost(config.lapiUrl);
+  try {
+    const response = await fetch(`${config.lapiUrl}/health`, { headers: lapiHeaders, signal: AbortSignal.timeout(5000) });
+    // Any HTTP answer proves the LAPI is there; /health may be absent on old versions.
+    return { status: "ok", detail: `${host} answered (HTTP ${response.status})` };
+  } catch (error) {
+    return { status: "fail", detail: `${host} is not reachable: ${safeMessage(error)}. Check LAPI_URL and that the containers share a network.` };
+  }
+}
+
+async function checkWatcherLogin() {
+  if (config.demoMode) return { status: "info", detail: "Demo mode." };
+  const credentials = await getLapiCredentials();
+  if (!credentials.login || !credentials.password) {
+    return { status: config.dataSource === "cscli" ? "info" : "warn", detail: "No watcher login configured (LAPI_LOGIN / LAPI_PASSWORD or LAPI_AUTO_SETUP). Alerts then come from cscli or sample data." };
+  }
+  try {
+    await getWatcherToken();
+    return { status: "ok", detail: "Watcher login accepted." };
+  } catch (error) {
+    return { status: "fail", detail: `${safeMessage(error)}. Check LAPI_LOGIN and LAPI_PASSWORD (cscli machines list).` };
+  }
+}
+
+async function checkApiKey() {
+  if (config.demoMode) return { status: "info", detail: "Demo mode." };
+  const apiKey = await getLapiApiKey();
+  if (!apiKey) return { status: "info", detail: "No LAPI_API_KEY set. Needed only for the Decisions view." };
+  try {
+    const url = new URL(`${config.lapiUrl}/v1/decisions`);
+    url.searchParams.set("type", "ban");
+    url.searchParams.set("limit", "1");
+    const response = await fetch(url, { headers: { ...lapiHeaders, "X-Api-Key": apiKey }, signal: AbortSignal.timeout(5000) });
+    if (response.ok) return { status: "ok", detail: "API key accepted." };
+    if (response.status === 401 || response.status === 403) return { status: "fail", detail: `API key rejected (HTTP ${response.status}). Create a new one with cscli bouncers add.` };
+    return { status: "fail", detail: `LAPI answered HTTP ${response.status}.` };
+  } catch (error) {
+    return { status: "fail", detail: safeMessage(error) };
+  }
+}
+
+async function checkDocker() {
+  if (!config.crowdsecContainer) {
+    return { status: "info", detail: "CROWDSEC_CONTAINER is not set. Optional: needed for allowlists and cscli data." };
+  }
+  try {
+    const { stdout } = await execFileAsync("docker", ["inspect", "-f", "{{.State.Status}}", config.crowdsecContainer], { timeout: 6000 });
+    const state = stdout.trim();
+    if (state === "running") return { status: "ok", detail: `Container "${config.crowdsecContainer}" found and running.` };
+    return { status: "warn", detail: `Container "${config.crowdsecContainer}" found but ${state || "not running"}.` };
+  } catch (error) {
+    if (isDockerUnavailable(error)) {
+      return { status: "fail", detail: "Docker socket not reachable. Mount /var/run/docker.sock, or remove CROWDSEC_CONTAINER to use the LAPI only." };
+    }
+    if (/no such (object|container)/i.test(`${error.stderr || ""}${error.message}`)) {
+      return { status: "fail", detail: `Docker works, but no container named "${config.crowdsecContainer}" exists. Check CROWDSEC_CONTAINER (docker ps).` };
+    }
+    return { status: "fail", detail: safeMessage(error) };
+  }
+}
+
+async function checkLogPaths() {
+  const info = await readInvestigationLogSources();
+  const patterns = info.configuredPaths.length;
+  if (info.sources.length === 0) {
+    return { status: "warn", detail: `No readable log file found (${patterns} configured path${patterns === 1 ? "" : "s"}${info.autoDetectEnabled ? ", auto-detect on" : ""}). Mount the logs read-only and set INVESTIGATION_LOG_PATHS; the Investigation view stays empty without them.` };
+  }
+  const names = info.sources.slice(0, 3).map((source) => source.name).join(", ");
+  const more = info.sources.length > 3 ? ` and ${info.sources.length - 3} more` : "";
+  return { status: "ok", detail: `${info.sources.length} log file${info.sources.length === 1 ? "" : "s"} readable: ${names}${more}.` };
+}
+
+async function checkDataFolder() {
+  const folders = [...new Set([config.historyDatabaseFile, config.banTrackerFile].map((file) => path.dirname(path.resolve(file))))];
+  const failed = [];
+  for (const folder of folders) {
+    try {
+      await access(await nearestExisting(folder), constants.W_OK);
+    } catch {
+      failed.push(folder);
+    }
+  }
+  if (failed.length) return { status: "fail", detail: `Not writable: ${failed.join(", ")}. History and ban tracking cannot be saved; fix the volume permissions (container user uid 1000, or RUN_AS_ROOT=true).` };
+  return { status: "ok", detail: `${folders.join(", ")} is writable.` };
+}
+
+// The data folder may not exist yet (it is created on first write): then its parent must be writable.
+async function nearestExisting(folder) {
+  let current = folder;
+  for (;;) {
+    try {
+      await access(current);
+      return current;
+    } catch {
+      const parent = path.dirname(current);
+      if (parent === current) return current;
+      current = parent;
+    }
+  }
+}
+
+async function checkAuth() {
+  const enabled = isAuthEnabled();
+  const scope = config.authScope === "actions" ? "only changes need a login" : "everything needs a login";
+  if (config.demoMode) return { status: "info", detail: "Demo mode: actions are off." };
+  if (enabled) {
+    return { status: "ok", detail: `Login active (${scope}). Actions are ${config.actionsEnabled ? "enabled" : "disabled"}.` };
+  }
+  if (config.actionsEnabled) {
+    return { status: "warn", detail: "Actions are enabled but no login is set: anyone who can reach this page can delete decisions. Set AUTH_USER and AUTH_PASSWORD." };
+  }
+  return { status: "info", detail: "No login set. Actions are disabled, so the app is read-only." };
+}
+
+async function checkAsn() {
+  if (!config.asnLookupEnabled) return { status: "info", detail: "Disabled (ASN_LOOKUP=false)." };
+  try {
+    const found = await lookupAsn("8.8.8.8");
+    if (found) return { status: "ok", detail: `DNS lookup works (test: ${found.asName}).` };
+    return { status: "warn", detail: "DNS answered, but without an AS for the test address." };
+  } catch (error) {
+    return { status: "warn", detail: `DNS lookup to Team Cymru failed: ${safeMessage(error)}. Alerts without an AS stay blank; set ASN_LOOKUP=false to silence this.` };
+  }
+}
