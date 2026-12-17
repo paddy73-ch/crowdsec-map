@@ -1372,6 +1372,13 @@ p {
 }
 
 .decisionOrigin {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid rgba(151, 181, 176, 0.16);
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
   display: grid;
   align-content: center;
   justify-items: center;
@@ -1383,6 +1390,9 @@ p {
 }
 
 .decisionOrigin:last-child { border-right: 0; }
+.decisionOrigin:hover { background: rgba(45, 212, 191, 0.08); }
+.decisionOrigin.active { background: rgba(45, 212, 191, 0.18); box-shadow: inset 0 -2px 0 #5eead4; }
+.decisionOrigin.active span { color: #5eead4; }
 .decisionOrigin span { color: #8da39f; font-weight: 800; }
 .decisionOrigin strong { color: #d8e4e1; font-size: 14px; }
 .decisionOriginEmpty { display: block; padding: 14px 20px; color: #8da39f; font-size: 13px; }

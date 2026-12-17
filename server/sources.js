@@ -147,17 +147,24 @@ export async function readLapiDecisionOverview(options = {}) {
   return buildDecisionOverview(decisionCache.items, options, decisionCache.cachedAt);
 }
 
-function buildDecisionOverview(decisions, options, cachedAt) {
+export function buildDecisionOverview(decisions, options, cachedAt) {
   const query = String(options.search || "").trim();
   const limit = clampNumber(options.limit, 50, 1, 200);
   const offset = clampNumber(options.offset, 0, 0, Number.MAX_SAFE_INTEGER);
   const predicates = buildDecisionPredicates(query);
-  const filtered = filterDecisions(decisions, predicates);
+  const searched = filterDecisions(decisions, predicates);
+  // The origin tiles of the Decisions tab act as a filter. The per-origin counts stay based on the search alone,
+  // so the other tiles remain visible (and selectable) while one origin is active.
+  const originFilter = String(options.origin || "").trim().toLowerCase();
+  const filtered = originFilter
+    ? searched.filter((item) => canonicalDecisionOrigin(item.origin).key === originFilter)
+    : searched;
   const sort = Object.hasOwn(DECISION_FIELDS, options.sort) ? options.sort : "";
   const direction = options.direction === "desc" ? "desc" : "asc";
   const sorted = sort ? sortDecisions(filtered, sort, direction) : filtered;
   const items = sorted.slice(offset, offset + limit);
   const blockedIpSummary = summarizeBlockedIps(filtered);
+  const originSummary = originFilter ? summarizeBlockedIps(searched) : blockedIpSummary;
 
   return {
     generatedAt: new Date().toISOString(),
@@ -171,7 +178,7 @@ function buildDecisionOverview(decisions, options, cachedAt) {
     topScenarios: countDecisionFields(filtered, "scenario"),
     topOrigins: countDecisionFields(filtered, "origin"),
     uniqueBlockedIps: blockedIpSummary.total,
-    blockedIpsByOrigin: blockedIpSummary.origins,
+    blockedIpsByOrigin: originSummary.origins,
     sort,
     direction,
     offset,
