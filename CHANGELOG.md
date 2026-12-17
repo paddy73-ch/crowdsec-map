@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.4.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.4.2...v1.4.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* align passkey and home location controls in Settings on mobile ([#103](https://github.com/paddy73-ch/crowdsec-map/issues/103)) ([a87aa65](https://github.com/paddy73-ch/crowdsec-map/commit/a87aa6534e9e8d5a61648b835776db15621d433b))
+
 ## [1.4.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.4.1...v1.4.2) (2026-12-17)
 
 
