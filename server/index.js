@@ -172,6 +172,7 @@ app.get("/api/decisions", async (request, response) => {
   if (config.demoMode) {
     response.json(await readDemoDecisionOverview({
       search: request.query.search,
+      origin: request.query.origin,
       sort: request.query.sort,
       direction: request.query.direction,
       offset: request.query.offset,
@@ -182,6 +183,7 @@ app.get("/api/decisions", async (request, response) => {
   try {
     response.json(await readLapiDecisionOverview({
       search: request.query.search,
+      origin: request.query.origin,
       sort: request.query.sort,
       direction: request.query.direction,
       offset: request.query.offset,

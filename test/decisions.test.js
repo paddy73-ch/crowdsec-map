@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildDecisionPredicates, filterDecisions } from "../server/sources.js";
+import { buildDecisionOverview, buildDecisionPredicates, filterDecisions } from "../server/sources.js";
 
 const items = [
   { ip: "1.2.3.4", scope: "Ip", country: "DE", scenario: "crowdsecurity/ssh-bf", origin: "crowdsec", duration: "3h" },
@@ -58,4 +58,18 @@ test("normal regex searches still pass through filterDecisions", () => {
   const predicates = buildDecisionPredicates("scenario=/ssh/i");
   assert.deepEqual(filterDecisions(items, predicates).map((item) => item.ip), ["1.2.3.4"]);
   assert.equal(filterDecisions(items, []).length, 2);
+});
+
+test("origin option filters decisions but keeps the per-origin tile counts of the search", () => {
+  const items = [
+    { ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "CAPI", scenario: "a" },
+    { ip: "2.2.2.2", value: "2.2.2.2", scope: "Ip", origin: "lists", scenario: "b" },
+    { ip: "3.3.3.3", value: "3.3.3.3", scope: "Ip", origin: "crowdsec", scenario: "c" }
+  ];
+  const all = buildDecisionOverview(items, {}, "now");
+  assert.equal(all.matched, 3);
+  const capi = buildDecisionOverview(items, { origin: "capi" }, "now");
+  assert.equal(capi.matched, 1);
+  assert.equal(capi.items[0].ip, "1.1.1.1");
+  assert.equal(capi.blockedIpsByOrigin.length, 3);
 });

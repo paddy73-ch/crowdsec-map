@@ -8,6 +8,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   const [decisions, setDecisions] = useState(null);
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
+  const [originFilter, setOriginFilter] = useState("");
   const [offset, setOffset] = useState(0);
   const [sort, setSort] = useState("");
   const [direction, setDirection] = useState("asc");
@@ -20,6 +21,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     try {
       const params = new URLSearchParams({ limit: "50", offset: String(offset) });
       if (appliedQuery) params.set("search", appliedQuery);
+      if (originFilter) params.set("origin", originFilter);
       if (sort) {
         params.set("sort", sort);
         params.set("direction", direction);
@@ -34,7 +36,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     } finally {
       setLoading(false);
     }
-  }, [appliedQuery, direction, offset, sort]);
+  }, [appliedQuery, direction, offset, originFilter, sort]);
 
   useEffect(() => {
     loadDecisions();
@@ -53,6 +55,11 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     event.preventDefault();
     setOffset(0);
     setAppliedQuery(query.trim());
+  };
+
+  const toggleOrigin = (key) => {
+    setOffset(0);
+    setOriginFilter((value) => value === key ? "" : key);
   };
 
   const changeSort = (field) => {
@@ -86,7 +93,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
         <Metric icon={<Crosshair />} label="Scenarios" value={decisions?.scenarios || 0} />
       </div>
 
-      <DecisionBlockedIpSummary total={decisions?.uniqueBlockedIps || 0} origins={decisions?.blockedIpsByOrigin || []} />
+      <DecisionBlockedIpSummary total={decisions?.uniqueBlockedIps || 0} origins={decisions?.blockedIpsByOrigin || []} activeOrigin={originFilter} onToggle={toggleOrigin} />
 
       <div className="decisionRankingStrip">
         <DecisionRanks title="Top scenarios" items={decisions?.topScenarios || []} />
@@ -128,12 +135,16 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   );
 }
 
-function DecisionBlockedIpSummary({ total, origins }) {
+function DecisionBlockedIpSummary({ total, origins, activeOrigin, onToggle }) {
   return (
     <section className="decisionBlockedIpSummary" aria-label="Blocked IP address summary">
       <Metric icon={<ShieldAlert />} label="Blocked IP addresses" value={total} />
       <div className="decisionBlockedIpOrigins" aria-label="Blocked IP addresses by decision origin">
-        {origins.map((origin) => <div className={`decisionOrigin decisionOrigin--${origin.key}`} key={origin.key}><span>{origin.label}</span><strong>{origin.count}</strong></div>)}
+        {origins.map((origin) => (
+          <button type="button" className={`decisionOrigin decisionOrigin--${origin.key}${activeOrigin === origin.key ? " active" : ""}`} key={origin.key} aria-pressed={activeOrigin === origin.key} title={activeOrigin === origin.key ? "Click to clear the origin filter" : `Show only ${origin.label} decisions`} onClick={() => onToggle(origin.key)}>
+            <span>{origin.label}</span><strong>{origin.count}</strong>
+          </button>
+        ))}
         {!origins.length && <span className="decisionOriginEmpty">No IP decisions</span>}
       </div>
     </section>
