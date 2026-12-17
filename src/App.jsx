@@ -74,7 +74,7 @@ export function App() {
   const [mapExpanded, setMapExpanded] = useState(false);
   const [viewRefreshSignals, setViewRefreshSignals] = useState({ protection: 0, decisions: 0, whitelists: 0 });
   const [selectedMapGroup, setSelectedMapGroup] = useState(null);
-  const [filters, setFilters] = useState({ query: "", country: "all", scenario: "all", age: "all" });
+  const [filters, setFilters] = useState({ query: "", country: "all", scenario: "all", origin: "all", age: "all" });
   const requestControllerRef = useRef(null);
 
   const loadData = useCallback(async () => {

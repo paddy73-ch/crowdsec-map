@@ -70,14 +70,21 @@ export function buildTrendBuckets(attacks, bucketCount) {
   return buckets.reverse();
 }
 
+// Decision origin of an alert (crowdsec, cscli, CAPI, lists, ...). Alerts without one count as "unknown".
+export function alertOrigin(item) {
+  return String(item.origin || "").trim() || "unknown";
+}
+
 export function buildFilterOptions(attacks) {
   const countriesSet = new Set();
   const scenariosSet = new Set();
+  const originsSet = new Set();
   for (const item of attacks) {
     if (item.country) countriesSet.add(item.country);
     if (item.scenario) scenariosSet.add(item.scenario);
+    originsSet.add(alertOrigin(item));
   }
-  return { countries: [...countriesSet].sort(), scenarios: [...scenariosSet].sort() };
+  return { countries: [...countriesSet].sort(), scenarios: [...scenariosSet].sort(), origins: [...originsSet].sort() };
 }
 
 export function filterAttacks(attacks, filters) {
@@ -87,6 +94,7 @@ export function filterAttacks(attacks, filters) {
   return attacks.filter((item) => {
     if (filters.country !== "all" && item.country !== filters.country) return false;
     if (filters.scenario !== "all" && item.scenario !== filters.scenario) return false;
+    if (filters.origin && filters.origin !== "all" && alertOrigin(item) !== filters.origin) return false;
     if (ageMs && now - new Date(item.createdAt).getTime() > ageMs) return false;
     if (!needle) return true;
     return [item.ip, item.country, item.scenario, item.asn, item.asName].some((value) => String(value || "").toLowerCase().includes(needle));

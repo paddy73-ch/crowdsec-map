@@ -3332,7 +3332,7 @@ p {
 
 .liveFilterBar {
   display: grid;
-  grid-template-columns: minmax(220px, 1.5fr) minmax(150px, .8fr) minmax(140px, .7fr) minmax(150px, .75fr) auto auto;
+  grid-template-columns: minmax(200px, 1.4fr) repeat(4, minmax(110px, .7fr)) auto auto;
   align-items: end;
   gap: 8px;
   padding: 10px 20px;
@@ -3431,8 +3431,9 @@ p {
 .eventTable th:nth-child(1) { width: 72px; }
 .eventTable th:nth-child(2) { width: 138px; }
 .eventTable th:nth-child(3) { width: 105px; }
-.eventTable th:nth-child(6) { width: 72px; }
-.eventTable th:nth-child(7) { width: 82px; }
+.eventTable th:nth-child(5) { width: 86px; }
+.eventTable th:nth-child(7) { width: 72px; }
+.eventTable th:nth-child(8) { width: 82px; }
 .eventTable tbody tr { cursor: pointer; transition: background 120ms ease; }
 .eventTable tbody tr:hover,
 .eventTable tbody tr:focus { outline: 0; background: rgba(104, 221, 198, 0.07); }
@@ -3516,7 +3517,7 @@ p {
 
 @media (max-width: 1180px) {
   .appShell { grid-template-columns: 250px minmax(0, 1fr); }
-  .liveFilterBar { grid-template-columns: minmax(200px, 1fr) repeat(3, minmax(120px, .65fr)); }
+  .liveFilterBar { grid-template-columns: minmax(180px, 1fr) repeat(4, minmax(100px, .6fr)); }
   .filterResult,
   .clearFilters { display: none; }
   .toolbarStatus span:first-child { display: none; }
@@ -3552,7 +3553,7 @@ p {
   .activityTrend header strong { grid-column: 2; grid-row: 1; margin: 0; }
   .timelineDock { padding-inline: 14px; }
   .eventTablePanel { margin-inline: 14px; }
-  .eventTable { min-width: 760px; }
+  .eventTable { min-width: 840px; }
   .liveMapStack > .ageLegend {
     top: 12px;
     right: 58px;
@@ -3972,3 +3973,57 @@ button:not(:disabled):active,
 .passkeyList li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
 .passkeyList li small { color: #78918d; }
 .passkeyList button { padding: 4px 10px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
+
+/* Live filters: compact fields (Origin sits between Country and Time range) */
+.liveFilterBar { gap: 6px; padding: 8px 20px; }
+.liveFilterBar label { gap: 3px; font-size: 9px; }
+.liveFilterBar input,
+.liveFilterBar select { height: 30px; padding: 0 8px; border-radius: 6px; font-size: 11px; }
+.filterSearch svg { bottom: 8px; }
+.filterSearch input { padding-left: 32px; }
+
+/* Mobile: theme and settings top right, view tabs as a bottom bar */
+@media (max-width: 620px) {
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .liveFilterBar { grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 14px; }
+  .liveFilterBar .filterSearch { grid-column: 1 / -1; }
+  .toolbar { position: relative; padding-right: 108px; }
+  .toolbarControls { grid-template-columns: minmax(0, 1fr) 42px; }
+  .toolbarControls .toolbarStatus { grid-column: 1; grid-row: 1; }
+  .toolbarControls > button[title="Refresh"] { grid-column: 2; grid-row: 1; }
+  .toolbarControls .settingsToggle,
+  .toolbarControls .themeToggle {
+    position: absolute;
+    top: 12px;
+    grid-column: auto;
+    grid-row: auto;
+    width: 38px;
+    height: 38px;
+    margin: 0;
+  }
+  .toolbarControls .themeToggle { right: 14px; }
+  .toolbarControls .settingsToggle { right: 58px; }
+  .toolbarControls .viewSwitch {
+    position: fixed;
+    z-index: 40;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    width: 100%;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid rgba(151, 181, 176, 0.18);
+    border-radius: 0;
+    background: rgba(8, 17, 22, 0.97);
+  }
+  .toolbarControls .viewSwitch button {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 48px;
+    padding: 4px 2px;
+    font-size: 10px;
+  }
+  .themeLight .toolbarControls .viewSwitch { background: rgba(242, 250, 248, 0.98); }
+}
