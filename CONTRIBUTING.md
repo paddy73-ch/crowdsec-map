@@ -21,7 +21,7 @@ The React app lives in `src/`. `main.jsx` only mounts `App.jsx`; everything else
 
 ## Checks
 
-The `CI` workflow runs `pnpm audit --prod`, `pnpm lint`, `pnpm build` and `pnpm test` on every pull request. Run `pnpm test` locally (Node 22, `node --test`). Tests live in `test/*.test.js` and cover pure functions; when you add logic to `server/`, add a test next to the existing ones.
+The `CI` workflow runs `pnpm audit --prod`, `pnpm lint`, `pnpm build` and `pnpm test` on every pull request. Run `pnpm test` locally (Node 24 or newer, as in `engines`; the Docker image uses `node:24-alpine`, `node --test`). Tests live in `test/*.test.js` and cover pure functions; when you add logic to `server/`, add a test next to the existing ones.
 
 ## Release flow
 
