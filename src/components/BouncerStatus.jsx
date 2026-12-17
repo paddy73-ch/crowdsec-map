@@ -10,7 +10,7 @@ export function formatPullAge(seconds) {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
-const STATUS_LABEL = { ok: "OK", stale: "No pull", never: "Never pulled", revoked: "Revoked" };
+const STATUS_LABEL = { ok: "OK", stale: "No pull", never: "Never pulled", revoked: "Revoked", idle: "On demand" };
 
 function problemText(item, staleMinutes) {
   if (item.status === "stale") return `${item.name}: last pull ${formatPullAge(item.ageSeconds)} (limit ${staleMinutes} min)`;

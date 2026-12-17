@@ -52,7 +52,7 @@ export function originQueryName(ip) {
 }
 
 function defaultResolveTxt(name) {
-  resolver ||= new Resolver({ timeout: 2000, tries: 1 });
+  resolver ||= new Resolver({ timeout: 3000, tries: 2 });
   return resolver.resolveTxt(name).then((records) => records.map((chunks) => chunks.join("")));
 }
 
@@ -129,6 +129,13 @@ export async function enrichAsn(alerts, options = {}) {
     if (!alert.country && found.country) alert.country = found.country;
   }
   return alerts;
+}
+
+// How many AS names are cached: proof that lookups work in this container.
+export function asnCacheStats() {
+  let found = 0;
+  for (const entry of cache.values()) if (entry.value) found += 1;
+  return { found, total: cache.size };
 }
 
 export function clearAsnCache() {

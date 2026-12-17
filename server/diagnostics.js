@@ -4,7 +4,8 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { config } from "./config.js";
 import { isAuthEnabled } from "./auth.js";
-import { lookupAsn } from "./asnLookup.js";
+import { getServers } from "node:dns";
+import { asnCacheStats, lookupAsn } from "./asnLookup.js";
 import { isDockerUnavailable } from "./actions.js";
 import { readBouncers } from "./bouncers.js";
 import { readInvestigationLogSources } from "./investigation.js";
@@ -14,6 +15,7 @@ import { appVersion } from "./version.js";
 
 const execFileAsync = promisify(execFile);
 const CHECK_TIMEOUT_MS = 8000;
+const SLOW_CHECK_TIMEOUT_MS = 20000;
 
 // Diagnostics page (Settings > Diagnostics). Every check answers with
 // { id, label, status, detail } where status is "ok", "warn", "fail" or "info".
@@ -31,13 +33,13 @@ export const CHECKS = [
   { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
   { id: "data", label: "Data folder writable", run: checkDataFolder },
   { id: "auth", label: "Login and actions", run: checkAuth },
-  { id: "asn", label: "ASN lookup (DNS)", run: checkAsn }
+  { id: "asn", label: "ASN lookup (DNS)", run: checkAsn, timeoutMs: SLOW_CHECK_TIMEOUT_MS }
 ];
 
 export async function runDiagnostics(checks = CHECKS) {
   const results = await Promise.all(checks.map(async (check) => {
     try {
-      const outcome = await withTimeout(check.run(), CHECK_TIMEOUT_MS);
+      const outcome = await withTimeout(check.run(), check.timeoutMs || CHECK_TIMEOUT_MS);
       return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail };
     } catch (error) {
       return { id: check.id, label: check.label, status: "fail", detail: safeMessage(error) };
@@ -150,11 +152,15 @@ async function checkBouncers() {
   const info = await readBouncers();
   if (!info.available) return { status: "info", detail: info.warning || "Not available." };
   if (info.bouncers.length === 0) return { status: "warn", detail: "No bouncer is registered, so nothing enforces the decisions. Add one (cscli bouncers add)." };
-  const problems = info.bouncers.filter((item) => item.status !== "ok");
+  const problems = info.bouncers.filter((item) => item.status !== "ok" && item.status !== "idle");
   if (problems.length) {
     return { status: "warn", detail: `${problems.map((item) => `${item.name}: ${item.status}`).join(", ")} (of ${info.bouncers.length}). A bouncer that does not pull enforces nothing.` };
   }
-  return { status: "ok", detail: `${info.bouncers.length} bouncer${info.bouncers.length === 1 ? "" : "s"} pulling.` };
+  const real = info.bouncers.filter((item) => !item.own).length;
+  const leftovers = info.bouncers.filter((item) => item.own && item.name.includes("@")).map((item) => item.name);
+  const note = leftovers.length ? ` crowdsec-map asks for decisions on demand, so its own entries are not flagged. ${leftovers.length} old "crowdsec-map@…" entr${leftovers.length === 1 ? "y is a leftover" : "ies are leftovers"} from container recreates; remove with docker exec ${config.crowdsecContainer} cscli bouncers delete <name>.` : "";
+  if (real === 0) return { status: "warn", detail: `Only crowdsec-map itself is registered, so nothing enforces the decisions. Add a bouncer (cscli bouncers add).${note}` };
+  return { status: "ok", detail: `${real} bouncer${real === 1 ? "" : "s"} pulling.${note}` };
 }
 
 async function checkLogPaths() {
@@ -212,11 +218,14 @@ async function checkAuth() {
 
 async function checkAsn() {
   if (!config.asnLookupEnabled) return { status: "info", detail: "Disabled (ASN_LOOKUP=false)." };
+  const cached = asnCacheStats().found;
   try {
     const found = await lookupAsn("8.8.8.8");
     if (found) return { status: "ok", detail: `DNS lookup works (test: ${found.asName}).` };
     return { status: "warn", detail: "DNS answered, but without an AS for the test address." };
   } catch (error) {
-    return { status: "warn", detail: `DNS lookup to Team Cymru failed: ${safeMessage(error)}. Alerts without an AS stay blank; set ASN_LOOKUP=false to silence this.` };
+    const servers = getServers().join(", ") || "none";
+    const earlier = cached ? ` ${cached} AS name${cached === 1 ? " was" : "s were"} resolved since the start, so it mostly works; the answer is probably just slow.` : "";
+    return { status: "warn", detail: `Test query to Team Cymru failed: ${safeMessage(error)}. DNS servers used: ${servers}.${earlier} A timeout usually means the DNS server is slow or blocks asn.cymru.com (DNS filter). Alerts without an AS stay blank; set ASN_LOOKUP=false to turn this off.` };
   }
 }

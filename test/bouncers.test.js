@@ -31,3 +31,17 @@ test("normalizeBouncers tolerates garbage", () => {
   assert.deepEqual(normalizeBouncers(null, 10), []);
   assert.deepEqual(normalizeBouncers([null, {}], 10), []);
 });
+
+test("normalizeBouncers does not flag crowdsec-map's own entries as stale", () => {
+  const result = normalizeBouncers([
+    { name: "crowdsec-map", last_pull: "2026-12-10T11:00:00Z" },
+    { name: "crowdsec-map@172.20.0.2", last_pull: null },
+    { name: "crowdsec-map-other", last_pull: "2026-12-10T11:00:00Z" },
+    { name: "crowdsec-map@172.20.0.9", revoked: true, last_pull: null }
+  ], 10, now);
+  const byName = Object.fromEntries(result.map((item) => [item.name, item]));
+  assert.equal(byName["crowdsec-map"].status, "idle");
+  assert.equal(byName["crowdsec-map@172.20.0.2"].status, "idle");
+  assert.equal(byName["crowdsec-map-other"].status, "stale");
+  assert.equal(byName["crowdsec-map@172.20.0.9"].status, "revoked");
+});
