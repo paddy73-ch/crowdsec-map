@@ -5,7 +5,7 @@ import { authMiddleware, isAuthEnabled, isAuthorized, isOpenRequest } from "./au
 import { authRouter } from "./authRoutes.js";
 import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
-import { readBouncers } from "./bouncers.js";
+import { cleanupOwnBouncers, readBouncers } from "./bouncers.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
@@ -398,4 +398,11 @@ app.listen(config.port, () => {
   autoConfigureLapiCredentials()
     .then((result) => result.configured && console.log(`LAPI automatic setup completed (alerts: ${result.alerts}, decisions: ${result.decisions})`))
     .catch((error) => console.error(`LAPI automatic setup failed: ${error.message}`));
+  // Old "crowdsec-map@<ip>" entries pile up with every container recreate.
+  cleanupOwnBouncers()
+    .then((result) => {
+      if (result.removed.length) console.log(`Removed ${result.removed.length} leftover bouncer entr${result.removed.length === 1 ? "y" : "ies"} of this app: ${result.removed.join(", ")}`);
+      else if (result.reason && result.reason !== "disabled") console.log(`Bouncer cleanup: ${result.reason}`);
+    })
+    .catch((error) => console.warn(`Bouncer cleanup skipped: ${error.message}`));
 });
