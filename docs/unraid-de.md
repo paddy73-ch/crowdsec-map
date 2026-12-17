@@ -33,6 +33,19 @@ bash /tmp/crowdsec-map-template.sh main --enable-docker-socket   # setzt CROWDSE
 
 Ohne Schalter wird nichts aktiviert. LAPI-Login/-Passwort oder -Key legt das Skript nicht an; dafür `LAPI_AUTO_SETUP` (braucht den Socket) oder `cscli` verwenden. Das Aktualisieren der Vorlage ändert keinen bereits erstellten Container; zum Laden eines neuen Docker-Images in Unraid **Force Update** verwenden.
 
+## Aktualisieren unter Unraid
+
+Das gelbe Update-Symbol (`UPDATE_CHECK`) funktioniert unter Unraid wie überall: Es fragt nur bei GitHub nach dem neuesten Release und braucht weder Watchtower noch den Docker-Socket.
+
+Anders ist der Knopf **Update now**. Er erscheint nur, wenn `WATCHTOWER_URL` und `WATCHTOWER_TOKEN` gesetzt sind, weil er [Watchtower](../README.md#update-button-watchtower) (mit aktivierter HTTP-API) bittet, das Update auszuführen. Ohne diese Werte zeigt der Changelog stattdessen die manuelle Anleitung (für Unraid: Force Update); es erscheint kein wirkungsloser Knopf.
+
+Unraid aktualisiert Container normalerweise selbst, Watchtower ist also nicht nötig:
+
+1. In Unraid den Tab **Docker** öffnen.
+2. Beim Container CrowdSec Map **Force Update** wählen (oder **Check for Updates** und danach **apply update**). Unraid lädt das neue Image und erstellt den Container mit deinen Einstellungen neu.
+
+Setzt du trotzdem Watchtower ein, hat Unraid den Container nicht selbst neu gestartet. Im Docker-Tab kann dann für CrowdSec Map weiterhin ein veralteter Update-Status stehen. **Check for Updates** im Docker-Tab aktualisiert die Anzeige. Weitere Hinweise stehen unter [Update button](../README.md#update-button-watchtower), zum Beispiel dass Watchtower alle Container aktualisiert, die dieses Image nutzen.
+
 ## Wichtige Einstellungen
 
 - `WebUI`: `http://[IP]:[PORT:8088]`
