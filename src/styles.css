@@ -3431,7 +3431,7 @@ p {
 .eventTable th:nth-child(1) { width: 72px; }
 .eventTable th:nth-child(2) { width: 138px; }
 .eventTable th:nth-child(3) { width: 105px; }
-.eventTable th:nth-child(5) { width: 86px; }
+.eventTable th:nth-child(6) { width: 86px; }
 .eventTable th:nth-child(7) { width: 72px; }
 .eventTable th:nth-child(8) { width: 82px; }
 .eventTable tbody tr { cursor: pointer; transition: background 120ms ease; }
