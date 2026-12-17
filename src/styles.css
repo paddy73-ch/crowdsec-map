@@ -3916,6 +3916,21 @@ button:not(:disabled):active,
   color: #ffd98f;
 }
 
+/* Undo the generic ".toolbar button" box so the update arrow stays a plain orange icon on phones. */
+.toolbar button.updateBadge {
+  display: inline-flex;
+  place-items: initial;
+  width: auto;
+  min-height: 0;
+  border: 0;
+  background: none;
+  color: #f0bd66;
+}
+
+.toolbar button.updateBadge:hover {
+  color: #ffd98f;
+}
+
 .updateNotice {
   display: grid;
   gap: 4px;
