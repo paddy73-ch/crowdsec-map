@@ -3431,8 +3431,9 @@ p {
 .eventTable th:nth-child(1) { width: 72px; }
 .eventTable th:nth-child(2) { width: 138px; }
 .eventTable th:nth-child(3) { width: 105px; }
-.eventTable th:nth-child(6) { width: 72px; }
-.eventTable th:nth-child(7) { width: 82px; }
+.eventTable th:nth-child(5) { width: 86px; }
+.eventTable th:nth-child(7) { width: 72px; }
+.eventTable th:nth-child(8) { width: 82px; }
 .eventTable tbody tr { cursor: pointer; transition: background 120ms ease; }
 .eventTable tbody tr:hover,
 .eventTable tbody tr:focus { outline: 0; background: rgba(104, 221, 198, 0.07); }
@@ -3552,7 +3553,7 @@ p {
   .activityTrend header strong { grid-column: 2; grid-row: 1; margin: 0; }
   .timelineDock { padding-inline: 14px; }
   .eventTablePanel { margin-inline: 14px; }
-  .eventTable { min-width: 760px; }
+  .eventTable { min-width: 840px; }
   .liveMapStack > .ageLegend {
     top: 12px;
     right: 58px;
