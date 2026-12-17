@@ -4027,3 +4027,28 @@ button:not(:disabled):active,
   }
   .themeLight .toolbarControls .viewSwitch { background: rgba(242, 250, 248, 0.98); }
 }
+
+/* Mobile: refresh sits under the theme button, Source and Interval to its left */
+@media (max-width: 620px) {
+  .toolbarControls { display: contents; }
+  .toolbarControls .toolbarStatus {
+    position: absolute;
+    top: 58px;
+    right: 60px;
+    grid-column: auto;
+    grid-row: auto;
+    min-height: 38px;
+    gap: 10px;
+  }
+  .toolbarControls > button[title="Refresh"] {
+    position: absolute;
+    top: 58px;
+    right: 14px;
+    grid-column: auto;
+    grid-row: auto;
+    width: 38px;
+    height: 38px;
+    margin: 0;
+  }
+  .toolbar .sourceMenu { right: auto; left: 0; }
+}
