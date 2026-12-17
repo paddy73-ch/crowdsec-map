@@ -70,9 +70,10 @@ export function buildTrendBuckets(attacks, bucketCount) {
   return buckets.reverse();
 }
 
-// Decision origin of an alert (crowdsec, cscli, CAPI, lists, ...). Alerts without one count as "unknown".
+// Decision origin of an alert (crowdsec, cscli, CAPI, lists, ...). Alerts without any decision (status "Observed") were
+// detected by the local CrowdSec engine, so they count as "crowdsec".
 export function alertOrigin(item) {
-  return String(item.origin || "").trim() || "unknown";
+  return String(item.origin || "").trim() || "crowdsec";
 }
 
 export function buildFilterOptions(attacks) {
