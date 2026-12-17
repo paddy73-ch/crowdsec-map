@@ -61,7 +61,7 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
         <p>{subtitle}</p>
         <div className="toolbarVersionRow">
           <button type="button" className="versionLink toolbarVersion" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button>
-          {updateStatus?.state === "update_available" && <a className="updateBadge" href={updateStatus.releaseUrl} target="_blank" rel="noreferrer" title={`Update available: v${updateStatus.latestVersion}`} aria-label={`Update available: v${updateStatus.latestVersion}`}><ArrowUpCircle size={16} /></a>}
+          {updateStatus?.state === "update_available" && <button type="button" className="updateBadge" onClick={onOpenChangelog} title={`Update available: v${updateStatus.latestVersion}`} aria-label={`Update available: v${updateStatus.latestVersion}`}><ArrowUpCircle size={16} /></button>}
         </div>
       </div>
       <div className="toolbarControls">

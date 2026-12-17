@@ -3902,7 +3902,11 @@ button:not(:disabled):active,
   display: inline-flex;
   vertical-align: middle;
   margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: #f0bd66;
+  cursor: pointer;
 }
 
 .updateBadge:hover {
