@@ -4076,5 +4076,6 @@ button:not(:disabled):active,
   .toolbarControls .settingsToggle { right: 14px; }
   .toolbarControls .themeToggle { right: 58px; }
   .toolbarControls > button[title="Refresh"] { right: 102px; }
-  .toolbar .sourceMenu { right: auto; left: 0; }
+  /* Source and interval sit at the right edge on phones, so the menu opens to the left (it was cut off on the right) */
+  .toolbar .sourceMenu { right: 0; left: auto; white-space: nowrap; }
 }
