@@ -4101,3 +4101,15 @@ button:not(:disabled):active,
 
 .changelogActions { display: flex; align-items: center; gap: 8px; }
 .changelogUpdateCheck { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(151, 181, 176, 0.16); border-radius: 7px; color: inherit; background: transparent; cursor: pointer; }
+
+.homeInputs button { white-space: nowrap; min-height: 34px; }
+.homeInputs.passkeyForm { grid-template-columns: minmax(0, 1fr) auto auto; }
+@media (max-width: 640px) {
+  .homeInputs { grid-template-columns: 1fr 1fr; }
+  .homeInputs label { min-width: 0; }
+  .homeInputs input { min-height: 38px; font-size: 16px; }
+  .homeInputs button { min-height: 38px; }
+  .homeInputs.passkeyForm { grid-template-columns: 1fr 1fr; }
+  .homeInputs.passkeyForm label { grid-column: 1 / -1; }
+  .homeInputs.passkeyForm button:only-of-type { grid-column: 1 / -1; }
+}
