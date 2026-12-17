@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.6.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.5.0...v1.6.0) (2026-12-17)
+
+
+### Features
+
+* allowlist an IP temporarily for 15 minutes, 1 hour or 24 hours ([#111](https://github.com/paddy73-ch/crowdsec-map/issues/111)) ([6a3a772](https://github.com/paddy73-ch/crowdsec-map/commit/6a3a772d19915084e510e3a6b6eb04de20569256))
+* show decisions of the same IP in one expandable row ([#112](https://github.com/paddy73-ch/crowdsec-map/issues/112)) ([ab1a95a](https://github.com/paddy73-ch/crowdsec-map/commit/ab1a95a1c0139fc19c418ddb3335ad6f6ff9bb4b))
+
 ## [1.5.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.4.3...v1.5.0) (2026-12-17)
 
 
