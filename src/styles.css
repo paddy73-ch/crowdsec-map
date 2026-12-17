@@ -3965,9 +3965,7 @@ button:not(:disabled):active,
 .themeLight .dataBannerWarn { color: #7a4a00; }
 
 /* Update check: circular arrows left of the sidebar gear; on mobile the version and check live in Settings. */
-.sidebarUpdateCheck { position: absolute; bottom: 0; right: 26px; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid rgba(151, 181, 176, 0.18); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
-.sidebarUpdateCheck:hover:not(:disabled) { border-color: rgba(151, 181, 176, 0.4); background: rgba(104, 221, 198, 0.08); }
-.sidebarUpdateCheck:disabled, .settingsUpdateCheck:disabled { cursor: default; opacity: .7; }
+.settingsUpdateCheck:disabled { cursor: default; opacity: .7; }
 .settingsVersion { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .settingsVersion small { color: #78918d; }
 .settingsUpdateCheck { margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
