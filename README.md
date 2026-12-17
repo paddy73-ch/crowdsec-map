@@ -321,7 +321,7 @@ Combined with the button, leave out `WATCHTOWER_HTTP_API_PERIODIC_POLLS` in Watc
 
 ## Diagnostics
 
-Settings > Diagnostics ("Run checks") shows what works and what does not, so you do not need a terminal: LAPI reachable, watcher login and API key accepted, Docker socket and CrowdSec container found (when `CROWDSEC_CONTAINER` is set), readable log files for the Investigation view, data folder writable, login and actions, ASN lookup (DNS), plus version, Node version, whether the app runs as root and the data source. Each line is green (ok), yellow (warning), red (failed) or grey (information) with a hint on how to fix it. "Copy report" puts the result on the clipboard as text, handy for a bug report. No passwords, tokens or API keys appear in it. The same data is available as `GET /api/system/diagnostics`; with `AUTH_SCOPE=all` it needs the login like every other endpoint.
+Settings > Diagnostics ("Run checks") shows what works and what does not, so you do not need a terminal: LAPI reachable, watcher login and API key accepted, Docker socket and CrowdSec container found (when `CROWDSEC_CONTAINER` is set), bouncers pulling, readable log files for the Investigation view, data folder writable, login and actions, ASN lookup (DNS), plus version, Node version, whether the app runs as root and the data source. Each line is green (ok), yellow (warning), red (failed) or grey (information) with a hint on how to fix it. "Copy report" puts the result on the clipboard as text, handy for a bug report. No passwords, tokens or API keys appear in it. The same data is available as `GET /api/system/diagnostics`; with `AUTH_SCOPE=all` it needs the login like every other endpoint.
 
 ## Login
 
