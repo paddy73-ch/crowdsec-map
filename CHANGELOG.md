@@ -5,6 +5,19 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.4.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.3.0...v1.4.0) (2026-12-17)
+
+
+### Features
+
+* move the update check button from the header into the changelog ([#92](https://github.com/paddy73-ch/crowdsec-map/issues/92)) ([074bf5c](https://github.com/paddy73-ch/crowdsec-map/commit/074bf5c2afae37e770f919d576d3da04f809e60e))
+
+
+### Bug Fixes
+
+* show local CrowdSec detections without a decision as origin crowdsec ([#96](https://github.com/paddy73-ch/crowdsec-map/issues/96)) ([ba999f6](https://github.com/paddy73-ch/crowdsec-map/commit/ba999f6d4e86652f4d5aa875071d57336f5dbbcf))
+* stop the settings dialog from opening black ([#95](https://github.com/paddy73-ch/crowdsec-map/issues/95)) ([8ca57bf](https://github.com/paddy73-ch/crowdsec-map/commit/8ca57bfa1b6f9b3c18951343236124db7d8becf1))
+
 ## [1.3.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.2.0...v1.3.0) (2026-12-17)
 
 
