@@ -73,3 +73,46 @@ test("origin option filters decisions but keeps the per-origin tile counts of th
   assert.equal(capi.items[0].ip, "1.1.1.1");
   assert.equal(capi.blockedIpsByOrigin.length, 3);
 });
+
+test("decisions of the same IP are grouped into one row and pagination counts IPs", () => {
+  const rows = [
+    { id: 1, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "crowdsec", scenario: "ssh-bf" },
+    { id: 2, ip: "2.2.2.2", value: "2.2.2.2", scope: "Ip", origin: "CAPI", scenario: "http-probing" },
+    { id: 3, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "lists", scenario: "blocklist" },
+    { id: 4, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "crowdsec", scenario: "http-crawl" }
+  ];
+  const all = buildDecisionOverview(rows, { limit: 1 }, "now");
+  assert.equal(all.matched, 4);
+  assert.equal(all.groupCount, 2);
+  assert.equal(all.items.length, 1);
+  assert.equal(all.nextOffset, 1);
+  assert.equal(all.items[0].decisionCount, 3);
+  assert.equal(all.items[0].scenarioCount, 3);
+  assert.equal(all.items[0].expand, false);
+  assert.deepEqual(all.items[0].origins, ["crowdsec", "lists"]);
+});
+
+test("a search hit on one scenario shows the IP, expanded, with the match flagged", () => {
+  const rows = [
+    { id: 1, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "crowdsec", scenario: "ssh-bf" },
+    { id: 2, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "crowdsec", scenario: "http-crawl" },
+    { id: 3, ip: "2.2.2.2", value: "2.2.2.2", scope: "Ip", origin: "crowdsec", scenario: "ssh-bf" }
+  ];
+  const result = buildDecisionOverview(rows, { search: "crawl" }, "now");
+  assert.equal(result.groupCount, 1);
+  const [group] = result.items;
+  assert.equal(group.ip, "1.1.1.1");
+  assert.equal(group.expand, true);
+  assert.deepEqual(group.decisions.map((item) => [item.scenario, item.matched]), [["http-crawl", true], ["ssh-bf", false]]);
+});
+
+test("sorting orders the groups by their best-ranked decision", () => {
+  const rows = [
+    { id: 1, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", scenario: "zzz" },
+    { id: 2, ip: "2.2.2.2", value: "2.2.2.2", scope: "Ip", scenario: "bbb" },
+    { id: 3, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", scenario: "aaa" }
+  ];
+  const result = buildDecisionOverview(rows, { sort: "scenario", direction: "asc" }, "now");
+  assert.deepEqual(result.items.map((item) => item.ip), ["1.1.1.1", "2.2.2.2"]);
+  assert.equal(result.items[0].decisions[0].scenario, "aaa");
+});

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
 import { Metric } from "../components/Metrics.jsx";
 import { SortButton } from "../lib/tableSort.jsx";
 import { formatRelativeTime, isIpv4 } from "../lib/format.js";
@@ -14,6 +14,12 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   const [direction, setDirection] = useState("asc");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // Manual expand/collapse per IP group; groups without an entry follow the server's auto-expand hint (search hits).
+  const [expanded, setExpanded] = useState({});
+
+  useEffect(() => {
+    setExpanded({});
+  }, [appliedQuery, originFilter]);
 
   const loadDecisions = useCallback(async (refresh = false) => {
     setLoading(true);
@@ -108,26 +114,54 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
           <table className="decisionsTable">
             <thead><tr><th>{sortHeader("value", "Value")}</th><th>{sortHeader("scope", "Scope")}</th><th>{sortHeader("country", "Country")}</th><th>{sortHeader("scenario", "Scenario / blocklist")}</th><th>{sortHeader("origin", "Origin")}</th><th>{sortHeader("duration", "Duration / until")}</th></tr></thead>
             <tbody>
-              {decisions.items.map((item) => (
-                <tr className={isIpv4(item.ip) ? "clickableRow" : ""} key={item.id} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip)}>
-                  <td><strong>{item.ip || item.value || "unknown"}</strong></td>
-                  <td>{item.scope || "Ip"}</td>
-                  <td>{item.country || "??"}</td>
-                  <td title={item.scenario}>{item.scenario || "unknown"}</td>
-                  <td>{item.origin || "unknown"}</td>
-                  <td title={item.until}>{item.duration || item.until || "active"}</td>
-                </tr>
-              ))}
+              {decisions.items.map((item) => {
+                const multiple = item.decisions.length > 1;
+                const open = multiple && (expanded[item.key] ?? item.expand);
+                const single = item.decisions[0];
+                const matchedCount = item.decisions.filter((entry) => entry.matched).length;
+                return [
+                  <tr className={`decisionGroupRow${isIpv4(item.ip) ? " clickableRow" : ""}`} key={item.key} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip)}>
+                    <td>
+                      {multiple && (
+                        <button type="button" className="decisionExpand" aria-expanded={open} aria-label={`${open ? "Collapse" : "Expand"} ${item.scenarioCount} scenarios of ${item.ip || item.value}`} onClick={(event) => { event.stopPropagation(); setExpanded((value) => ({ ...value, [item.key]: !open })); }}>
+                          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                        </button>
+                      )}
+                      <strong>{item.ip || item.value || "unknown"}</strong>
+                    </td>
+                    <td>{item.scope || "Ip"}</td>
+                    <td>{item.country || "??"}</td>
+                    {multiple ? (
+                      <td title={item.decisions.map((entry) => entry.scenario).join("\n")}>
+                        <span className="decisionCount">{item.decisionCount} {item.decisionCount === 1 ? "scenario" : "scenarios"}</span>
+                        {!open && matchedCount < item.decisions.length ? ` · ${matchedCount} matching` : ""}
+                      </td>
+                    ) : <td title={single.scenario}>{single.scenario || "unknown"}</td>}
+                    <td title={item.origins.join(", ")}>{item.origins.join(", ")}</td>
+                    <td title={single.until}>{multiple ? "see details" : single.duration || single.until || "active"}</td>
+                  </tr>,
+                  ...(open ? item.decisions.map((entry, index) => (
+                    <tr className={`decisionChildRow${entry.matched ? " matched" : " unmatched"}`} key={`${item.key}-${entry.id ?? index}`}>
+                      <td />
+                      <td />
+                      <td />
+                      <td title={entry.scenario}>{entry.scenario || "unknown"}</td>
+                      <td>{entry.origin || "unknown"}</td>
+                      <td title={entry.until}>{entry.duration || entry.until || "active"}</td>
+                    </tr>
+                  )) : [])
+                ];
+              })}
             </tbody>
           </table>
         )}
       </div>
 
       <footer className="decisionsPager">
-        <span>Cached {formatRelativeTime(decisions?.cachedAt)} · 50 per page</span>
+        <span>Cached {formatRelativeTime(decisions?.cachedAt)} · 50 IPs per page</span>
         <div>
           <button type="button" disabled={offset === 0 || loading} onClick={() => setOffset((value) => Math.max(0, value - 50))}>Previous</button>
-          <strong>{offset + 1}–{Math.min(offset + 50, decisions?.matched || 0)} of {decisions?.matched || 0}</strong>
+          <strong>{offset + 1}–{Math.min(offset + 50, decisions?.groupCount || 0)} of {decisions?.groupCount || 0}</strong>
           <button type="button" disabled={decisions?.nextOffset == null || loading} onClick={() => setOffset(decisions.nextOffset)}>Next</button>
         </div>
       </footer>
