@@ -54,7 +54,7 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
   const subtitle = view === "live" ? `${data?.demoMode ? "Sanitized snapshot updated" : "Last update"} ${formatTime(data?.generatedAt)}` : view === "history" ? `Repeated sources ${formatTime(data?.generatedAt)}` : view === "protection" ? "Proxy access logs · no Grafana or Prometheus required" : view === "whitelists" ? "CrowdSec allowlists · IPs that are never banned" : "Enforcement data · not detected attacks";
   return (
     <header className={`toolbar ${view === "live" ? "toolbarLive" : "toolbarHistory"}`}>
-      <div>
+      <div className="toolbarTitleBlock">
         <div className="titleLine">
           <h2>{title}</h2>
           {data?.publicTargetIp && <span title={`Public target IP: ${data.publicTargetIpSource || "unknown"}`}>{data.publicTargetIp}</span>}

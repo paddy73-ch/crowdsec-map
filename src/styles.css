@@ -4027,3 +4027,30 @@ button:not(:disabled):active,
   }
   .themeLight .toolbarControls .viewSwitch { background: rgba(242, 250, 248, 0.98); }
 }
+
+/* Mobile: settings, theme and refresh form one column at the top right. Source and interval sit to the left of the refresh button, on the row of the version. The source menu opens to the right so it stays on screen. */
+@media (max-width: 620px) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    padding-right: 14px;
+  }
+  .toolbarTitleBlock { display: contents; }
+  .toolbar .titleLine,
+  .toolbar .toolbarTitleBlock > p { grid-column: 1 / -1; padding-right: 100px; }
+  .toolbar .toolbarVersionRow { grid-column: 1; }
+  .toolbarControls {
+    display: flex;
+    grid-column: 2;
+    justify-self: end;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+  }
+  .toolbarControls .toolbarStatus { gap: 10px; min-height: 0; }
+  .toolbarControls > button[title="Refresh"] { width: 38px; height: 38px; min-height: 38px; }
+  .toolbar .sourceMenu { right: auto; left: 0; }
+}
