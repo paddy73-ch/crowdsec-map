@@ -51,7 +51,7 @@ export function PasskeySettings() {
         </ul>
       )}
       {supported && (
-        <div className="homeInputs">
+        <div className="homeInputs passkeyForm">
           <label><span>Name</span><input type="text" value={name} maxLength={60} placeholder="e.g. MacBook" onChange={(event) => setName(event.target.value)} /></label>
           <button type="button" disabled={busy} onClick={() => run(() => registerPasskey(name || "Passkey").then(() => setName("")), "Passkey added.")}>Add passkey</button>
           {status.passkeyCount > 0 && <button type="button" disabled={busy} onClick={() => run(logoutSession, "Signed out in this browser.")}>Sign out</button>}
