@@ -4079,3 +4079,6 @@ button:not(:disabled):active,
   /* Source and interval sit at the right edge on phones, so the menu opens to the left (it was cut off on the right) */
   .toolbar .sourceMenu { right: 0; left: auto; white-space: nowrap; }
 }
+
+/* Sidebar brand: reserve room for the absolutely placed update-check and settings buttons so the version line wraps instead of running underneath them. */
+.brand > div:not(.brandMark) { flex: 1; min-width: 0; padding-right: 58px; }
