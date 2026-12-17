@@ -5,6 +5,22 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.3.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.2.0...v1.3.0) (2026-12-17)
+
+
+### Features
+
+* add Origin filter to Live view and mobile bottom tab bar ([#84](https://github.com/paddy73-ch/crowdsec-map/issues/84)) ([482857b](https://github.com/paddy73-ch/crowdsec-map/commit/482857bb784faf544fc7982a6bb4d909432a202d))
+* use a compact two-row header on mobile ([#90](https://github.com/paddy73-ch/crowdsec-map/issues/90)) ([f0de208](https://github.com/paddy73-ch/crowdsec-map/commit/f0de208ba03e404199d10726fce82bc0e7e48de3))
+
+
+### Bug Fixes
+
+* move refresh button under the theme toggle on mobile and keep the source menu on screen ([#88](https://github.com/paddy73-ch/crowdsec-map/issues/88)) ([043f274](https://github.com/paddy73-ch/crowdsec-map/commit/043f2741ff0356f1072b11890545242ca7d53abd))
+* open the Source menu to the left so it is not cut off on phones ([#91](https://github.com/paddy73-ch/crowdsec-map/issues/91)) ([3f5b04b](https://github.com/paddy73-ch/crowdsec-map/commit/3f5b04b7207e53d47903aa51ce5ece5b159b9d07))
+* show Passkeys first in Settings and make the dialog scroll reliably on phones ([#83](https://github.com/paddy73-ch/crowdsec-map/issues/83)) ([715e669](https://github.com/paddy73-ch/crowdsec-map/commit/715e6694b8c810c5c2e67b289de790913e5e1c1b))
+* show the Origin column after ASN / provider in recent security events ([#87](https://github.com/paddy73-ch/crowdsec-map/issues/87)) ([154b963](https://github.com/paddy73-ch/crowdsec-map/commit/154b96353ea3cc8db240e0ccb500f64eea3e2088))
+
 ## [1.2.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.1.0...v1.2.0) (2026-12-16)
 
 
