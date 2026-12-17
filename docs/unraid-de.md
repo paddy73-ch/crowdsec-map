@@ -90,6 +90,10 @@ Für die IP-Untersuchung liest CrowdSec Map Datei-Akquisitionen automatisch aus 
 
 Wenn die Decisions-Ansicht ebenfalls LAPI statt `cscli` verwenden soll, zusätzlich `LAPI_AUTO_SETUP_DECISIONS` auf `true` setzen.
 
+## Diagnose
+
+Wenn nichts erscheint: Einstellungen (Zahnrad) > Diagnostics öffnen und «Run checks» drücken (die Oberfläche ist englisch). Rote Zeilen sagen, was zu beheben ist: LAPI-Adresse oder Login falsch, Docker-Socket nicht eingebunden, Containername falsch, Log-Ordner nicht lesbar oder `/app/data` (der Appdata-Pfad) nicht beschreibbar.
+
 ## Quellmodi
 
 - `auto`: versucht nacheinander LAPI-Warnungen, LAPI-Entscheidungen, cscli und anschließend Beispieldaten.

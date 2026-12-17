@@ -17,6 +17,7 @@ import { readPublicTargetIp } from "./publicIp.js";
 import { readActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
 import { trackBans } from "./banTracker.js";
 import { enrichAsn } from "./asnLookup.js";
+import { runDiagnostics } from "./diagnostics.js";
 import { readUpdateStatus, startUpdateNotifier } from "./updateStatus.js";
 import { selfUpdateAvailable, triggerSelfUpdate } from "./selfUpdate.js";
 
@@ -333,6 +334,14 @@ app.get("/api/protection/ips", async (request, response) => {
       return;
     }
     response.json(await readProtectionIps({ days: request.query.days, hostname: request.query.hostname, kind: request.query.kind, hideInternal: request.query.hideInternal }));
+  } catch (error) {
+    response.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/system/diagnostics", async (_request, response) => {
+  try {
+    response.json(await runDiagnostics());
   } catch (error) {
     response.status(500).json({ error: error.message });
   }

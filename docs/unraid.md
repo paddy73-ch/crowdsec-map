@@ -90,6 +90,10 @@ For Investigation, CrowdSec Map automatically reads file acquisitions from `acqu
 
 Set `LAPI_AUTO_SETUP_DECISIONS` to `true` as well if the Decisions view should use LAPI instead of `cscli`.
 
+## Diagnostics
+
+If nothing shows up, open Settings (gear icon) > Diagnostics and press "Run checks". Red lines tell you what to fix: LAPI address or login wrong, Docker socket not mounted, container name wrong, log folder not readable, or `/app/data` (the appdata path) not writable.
+
 ## Source modes
 
 - `auto`: try LAPI alerts, LAPI decisions, cscli, then sample data.
