@@ -8,6 +8,7 @@ import { EventTable } from "./components/EventTable.jsx";
 import { EventCollectionDrawer, EventDetailDrawer } from "./components/EventDrawers.jsx";
 import { MetricDrilldownModal } from "./components/Metrics.jsx";
 import { DataSourceBanner, Toolbar } from "./components/Toolbar.jsx";
+import { MobileTabBar } from "./components/MobileTabBar.jsx";
 import { readStoredHideInternal, readStoredHome, readStoredRefreshSeconds, readStoredTheme, withoutInternalAlerts } from "./lib/storage.js";
 import { HiddenMenuModal } from "./components/HiddenMenuModal.jsx";
 import { ProtectionView } from "./views/ProtectionView.jsx";
@@ -74,7 +75,7 @@ export function App() {
   const [mapExpanded, setMapExpanded] = useState(false);
   const [viewRefreshSignals, setViewRefreshSignals] = useState({ protection: 0, decisions: 0, whitelists: 0 });
   const [selectedMapGroup, setSelectedMapGroup] = useState(null);
-  const [filters, setFilters] = useState({ query: "", country: "all", scenario: "all", age: "all" });
+  const [filters, setFilters] = useState({ query: "", country: "all", scenario: "all", origin: "all", age: "all" });
   const requestControllerRef = useRef(null);
 
   const loadData = useCallback(async () => {
@@ -205,6 +206,7 @@ export function App() {
         />
       )}
       {selectedIp && <IpDetailModal ip={selectedIp} days={7} onClose={() => setSelectedIp("")} />}
+      <MobileTabBar view={view} setView={setView} />
     </main>
   );
 }

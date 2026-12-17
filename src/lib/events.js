@@ -73,11 +73,13 @@ export function buildTrendBuckets(attacks, bucketCount) {
 export function buildFilterOptions(attacks) {
   const countriesSet = new Set();
   const scenariosSet = new Set();
+  const originsSet = new Set();
   for (const item of attacks) {
     if (item.country) countriesSet.add(item.country);
     if (item.scenario) scenariosSet.add(item.scenario);
+    if (item.origin) originsSet.add(item.origin);
   }
-  return { countries: [...countriesSet].sort(), scenarios: [...scenariosSet].sort() };
+  return { countries: [...countriesSet].sort(), scenarios: [...scenariosSet].sort(), origins: [...originsSet].sort() };
 }
 
 export function filterAttacks(attacks, filters) {
@@ -87,6 +89,7 @@ export function filterAttacks(attacks, filters) {
   return attacks.filter((item) => {
     if (filters.country !== "all" && item.country !== filters.country) return false;
     if (filters.scenario !== "all" && item.scenario !== filters.scenario) return false;
+    if (filters.origin && filters.origin !== "all" && item.origin !== filters.origin) return false;
     if (ageMs && now - new Date(item.createdAt).getTime() > ageMs) return false;
     if (!needle) return true;
     return [item.ip, item.country, item.scenario, item.asn, item.asName].some((value) => String(value || "").toLowerCase().includes(needle));

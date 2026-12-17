@@ -3332,7 +3332,7 @@ p {
 
 .liveFilterBar {
   display: grid;
-  grid-template-columns: minmax(220px, 1.5fr) minmax(150px, .8fr) minmax(140px, .7fr) minmax(150px, .75fr) auto auto;
+  grid-template-columns: minmax(220px, 1.5fr) minmax(150px, .8fr) minmax(130px, .65fr) minmax(130px, .65fr) minmax(150px, .75fr) auto auto;
   align-items: end;
   gap: 8px;
   padding: 10px 20px;
@@ -3516,7 +3516,7 @@ p {
 
 @media (max-width: 1180px) {
   .appShell { grid-template-columns: 250px minmax(0, 1fr); }
-  .liveFilterBar { grid-template-columns: minmax(200px, 1fr) repeat(3, minmax(120px, .65fr)); }
+  .liveFilterBar { grid-template-columns: minmax(200px, 1fr) repeat(4, minmax(110px, .6fr)); }
   .filterResult,
   .clearFilters { display: none; }
   .toolbarStatus span:first-child { display: none; }
@@ -3972,3 +3972,64 @@ button:not(:disabled):active,
 .passkeyList li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
 .passkeyList li small { color: #78918d; }
 .passkeyList button { padding: 4px 10px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
+
+/* Phones: theme and settings buttons sit in the top right corner, the five view
+   tabs move to a bottom bar, and the filters get compact two-column fields. */
+.mobileTabBar { display: none; }
+@media (max-width: 620px) {
+  .toolbar { padding-right: 14px; }
+  .toolbar > div:first-child { padding-right: 104px; }
+  .toolbar .toolbarControls .settingsToggle,
+  .toolbar .toolbarControls .themeToggle { position: absolute; top: 12px; width: 40px; min-height: 40px; margin: 0; }
+  .toolbar .toolbarControls .settingsToggle { right: 14px; }
+  .toolbar .toolbarControls .themeToggle { right: 62px; }
+  .toolbar .hiddenMenuTrigger { top: 12px; right: 110px; }
+  .toolbar .toolbarControls .viewSwitch { display: none; }
+  .toolbarControls { grid-template-columns: minmax(0, 1fr) 42px; }
+  .toolbarControls .toolbarStatus { grid-column: 1; grid-row: 1; }
+  .toolbarControls > button[title="Refresh"] { grid-column: 2; grid-row: 1; }
+
+  .liveFilterBar { grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 14px; }
+  .liveFilterBar .filterSearch { grid-column: 1 / -1; }
+  .liveFilterBar label { gap: 3px; font-size: 10px; }
+  .liveFilterBar input,
+  .liveFilterBar select { height: 34px; padding: 0 8px; font-size: 13px; }
+  .liveFilterBar .filterSearch input { padding-left: 35px; }
+  .filterSearch svg { top: 50%; bottom: auto; transform: translateY(-50%); }
+
+  .mobileTabBar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid rgba(151, 181, 176, 0.16);
+    background: rgba(8, 17, 22, 0.97);
+    backdrop-filter: blur(10px);
+  }
+  .mobileTabBar button {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    min-width: 0;
+    border: 0;
+    border-top: 2px solid transparent;
+    padding: 8px 2px 9px;
+    color: #8da39f;
+    background: transparent;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mobileTabBar button.active { border-top-color: #68ddc6; color: #68ddc6; }
+  .themeLight .mobileTabBar { background: rgba(242, 250, 248, 0.97); }
+  .themeLight .mobileTabBar button { color: #4d625e; }
+  .themeLight .mobileTabBar button.active { color: #0d8a76; border-top-color: #0d8a76; }
+  /* keep the last content clear of the bar */
+  .mapStage { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
