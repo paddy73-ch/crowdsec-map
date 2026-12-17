@@ -25,6 +25,7 @@ export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   }, []);
 
   const [newIp, setNewIp] = useState("");
+  const [duration, setDuration] = useState("permanent");
   const [adding, setAdding] = useState(false);
   const [addResult, setAddResult] = useState(null);
   const addIp = async (event) => {
@@ -34,10 +35,10 @@ export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     setAdding(true);
     setAddResult(null);
     try {
-      const response = await actionFetch("/api/actions/allowlist", { body: { ip } });
+      const response = await actionFetch("/api/actions/allowlist", { body: { ip, duration } });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-      setAddResult({ ok: true, text: `${ip} added to ${payload.allowlist || "the allowlist"}; existing decisions removed.` });
+      setAddResult({ ok: true, text: `${ip} added to ${payload.allowlist || "the allowlist"}${payload.expiration ? ` for ${payload.expiration}` : ""}; existing decisions removed.` });
       setNewIp("");
       load();
     } catch (addError) {
@@ -81,6 +82,12 @@ export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
       {data?.available && data.actionsEnabled && (
         <form className="whitelistAddForm" onSubmit={addIp}>
           <input value={newIp} onChange={(event) => setNewIp(event.target.value)} placeholder="IP address to allowlist, e.g. 203.0.113.7" aria-label="IP address to allowlist" spellCheck="false" />
+          <select value={duration} onChange={(event) => setDuration(event.target.value)} aria-label="Allowlist duration">
+            <option value="permanent">Permanent</option>
+            <option value="15m">15 minutes</option>
+            <option value="1h">1 hour</option>
+            <option value="24h">24 hours</option>
+          </select>
           <button type="submit" disabled={adding || !newIp.trim()}>{adding ? "Adding…" : "Add to cs_map_allow"}</button>
         </form>
       )}

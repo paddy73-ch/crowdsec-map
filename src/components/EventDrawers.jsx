@@ -101,6 +101,8 @@ function useDrawerGesture(onClose) {
   };
 }
 
+const DURATION_LABELS = { permanent: "Permanent", "15m": "15 minutes", "1h": "1 hour", "24h": "24 hours" };
+
 export function EventDetailDrawer({ event, activeBans, bansKnown, endedBans, actions, onClose, onInvestigate }) {
   const drawer = useDrawerGesture(onClose);
   const closeDrawer = drawer.requestClose;
@@ -114,15 +116,16 @@ export function EventDetailDrawer({ event, activeBans, bansKnown, endedBans, act
   const [pending, setPending] = useState(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
-  useEffect(() => { setPending(null); setResult(null); }, [event.ip]);
+  const [duration, setDuration] = useState("permanent");
+  useEffect(() => { setPending(null); setResult(null); setDuration("permanent"); }, [event.ip]);
   const runAction = async (kind) => {
     setBusy(true);
     setResult(null);
     try {
-      const response = await actionFetch(`/api/actions/${kind}`, { body: { ip: event.ip } });
+      const response = await actionFetch(`/api/actions/${kind}`, { body: kind === "allowlist" ? { ip: event.ip, duration } : { ip: event.ip } });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-      setResult({ ok: true, text: kind === "allowlist" ? "IP added to the allowlist and decisions removed." : "Decisions deleted." });
+      setResult({ ok: true, text: kind === "allowlist" ? (duration === "permanent" ? "IP added to the allowlist and decisions removed." : `IP allowlisted for ${DURATION_LABELS[duration]} and decisions removed.`) : "Decisions deleted." });
       actions.onDone?.();
     } catch (error) {
       setResult({ ok: false, text: error.message });
@@ -133,7 +136,7 @@ export function EventDetailDrawer({ event, activeBans, bansKnown, endedBans, act
   };
   const confirmText = {
     "delete-decision": `Delete all CrowdSec decisions for ${event.ip}? The IP can be banned again if it keeps attacking.`,
-    allowlist: `Add ${event.ip} to the CrowdSec allowlist and remove its decisions? It will no longer be banned.`
+    allowlist: `Add ${event.ip} to the CrowdSec allowlist and remove its decisions? ${duration === "permanent" ? "It will no longer be banned." : `It will not be banned for ${DURATION_LABELS[duration]}, then CrowdSec removes it from the list.`}`
   };
   return (
     <aside className="eventDrawer" ref={drawer.ref} {...drawer.handlers} aria-label={`Event details for ${event.ip}`}>
@@ -146,6 +149,14 @@ export function EventDetailDrawer({ event, activeBans, bansKnown, endedBans, act
           {pending ? (
             <div className="eventActionConfirm">
               <p>{confirmText[pending]}</p>
+              {pending === "allowlist" && (
+                <label className="allowlistDuration">
+                  <span>Duration</span>
+                  <select value={duration} disabled={busy} onChange={(changeEvent) => setDuration(changeEvent.target.value)}>
+                    {Object.entries(DURATION_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </label>
+              )}
               <div>
                 <button type="button" disabled={busy} onClick={() => setPending(null)}>Cancel</button>
                 <button type="button" className="danger" disabled={busy} onClick={() => runAction(pending)}>{busy ? "Working…" : "Confirm"}</button>
