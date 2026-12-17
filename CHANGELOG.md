@@ -5,6 +5,21 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.5.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.4.3...v1.5.0) (2026-12-17)
+
+
+### Features
+
+* add a diagnostics check to Settings ([#108](https://github.com/paddy73-ch/crowdsec-map/issues/108)) ([226eb1e](https://github.com/paddy73-ch/crowdsec-map/commit/226eb1e291519f88e62aae56da8e0505a9ecc91c))
+* filter the Decisions tab by CrowdSec, CAPI or Lists tile ([#105](https://github.com/paddy73-ch/crowdsec-map/issues/105)) ([b78e313](https://github.com/paddy73-ch/crowdsec-map/commit/b78e313145f94b4ada076c8f6c56dcd5a4cdb2dc))
+* show bouncer status and warn when a bouncer stops pulling ([#107](https://github.com/paddy73-ch/crowdsec-map/issues/107)) ([5d256ba](https://github.com/paddy73-ch/crowdsec-map/commit/5d256ba5b8ec1f88ee3c099dc77f22053e2b9f91))
+
+
+### Bug Fixes
+
+* explain in Settings why passkeys need an HTTPS domain, mark Unraid as verified ([#106](https://github.com/paddy73-ch/crowdsec-map/issues/106)) ([062af1e](https://github.com/paddy73-ch/crowdsec-map/commit/062af1e9ee2f68e39395fd7e0cbe6538e362b0e3))
+* show bouncer status in Diagnostics ([#110](https://github.com/paddy73-ch/crowdsec-map/issues/110)) ([2fb5294](https://github.com/paddy73-ch/crowdsec-map/commit/2fb5294a34b39d314506ee60ca13589206c6d1d0))
+
 ## [1.4.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.4.2...v1.4.3) (2026-12-17)
 
 
