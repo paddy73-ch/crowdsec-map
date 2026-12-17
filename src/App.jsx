@@ -11,6 +11,8 @@ import { DataSourceBanner, Toolbar } from "./components/Toolbar.jsx";
 import { readStoredHideInternal, readStoredHome, readStoredRefreshSeconds, readStoredTheme, withoutInternalAlerts } from "./lib/storage.js";
 import { HiddenMenuModal } from "./components/HiddenMenuModal.jsx";
 import { ProtectionView } from "./views/ProtectionView.jsx";
+import { BouncerBanner } from "./components/BouncerStatus.jsx";
+import { useBouncers } from "./lib/useBouncers.js";
 import { WhitelistsView } from "./views/WhitelistsView.jsx";
 import { DecisionsView } from "./views/DecisionsView.jsx";
 import { HistoryView } from "./views/HistoryView.jsx";
@@ -48,6 +50,7 @@ export function App() {
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [updateStatus, setUpdateStatus] = useState(null);
   const [updateChecking, setUpdateChecking] = useState(false);
+  const bouncers = useBouncers();
 
   // Manual check: the server skips its 6 h cache and asks GitHub again.
   const checkForUpdate = useCallback(async () => {
@@ -158,7 +161,7 @@ export function App() {
 
   return (
     <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
-      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} />
+      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} bouncers={bouncers} />
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
           view={view}
@@ -180,6 +183,7 @@ export function App() {
         {view === "live" ? (
           <>
             <DataSourceBanner error={error} sourceError={data?.sourceError} sampleFallback={data?.sampleFallback} warning={data?.warning} source={data?.source} />
+            <BouncerBanner bouncers={bouncers} />
             <LiveFilterBar filters={filters} setFilters={setFilters} options={filterOptions} resultCount={filteredAttacks.length} totalCount={attacks.length} />
             <div className="liveMapStack">
               <Suspense fallback={<MapPlaceholder />}><WorldMap attacks={filteredAttacks} home={homeOverride || data?.home} initialLoading={loading && !data} onExpand={() => { setSelectedMapGroup(null); setMapExpanded(true); }} /></Suspense>

@@ -10,7 +10,7 @@ English: [installation.md](installation.md). Der Ablauf ist immer gleich: **1. V
 | Laufendes CrowdSec mit erreichbarer LAPI | Echte Daten | Standard `http://crowdsec:8080`. Ohne LAPI zeigt die Map Beispieldaten |
 | Watcher-(Machine-)Login `LAPI_LOGIN` + `LAPI_PASSWORD` | Alerts, History, «Delete decision» ohne Socket | Legt das Skript an (oder `cscli machines add crowdsec-map --auto`) |
 | Bouncer-Key `LAPI_API_KEY` | Decisions-Ansicht | Legt das Skript an (oder `cscli bouncers add crowdsec-map`) |
-| `CROWDSEC_CONTAINER` + Docker-Socket | `cscli`-Fallback, Whitelists-Ansicht, «Allowlist IP», Log-Erkennung | Optional. Der Socket gibt praktisch Root-Rechte auf dem Host. Beides setzen oder beides leer lassen |
+| `CROWDSEC_CONTAINER` + Docker-Socket | `cscli`-Fallback, Whitelists-Ansicht, «Allowlist IP», Bouncer-Status, Log-Erkennung | Optional. Der Socket gibt praktisch Root-Rechte auf dem Host. Beides setzen oder beides leer lassen |
 | CrowdSec 1.6.8+ | Whitelists-Ansicht, «Allowlist IP» | Allowlists gibt es in älteren Versionen nicht |
 | Proxy-Zugriffslogs + `PROTECTION_LOG_PATHS` | Protection-Ansicht | Zoraxy oder Nginx Proxy Manager (NPM), schreibgeschützt eingebunden |
 | `ACTIONS_ENABLED=true` | Buttons «Delete decision» / «Allowlist IP» | Die App hat kein Login: nur im vertrauenswürdigen LAN oder hinter Authentifizierung |

@@ -5,6 +5,7 @@ import { authMiddleware, isAuthEnabled, isAuthorized, isOpenRequest } from "./au
 import { authRouter } from "./authRoutes.js";
 import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
+import { readBouncers } from "./bouncers.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
@@ -156,6 +157,14 @@ app.post("/api/actions/allowlist-remove", express.json({ limit: "1kb" }), async 
 app.get("/api/allowlists", async (_request, response) => {
   try {
     response.json({ ...(await readAllowlists()), actionsEnabled: config.actionsEnabled && !config.demoMode });
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
+  }
+});
+
+app.get("/api/bouncers", async (_request, response) => {
+  try {
+    response.json(await readBouncers());
   } catch (error) {
     response.status(error.status || 500).json({ error: error.message });
   }
