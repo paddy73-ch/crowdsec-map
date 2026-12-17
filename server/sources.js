@@ -162,7 +162,10 @@ export function buildDecisionOverview(decisions, options, cachedAt) {
   const sort = Object.hasOwn(DECISION_FIELDS, options.sort) ? options.sort : "";
   const direction = options.direction === "desc" ? "desc" : "asc";
   const sorted = sort ? sortDecisions(filtered, sort, direction) : filtered;
-  const items = sorted.slice(offset, offset + limit);
+  // One row per IP (or range): the decisions of the same address are folded into one group, so the table
+  // and its pagination count addresses. Sorting orders the groups by their best-ranked decision.
+  const groups = groupDecisions(sorted, decisions, Boolean(query || originFilter));
+  const items = groups.slice(offset, offset + limit);
   const blockedIpSummary = summarizeBlockedIps(filtered);
   const originSummary = originFilter ? summarizeBlockedIps(searched) : blockedIpSummary;
 
@@ -183,9 +186,51 @@ export function buildDecisionOverview(decisions, options, cachedAt) {
     direction,
     offset,
     limit,
-    nextOffset: offset + limit < filtered.length ? offset + limit : null,
+    groupCount: groups.length,
+    nextOffset: offset + limit < groups.length ? offset + limit : null,
     items
   };
+}
+
+function decisionGroupKey(decision) {
+  return `${String(decision.scope || "ip").toLowerCase()}|${String(decision.ip || decision.value || "").trim().toLowerCase()}`;
+}
+
+// Builds one group per address from the (sorted) matching decisions. With an active search or origin filter
+// the group also carries the address's other decisions (matched: false), so a hit on a hidden scenario can
+// show its context; `expand` tells the UI to open such groups on its own.
+export function groupDecisions(matching, allDecisions, filterActive) {
+  const groups = new Map();
+  for (const decision of matching) {
+    const key = decisionGroupKey(decision);
+    if (!groups.has(key)) groups.set(key, { key, decisions: [] });
+    groups.get(key).decisions.push({ ...decision, matched: true });
+  }
+  if (filterActive) {
+    const matchedSet = new Set(matching);
+    for (const decision of allDecisions) {
+      if (matchedSet.has(decision)) continue;
+      groups.get(decisionGroupKey(decision))?.decisions.push({ ...decision, matched: false });
+    }
+  }
+  return [...groups.values()].map((group) => {
+    const first = group.decisions[0];
+    const scenarios = new Set(group.decisions.map((item) => item.scenario || "unknown"));
+    const origins = [...new Set(group.decisions.map((item) => item.origin || "unknown"))];
+    return {
+      key: group.key,
+      id: first.id,
+      ip: first.ip,
+      value: first.value,
+      scope: first.scope,
+      country: first.country,
+      scenarioCount: scenarios.size,
+      origins,
+      decisionCount: group.decisions.length,
+      expand: filterActive && group.decisions.length > 1 && group.decisions.some((item) => !item.matched),
+      decisions: group.decisions
+    };
+  });
 }
 
 function summarizeBlockedIps(decisions) {

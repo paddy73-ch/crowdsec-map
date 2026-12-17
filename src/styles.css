@@ -1525,6 +1525,42 @@ p {
   background: rgba(104, 221, 198, 0.08);
 }
 
+.decisionExpand {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 6px;
+  border: 0;
+  border-radius: 4px;
+  padding: 2px;
+  color: #68ddc6;
+  background: transparent;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.decisionExpand:focus-visible {
+  outline: 2px solid #68ddc6;
+}
+
+.decisionCount {
+  color: #68ddc6;
+  font-weight: 800;
+}
+
+.decisionsTable tr.decisionChildRow td {
+  background: rgba(104, 221, 198, 0.04);
+  color: #b8c9c5;
+}
+
+.decisionsTable tr.decisionChildRow.matched td:nth-child(4) {
+  color: #68ddc6;
+  font-weight: 800;
+}
+
+.decisionsTable tr.decisionChildRow.unmatched td {
+  opacity: 0.55;
+}
+
 .decisionsPager {
   justify-content: space-between;
   color: #8da39f;
