@@ -9,7 +9,31 @@
 
 /* Interactive live drill-downs */
 @media (min-width: 901px) {
-  .mapStage {
+  .bouncerCard {
+  border: 1px solid rgba(151, 181, 176, 0.15);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: rgba(14, 28, 32, 0.82);
+  font-size: 12px;
+}
+.bouncerCardWarn { border-color: rgba(255, 87, 94, 0.45); background: rgba(92, 21, 26, 0.32); }
+.bouncerHead { display: flex; align-items: center; gap: 8px; }
+.bouncerHead span { margin-left: auto; color: #8fa7a3; font-size: 11px; }
+.bouncerCardWarn .bouncerHead { color: #ff9ea2; }
+.bouncerCard ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.bouncer { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; }
+.bouncerDot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; }
+.bouncer--stale .bouncerDot, .bouncer--never .bouncerDot { background: #ff575e; }
+.bouncer--revoked .bouncerDot { background: #8fa7a3; }
+.bouncerName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bouncerMeta { grid-column: 2; color: #8fa7a3; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bouncerPull { grid-column: 3; grid-row: 1; font-variant-numeric: tabular-nums; }
+.bouncer--stale .bouncerPull, .bouncer--never .bouncerPull { color: #ff9ea2; font-weight: 600; }
+.bouncerEmpty { margin: 6px 0 0; color: #bda98b; font-size: 11px; }
+.themeLight .bouncerCard { background: rgba(255, 255, 255, 0.7); }
+.themeLight .bouncerCardWarn { background: rgba(255, 214, 216, 0.6); }
+
+.mapStage {
     grid-template-rows: auto auto auto auto auto auto;
     height: 100dvh;
     overflow-x: hidden;
@@ -3552,7 +3576,7 @@ p {
   .brand,
   .metricGrid { grid-column: 1 / -1; }
   .metricGrid { grid-template-columns: repeat(4, 1fr); }
-  .anomalyCard { grid-column: 1 / -1; }
+  .anomalyCard, .bouncerCard { grid-column: 1 / -1; }
   .mapStage { height: auto; min-height: 0; overflow: visible; }
   .mapWrap { height: 420px; }
   .liveFilterBar { grid-template-columns: 1fr 1fr; }
