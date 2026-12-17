@@ -15,6 +15,7 @@ import { WhitelistsView } from "./views/WhitelistsView.jsx";
 import { DecisionsView } from "./views/DecisionsView.jsx";
 import { HistoryView } from "./views/HistoryView.jsx";
 import { IpDetailModal } from "./components/IpDetailModal.jsx";
+import { LazyModal } from "./components/ModalBoundary.jsx";
 import { MapPlaceholder } from "./map/MapPlaceholder.jsx";
 import { AgeLegend } from "./components/AgeLegend.jsx";
 
@@ -22,10 +23,22 @@ import { AgeLegend } from "./components/AgeLegend.jsx";
 // the settings modal (also draws the map) and the changelog (bundled CHANGELOG.md).
 const WorldMap = lazy(() => import("./map/WorldMap.jsx").then((module) => ({ default: module.WorldMap })));
 const ExpandedMapModal = lazy(() => import("./map/WorldMap.jsx").then((module) => ({ default: module.ExpandedMapModal })));
-const SettingsModal = lazy(() => import("./components/SettingsModal.jsx").then((module) => ({ default: module.SettingsModal })));
-const ChangelogModal = lazy(() => import("./components/ChangelogModal.jsx").then((module) => ({ default: module.ChangelogModal })));
+const loadSettingsModal = () => import("./components/SettingsModal.jsx");
+const loadChangelogModal = () => import("./components/ChangelogModal.jsx");
+const SettingsModal = lazy(() => loadSettingsModal().then((module) => ({ default: module.SettingsModal })));
+const ChangelogModal = lazy(() => loadChangelogModal().then((module) => ({ default: module.ChangelogModal })));
 
 export function App() {
+  // Fetch the modal chunks once the page is idle so the first open is not a cold load.
+  useEffect(() => {
+    const preload = () => { loadSettingsModal().catch(() => {}); loadChangelogModal().catch(() => {}); };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(preload, { timeout: 5000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(preload, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
   const [source, setSource] = useState("auto");
   const [refreshSeconds, setRefreshSeconds] = useState(readStoredRefreshSeconds);
   const [theme, setTheme] = useState(readStoredTheme);
@@ -187,8 +200,8 @@ export function App() {
         ) : (
           <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
-        {settingsOpen && <Suspense fallback={null}><SettingsModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></Suspense>}
-        {changelogOpen && <Suspense fallback={null}><ChangelogModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onClose={() => setChangelogOpen(false)} /></Suspense>}
+        {settingsOpen && <LazyModal onClose={() => setSettingsOpen(false)}><SettingsModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></LazyModal>}
+        {changelogOpen && <LazyModal onClose={() => setChangelogOpen(false)}><ChangelogModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onClose={() => setChangelogOpen(false)} /></LazyModal>}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>
       {metricMode && (

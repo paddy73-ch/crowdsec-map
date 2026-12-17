@@ -1783,8 +1783,9 @@ p {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(1, 8, 10, 0.72);
-  backdrop-filter: blur(8px);
+  /* No backdrop-filter: blurring the live map behind made the dialog paint black
+     until it was closed and reopened. */
+  background: rgba(1, 8, 10, 0.82);
 }
 
 .ipModal {
