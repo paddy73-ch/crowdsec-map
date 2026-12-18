@@ -18,7 +18,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams({ limit: "50", offset: String(offset) });
+      const params = new URLSearchParams({ limit: "100", offset: String(offset) });
       if (appliedQuery) params.set("search", appliedQuery);
       if (sort) {
         params.set("sort", sort);
