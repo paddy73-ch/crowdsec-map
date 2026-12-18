@@ -223,7 +223,7 @@ export function groupDecisions(matching, allDecisions, filterActive) {
       ip: first.ip,
       value: first.value,
       scope: first.scope,
-      country: first.country,
+      country: group.decisions.find((item) => item.country)?.country || first.country,
       scenarioCount: scenarios.size,
       origins,
       decisionCount: group.decisions.length,
