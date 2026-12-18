@@ -44,3 +44,5 @@ export const HISTORY_GROUP_OPTIONS = [
   ["scenario", "Scenario"],
   ["country", "Country"]
 ];
+
+export const DECISIONS_FILTER_STORAGE_KEY = "crowdsec-map-decisions-filter";
