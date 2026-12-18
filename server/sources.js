@@ -227,10 +227,30 @@ export function groupDecisions(matching, allDecisions, filterActive) {
       scenarioCount: scenarios.size,
       origins,
       decisionCount: group.decisions.length,
+      longestDuration: longestDecisionDuration(group.decisions),
       expand: filterActive && group.decisions.length > 1 && group.decisions.some((item) => !item.matched),
       decisions: group.decisions
     };
   });
+}
+
+// The longest remaining duration of a group, shown in the collapsed row. Unparseable values only win if nothing parses.
+export function longestDecisionDuration(decisions) {
+  let best = null;
+  let bestSeconds = -1;
+  let fallback = "";
+  for (const decision of decisions) {
+    const raw = decision.duration || decision.until || "";
+    if (!raw) continue;
+    const seconds = durationToSeconds(raw);
+    if (seconds === null) {
+      fallback ||= raw;
+    } else if (seconds > bestSeconds) {
+      best = raw;
+      bestSeconds = seconds;
+    }
+  }
+  return best ?? fallback;
 }
 
 function summarizeBlockedIps(decisions) {

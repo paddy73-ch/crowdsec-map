@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
 import { Metric } from "../components/Metrics.jsx";
 import { SortButton } from "../lib/tableSort.jsx";
 import { formatRelativeTime, isIpv4 } from "../lib/format.js";
@@ -78,6 +78,10 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     }
   };
 
+  const groups = decisions?.items.filter((item) => item.decisions.length > 1) || [];
+  const allOpen = groups.length > 0 && groups.every((item) => expanded[item.key] ?? item.expand);
+  const toggleAll = () => setExpanded(Object.fromEntries(groups.map((item) => [item.key, !allOpen])));
+
   const sortHeader = (field, label) => (
     <SortButton label={label} active={sort === field} direction={direction} onClick={() => changeSort(field)} />
   );
@@ -112,7 +116,11 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
         {!error && loading && !decisions && <div className="modalLoading">Loading CrowdSec enforcement decisions...</div>}
         {!error && decisions && (
           <table className="decisionsTable">
-            <thead><tr><th>{sortHeader("value", "Value")}</th><th>{sortHeader("scope", "Scope")}</th><th>{sortHeader("country", "Country")}</th><th>{sortHeader("scenario", "Scenario / blocklist")}</th><th>{sortHeader("origin", "Origin")}</th><th>{sortHeader("duration", "Duration / until")}</th></tr></thead>
+            <thead><tr><th>{sortHeader("value", "Value")}{groups.length > 0 && (
+              <button type="button" className="decisionExpand decisionExpandAll" aria-label={allOpen ? "Collapse all addresses" : "Expand all addresses"} title={allOpen ? "Collapse all" : "Expand all"} onClick={toggleAll}>
+                {allOpen ? <ChevronsDownUp size={14} /> : <ChevronsUpDown size={14} />}
+              </button>
+            )}</th><th>{sortHeader("scope", "Scope")}</th><th>{sortHeader("country", "Country")}</th><th>{sortHeader("scenario", "Scenario / blocklist")}</th><th>{sortHeader("origin", "Origin")}</th><th>{sortHeader("duration", "Duration / until")}</th></tr></thead>
             <tbody>
               {decisions.items.map((item) => {
                 const multiple = item.decisions.length > 1;
@@ -122,12 +130,12 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
                 return [
                   <tr className={`decisionGroupRow${isIpv4(item.ip) ? " clickableRow" : ""}`} key={item.key} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip)}>
                     <td>
+                      <strong>{item.ip || item.value || "unknown"}</strong>
                       {multiple && (
                         <button type="button" className="decisionExpand" aria-expanded={open} aria-label={`${open ? "Collapse" : "Expand"} ${item.scenarioCount} scenarios of ${item.ip || item.value}`} onClick={(event) => { event.stopPropagation(); setExpanded((value) => ({ ...value, [item.key]: !open })); }}>
                           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                         </button>
                       )}
-                      <strong>{item.ip || item.value || "unknown"}</strong>
                     </td>
                     <td>{item.scope || "Ip"}</td>
                     <td>{item.country || "??"}</td>
@@ -138,7 +146,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
                       </td>
                     ) : <td title={single.scenario}>{single.scenario || "unknown"}</td>}
                     <td title={item.origins.join(", ")}>{item.origins.join(", ")}</td>
-                    <td title={single.until}>{multiple ? "see details" : single.duration || single.until || "active"}</td>
+                    <td title={multiple ? "Longest duration of this address" : single.until}>{multiple ? item.longestDuration || "active" : single.duration || single.until || "active"}</td>
                   </tr>,
                   ...(open ? item.decisions.map((entry, index) => (
                     <tr className={`decisionChildRow${entry.matched ? " matched" : " unmatched"}`} key={`${item.key}-${entry.id ?? index}`}>

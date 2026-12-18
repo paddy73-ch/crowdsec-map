@@ -116,3 +116,10 @@ test("sorting orders the groups by their best-ranked decision", () => {
   assert.deepEqual(result.items.map((item) => item.ip), ["1.1.1.1", "2.2.2.2"]);
   assert.equal(result.items[0].decisions[0].scenario, "aaa");
 });
+
+test("longestDecisionDuration picks the longest parseable duration of a group", async () => {
+  const { longestDecisionDuration } = await import("../server/sources.js");
+  assert.equal(longestDecisionDuration([{ duration: "3h59m" }, { duration: "167h30m10s" }, { duration: "12m" }]), "167h30m10s");
+  assert.equal(longestDecisionDuration([{ duration: "weird" }, { duration: "5m" }]), "5m");
+  assert.equal(longestDecisionDuration([{}]), "");
+});

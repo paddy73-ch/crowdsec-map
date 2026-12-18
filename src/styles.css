@@ -1528,7 +1528,8 @@ p {
 .decisionExpand {
   display: inline-flex;
   align-items: center;
-  margin-right: 6px;
+  margin-left: 6px;
+  vertical-align: middle;
   border: 0;
   border-radius: 4px;
   padding: 2px;
