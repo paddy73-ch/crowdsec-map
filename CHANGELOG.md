@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.6.7](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.6...v1.6.7) (2026-12-18)
+
+
+### Bug Fixes
+
+* take the country of decisions from CrowdSec's alert for the same IP ([#127](https://github.com/paddy73-ch/crowdsec-map/issues/127)) ([89023cd](https://github.com/paddy73-ch/crowdsec-map/commit/89023cdf84ba481970cef4b4111a90dafdd3dc5e))
+
 ## [1.6.6](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.5...v1.6.6) (2026-12-18)
 
 
