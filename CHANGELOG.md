@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.7.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.7...v1.7.0) (2026-12-18)
+
+
+### Features
+
+* update the GeoIP database monthly from DB-IP Lite ([#129](https://github.com/paddy73-ch/crowdsec-map/issues/129)) ([a4d4c5f](https://github.com/paddy73-ch/crowdsec-map/commit/a4d4c5fde46efcd39597c598001ccd3381939db6))
+
 ## [1.6.7](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.6...v1.6.7) (2026-12-18)
 
 
