@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.6.5](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.4...v1.6.5) (2026-12-18)
+
+
+### Bug Fixes
+
+* keep the Decisions filter until it is turned off ([#123](https://github.com/paddy73-ch/crowdsec-map/issues/123)) ([6205e3f](https://github.com/paddy73-ch/crowdsec-map/commit/6205e3fa29cfec0bbd07a15af20018d489b63aa2))
+* show the country on grouped decision rows again ([#122](https://github.com/paddy73-ch/crowdsec-map/issues/122)) ([7b69eb7](https://github.com/paddy73-ch/crowdsec-map/commit/7b69eb7cde8a380632e6d36a10c3ace44cc3bd46))
+
 ## [1.6.4](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.3...v1.6.4) (2026-12-18)
 
 
