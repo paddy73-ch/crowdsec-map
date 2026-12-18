@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
 import { Metric } from "../components/Metrics.jsx";
 import { SortButton } from "../lib/tableSort.jsx";
 import { formatRelativeTime, isIpv4 } from "../lib/format.js";
@@ -118,7 +118,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
           <table className="decisionsTable">
             <thead><tr><th>{sortHeader("value", "Value")}{groups.length > 0 && (
               <button type="button" className="decisionExpand decisionExpandAll" aria-label={allOpen ? "Collapse all addresses" : "Expand all addresses"} title={allOpen ? "Collapse all" : "Expand all"} onClick={toggleAll}>
-                {allOpen ? <ChevronsDownUp size={14} /> : <ChevronsUpDown size={14} />}
+                {allOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
               </button>
             )}</th><th>{sortHeader("scope", "Scope")}</th><th>{sortHeader("country", "Country")}</th><th>{sortHeader("scenario", "Scenario / blocklist")}</th><th>{sortHeader("origin", "Origin")}</th><th>{sortHeader("duration", "Duration / until")}</th></tr></thead>
             <tbody>
