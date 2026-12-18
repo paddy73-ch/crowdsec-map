@@ -123,3 +123,13 @@ test("longestDecisionDuration picks the longest parseable duration of a group", 
   assert.equal(longestDecisionDuration([{ duration: "weird" }, { duration: "5m" }]), "5m");
   assert.equal(longestDecisionDuration([{}]), "");
 });
+
+test("groupDecisions takes the country from any decision of the address", async () => {
+  const { groupDecisions } = await import("../server/sources.js");
+  const items = [
+    { ip: "1.2.3.4", scope: "Ip", scenario: "a", country: "" },
+    { ip: "1.2.3.4", scope: "Ip", scenario: "b", country: "CH" }
+  ];
+  const [group] = groupDecisions(items, items, false);
+  assert.equal(group.country, "CH");
+});
