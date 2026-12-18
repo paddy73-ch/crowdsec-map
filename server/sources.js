@@ -2,11 +2,22 @@ import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import vm from "node:vm";
+import geoip from "geoip-lite";
 import { config } from "./config.js";
 import { fetchWithWatcherToken, lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey } from "./lapiCredentials.js";
 import { normalizeCrowdSecPayload } from "./normalize.js";
 import { sampleAlerts } from "./sampleData.js";
+
+// Lists/CAPI decisions often carry no country; fall back to the local GeoIP database like the rest of the app.
+export function decisionCountry(given, ip) {
+  if (given) return given;
+  try {
+    return (ip && geoip.lookup(String(ip))?.country) || "";
+  } catch {
+    return "";
+  }
+}
 
 const execFileAsync = promisify(execFile);
 let decisionCache = null;
@@ -445,7 +456,7 @@ function normalizeActiveBans(payload) {
         bans.push({
           id: String(decision.id || `${ip}-${index}-${decisionIndex}`),
           ip,
-          country: item.source?.cn || item.country || "",
+          country: decisionCountry(item.source?.cn || item.country, ip),
           scenario: String(decision.scenario || item.scenario || item.reason || "ban").replace(/^crowdsecurity\//, ""),
           duration: decision.duration || decision.expiration || "",
           createdAt: decision.created_at || decision.createdAt || decision.start_at || item.created_at || item.createdAt || "",
@@ -504,7 +515,7 @@ function normalizeActiveBansRaw(output) {
     bans.push({
       id: fields[indexes.id] || value,
       ip: value,
-      country: fields[indexes.country] || "",
+      country: decisionCountry(fields[indexes.country], value),
       as: fields[indexes.as] || "",
       scenario: String(fields[indexes.reason] || "ban").replace(/^crowdsecurity\//, ""),
       duration: fields[indexes.expiration] || "",
