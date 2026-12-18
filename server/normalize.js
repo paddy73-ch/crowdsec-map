@@ -1,4 +1,4 @@
-import geoip from "geoip-lite";
+import { lookupGeo } from "./geoDb.js";
 
 export function normalizeCrowdSecPayload(payload, sourceLabel) {
   const rawItems = Array.isArray(payload) ? payload : payload?.items || payload?.alerts || payload?.decisions || [];
@@ -56,7 +56,7 @@ function resolveGeo(source, ip) {
     };
   }
 
-  const lookup = ip ? geoip.lookup(ip) : null;
+  const lookup = ip ? lookupGeo(ip) : null;
   if (!lookup) {
     return {};
   }
