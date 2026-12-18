@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.6.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.2...v1.6.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* show longest duration, arrow behind IP and expand-all in grouped decisions ([#118](https://github.com/paddy73-ch/crowdsec-map/issues/118)) ([86f98a8](https://github.com/paddy73-ch/crowdsec-map/commit/86f98a8dcbe4ae4a124b2f1f83ad1d53173f07de))
+
 ## [1.6.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.1...v1.6.2) (2026-12-17)
 
 
