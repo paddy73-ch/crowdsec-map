@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.6.4](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.3...v1.6.4) (2026-12-18)
+
+
+### Bug Fixes
+
+* use the same arrow for expand-all and per-IP expand in Decisions ([#120](https://github.com/paddy73-ch/crowdsec-map/issues/120)) ([ac9d682](https://github.com/paddy73-ch/crowdsec-map/commit/ac9d6825842d834e628c08c49dfe627bb8a85577))
+
 ## [1.6.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.2...v1.6.3) (2026-12-18)
 
 
