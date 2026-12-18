@@ -10,11 +10,11 @@ Deutsch: [installation-de.md](installation-de.md). The flow is always the same: 
 | Running CrowdSec with a reachable LAPI | Real data | Default `http://crowdsec:8080`. Without it the Map shows sample data |
 | Watcher (machine) login `LAPI_LOGIN` + `LAPI_PASSWORD` | Alerts, History, "Delete decision" without socket | Created by the script (or `cscli machines add crowdsec-map --auto`) |
 | Bouncer key `LAPI_API_KEY` | Decisions view | Created by the script (or `cscli bouncers add crowdsec-map`) |
-| `CROWDSEC_CONTAINER` + Docker socket | `cscli` fallback, Whitelists view, "Allowlist IP", log auto-detect | Optional. The socket gives practically root access to the host. Set both or neither |
+| `CROWDSEC_CONTAINER` + Docker socket | `cscli` fallback, Whitelists view, "Allowlist IP", bouncer status, log auto-detect | Optional. The socket gives practically root access to the host. Set both or neither |
 | CrowdSec 1.6.8+ | Whitelists view, "Allowlist IP" | Allowlists do not exist in older versions |
 | Proxy access logs + `PROTECTION_LOG_PATHS` | Protection view | Zoraxy or Nginx Proxy Manager (NPM), mounted read-only |
-| `ACTIONS_ENABLED=true` | "Delete decision" / "Allowlist IP" buttons | The app has no login: only on a trusted LAN or behind authentication |
-| `AUTH_USER` + `AUTH_PASSWORD` (optional `AUTH_SCOPE=actions`) | Login for the app | Off by default. With `AUTH_SCOPE=actions` viewing stays open and only changes (Delete decision, Allowlist IP, Whitelists, Update now) ask for the password. Optional: add passkeys in Settings > Passkeys (HTTPS only, see the README section "Login"). Store the password in the env file or `environment:` block of the container (for example `crowdsec-map.env`) and restart the container |
+| `ACTIONS_ENABLED=true` | "Delete decision" / "Allowlist IP" buttons ("Allowlist IP" can be permanent or limited to 15 min, 1 h or 24 h) | The app has no login: only on a trusted LAN or behind authentication |
+| `AUTH_USER` + `AUTH_PASSWORD` (optional `AUTH_SCOPE=actions`) | Login for the app | Off by default. With `AUTH_SCOPE=actions` viewing stays open and only changes (Delete decision, Allowlist IP, Whitelists, Update now) ask for the password. Optional: add passkeys in Settings > Passkeys (HTTPS with a domain name only; over `http://` or an IP address Settings shows a notice instead, see the README section "Login"). Store the password in the env file or `environment:` block of the container (for example `crowdsec-map.env`) and restart the container |
 | `TRUST_PROXY=true` (default) | Behind a reverse proxy | Do not expose the app to the internet without authentication |
 
 Minimum for your own data: reachable LAPI + watcher login (+ bouncer key for Decisions). Everything else is optional.
@@ -50,6 +50,8 @@ It does **not** enable `ACTIONS_ENABLED` or set `PROTECTION_LOG_PATHS`. If Crowd
 3. Open `http://<host>:8088`.
 4. Optional, in `.env`: `ACTIONS_ENABLED=true` (see the warning above), `PROTECTION_LOG_PATHS` plus a read-only mount of the Zoraxy/NPM log folder (NPM example: mount `/path/to/npm/data/logs:/host-logs:ro`, set `PROTECTION_LOG_PATHS=/host-logs/*_access.log`), `HOME_LAT`/`HOME_LON`, `UPDATE_CHECK=false` (disables the GitHub check for new releases; by default a yellow badge next to the version shows when an update exists, then run `docker compose pull && docker compose up -d`; the circular-arrows button next to the settings gear checks again immediately), `WATCHTOWER_URL` plus `WATCHTOWER_TOKEN` (adds an **Update now** button, needs Watchtower, see [Update button](../README.md#update-button-watchtower)). Optional Gotify message for new releases: `GOTIFY_URL`, `GOTIFY_TOKEN`, `APP_URL` (see the README, "Gotify message for new releases").
 5. Verify: `bash scripts/autosetup-crowdsec-map.sh --check`.
+
+> **Something not working?** Open Settings (gear icon) > Diagnostics and press "Run checks". It tests the LAPI, login, Docker socket, log files and data folder and says what to fix, see the README section "Diagnostics".
 
 ## Option B: Unraid
 

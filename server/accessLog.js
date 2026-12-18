@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import geoip from "geoip-lite";
+import { lookupGeo } from "./geoDb.js";
 import { config } from "./config.js";
 
 const MAX_RECENT_VISITS = 80;
@@ -13,7 +13,7 @@ export async function recordAccessVisit(request, _response, next) {
   }
 
   const ip = getClientIp(request);
-  const lookup = geoip.lookup(ip);
+  const lookup = lookupGeo(ip);
   const entry = {
     ts: new Date().toISOString(),
     ip,

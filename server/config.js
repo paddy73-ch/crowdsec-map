@@ -22,6 +22,13 @@ export const config = {
   updateNotifiedFile: process.env.UPDATE_NOTIFIED_FILE || "data/update-notified.json",
   watchtowerUrl: trimTrailingSlash(process.env.WATCHTOWER_URL || ""),
   watchtowerToken: process.env.WATCHTOWER_TOKEN || "",
+  // Warn when a bouncer has not pulled from the LAPI for this many minutes (0 = no warning).
+  bouncerStaleMinutes: parseMinutes(process.env.BOUNCER_STALE_MINUTES, 10),
+  // Removes leftover "crowdsec-map@<ip>" bouncer entries of this app at startup (needs CROWDSEC_CONTAINER).
+  bouncerCleanup: parseBoolean(process.env.BOUNCER_CLEANUP, true),
+  // IP geolocation: monthly download of DB-IP Lite (CC BY 4.0) into this folder; geoip-lite is the fallback.
+  geoipUpdate: parseBoolean(process.env.GEOIP_UPDATE, true),
+  geoipDir: process.env.GEOIP_DIR || "data/geoip",
   attacksCacheSeconds: Number(process.env.ATTACKS_CACHE_SECONDS || 5),
   demoSnapshotFile: process.env.DEMO_SNAPSHOT_FILE || "data/demo-snapshot.json",
   refreshSeconds: Number(process.env.REFRESH_SECONDS || 30),
@@ -77,6 +84,11 @@ function parseBoolean(value, fallback) {
     return fallback;
   }
   return ["1", "true", "yes", "on"].includes(String(value).toLowerCase());
+}
+
+function parseMinutes(value, fallback) {
+  const number = Number(value);
+  return value === undefined || value === "" || !Number.isFinite(number) || number < 0 ? fallback : number;
 }
 
 function parseList(value) {

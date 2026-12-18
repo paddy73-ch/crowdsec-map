@@ -7,17 +7,28 @@ This page explains where the points on the map come from and how the "home" pin 
 For every alert, CrowdSec Map resolves the attacker position in this order:
 
 1. **CrowdSec data.** If the alert contains `source.latitude` and `source.longitude`, those values are used, together with `source.cn` (country) and the city if present.
-2. **Local GeoIP fallback.** If CrowdSec provides no coordinates, the source IP is looked up in the offline [`geoip-lite`](https://github.com/geoip-lite/node-geoip) database that ships with the app. No external service is contacted.
+2. **Local GeoIP database.** If CrowdSec provides no coordinates, the source IP is looked up locally: first in the DB-IP "IP to City Lite" database the app downloads itself (see below), then in the [`geoip-lite`](https://github.com/geoip-lite/node-geoip) database that ships with the app. No IP address ever leaves the host.
 3. **No position.** If neither source knows the IP (for example private, loopback, or unlisted addresses), the entry has no coordinates and is not drawn on the map. It still appears in the tables.
 
-The Protection view and the optional access log use the same `geoip-lite` database, but only for the country.
+The Protection view and the optional access log use the same databases, but only for the country. Decisions take their country from CrowdSec's alert for the same IP first.
 
 ### Accuracy limits
 
 - GeoIP positions are estimates. They usually point to the city, region, or even just the centre of a country, not to a real address.
 - Cloud, VPN, proxy, and hosting IPs are often located at the provider's registered site, not where the attacker really sits.
-- The bundled `geoip-lite` database is only updated when the app (or its Docker image) is updated, so recently reassigned IP ranges can be wrong.
+- The bundled `geoip-lite` database is only updated when the app (or its Docker image) is updated, so recently reassigned IP ranges can be wrong. The monthly DB-IP download below reduces this.
 - Many IPs from one area are drawn on top of each other; use the map's group selection to see them individually.
+
+## Monthly GeoIP update (DB-IP Lite)
+
+The app downloads the free [DB-IP](https://db-ip.com) "IP to City Lite" database (about 60 MB, `.mmdb`) from `download.db-ip.com` into `GEOIP_DIR` (default `data/geoip`, keep it on the data volume). The first check runs shortly after start, then once a day; a new file is only fetched when DB-IP has published a newer month. If the new month is not out yet, the previous one is used. A broken or interrupted download is discarded and the old database stays in use.
+
+- `GEOIP_UPDATE=false` turns the download off; the bundled `geoip-lite` database is then the only source.
+- The container needs outbound HTTPS to `download.db-ip.com`. Only the download request is sent, no IP address of yours.
+- The database holds roughly 130 MB in memory while it is loaded, like `geoip-lite`.
+- The app logs `GeoIP: using DB-IP Lite <month>` at start and `GeoIP update failed: ...` if a download fails.
+
+IP Geolocation by [DB-IP](https://db-ip.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Home pin
 

@@ -1,3 +1,4 @@
+import { startGeoDbUpdater } from "./geoDb.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
@@ -5,6 +6,7 @@ import { authMiddleware, isAuthEnabled, isAuthorized, isOpenRequest } from "./au
 import { authRouter } from "./authRoutes.js";
 import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
+import { cleanupOwnBouncers, readBouncers } from "./bouncers.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
@@ -16,6 +18,7 @@ import { readPublicTargetIp } from "./publicIp.js";
 import { readActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
 import { trackBans } from "./banTracker.js";
 import { enrichAsn } from "./asnLookup.js";
+import { runDiagnostics } from "./diagnostics.js";
 import { readUpdateStatus, startUpdateNotifier } from "./updateStatus.js";
 import { selfUpdateAvailable, triggerSelfUpdate } from "./selfUpdate.js";
 
@@ -134,7 +137,7 @@ function actionRoute(handler) {
       assertActionsAvailable();
       if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
       const ip = validateIp(request.body?.ip);
-      response.json({ ok: true, ...(await handler(ip)) });
+      response.json({ ok: true, ...(await handler(ip, request.body?.duration)) });
     } catch (error) {
       response.status(error.status || 500).json({ error: error.message });
     }
@@ -161,6 +164,14 @@ app.get("/api/allowlists", async (_request, response) => {
   }
 });
 
+app.get("/api/bouncers", async (_request, response) => {
+  try {
+    response.json(await readBouncers());
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
+  }
+});
+
 app.get("/api/history", async (request, response) => {
   response.json(await readHistorySummary({
     days: request.query.days,
@@ -172,6 +183,7 @@ app.get("/api/decisions", async (request, response) => {
   if (config.demoMode) {
     response.json(await readDemoDecisionOverview({
       search: request.query.search,
+      origin: request.query.origin,
       sort: request.query.sort,
       direction: request.query.direction,
       offset: request.query.offset,
@@ -182,6 +194,7 @@ app.get("/api/decisions", async (request, response) => {
   try {
     response.json(await readLapiDecisionOverview({
       search: request.query.search,
+      origin: request.query.origin,
       sort: request.query.sort,
       direction: request.query.direction,
       offset: request.query.offset,
@@ -327,6 +340,14 @@ app.get("/api/protection/ips", async (request, response) => {
   }
 });
 
+app.get("/api/system/diagnostics", async (_request, response) => {
+  try {
+    response.json(await runDiagnostics());
+  } catch (error) {
+    response.status(500).json({ error: error.message });
+  }
+});
+
 app.get("/api/system/update-status", async (request, response) => {
   try {
     response.json({ ...(await readUpdateStatus({ force: request.query.refresh === "1" })), selfUpdate: selfUpdateAvailable() });
@@ -375,7 +396,15 @@ app.listen(config.port, () => {
     console.warn("AUTH_USER and AUTH_PASSWORD must both be set for Basic Auth; it is disabled.");
   }
   startUpdateNotifier();
+  startGeoDbUpdater();
   autoConfigureLapiCredentials()
     .then((result) => result.configured && console.log(`LAPI automatic setup completed (alerts: ${result.alerts}, decisions: ${result.decisions})`))
     .catch((error) => console.error(`LAPI automatic setup failed: ${error.message}`));
+  // Old "crowdsec-map@<ip>" entries pile up with every container recreate.
+  cleanupOwnBouncers()
+    .then((result) => {
+      if (result.removed.length) console.log(`Removed ${result.removed.length} leftover bouncer entr${result.removed.length === 1 ? "y" : "ies"} of this app: ${result.removed.join(", ")}`);
+      else if (result.reason && result.reason !== "disabled") console.log(`Bouncer cleanup: ${result.reason}`);
+    })
+    .catch((error) => console.warn(`Bouncer cleanup skipped: ${error.message}`));
 });

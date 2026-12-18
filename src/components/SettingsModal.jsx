@@ -6,6 +6,7 @@ import { countries } from "../map/countries.js";
 import { APP_VERSION } from "../lib/constants.js";
 import { parseHomeInput } from "../lib/storage.js";
 import { PasskeySettings } from "./PasskeySettings.jsx";
+import { DiagnosticsSettings } from "./DiagnosticsSettings.jsx";
 
 // Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
 export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
@@ -24,7 +25,7 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
         <div className="hiddenMenuContent">
           <div className="settingsRow settingsVersion">
             <span>Version <button type="button" className="versionLink" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button></span>
-            {updateStatus?.state === "update_available" && <a className="updateBadge" href={updateStatus.releaseUrl} target="_blank" rel="noreferrer" aria-label={`Update available: v${updateStatus.latestVersion}`}><ArrowUpCircle size={14} /> v{updateStatus.latestVersion}</a>}
+            {updateStatus?.state === "update_available" && <button type="button" className="updateBadge" onClick={onOpenChangelog} title="Show changelog" aria-label={`Update available: v${updateStatus.latestVersion}`}>v{updateStatus.latestVersion} <ArrowUpCircle size={14} /></button>}
             {updateStatus?.state === "current" && <small>Up to date</small>}
             {updateStatus?.state === "unavailable" && <small>Check unavailable</small>}
             <UpdateCheckButton className="settingsUpdateCheck" updateStatus={updateStatus} checking={updateChecking} onCheck={onCheckUpdate} size={15} />
@@ -37,6 +38,7 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
             </span>
           </label>
           <PasskeySettings />
+          <DiagnosticsSettings />
           <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />
         </div>
       </section>

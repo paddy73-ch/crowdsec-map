@@ -9,7 +9,31 @@
 
 /* Interactive live drill-downs */
 @media (min-width: 901px) {
-  .mapStage {
+  .bouncerCard {
+  border: 1px solid rgba(151, 181, 176, 0.15);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: rgba(14, 28, 32, 0.82);
+  font-size: 12px;
+}
+.bouncerCardWarn { border-color: rgba(255, 87, 94, 0.45); background: rgba(92, 21, 26, 0.32); }
+.bouncerHead { display: flex; align-items: center; gap: 8px; }
+.bouncerHead span { margin-left: auto; color: #8fa7a3; font-size: 11px; }
+.bouncerCardWarn .bouncerHead { color: #ff9ea2; }
+.bouncerCard ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.bouncer { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; }
+.bouncerDot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; }
+.bouncer--stale .bouncerDot, .bouncer--never .bouncerDot { background: #ff575e; }
+.bouncer--revoked .bouncerDot, .bouncer--idle .bouncerDot { background: #8fa7a3; }
+.bouncerName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bouncerMeta { grid-column: 2; color: #8fa7a3; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bouncerPull { grid-column: 3; grid-row: 1; font-variant-numeric: tabular-nums; }
+.bouncer--stale .bouncerPull, .bouncer--never .bouncerPull { color: #ff9ea2; font-weight: 600; }
+.bouncerEmpty { margin: 6px 0 0; color: #bda98b; font-size: 11px; }
+.themeLight .bouncerCard { background: rgba(255, 255, 255, 0.7); }
+.themeLight .bouncerCardWarn { background: rgba(255, 214, 216, 0.6); }
+
+.mapStage {
     grid-template-rows: auto auto auto auto auto auto;
     height: 100dvh;
     overflow-x: hidden;
@@ -1372,6 +1396,13 @@ p {
 }
 
 .decisionOrigin {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid rgba(151, 181, 176, 0.16);
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
   display: grid;
   align-content: center;
   justify-items: center;
@@ -1383,6 +1414,9 @@ p {
 }
 
 .decisionOrigin:last-child { border-right: 0; }
+.decisionOrigin:hover { background: rgba(45, 212, 191, 0.08); }
+.decisionOrigin.active { background: rgba(45, 212, 191, 0.18); box-shadow: inset 0 -2px 0 #5eead4; }
+.decisionOrigin.active span { color: #5eead4; }
 .decisionOrigin span { color: #8da39f; font-weight: 800; }
 .decisionOrigin strong { color: #d8e4e1; font-size: 14px; }
 .decisionOriginEmpty { display: block; padding: 14px 20px; color: #8da39f; font-size: 13px; }
@@ -1489,6 +1523,43 @@ p {
 
 .decisionsTable tr.clickableRow:hover td {
   background: rgba(104, 221, 198, 0.08);
+}
+
+.decisionExpand {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  vertical-align: middle;
+  border: 0;
+  border-radius: 4px;
+  padding: 2px;
+  color: #68ddc6;
+  background: transparent;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.decisionExpand:focus-visible {
+  outline: 2px solid #68ddc6;
+}
+
+.decisionCount {
+  color: #68ddc6;
+  font-weight: 800;
+}
+
+.decisionsTable tr.decisionChildRow td {
+  background: rgba(104, 221, 198, 0.04);
+  color: #b8c9c5;
+}
+
+.decisionsTable tr.decisionChildRow.matched td:nth-child(4) {
+  color: #68ddc6;
+  font-weight: 800;
+}
+
+.decisionsTable tr.decisionChildRow.unmatched td {
+  opacity: 0.55;
 }
 
 .decisionsPager {
@@ -1783,8 +1854,9 @@ p {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(1, 8, 10, 0.72);
-  backdrop-filter: blur(8px);
+  /* No backdrop-filter: blurring the live map behind made the dialog paint black
+     until it was closed and reopened. */
+  background: rgba(1, 8, 10, 0.82);
 }
 
 .ipModal {
@@ -3541,7 +3613,7 @@ p {
   .brand,
   .metricGrid { grid-column: 1 / -1; }
   .metricGrid { grid-template-columns: repeat(4, 1fr); }
-  .anomalyCard { grid-column: 1 / -1; }
+  .anomalyCard, .bouncerCard { grid-column: 1 / -1; }
   .mapStage { height: auto; min-height: 0; overflow: visible; }
   .mapWrap { height: 420px; }
   .liveFilterBar { grid-template-columns: 1fr 1fr; }
@@ -3748,6 +3820,21 @@ p {
 .homeInputs button:disabled { opacity: .4; cursor: default; }
 .homeError { display: block; margin-top: 6px; color: #ff6b6b; font-size: 12px; }
 
+.diagnosticsActions { grid-template-columns: auto auto 1fr; }
+.diagnosticsActions button { display: inline-flex; align-items: center; gap: 6px; }
+.diagnosticsSummary { display: block; margin-top: 10px; color: #8da39f; font-size: 12px; }
+.diagnosticsList { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.diagnostic { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid rgba(151, 181, 176, 0.14); border-radius: 6px; }
+.diagnostic svg { flex: none; margin-top: 1px; }
+.diagnostic span { min-width: 0; }
+.diagnostic strong { display: block; font-size: 13px; }
+.diagnostic small { display: block; margin-top: 2px; color: #8da39f; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.diagnostic.ok svg { color: #68ddc6; }
+.diagnostic.warn svg { color: #ffb85c; }
+.diagnostic.fail svg { color: #ff6b6b; }
+.diagnostic.fail { border-color: rgba(255, 107, 107, 0.4); }
+.diagnostic.info svg { color: #8da39f; }
+
 .settingsModal {
   width: min(520px, 100%);
 }
@@ -3768,6 +3855,11 @@ p {
 .whitelistsView { display: grid; grid-template-rows: none; grid-auto-rows: max-content; gap: 16px; align-content: start; overflow-y: auto; }
 .whitelistAddForm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .whitelistAddForm input { flex: 1 1 260px; max-width: 360px; min-height: 36px; border: 1px solid rgba(151, 181, 176, 0.18); border-radius: 7px; padding: 0 10px; color: #dceae7; background: #0c181c; font: inherit; font-size: 13px; }
+.whitelistAddForm select, .allowlistDuration select { min-height: 36px; border: 1px solid rgba(151, 181, 176, 0.18); border-radius: 7px; padding: 0 8px; color: #dceae7; background: #0c181c; font: inherit; font-size: 13px; }
+.allowlistDuration { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: #dceae7; }
+.allowlistDuration select { flex: 1; }
+.themeLight .allowlistDuration { color: #122321; }
+.themeLight .whitelistAddForm select, .themeLight .allowlistDuration select { color: #122321; border-color: rgba(39, 87, 82, 0.2); background: #fff; }
 .whitelistAddForm button { min-height: 36px; border: 0; border-radius: 7px; padding: 0 14px; color: #06211e; background: #68ddc6; cursor: pointer; font-weight: 800; font-size: 12px; }
 .whitelistAddForm button:disabled { opacity: .55; cursor: default; }
 .whitelistRemoveCell { text-align: right; white-space: nowrap; }
@@ -3899,12 +3991,34 @@ button:not(:disabled):active,
 
 .updateBadge {
   display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
   vertical-align: middle;
   margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: #f0bd66;
+  cursor: pointer;
 }
 
 .updateBadge:hover {
+  color: #ffd98f;
+}
+
+/* Undo the generic ".toolbar button" box so the update arrow stays a plain orange icon on phones. */
+.toolbar button.updateBadge {
+  display: inline-flex;
+  place-items: initial;
+  width: auto;
+  min-height: 0;
+  border: 0;
+  background: none;
+  color: #f0bd66;
+}
+
+.toolbar button.updateBadge:hover {
   color: #ffd98f;
 }
 
@@ -3965,9 +4079,7 @@ button:not(:disabled):active,
 .themeLight .dataBannerWarn { color: #7a4a00; }
 
 /* Update check: circular arrows left of the sidebar gear; on mobile the version and check live in Settings. */
-.sidebarUpdateCheck { position: absolute; bottom: 0; right: 26px; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid rgba(151, 181, 176, 0.18); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
-.sidebarUpdateCheck:hover:not(:disabled) { border-color: rgba(151, 181, 176, 0.4); background: rgba(104, 221, 198, 0.08); }
-.sidebarUpdateCheck:disabled, .settingsUpdateCheck:disabled { cursor: default; opacity: .7; }
+.settingsUpdateCheck:disabled { cursor: default; opacity: .7; }
 .settingsVersion { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .settingsVersion small { color: #78918d; }
 .settingsUpdateCheck { margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
@@ -3978,7 +4090,6 @@ button:not(:disabled):active,
   .toolbarVersionRow { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
   /* Undo the generic ".toolbar button" box so the version reads as a text link. */
   .toolbar .toolbarVersion { display: inline; width: auto; min-height: 0; border: 0; background: none; color: #8da39f; place-items: initial; }
-  .toolbar .toolbarUpdateCheck { width: 32px; min-height: 32px; flex: none; }
 }
 
 .passkeyList { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
@@ -4060,7 +4171,6 @@ button:not(:disabled):active,
   .toolbar .toolbarVersionRow { grid-column: 2; grid-row: 2; margin: 0; gap: 4px; font-size: 12px; }
   .toolbarControls { display: flex; grid-column: 3; grid-row: 2; justify-self: end; align-items: center; margin: 0; min-width: 0; }
   .toolbarControls .toolbarStatus { gap: 8px; min-height: 0; font-size: 12px; }
-  .toolbar .toolbarUpdateCheck { width: 28px; height: 28px; min-height: 28px; }
   .toolbarControls > button[title="Refresh"],
   .toolbarControls .themeToggle,
   .toolbarControls .settingsToggle {
@@ -4078,4 +4188,20 @@ button:not(:disabled):active,
   .toolbarControls > button[title="Refresh"] { right: 102px; }
   /* Source and interval sit at the right edge on phones, so the menu opens to the left (it was cut off on the right) */
   .toolbar .sourceMenu { right: 0; left: auto; white-space: nowrap; }
+}
+
+.changelogActions { display: flex; align-items: center; gap: 8px; }
+.changelogUpdateCheck { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(151, 181, 176, 0.16); border-radius: 7px; color: inherit; background: transparent; cursor: pointer; }
+
+.homeInputs button { white-space: nowrap; min-height: 34px; }
+.passkeyNotice { display: block; margin-top: 6px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255, 193, 7, 0.45); background: rgba(255, 193, 7, 0.1); color: inherit; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.homeInputs.passkeyForm { grid-template-columns: minmax(0, 1fr) auto auto; }
+@media (max-width: 640px) {
+  .homeInputs { grid-template-columns: 1fr 1fr; }
+  .homeInputs label { min-width: 0; }
+  .homeInputs input { min-height: 38px; font-size: 16px; }
+  .homeInputs button { min-height: 38px; }
+  .homeInputs.passkeyForm { grid-template-columns: 1fr 1fr; }
+  .homeInputs.passkeyForm label { grid-column: 1 / -1; }
+  .homeInputs.passkeyForm button:only-of-type { grid-column: 1 / -1; }
 }

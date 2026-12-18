@@ -5,6 +5,125 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.7.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.7...v1.7.0) (2026-12-18)
+
+
+### Features
+
+* update the GeoIP database monthly from DB-IP Lite ([#129](https://github.com/paddy73-ch/crowdsec-map/issues/129)) ([a4d4c5f](https://github.com/paddy73-ch/crowdsec-map/commit/a4d4c5fde46efcd39597c598001ccd3381939db6))
+
+## [1.6.7](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.6...v1.6.7) (2026-12-18)
+
+
+### Bug Fixes
+
+* take the country of decisions from CrowdSec's alert for the same IP ([#127](https://github.com/paddy73-ch/crowdsec-map/issues/127)) ([89023cd](https://github.com/paddy73-ch/crowdsec-map/commit/89023cdf84ba481970cef4b4111a90dafdd3dc5e))
+
+## [1.6.6](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.5...v1.6.6) (2026-12-18)
+
+
+### Bug Fixes
+
+* look up the country of decisions that have none via GeoIP ([#125](https://github.com/paddy73-ch/crowdsec-map/issues/125)) ([33af13f](https://github.com/paddy73-ch/crowdsec-map/commit/33af13f9ac446e24410134e1e155dec923541313))
+
+## [1.6.5](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.4...v1.6.5) (2026-12-18)
+
+
+### Bug Fixes
+
+* keep the Decisions filter until it is turned off ([#123](https://github.com/paddy73-ch/crowdsec-map/issues/123)) ([6205e3f](https://github.com/paddy73-ch/crowdsec-map/commit/6205e3fa29cfec0bbd07a15af20018d489b63aa2))
+* show the country on grouped decision rows again ([#122](https://github.com/paddy73-ch/crowdsec-map/issues/122)) ([7b69eb7](https://github.com/paddy73-ch/crowdsec-map/commit/7b69eb7cde8a380632e6d36a10c3ace44cc3bd46))
+
+## [1.6.4](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.3...v1.6.4) (2026-12-18)
+
+
+### Bug Fixes
+
+* use the same arrow for expand-all and per-IP expand in Decisions ([#120](https://github.com/paddy73-ch/crowdsec-map/issues/120)) ([ac9d682](https://github.com/paddy73-ch/crowdsec-map/commit/ac9d6825842d834e628c08c49dfe627bb8a85577))
+
+## [1.6.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.2...v1.6.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* show longest duration, arrow behind IP and expand-all in grouped decisions ([#118](https://github.com/paddy73-ch/crowdsec-map/issues/118)) ([86f98a8](https://github.com/paddy73-ch/crowdsec-map/commit/86f98a8dcbe4ae4a124b2f1f83ad1d53173f07de))
+
+## [1.6.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.1...v1.6.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* remove leftover crowdsec-map bouncer entries automatically at startup ([#116](https://github.com/paddy73-ch/crowdsec-map/issues/116)) ([7a726ff](https://github.com/paddy73-ch/crowdsec-map/commit/7a726ff6a9b293bb997501e6b8dba271a046d2b1))
+
+## [1.6.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.0...v1.6.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* do not flag crowdsec-map's own bouncer entries and explain ASN lookup timeouts in Diagnostics ([#114](https://github.com/paddy73-ch/crowdsec-map/issues/114)) ([268e057](https://github.com/paddy73-ch/crowdsec-map/commit/268e0574283658f305ff95c309af0b89ba57d776))
+
+## [1.6.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.5.0...v1.6.0) (2026-12-17)
+
+
+### Features
+
+* allowlist an IP temporarily for 15 minutes, 1 hour or 24 hours ([#111](https://github.com/paddy73-ch/crowdsec-map/issues/111)) ([6a3a772](https://github.com/paddy73-ch/crowdsec-map/commit/6a3a772d19915084e510e3a6b6eb04de20569256))
+* show decisions of the same IP in one expandable row ([#112](https://github.com/paddy73-ch/crowdsec-map/issues/112)) ([ab1a95a](https://github.com/paddy73-ch/crowdsec-map/commit/ab1a95a1c0139fc19c418ddb3335ad6f6ff9bb4b))
+
+## [1.5.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.4.3...v1.5.0) (2026-12-17)
+
+
+### Features
+
+* add a diagnostics check to Settings ([#108](https://github.com/paddy73-ch/crowdsec-map/issues/108)) ([226eb1e](https://github.com/paddy73-ch/crowdsec-map/commit/226eb1e291519f88e62aae56da8e0505a9ecc91c))
+* filter the Decisions tab by CrowdSec, CAPI or Lists tile ([#105](https://github.com/paddy73-ch/crowdsec-map/issues/105)) ([b78e313](https://github.com/paddy73-ch/crowdsec-map/commit/b78e313145f94b4ada076c8f6c56dcd5a4cdb2dc))
+* show bouncer status and warn when a bouncer stops pulling ([#107](https://github.com/paddy73-ch/crowdsec-map/issues/107)) ([5d256ba](https://github.com/paddy73-ch/crowdsec-map/commit/5d256ba5b8ec1f88ee3c099dc77f22053e2b9f91))
+
+
+### Bug Fixes
+
+* explain in Settings why passkeys need an HTTPS domain, mark Unraid as verified ([#106](https://github.com/paddy73-ch/crowdsec-map/issues/106)) ([062af1e](https://github.com/paddy73-ch/crowdsec-map/commit/062af1e9ee2f68e39395fd7e0cbe6538e362b0e3))
+* show bouncer status in Diagnostics ([#110](https://github.com/paddy73-ch/crowdsec-map/issues/110)) ([2fb5294](https://github.com/paddy73-ch/crowdsec-map/commit/2fb5294a34b39d314506ee60ca13589206c6d1d0))
+
+## [1.4.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.4.2...v1.4.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* align passkey and home location controls in Settings on mobile ([#103](https://github.com/paddy73-ch/crowdsec-map/issues/103)) ([a87aa65](https://github.com/paddy73-ch/crowdsec-map/commit/a87aa6534e9e8d5a61648b835776db15621d433b))
+
+## [1.4.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.4.1...v1.4.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* show the update arrow on phones as a plain orange icon again ([#101](https://github.com/paddy73-ch/crowdsec-map/issues/101)) ([a18861c](https://github.com/paddy73-ch/crowdsec-map/commit/a18861cd96e9e361d84bb5987c077b9cbb5d7234))
+
+## [1.4.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.4.0...v1.4.1) (2026-12-17)
+
+
+### Features
+
+* open the changelog when clicking the update arrow ([#97](https://github.com/paddy73-ch/crowdsec-map/issues/97)) ([47c6866](https://github.com/paddy73-ch/crowdsec-map/commit/47c68666faed090aa580186a7d9183f704b80a84))
+
+
+### Miscellaneous Chores
+
+* release as 1.4.1 ([#99](https://github.com/paddy73-ch/crowdsec-map/issues/99)) ([10129b0](https://github.com/paddy73-ch/crowdsec-map/commit/10129b0d5a9492b5a059a4a697a6a77d4f308fed))
+
+## [1.4.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.3.0...v1.4.0) (2026-12-17)
+
+
+### Features
+
+* move the update check button from the header into the changelog ([#92](https://github.com/paddy73-ch/crowdsec-map/issues/92)) ([074bf5c](https://github.com/paddy73-ch/crowdsec-map/commit/074bf5c2afae37e770f919d576d3da04f809e60e))
+
+
+### Bug Fixes
+
+* show local CrowdSec detections without a decision as origin crowdsec ([#96](https://github.com/paddy73-ch/crowdsec-map/issues/96)) ([ba999f6](https://github.com/paddy73-ch/crowdsec-map/commit/ba999f6d4e86652f4d5aa875071d57336f5dbbcf))
+* stop the settings dialog from opening black ([#95](https://github.com/paddy73-ch/crowdsec-map/issues/95)) ([8ca57bf](https://github.com/paddy73-ch/crowdsec-map/commit/8ca57bfa1b6f9b3c18951343236124db7d8becf1))
+
 ## [1.3.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.2.0...v1.3.0) (2026-12-17)
 
 

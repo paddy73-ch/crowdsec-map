@@ -2,11 +2,22 @@ import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import vm from "node:vm";
+import { lookupGeo } from "./geoDb.js";
 import { config } from "./config.js";
 import { fetchWithWatcherToken, lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey } from "./lapiCredentials.js";
 import { normalizeCrowdSecPayload } from "./normalize.js";
 import { sampleAlerts } from "./sampleData.js";
+
+// Lists/CAPI decisions often carry no country; fall back to the local GeoIP database like the rest of the app.
+export function decisionCountry(given, ip) {
+  if (given) return given;
+  try {
+    return (ip && lookupGeo(ip)?.country) || "";
+  } catch {
+    return "";
+  }
+}
 
 const execFileAsync = promisify(execFile);
 let decisionCache = null;
@@ -137,6 +148,7 @@ export async function readLapiDecisionOverview(options = {}) {
   const now = Date.now();
   if (!decisionCache || options.refresh || decisionCache.expiresAt <= now) {
     const data = normalizeCrowdSecPayload(await fetchLapiDecisions(0), "lapi-decisions");
+    await fillCountriesFromAlerts(data.alerts);
     decisionCache = {
       items: data.alerts,
       cachedAt: new Date().toISOString(),
@@ -147,17 +159,54 @@ export async function readLapiDecisionOverview(options = {}) {
   return buildDecisionOverview(decisionCache.items, options, decisionCache.cachedAt);
 }
 
-function buildDecisionOverview(decisions, options, cachedAt) {
+// Decisions carry no country; the bundled GeoIP database misses newer ranges. CrowdSec itself knows the country
+// of every IP it raised an alert for, so decisions still without one take it from the alert of the same address.
+// Best-effort: a failing alert request leaves the decisions as they are.
+export function applyAlertCountries(decisions, alerts) {
+  const missing = decisions.filter((item) => !item.country && item.ip);
+  if (!missing.length) return decisions;
+  const byIp = new Map();
+  for (const alert of alerts || []) {
+    if (alert.ip && alert.country && !byIp.has(alert.ip)) byIp.set(alert.ip, alert.country);
+  }
+  for (const item of missing) {
+    const country = byIp.get(item.ip);
+    if (country) item.country = country;
+  }
+  return decisions;
+}
+
+async function fillCountriesFromAlerts(decisions) {
+  if (!decisions.some((item) => !item.country && item.ip)) return;
+  try {
+    const alerts = await readLapiAlerts();
+    applyAlertCountries(decisions, alerts.alerts);
+  } catch {
+    // Keep the decisions without a country.
+  }
+}
+
+export function buildDecisionOverview(decisions, options, cachedAt) {
   const query = String(options.search || "").trim();
   const limit = clampNumber(options.limit, 50, 1, 200);
   const offset = clampNumber(options.offset, 0, 0, Number.MAX_SAFE_INTEGER);
   const predicates = buildDecisionPredicates(query);
-  const filtered = filterDecisions(decisions, predicates);
+  const searched = filterDecisions(decisions, predicates);
+  // The origin tiles of the Decisions tab act as a filter. The per-origin counts stay based on the search alone,
+  // so the other tiles remain visible (and selectable) while one origin is active.
+  const originFilter = String(options.origin || "").trim().toLowerCase();
+  const filtered = originFilter
+    ? searched.filter((item) => canonicalDecisionOrigin(item.origin).key === originFilter)
+    : searched;
   const sort = Object.hasOwn(DECISION_FIELDS, options.sort) ? options.sort : "";
   const direction = options.direction === "desc" ? "desc" : "asc";
   const sorted = sort ? sortDecisions(filtered, sort, direction) : filtered;
-  const items = sorted.slice(offset, offset + limit);
+  // One row per IP (or range): the decisions of the same address are folded into one group, so the table
+  // and its pagination count addresses. Sorting orders the groups by their best-ranked decision.
+  const groups = groupDecisions(sorted, decisions, Boolean(query || originFilter));
+  const items = groups.slice(offset, offset + limit);
   const blockedIpSummary = summarizeBlockedIps(filtered);
+  const originSummary = originFilter ? summarizeBlockedIps(searched) : blockedIpSummary;
 
   return {
     generatedAt: new Date().toISOString(),
@@ -171,14 +220,76 @@ function buildDecisionOverview(decisions, options, cachedAt) {
     topScenarios: countDecisionFields(filtered, "scenario"),
     topOrigins: countDecisionFields(filtered, "origin"),
     uniqueBlockedIps: blockedIpSummary.total,
-    blockedIpsByOrigin: blockedIpSummary.origins,
+    blockedIpsByOrigin: originSummary.origins,
     sort,
     direction,
     offset,
     limit,
-    nextOffset: offset + limit < filtered.length ? offset + limit : null,
+    groupCount: groups.length,
+    nextOffset: offset + limit < groups.length ? offset + limit : null,
     items
   };
+}
+
+function decisionGroupKey(decision) {
+  return `${String(decision.scope || "ip").toLowerCase()}|${String(decision.ip || decision.value || "").trim().toLowerCase()}`;
+}
+
+// Builds one group per address from the (sorted) matching decisions. With an active search or origin filter
+// the group also carries the address's other decisions (matched: false), so a hit on a hidden scenario can
+// show its context; `expand` tells the UI to open such groups on its own.
+export function groupDecisions(matching, allDecisions, filterActive) {
+  const groups = new Map();
+  for (const decision of matching) {
+    const key = decisionGroupKey(decision);
+    if (!groups.has(key)) groups.set(key, { key, decisions: [] });
+    groups.get(key).decisions.push({ ...decision, matched: true });
+  }
+  if (filterActive) {
+    const matchedSet = new Set(matching);
+    for (const decision of allDecisions) {
+      if (matchedSet.has(decision)) continue;
+      groups.get(decisionGroupKey(decision))?.decisions.push({ ...decision, matched: false });
+    }
+  }
+  return [...groups.values()].map((group) => {
+    const first = group.decisions[0];
+    const scenarios = new Set(group.decisions.map((item) => item.scenario || "unknown"));
+    const origins = [...new Set(group.decisions.map((item) => item.origin || "unknown"))];
+    return {
+      key: group.key,
+      id: first.id,
+      ip: first.ip,
+      value: first.value,
+      scope: first.scope,
+      country: group.decisions.find((item) => item.country)?.country || first.country,
+      scenarioCount: scenarios.size,
+      origins,
+      decisionCount: group.decisions.length,
+      longestDuration: longestDecisionDuration(group.decisions),
+      expand: filterActive && group.decisions.length > 1 && group.decisions.some((item) => !item.matched),
+      decisions: group.decisions
+    };
+  });
+}
+
+// The longest remaining duration of a group, shown in the collapsed row. Unparseable values only win if nothing parses.
+export function longestDecisionDuration(decisions) {
+  let best = null;
+  let bestSeconds = -1;
+  let fallback = "";
+  for (const decision of decisions) {
+    const raw = decision.duration || decision.until || "";
+    if (!raw) continue;
+    const seconds = durationToSeconds(raw);
+    if (seconds === null) {
+      fallback ||= raw;
+    } else if (seconds > bestSeconds) {
+      best = raw;
+      bestSeconds = seconds;
+    }
+  }
+  return best ?? fallback;
 }
 
 function summarizeBlockedIps(decisions) {
@@ -373,7 +484,7 @@ function normalizeActiveBans(payload) {
         bans.push({
           id: String(decision.id || `${ip}-${index}-${decisionIndex}`),
           ip,
-          country: item.source?.cn || item.country || "",
+          country: decisionCountry(item.source?.cn || item.country, ip),
           scenario: String(decision.scenario || item.scenario || item.reason || "ban").replace(/^crowdsecurity\//, ""),
           duration: decision.duration || decision.expiration || "",
           createdAt: decision.created_at || decision.createdAt || decision.start_at || item.created_at || item.createdAt || "",
@@ -432,7 +543,7 @@ function normalizeActiveBansRaw(output) {
     bans.push({
       id: fields[indexes.id] || value,
       ip: value,
-      country: fields[indexes.country] || "",
+      country: decisionCountry(fields[indexes.country], value),
       as: fields[indexes.as] || "",
       scenario: String(fields[indexes.reason] || "ban").replace(/^crowdsecurity\//, ""),
       duration: fields[indexes.expiration] || "",

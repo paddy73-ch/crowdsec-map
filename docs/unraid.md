@@ -1,6 +1,6 @@
 # Unraid Template
 
-> This template is provided for Unraid users, but it has not yet been verified on a real Unraid installation by the project maintainer.
+> Verified on Unraid 7.4 with v1.4.3: the container runs as a normal user and reaches the Docker socket (group 281) and the Nginx Proxy Manager logs without `RUN_AS_ROOT` or `--group-add`. Login (`AUTH_SCOPE=actions`) and the allowlist work too.
 
 The Unraid template in `packaging/unraid/crowdsec-map.xml` runs the published Docker image:
 
@@ -33,6 +33,19 @@ bash /tmp/crowdsec-map-template.sh main --enable-docker-socket   # sets CROWDSEC
 
 Nothing is enabled without its flag. LAPI login/password or key are not created by the script; use `LAPI_AUTO_SETUP` (needs the socket) or create them with `cscli`. Updating the template does not update an already-created container; use **Force Update** in Unraid to pull a new Docker image.
 
+## Updating on Unraid
+
+The yellow update badge (`UPDATE_CHECK`) works on Unraid as it does everywhere: it only asks GitHub for the latest release, so it needs no Watchtower and no Docker socket.
+
+The **Update now** button is different. It is shown only when `WATCHTOWER_URL` and `WATCHTOWER_TOKEN` are set, because it asks [Watchtower](../README.md#update-button-watchtower) (with its HTTP API enabled) to do the update. Without them the changelog shows the manual instructions instead (for Unraid: Force Update); no broken button appears.
+
+Unraid normally updates containers itself, so you do not need Watchtower:
+
+1. Open the **Docker** tab in Unraid.
+2. Use **Force Update** on the CrowdSec Map container (or **Check for Updates**, then **apply update**). Unraid pulls the new image and recreates the container with your settings.
+
+If you run Watchtower anyway, Unraid did not restart the container itself, so its Docker tab may keep showing an outdated update status for CrowdSec Map. **Check for Updates** in the Docker tab refreshes it. Also see the notes in [Update button](../README.md#update-button-watchtower), for example that Watchtower updates every container using this image.
+
 ## Important settings
 
 - `WebUI`: `http://[IP]:[PORT:8088]`
@@ -62,6 +75,9 @@ Nothing is enabled without its flag. LAPI login/password or key are not created 
 - `INVESTIGATION_TIMEOUT_MS`: maximum scan time, default `8000`.
 - `ACTIONS_ENABLED`: default `false`. The app has no login: with `true`, anyone who can reach the port can delete decisions (and allowlist IPs when the Docker socket is mounted). Do not expose it to the internet via a reverse proxy such as NPM.
 - Docker socket mount and `CROWDSEC_CONTAINER` are both optional and empty in the template. Option A (recommended): leave both empty. "Delete decision" then works through the LAPI with the watcher login; the Whitelists view and "Allowlist IP" are not available, so manage allowlists in the Unraid terminal: `docker exec crowdsec cscli allowlists create my_ips -d "My IPs"` and `docker exec crowdsec cscli allowlists add my_ips <IP>`. Option B: under **Edit** add a Path (Name `Docker Socket`, Container Path and Host Path `/var/run/docker.sock`, Read Only) and set `CROWDSEC_CONTAINER` to the exact name of your CrowdSec container. This enables the Whitelists view, "Allowlist IP" and log auto-detect. Warning: whoever takes over the app then has practically root access to the host; Read Only does not prevent that. If `CROWDSEC_CONTAINER` is set but Docker is not reachable, "Delete decision" falls back to the LAPI and the Whitelists view shows a hint.
+- `BOUNCER_STALE_MINUTES` (optional): default `10`. Minutes without an API pull after which a bouncer is shown as not pulling (red banner). `0` disables the warning. The bouncer status needs `CROWDSEC_CONTAINER` and the Docker socket.
+- `GEOIP_UPDATE` (optional): default `true`. Downloads the free DB-IP "IP to City Lite" GeoIP database (about 60 MB) into `/app/data/geoip` once a month; `geoip-lite` stays the fallback. Set `false` to keep the app offline. Details: [geolocation.md](geolocation.md).
+- `BOUNCER_CLEANUP` (optional): default `true`. The app's own entries (`crowdsec-map` and `crowdsec-map@<ip>`) show as "On demand" in the bouncer list and never raise the warning, because the app only fetches decisions on request. Every container recreate (Watchtower, Force Update) can leave another `crowdsec-map@<ip>` entry behind; at startup the app deletes these leftovers itself (`cscli bouncers delete`). Only entries named exactly `crowdsec-map@<ip>` that are not revoked and have not pulled for `BOUNCER_STALE_MINUTES` (at least 10 minutes) are touched. The app's own current entry is always kept, and nothing is deleted if it cannot be identified. Other bouncers (for example the firewall bouncer) are never touched. Needs `CROWDSEC_CONTAINER` and the Docker socket; set `false` to turn it off.
 - Upgrading from an older template: an already-created container keeps its old values. If `CROWDSEC_CONTAINER` is set (e.g. `crowdsec`) but no Docker Socket path is mounted, the Whitelists view and "Allowlist IP" show Docker errors. Under **Edit**, either clear `CROWDSEC_CONTAINER` (option A) or add the Docker Socket path (option B), then **Apply**.
 - LAPI mode avoids Docker socket access and is preferred when you have watcher or bouncer credentials.
 
@@ -75,6 +91,10 @@ For Investigation, CrowdSec Map automatically reads file acquisitions from `acqu
 4. Confirm `LAPI automatic setup completed` in the CrowdSec Map container log, then set `LAPI_AUTO_SETUP` back to `false`.
 
 Set `LAPI_AUTO_SETUP_DECISIONS` to `true` as well if the Decisions view should use LAPI instead of `cscli`.
+
+## Diagnostics
+
+If nothing shows up, open Settings (gear icon) > Diagnostics and press "Run checks". Red lines tell you what to fix: LAPI address or login wrong, Docker socket not mounted, container name wrong, log folder not readable, or `/app/data` (the appdata path) not writable.
 
 ## Source modes
 

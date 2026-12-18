@@ -1,18 +1,49 @@
 import { useCallback, useEffect, useState } from "react";
-import { Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
 import { Metric } from "../components/Metrics.jsx";
 import { SortButton } from "../lib/tableSort.jsx";
+import { DECISIONS_FILTER_STORAGE_KEY } from "../lib/constants.js";
 import { formatRelativeTime, isIpv4 } from "../lib/format.js";
+
+function readStoredDecisionsFilter() {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(DECISIONS_FILTER_STORAGE_KEY) || "{}");
+    return {
+      query: typeof stored.query === "string" ? stored.query : "",
+      origin: typeof stored.origin === "string" ? stored.origin : ""
+    };
+  } catch {
+    return { query: "", origin: "" };
+  }
+}
 
 export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   const [decisions, setDecisions] = useState(null);
-  const [query, setQuery] = useState("");
-  const [appliedQuery, setAppliedQuery] = useState("");
+  // The filters stay until the user clears them: restored from localStorage after tab switches and reloads.
+  const [initialFilter] = useState(readStoredDecisionsFilter);
+  const [query, setQuery] = useState(initialFilter.query);
+  const [appliedQuery, setAppliedQuery] = useState(initialFilter.query);
+  const [originFilter, setOriginFilter] = useState(initialFilter.origin);
   const [offset, setOffset] = useState(0);
   const [sort, setSort] = useState("");
   const [direction, setDirection] = useState("asc");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // Manual expand/collapse per IP group; groups without an entry follow the server's auto-expand hint (search hits).
+  const [expanded, setExpanded] = useState({});
+
+  useEffect(() => {
+    try {
+      if (appliedQuery || originFilter) window.localStorage.setItem(DECISIONS_FILTER_STORAGE_KEY, JSON.stringify({ query: appliedQuery, origin: originFilter }));
+      else window.localStorage.removeItem(DECISIONS_FILTER_STORAGE_KEY);
+    } catch {
+      // storage unavailable: the filter just won't survive a reload
+    }
+  }, [appliedQuery, originFilter]);
+
+  useEffect(() => {
+    setExpanded({});
+  }, [appliedQuery, originFilter]);
 
   const loadDecisions = useCallback(async (refresh = false) => {
     setLoading(true);
@@ -20,6 +51,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     try {
       const params = new URLSearchParams({ limit: "100", offset: String(offset) });
       if (appliedQuery) params.set("search", appliedQuery);
+      if (originFilter) params.set("origin", originFilter);
       if (sort) {
         params.set("sort", sort);
         params.set("direction", direction);
@@ -34,7 +66,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     } finally {
       setLoading(false);
     }
-  }, [appliedQuery, direction, offset, sort]);
+  }, [appliedQuery, direction, offset, originFilter, sort]);
 
   useEffect(() => {
     loadDecisions();
@@ -55,6 +87,11 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     setAppliedQuery(query.trim());
   };
 
+  const toggleOrigin = (key) => {
+    setOffset(0);
+    setOriginFilter((value) => value === key ? "" : key);
+  };
+
   const changeSort = (field) => {
     setOffset(0);
     if (sort === field) {
@@ -64,6 +101,10 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
       setDirection("asc");
     }
   };
+
+  const groups = decisions?.items.filter((item) => item.decisions.length > 1) || [];
+  const allOpen = groups.length > 0 && groups.every((item) => expanded[item.key] ?? item.expand);
+  const toggleAll = () => setExpanded(Object.fromEntries(groups.map((item) => [item.key, !allOpen])));
 
   const sortHeader = (field, label) => (
     <SortButton label={label} active={sort === field} direction={direction} onClick={() => changeSort(field)} />
@@ -86,7 +127,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
         <Metric icon={<Crosshair />} label="Scenarios" value={decisions?.scenarios || 0} />
       </div>
 
-      <DecisionBlockedIpSummary total={decisions?.uniqueBlockedIps || 0} origins={decisions?.blockedIpsByOrigin || []} />
+      <DecisionBlockedIpSummary total={decisions?.uniqueBlockedIps || 0} origins={decisions?.blockedIpsByOrigin || []} activeOrigin={originFilter} onToggle={toggleOrigin} />
 
       <div className="decisionRankingStrip">
         <DecisionRanks title="Top scenarios" items={decisions?.topScenarios || []} />
@@ -99,28 +140,60 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
         {!error && loading && !decisions && <div className="modalLoading">Loading CrowdSec enforcement decisions...</div>}
         {!error && decisions && (
           <table className="decisionsTable">
-            <thead><tr><th>{sortHeader("value", "Value")}</th><th>{sortHeader("scope", "Scope")}</th><th>{sortHeader("country", "Country")}</th><th>{sortHeader("scenario", "Scenario / blocklist")}</th><th>{sortHeader("origin", "Origin")}</th><th>{sortHeader("duration", "Duration / until")}</th></tr></thead>
+            <thead><tr><th>{sortHeader("value", "Value")}{groups.length > 0 && (
+              <button type="button" className="decisionExpand decisionExpandAll" aria-label={allOpen ? "Collapse all addresses" : "Expand all addresses"} title={allOpen ? "Collapse all" : "Expand all"} onClick={toggleAll}>
+                {allOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              </button>
+            )}</th><th>{sortHeader("scope", "Scope")}</th><th>{sortHeader("country", "Country")}</th><th>{sortHeader("scenario", "Scenario / blocklist")}</th><th>{sortHeader("origin", "Origin")}</th><th>{sortHeader("duration", "Duration / until")}</th></tr></thead>
             <tbody>
-              {decisions.items.map((item) => (
-                <tr className={isIpv4(item.ip) ? "clickableRow" : ""} key={item.id} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip)}>
-                  <td><strong>{item.ip || item.value || "unknown"}</strong></td>
-                  <td>{item.scope || "Ip"}</td>
-                  <td>{item.country || "??"}</td>
-                  <td title={item.scenario}>{item.scenario || "unknown"}</td>
-                  <td>{item.origin || "unknown"}</td>
-                  <td title={item.until}>{item.duration || item.until || "active"}</td>
-                </tr>
-              ))}
+              {decisions.items.map((item) => {
+                const multiple = item.decisions.length > 1;
+                const open = multiple && (expanded[item.key] ?? item.expand);
+                const single = item.decisions[0];
+                const matchedCount = item.decisions.filter((entry) => entry.matched).length;
+                return [
+                  <tr className={`decisionGroupRow${isIpv4(item.ip) ? " clickableRow" : ""}`} key={item.key} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip)}>
+                    <td>
+                      <strong>{item.ip || item.value || "unknown"}</strong>
+                      {multiple && (
+                        <button type="button" className="decisionExpand" aria-expanded={open} aria-label={`${open ? "Collapse" : "Expand"} ${item.scenarioCount} scenarios of ${item.ip || item.value}`} onClick={(event) => { event.stopPropagation(); setExpanded((value) => ({ ...value, [item.key]: !open })); }}>
+                          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                        </button>
+                      )}
+                    </td>
+                    <td>{item.scope || "Ip"}</td>
+                    <td>{item.country || "??"}</td>
+                    {multiple ? (
+                      <td title={item.decisions.map((entry) => entry.scenario).join("\n")}>
+                        <span className="decisionCount">{item.decisionCount} {item.decisionCount === 1 ? "scenario" : "scenarios"}</span>
+                        {!open && matchedCount < item.decisions.length ? ` · ${matchedCount} matching` : ""}
+                      </td>
+                    ) : <td title={single.scenario}>{single.scenario || "unknown"}</td>}
+                    <td title={item.origins.join(", ")}>{item.origins.join(", ")}</td>
+                    <td title={multiple ? "Longest duration of this address" : single.until}>{multiple ? item.longestDuration || "active" : single.duration || single.until || "active"}</td>
+                  </tr>,
+                  ...(open ? item.decisions.map((entry, index) => (
+                    <tr className={`decisionChildRow${entry.matched ? " matched" : " unmatched"}`} key={`${item.key}-${entry.id ?? index}`}>
+                      <td />
+                      <td />
+                      <td />
+                      <td title={entry.scenario}>{entry.scenario || "unknown"}</td>
+                      <td>{entry.origin || "unknown"}</td>
+                      <td title={entry.until}>{entry.duration || entry.until || "active"}</td>
+                    </tr>
+                  )) : [])
+                ];
+              })}
             </tbody>
           </table>
         )}
       </div>
 
       <footer className="decisionsPager">
-        <span>Cached {formatRelativeTime(decisions?.cachedAt)} · 50 per page</span>
+        <span>Cached {formatRelativeTime(decisions?.cachedAt)} · 50 IPs per page</span>
         <div>
           <button type="button" disabled={offset === 0 || loading} onClick={() => setOffset((value) => Math.max(0, value - 50))}>Previous</button>
-          <strong>{offset + 1}–{Math.min(offset + 50, decisions?.matched || 0)} of {decisions?.matched || 0}</strong>
+          <strong>{offset + 1}–{Math.min(offset + 50, decisions?.groupCount || 0)} of {decisions?.groupCount || 0}</strong>
           <button type="button" disabled={decisions?.nextOffset == null || loading} onClick={() => setOffset(decisions.nextOffset)}>Next</button>
         </div>
       </footer>
@@ -128,12 +201,16 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   );
 }
 
-function DecisionBlockedIpSummary({ total, origins }) {
+function DecisionBlockedIpSummary({ total, origins, activeOrigin, onToggle }) {
   return (
     <section className="decisionBlockedIpSummary" aria-label="Blocked IP address summary">
       <Metric icon={<ShieldAlert />} label="Blocked IP addresses" value={total} />
       <div className="decisionBlockedIpOrigins" aria-label="Blocked IP addresses by decision origin">
-        {origins.map((origin) => <div className={`decisionOrigin decisionOrigin--${origin.key}`} key={origin.key}><span>{origin.label}</span><strong>{origin.count}</strong></div>)}
+        {origins.map((origin) => (
+          <button type="button" className={`decisionOrigin decisionOrigin--${origin.key}${activeOrigin === origin.key ? " active" : ""}`} key={origin.key} aria-pressed={activeOrigin === origin.key} title={activeOrigin === origin.key ? "Click to clear the origin filter" : `Show only ${origin.label} decisions`} onClick={() => onToggle(origin.key)}>
+            <span>{origin.label}</span><strong>{origin.count}</strong>
+          </button>
+        ))}
         {!origins.length && <span className="decisionOriginEmpty">No IP decisions</span>}
       </div>
     </section>

@@ -1,6 +1,6 @@
 # Unraid-Vorlage
 
-> Diese Vorlage wird für Unraid-Nutzer bereitgestellt, wurde vom Projektbetreuer jedoch noch nicht auf einer echten Unraid-Installation verifiziert.
+> Auf Unraid 7.4 mit v1.4.3 bestätigt: Der Container läuft als normaler User und erreicht den Docker-Socket (Gruppe 281) und die Nginx-Proxy-Manager-Logs ohne `RUN_AS_ROOT` oder `--group-add`. Login (`AUTH_SCOPE=actions`) und Allowlist funktionieren ebenfalls.
 
 Die Unraid-Vorlage in `packaging/unraid/crowdsec-map.xml` verwendet das veröffentlichte Docker-Image:
 
@@ -33,6 +33,19 @@ bash /tmp/crowdsec-map-template.sh main --enable-docker-socket   # setzt CROWDSE
 
 Ohne Schalter wird nichts aktiviert. LAPI-Login/-Passwort oder -Key legt das Skript nicht an; dafür `LAPI_AUTO_SETUP` (braucht den Socket) oder `cscli` verwenden. Das Aktualisieren der Vorlage ändert keinen bereits erstellten Container; zum Laden eines neuen Docker-Images in Unraid **Force Update** verwenden.
 
+## Aktualisieren unter Unraid
+
+Das gelbe Update-Symbol (`UPDATE_CHECK`) funktioniert unter Unraid wie überall: Es fragt nur bei GitHub nach dem neuesten Release und braucht weder Watchtower noch den Docker-Socket.
+
+Anders ist der Knopf **Update now**. Er erscheint nur, wenn `WATCHTOWER_URL` und `WATCHTOWER_TOKEN` gesetzt sind, weil er [Watchtower](../README.md#update-button-watchtower) (mit aktivierter HTTP-API) bittet, das Update auszuführen. Ohne diese Werte zeigt der Changelog stattdessen die manuelle Anleitung (für Unraid: Force Update); es erscheint kein wirkungsloser Knopf.
+
+Unraid aktualisiert Container normalerweise selbst, Watchtower ist also nicht nötig:
+
+1. In Unraid den Tab **Docker** öffnen.
+2. Beim Container CrowdSec Map **Force Update** wählen (oder **Check for Updates** und danach **apply update**). Unraid lädt das neue Image und erstellt den Container mit deinen Einstellungen neu.
+
+Setzt du trotzdem Watchtower ein, hat Unraid den Container nicht selbst neu gestartet. Im Docker-Tab kann dann für CrowdSec Map weiterhin ein veralteter Update-Status stehen. **Check for Updates** im Docker-Tab aktualisiert die Anzeige. Weitere Hinweise stehen unter [Update button](../README.md#update-button-watchtower), zum Beispiel dass Watchtower alle Container aktualisiert, die dieses Image nutzen.
+
 ## Wichtige Einstellungen
 
 - `WebUI`: `http://[IP]:[PORT:8088]`
@@ -62,6 +75,9 @@ Ohne Schalter wird nichts aktiviert. LAPI-Login/-Passwort oder -Key legt das Skr
 - `INVESTIGATION_TIMEOUT_MS`: maximale Dauer eines Scans; Standard: `8000`.
 - `ACTIONS_ENABLED`: Standard: `false`. Die App hat kein Login: Mit `true` kann jeder, der den Port erreicht, Sperren aufheben (mit eingebundenem Docker-Socket auch IPs freigeben). Nicht über einen Reverse Proxy wie NPM ins Internet freigeben.
 - Docker-Socket und `CROWDSEC_CONTAINER` sind beide optional und im Template leer. Weg A (empfohlen): beides leer lassen. «Delete decision» läuft dann über die LAPI mit dem Watcher-Login; die Whitelists-Ansicht und «Allowlist IP» stehen nicht zur Verfügung, die Allowlist pflegst du im Unraid-Terminal: `docker exec crowdsec cscli allowlists create meine_ips -d "Eigene IPs"` und `docker exec crowdsec cscli allowlists add meine_ips <IP>`. Weg B: Unter **Edit** einen Path hinzufügen (Name `Docker Socket`, Container- und Host-Pfad `/var/run/docker.sock`, Read Only) und `CROWDSEC_CONTAINER` auf den genauen Namen des CrowdSec-Containers setzen. Das aktiviert die Whitelists-Ansicht, «Allowlist IP» und die automatische Log-Erkennung. Achtung: Wer die App übernimmt, hat damit praktisch Root-Rechte auf dem Host; Read Only schützt davor nicht. Ist `CROWDSEC_CONTAINER` gesetzt, Docker aber nicht erreichbar, fällt «Delete decision» auf die LAPI zurück und die Whitelists-Ansicht zeigt einen Hinweis.
+- `BOUNCER_STALE_MINUTES` (optional): Standard `10`. Minuten ohne API-Abfrage, nach denen ein Bouncer als «holt nichts mehr ab» angezeigt wird (roter Hinweis). `0` schaltet die Warnung aus. Der Bouncer-Status braucht `CROWDSEC_CONTAINER` und den Docker-Socket.
+- `GEOIP_UPDATE` (optional): Standard `true`. Lädt die kostenlose GeoIP-Datenbank DB-IP "IP to City Lite" (ca. 60 MB) einmal im Monat nach `/app/data/geoip`; `geoip-lite` bleibt der Rückfall. Mit `false` bleibt die App offline. Details: [geolocation.md](geolocation.md) (nur Englisch).
+- `BOUNCER_CLEANUP` (optional): Standard `true`. Die eigenen Einträge der App (`crowdsec-map` und `crowdsec-map@<ip>`) erscheinen in der Bouncer-Liste als «On demand» und lösen keine Warnung aus, weil die App Entscheidungen nur auf Abruf holt. Jede Neuerstellung des Containers (z. B. durch Watchtower oder Force Update) kann einen weiteren Eintrag `crowdsec-map@<ip>` hinterlassen. Beim Start löscht die App diese Altlasten selbst (`cscli bouncers delete`). Betroffen sind nur Einträge, die exakt `crowdsec-map@<ip>` heissen, nicht widerrufen sind und länger als `BOUNCER_STALE_MINUTES` (mindestens 10 Minuten) nichts geholt haben. Der eigene aktuelle Eintrag bleibt immer erhalten; lässt er sich nicht eindeutig erkennen, wird nichts gelöscht. Andere Bouncer (z. B. Firewall) fasst die App nie an. Braucht `CROWDSEC_CONTAINER` und den Docker-Socket; mit `false` abschalten.
 - Update von einer älteren Vorlage: Ein bereits erstellter Container behält seine alten Werte. Ist `CROWDSEC_CONTAINER` gesetzt (z. B. `crowdsec`), aber kein Docker-Socket-Pfad eingebunden, zeigen die Whitelists-Ansicht und «Allowlist IP» Docker-Fehler. Unter **Edit** entweder `CROWDSEC_CONTAINER` leeren (Weg A) oder den Docker-Socket-Pfad hinzufügen (Weg B), dann **Apply**.
 - Der LAPI-Modus kommt ohne Docker-Socket-Zugriff aus und wird empfohlen, wenn Watcher- oder Bouncer-Zugangsdaten vorhanden sind.
 
@@ -75,6 +91,10 @@ Für die IP-Untersuchung liest CrowdSec Map Datei-Akquisitionen automatisch aus 
 4. Im Container-Log die Meldung `LAPI automatic setup completed` prüfen und danach `LAPI_AUTO_SETUP` wieder auf `false` setzen.
 
 Wenn die Decisions-Ansicht ebenfalls LAPI statt `cscli` verwenden soll, zusätzlich `LAPI_AUTO_SETUP_DECISIONS` auf `true` setzen.
+
+## Diagnose
+
+Wenn nichts erscheint: Einstellungen (Zahnrad) > Diagnostics öffnen und «Run checks» drücken (die Oberfläche ist englisch). Rote Zeilen sagen, was zu beheben ist: LAPI-Adresse oder Login falsch, Docker-Socket nicht eingebunden, Containername falsch, Log-Ordner nicht lesbar oder `/app/data` (der Appdata-Pfad) nicht beschreibbar.
 
 ## Quellmodi
 

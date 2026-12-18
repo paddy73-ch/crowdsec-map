@@ -53,8 +53,19 @@ export async function deleteDecisionsForIp(value) {
 
 // Adds the IP to the "cs_map_allow" allowlist (CrowdSec 1.6.8+) and also
 // removes its current decisions, because an allowlist only affects new ones.
-export async function allowlistIp(value) {
+export const ALLOWLIST_DURATIONS = { "15m": "15m", "1h": "1h", "24h": "24h" };
+
+// Maps the UI choice to a cscli --expiration value. Empty or "permanent" means no expiry.
+export function parseAllowlistDuration(value) {
+  const text = String(value ?? "").trim();
+  if (!text || text === "permanent") return null;
+  if (!Object.hasOwn(ALLOWLIST_DURATIONS, text)) throw actionError("Duration must be permanent, 15m, 1h or 24h");
+  return ALLOWLIST_DURATIONS[text];
+}
+
+export async function allowlistIp(value, duration) {
   const ip = validateIp(value);
+  const expiration = parseAllowlistDuration(duration);
   if (!config.crowdsecContainer) {
     throw actionError(`Allowlisting is not enabled. ${SOCKET_SETUP_HINT}`, 501);
   }
@@ -64,13 +75,22 @@ export async function allowlistIp(value) {
   } catch (error) {
     if (!/already exist/i.test(`${error.stderr || ""}${error.stdout || ""}${error.message}`)) throw cscliError(error);
   }
+  const addArgs = ["allowlists", "add", ALLOWLIST_NAME, ip, "-d", "Added from CrowdSec Map", ...(expiration ? ["--expiration", expiration] : [])];
   try {
-    await runCscli(["allowlists", "add", ALLOWLIST_NAME, ip, "-d", "Added from CrowdSec Map"]);
+    await runCscli(addArgs);
   } catch (error) {
-    if (!/already|exist/i.test(`${error.stderr || ""}${error.stdout || ""}${error.message}`)) throw cscliError(error);
+    const text = `${error.stderr || ""}${error.stdout || ""}${error.message}`;
+    if (!/already|exist/i.test(text)) throw cscliError(error);
+    // Already listed: replace the entry so the chosen duration applies (also back to permanent).
+    try {
+      await runCscli(["allowlists", "remove", ALLOWLIST_NAME, ip]);
+      await runCscli(addArgs);
+    } catch (retryError) {
+      throw cscliError(retryError);
+    }
   }
   const removed = await deleteDecisionsForIp(ip);
-  return { ip, allowlist: ALLOWLIST_NAME, decisionsMessage: removed.message };
+  return { ip, allowlist: ALLOWLIST_NAME, expiration: expiration || "", decisionsMessage: removed.message };
 }
 
 // Removes one entry (IP or CIDR range) from an allowlist. It only edits the
@@ -100,12 +120,12 @@ export function validateAllowlistValue(value) {
   return text;
 }
 
-async function runCscli(args) {
+export async function runCscli(args) {
   return execFileAsync("docker", ["exec", config.crowdsecContainer, "cscli", ...args], { timeout: 15000, maxBuffer: 1024 * 1024 });
 }
 
 export const SOCKET_SETUP_HINT = "This feature needs the Docker socket. Compose: uncomment CROWDSEC_CONTAINER and the /var/run/docker.sock volume, then run docker compose up -d. Unraid: set 'CrowdSec Container' and 'Docker Socket' in the container settings. Or run the setup script with its Docker socket option. Warning: the socket gives the app root-equivalent access to the host.";
-const DOCKER_HINT = "Docker is not reachable. Mount /var/run/docker.sock into the CrowdSec Map container (the container user is added to the socket's group automatically; with a group-0 socket use group_add or RUN_AS_ROOT=true), or remove CROWDSEC_CONTAINER to use the LAPI only.";
+export const DOCKER_HINT = "Docker is not reachable. Mount /var/run/docker.sock into the CrowdSec Map container (the container user is added to the socket's group automatically; with a group-0 socket use group_add or RUN_AS_ROOT=true), or remove CROWDSEC_CONTAINER to use the LAPI only.";
 
 export function isDockerUnavailable(error) {
   const text = `${error?.code || ""} ${error?.stderr || ""} ${error?.stdout || ""} ${error?.message || ""}`;

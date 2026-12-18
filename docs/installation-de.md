@@ -10,11 +10,11 @@ English: [installation.md](installation.md). Der Ablauf ist immer gleich: **1. V
 | Laufendes CrowdSec mit erreichbarer LAPI | Echte Daten | Standard `http://crowdsec:8080`. Ohne LAPI zeigt die Map Beispieldaten |
 | Watcher-(Machine-)Login `LAPI_LOGIN` + `LAPI_PASSWORD` | Alerts, History, «Delete decision» ohne Socket | Legt das Skript an (oder `cscli machines add crowdsec-map --auto`) |
 | Bouncer-Key `LAPI_API_KEY` | Decisions-Ansicht | Legt das Skript an (oder `cscli bouncers add crowdsec-map`) |
-| `CROWDSEC_CONTAINER` + Docker-Socket | `cscli`-Fallback, Whitelists-Ansicht, «Allowlist IP», Log-Erkennung | Optional. Der Socket gibt praktisch Root-Rechte auf dem Host. Beides setzen oder beides leer lassen |
+| `CROWDSEC_CONTAINER` + Docker-Socket | `cscli`-Fallback, Whitelists-Ansicht, «Allowlist IP», Bouncer-Status, Log-Erkennung | Optional. Der Socket gibt praktisch Root-Rechte auf dem Host. Beides setzen oder beides leer lassen |
 | CrowdSec 1.6.8+ | Whitelists-Ansicht, «Allowlist IP» | Allowlists gibt es in älteren Versionen nicht |
 | Proxy-Zugriffslogs + `PROTECTION_LOG_PATHS` | Protection-Ansicht | Zoraxy oder Nginx Proxy Manager (NPM), schreibgeschützt eingebunden |
-| `ACTIONS_ENABLED=true` | Buttons «Delete decision» / «Allowlist IP» | Die App hat kein Login: nur im vertrauenswürdigen LAN oder hinter Authentifizierung |
-| `AUTH_USER` + `AUTH_PASSWORD` (optional `AUTH_SCOPE=actions`) | Login für die App | Standardmässig aus. Mit `AUTH_SCOPE=actions` bleibt das Ansehen offen und nur Änderungen («Delete decision», «Allowlist IP», Whitelists, «Update now») fragen nach dem Passwort. Optional: Passkeys unter Einstellungen > Passkeys hinterlegen (nur über HTTPS, siehe README, Abschnitt «Login»). Das Passwort steht in der Env-Datei oder im `environment:`-Block des Containers (z. B. `crowdsec-map.env`); danach Container neu starten |
+| `ACTIONS_ENABLED=true` | Buttons «Delete decision» / «Allowlist IP» («Allowlist IP» wahlweise dauerhaft oder für 15 Min., 1 Std. oder 24 Std.) | Die App hat kein Login: nur im vertrauenswürdigen LAN oder hinter Authentifizierung |
+| `AUTH_USER` + `AUTH_PASSWORD` (optional `AUTH_SCOPE=actions`) | Login für die App | Standardmässig aus. Mit `AUTH_SCOPE=actions` bleibt das Ansehen offen und nur Änderungen («Delete decision», «Allowlist IP», Whitelists, «Update now») fragen nach dem Passwort. Optional: Passkeys unter Einstellungen > Passkeys hinterlegen (nur über HTTPS mit Domainnamen; über `http://` oder eine IP-Adresse zeigen die Einstellungen stattdessen einen Hinweis, siehe README, Abschnitt «Login»). Das Passwort steht in der Env-Datei oder im `environment:`-Block des Containers (z. B. `crowdsec-map.env`); danach Container neu starten |
 | `TRUST_PROXY=true` (Standard) | Hinter einem Reverse Proxy | Ohne Authentifizierung nicht ins Internet freigeben |
 
 Minimum für eigene Daten: erreichbare LAPI + Watcher-Login (+ Bouncer-Key für Decisions). Alles andere ist optional.
@@ -50,6 +50,8 @@ Es aktiviert **nicht** `ACTIONS_ENABLED` und setzt **nicht** `PROTECTION_LOG_PAT
 3. `http://<host>:8088` öffnen.
 4. Optional in der `.env`: `ACTIONS_ENABLED=true` (Warnung oben beachten), `PROTECTION_LOG_PATHS` plus schreibgeschützte Einbindung des Zoraxy-/NPM-Logordners (NPM-Beispiel: `/path/to/npm/data/logs:/host-logs:ro` einbinden, `PROTECTION_LOG_PATHS=/host-logs/*_access.log`), `HOME_LAT`/`HOME_LON`, `UPDATE_CHECK=false` (schaltet die Prüfung auf neue Releases bei GitHub ab; standardmässig zeigt ein gelbes Symbol neben der Version, dass ein Update existiert, dann `docker compose pull && docker compose up -d` ausführen; der Pfeilkreis-Knopf neben dem Zahnrad prüft sofort erneut), `WATCHTOWER_URL` plus `WATCHTOWER_TOKEN` (fügt einen Knopf **Update now** hinzu, braucht Watchtower, siehe [Update button](../README.md#update-button-watchtower)). Optionale Gotify-Meldung bei neuen Releases: `GOTIFY_URL`, `GOTIFY_TOKEN`, `APP_URL` (siehe README, «Gotify message for new releases»).
 5. Prüfen: `bash scripts/autosetup-crowdsec-map.sh --check`.
+
+> **Etwas funktioniert nicht?** Einstellungen (Zahnrad) > Diagnostics öffnen und «Run checks» drücken. Die Seite prüft LAPI, Login, Docker-Socket, Logdateien und Datenordner und sagt, was zu beheben ist (README, Abschnitt «Diagnostics»; die Oberfläche selbst ist englisch).
 
 ## Variante B: Unraid
 

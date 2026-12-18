@@ -11,10 +11,13 @@ import { DataSourceBanner, Toolbar } from "./components/Toolbar.jsx";
 import { readStoredHideInternal, readStoredHome, readStoredRefreshSeconds, readStoredTheme, withoutInternalAlerts } from "./lib/storage.js";
 import { HiddenMenuModal } from "./components/HiddenMenuModal.jsx";
 import { ProtectionView } from "./views/ProtectionView.jsx";
+import { BouncerBanner } from "./components/BouncerStatus.jsx";
+import { useBouncers } from "./lib/useBouncers.js";
 import { WhitelistsView } from "./views/WhitelistsView.jsx";
 import { DecisionsView } from "./views/DecisionsView.jsx";
 import { HistoryView } from "./views/HistoryView.jsx";
 import { IpDetailModal } from "./components/IpDetailModal.jsx";
+import { LazyModal } from "./components/ModalBoundary.jsx";
 import { MapPlaceholder } from "./map/MapPlaceholder.jsx";
 import { AgeLegend } from "./components/AgeLegend.jsx";
 
@@ -22,10 +25,22 @@ import { AgeLegend } from "./components/AgeLegend.jsx";
 // the settings modal (also draws the map) and the changelog (bundled CHANGELOG.md).
 const WorldMap = lazy(() => import("./map/WorldMap.jsx").then((module) => ({ default: module.WorldMap })));
 const ExpandedMapModal = lazy(() => import("./map/WorldMap.jsx").then((module) => ({ default: module.ExpandedMapModal })));
-const SettingsModal = lazy(() => import("./components/SettingsModal.jsx").then((module) => ({ default: module.SettingsModal })));
-const ChangelogModal = lazy(() => import("./components/ChangelogModal.jsx").then((module) => ({ default: module.ChangelogModal })));
+const loadSettingsModal = () => import("./components/SettingsModal.jsx");
+const loadChangelogModal = () => import("./components/ChangelogModal.jsx");
+const SettingsModal = lazy(() => loadSettingsModal().then((module) => ({ default: module.SettingsModal })));
+const ChangelogModal = lazy(() => loadChangelogModal().then((module) => ({ default: module.ChangelogModal })));
 
 export function App() {
+  // Fetch the modal chunks once the page is idle so the first open is not a cold load.
+  useEffect(() => {
+    const preload = () => { loadSettingsModal().catch(() => {}); loadChangelogModal().catch(() => {}); };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(preload, { timeout: 5000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(preload, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
   const [source, setSource] = useState("auto");
   const [refreshSeconds, setRefreshSeconds] = useState(readStoredRefreshSeconds);
   const [theme, setTheme] = useState(readStoredTheme);
@@ -35,6 +50,7 @@ export function App() {
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [updateStatus, setUpdateStatus] = useState(null);
   const [updateChecking, setUpdateChecking] = useState(false);
+  const bouncers = useBouncers();
 
   // Manual check: the server skips its 6 h cache and asks GitHub again.
   const checkForUpdate = useCallback(async () => {
@@ -145,7 +161,7 @@ export function App() {
 
   return (
     <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
-      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} />
+      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} bouncers={bouncers} />
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
           view={view}
@@ -162,13 +178,12 @@ export function App() {
           onOpenHiddenMenu={() => setHiddenMenuOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
           updateStatus={updateStatus}
-          updateChecking={updateChecking}
-          onCheckUpdate={checkForUpdate}
           onOpenChangelog={() => setChangelogOpen(true)}
         />
         {view === "live" ? (
           <>
             <DataSourceBanner error={error} sourceError={data?.sourceError} sampleFallback={data?.sampleFallback} warning={data?.warning} source={data?.source} />
+            <BouncerBanner bouncers={bouncers} />
             <LiveFilterBar filters={filters} setFilters={setFilters} options={filterOptions} resultCount={filteredAttacks.length} totalCount={attacks.length} />
             <div className="liveMapStack">
               <Suspense fallback={<MapPlaceholder />}><WorldMap attacks={filteredAttacks} home={homeOverride || data?.home} initialLoading={loading && !data} onExpand={() => { setSelectedMapGroup(null); setMapExpanded(true); }} /></Suspense>
@@ -189,8 +204,8 @@ export function App() {
         ) : (
           <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
-        {settingsOpen && <Suspense fallback={null}><SettingsModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></Suspense>}
-        {changelogOpen && <Suspense fallback={null}><ChangelogModal updateStatus={updateStatus} onClose={() => setChangelogOpen(false)} /></Suspense>}
+        {settingsOpen && <LazyModal onClose={() => setSettingsOpen(false)}><SettingsModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></LazyModal>}
+        {changelogOpen && <LazyModal onClose={() => setChangelogOpen(false)}><ChangelogModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onClose={() => setChangelogOpen(false)} /></LazyModal>}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>
       {metricMode && (
