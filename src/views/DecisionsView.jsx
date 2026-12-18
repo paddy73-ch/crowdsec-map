@@ -2,13 +2,28 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
 import { Metric } from "../components/Metrics.jsx";
 import { SortButton } from "../lib/tableSort.jsx";
+import { DECISIONS_FILTER_STORAGE_KEY } from "../lib/constants.js";
 import { formatRelativeTime, isIpv4 } from "../lib/format.js";
+
+function readStoredDecisionsFilter() {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(DECISIONS_FILTER_STORAGE_KEY) || "{}");
+    return {
+      query: typeof stored.query === "string" ? stored.query : "",
+      origin: typeof stored.origin === "string" ? stored.origin : ""
+    };
+  } catch {
+    return { query: "", origin: "" };
+  }
+}
 
 export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   const [decisions, setDecisions] = useState(null);
-  const [query, setQuery] = useState("");
-  const [appliedQuery, setAppliedQuery] = useState("");
-  const [originFilter, setOriginFilter] = useState("");
+  // The filters stay until the user clears them: restored from localStorage after tab switches and reloads.
+  const [initialFilter] = useState(readStoredDecisionsFilter);
+  const [query, setQuery] = useState(initialFilter.query);
+  const [appliedQuery, setAppliedQuery] = useState(initialFilter.query);
+  const [originFilter, setOriginFilter] = useState(initialFilter.origin);
   const [offset, setOffset] = useState(0);
   const [sort, setSort] = useState("");
   const [direction, setDirection] = useState("asc");
@@ -16,6 +31,15 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   const [error, setError] = useState("");
   // Manual expand/collapse per IP group; groups without an entry follow the server's auto-expand hint (search hits).
   const [expanded, setExpanded] = useState({});
+
+  useEffect(() => {
+    try {
+      if (appliedQuery || originFilter) window.localStorage.setItem(DECISIONS_FILTER_STORAGE_KEY, JSON.stringify({ query: appliedQuery, origin: originFilter }));
+      else window.localStorage.removeItem(DECISIONS_FILTER_STORAGE_KEY);
+    } catch {
+      // storage unavailable: the filter just won't survive a reload
+    }
+  }, [appliedQuery, originFilter]);
 
   useEffect(() => {
     setExpanded({});
