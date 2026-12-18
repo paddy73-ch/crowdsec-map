@@ -212,6 +212,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `BOUNCER_STALE_MINUTES` | Default `10`. Minutes without an API pull after which a bouncer is flagged as not pulling (banner and red entry). `0` turns the warning off and only lists the bouncers. Raise it if a bouncer polls rarely. Needs `CROWDSEC_CONTAINER` and the Docker socket |
 | `BOUNCER_CLEANUP` | Default `true`. At startup the app deletes old `crowdsec-map@<ip>` bouncer entries that earlier container recreates left behind (`cscli bouncers delete`). Only entries named exactly `crowdsec-map@<ip>` that have not pulled for `BOUNCER_STALE_MINUTES` (at least 10) are touched, and only when the app can tell which entry is its own (by its API key, or by the entry that pulls right after the app used its key once); that one is always kept and nothing is deleted if it cannot be identified. Other bouncers are never touched. Needs `CROWDSEC_CONTAINER` and the Docker socket. Set `false` to turn it off |
 | `ASN_LOOKUP` | Default `true`. For alerts without an AS name (typically alerts injected through the LAPI, e.g. by the Home Assistant login-ban script) the app asks the free Team Cymru IP-to-ASN DNS service. Only the IP of such alerts is sent, internal IPs never, results are cached for 24 hours. DNS queries wait up to 3 seconds with one retry. A failed lookup is retried once and tried again after a minute; repeated failures are logged as `ASN lookup for … failed`. Set `false` to stay fully offline, see [docs/geolocation.md](docs/geolocation.md) |
+| `GEOIP_UPDATE` | Default `true`. Once a month the app downloads the free DB-IP "IP to City Lite" database into `GEOIP_DIR` (default `data/geoip`, about 60 MB download) and uses it for IP locations; the bundled `geoip-lite` database stays the fallback. Set `false` to keep the app fully offline. See [docs/geolocation.md](docs/geolocation.md). |
 | `HOME_LAT` / `HOME_LON` | Optional manual coordinates of the home pin on the map (both required). Can be overridden per browser under Settings > Home location, see [docs/geolocation.md](docs/geolocation.md) |
 | `HISTORY_FILE` | Legacy JSONL history source used once during automatic SQLite migration |
 | `HISTORY_DATABASE_FILE` | Persistent SQLite history database, default `data/history.sqlite`; existing JSONL data is migrated automatically |
@@ -382,10 +383,14 @@ http://localhost:8088/api/attacks
 
 ## Notes
 
-- If CrowdSec does not provide coordinates, the app tries to resolve locations with the offline `geoip-lite` database. Accuracy limits and the home pin (`HOME_LAT` / `HOME_LON`, Settings > Home location) are described in [docs/geolocation.md](docs/geolocation.md).
+- If CrowdSec does not provide coordinates, the app tries to resolve locations with the local GeoIP databases (DB-IP Lite, downloaded monthly, with the bundled `geoip-lite` as fallback). Accuracy limits and the home pin (`HOME_LAT` / `HOME_LON`, Settings > Home location) are described in [docs/geolocation.md](docs/geolocation.md).
 - If `DATA_SOURCE=auto` cannot reach a real source, the app falls back to sample data and shows an amber banner above the map. With an explicit source such as `DATA_SOURCE=lapi-alerts` it never falls back to sample data: when the source fails you get a red error banner and an empty map.
 - The LAPI watcher token is renewed automatically: if the LAPI answers 401 (for example after the CrowdSec container restarted), CrowdSec Map logs in again and retries the request once.
 - Using `cscli` from a separate container requires Docker socket access. Use LAPI if you want to avoid mounting the Docker socket.
+
+## Attribution
+
+IP geolocation data: [IP Geolocation by DB-IP](https://db-ip.com) (IP to City Lite, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 
 ## License
 

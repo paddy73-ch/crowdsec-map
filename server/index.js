@@ -1,3 +1,4 @@
+import { startGeoDbUpdater } from "./geoDb.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
@@ -395,6 +396,7 @@ app.listen(config.port, () => {
     console.warn("AUTH_USER and AUTH_PASSWORD must both be set for Basic Auth; it is disabled.");
   }
   startUpdateNotifier();
+  startGeoDbUpdater();
   autoConfigureLapiCredentials()
     .then((result) => result.configured && console.log(`LAPI automatic setup completed (alerts: ${result.alerts}, decisions: ${result.decisions})`))
     .catch((error) => console.error(`LAPI automatic setup failed: ${error.message}`));

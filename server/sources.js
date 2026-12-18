@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import vm from "node:vm";
-import geoip from "geoip-lite";
+import { lookupGeo } from "./geoDb.js";
 import { config } from "./config.js";
 import { fetchWithWatcherToken, lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey } from "./lapiCredentials.js";
@@ -13,7 +13,7 @@ import { sampleAlerts } from "./sampleData.js";
 export function decisionCountry(given, ip) {
   if (given) return given;
   try {
-    return (ip && geoip.lookup(String(ip))?.country) || "";
+    return (ip && lookupGeo(ip)?.country) || "";
   } catch {
     return "";
   }
