@@ -148,6 +148,7 @@ export async function readLapiDecisionOverview(options = {}) {
   const now = Date.now();
   if (!decisionCache || options.refresh || decisionCache.expiresAt <= now) {
     const data = normalizeCrowdSecPayload(await fetchLapiDecisions(0), "lapi-decisions");
+    await fillCountriesFromAlerts(data.alerts);
     decisionCache = {
       items: data.alerts,
       cachedAt: new Date().toISOString(),
@@ -156,6 +157,33 @@ export async function readLapiDecisionOverview(options = {}) {
   }
 
   return buildDecisionOverview(decisionCache.items, options, decisionCache.cachedAt);
+}
+
+// Decisions carry no country; the bundled GeoIP database misses newer ranges. CrowdSec itself knows the country
+// of every IP it raised an alert for, so decisions still without one take it from the alert of the same address.
+// Best-effort: a failing alert request leaves the decisions as they are.
+export function applyAlertCountries(decisions, alerts) {
+  const missing = decisions.filter((item) => !item.country && item.ip);
+  if (!missing.length) return decisions;
+  const byIp = new Map();
+  for (const alert of alerts || []) {
+    if (alert.ip && alert.country && !byIp.has(alert.ip)) byIp.set(alert.ip, alert.country);
+  }
+  for (const item of missing) {
+    const country = byIp.get(item.ip);
+    if (country) item.country = country;
+  }
+  return decisions;
+}
+
+async function fillCountriesFromAlerts(decisions) {
+  if (!decisions.some((item) => !item.country && item.ip)) return;
+  try {
+    const alerts = await readLapiAlerts();
+    applyAlertCountries(decisions, alerts.alerts);
+  } catch {
+    // Keep the decisions without a country.
+  }
 }
 
 export function buildDecisionOverview(decisions, options, cachedAt) {

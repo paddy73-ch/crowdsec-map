@@ -140,3 +140,10 @@ test("decisionCountry keeps a given country and falls back to GeoIP", async () =
   assert.equal(decisionCountry("", "8.8.8.8"), "US");
   assert.equal(decisionCountry("", "not-an-ip"), "");
 });
+
+test("applyAlertCountries fills missing countries from alerts of the same IP", async () => {
+  const { applyAlertCountries } = await import("../server/sources.js");
+  const decisions = [{ ip: "1.1.1.1", country: "" }, { ip: "2.2.2.2", country: "CH" }, { ip: "3.3.3.3", country: "" }];
+  applyAlertCountries(decisions, [{ ip: "1.1.1.1", country: "BG" }, { ip: "2.2.2.2", country: "US" }]);
+  assert.deepEqual(decisions.map((item) => item.country), ["BG", "CH", ""]);
+});
