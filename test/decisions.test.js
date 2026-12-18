@@ -133,3 +133,10 @@ test("groupDecisions takes the country from any decision of the address", async 
   const [group] = groupDecisions(items, items, false);
   assert.equal(group.country, "CH");
 });
+
+test("decisionCountry keeps a given country and falls back to GeoIP", async () => {
+  const { decisionCountry } = await import("../server/sources.js");
+  assert.equal(decisionCountry("CH", "8.8.8.8"), "CH");
+  assert.equal(decisionCountry("", "8.8.8.8"), "US");
+  assert.equal(decisionCountry("", "not-an-ip"), "");
+});
