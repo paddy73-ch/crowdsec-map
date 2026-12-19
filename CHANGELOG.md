@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.7.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.7.1...v1.7.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* correct Decisions view pagination and add page size selector ([#132](https://github.com/paddy73-ch/crowdsec-map/issues/132)) ([b186bff](https://github.com/paddy73-ch/crowdsec-map/commit/b186bffd640161bd5d46d11555892129ae6f8588))
+
 ## [1.7.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.7.0...v1.7.1) (2026-12-19)
 
 
