@@ -20,9 +20,14 @@ const FIRST_CHECK_DELAY_MS = 20 * 1000;
 let reader = null;
 let status = { source: "geoip-lite", month: "", error: "", checkedAt: "" };
 
-export function lookupGeo(ip) {
-  if (!ip) return null;
-  const value = String(ip);
+// Lookup results are cached per IP: the same IPs are looked up on every
+// dashboard rebuild (each /api/attacks response is rebuilt when its cache
+// expires), and a maxmind lookup is far more expensive than a memory hit.
+// The database only changes when a new month is downloaded, so the cache is
+// cleared then.
+const lookupCache = new Map();
+
+function computeLookupGeo(value) {
   if (reader) {
     try {
       const record = reader.get(value);
@@ -45,6 +50,15 @@ export function lookupGeo(ip) {
   } catch {
     return null;
   }
+}
+
+export function lookupGeo(ip) {
+  if (!ip) return null;
+  const value = String(ip);
+  if (lookupCache.has(value)) return lookupCache.get(value);
+  const result = computeLookupGeo(value);
+  lookupCache.set(value, result);
+  return result;
 }
 
 export function geoDbStatus() {
@@ -82,6 +96,7 @@ export async function loadGeoDb(dir = config.geoipDir, open = openReader) {
     const file = path.join(dir, FILE_NAME);
     await fs.access(file);
     reader = await open(file);
+    lookupCache.clear();
     status = { ...status, source: "dbip-lite", month: (await readMeta(dir)).month || "", error: "" };
   } catch (error) {
     if (error?.code !== "ENOENT") status = { ...status, error: `load failed: ${error.message}` };
@@ -109,6 +124,7 @@ async function download(month, dir, fetchImpl, open) {
     await fs.rename(temp, path.join(dir, FILE_NAME));
     await fs.writeFile(path.join(dir, META_NAME), JSON.stringify({ month, downloadedAt: new Date().toISOString() }));
     reader = fresh;
+    lookupCache.clear();
     status = { source: "dbip-lite", month, error: "", checkedAt: new Date().toISOString() };
     return true;
   } finally {

@@ -26,6 +26,7 @@ The app downloads the free [DB-IP](https://db-ip.com) "IP to City Lite" database
 - `GEOIP_UPDATE=false` turns the download off; the bundled `geoip-lite` database is then the only source.
 - The container needs outbound HTTPS to `download.db-ip.com`. Only the download request is sent, no IP address of yours.
 - The database holds roughly 130 MB in memory while it is loaded, like `geoip-lite`.
+- Each IP lookup is cached in memory for the running process, so the same IP is only looked up once; the cache is cleared when a new database is loaded.
 - The app logs `GeoIP: using DB-IP Lite <month>` at start and `GeoIP update failed: ...` if a download fails.
 
 IP Geolocation by [DB-IP](https://db-ip.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

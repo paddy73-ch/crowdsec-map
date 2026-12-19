@@ -90,8 +90,13 @@ export function markDeletedByApp(ip, now = Date.now()) {
 export async function trackBans(activeBans, now = Date.now()) {
   await load();
   for (const [ip, at] of appDeleted) if (now - at > APP_DELETE_MEMORY_MS) appDeleted.delete(ip);
-  state = updateBanState(state, activeBans, now, new Set(appDeleted.keys()));
+  const next = updateBanState(state, activeBans, now, new Set(appDeleted.keys()));
+  // Only write the file when the state actually changed, so periodic
+  // refreshes without changes do not touch the disk.
+  if (JSON.stringify(next) !== JSON.stringify(state)) {
+    state = next;
+    save().catch((error) => console.warn(`Could not save ban state: ${error.message}`));
+  }
   for (const ip of Object.keys(state.ended)) if (state.ended[ip].at === now) appDeleted.delete(ip);
-  save().catch((error) => console.warn(`Could not save ban state: ${error.message}`));
   return Object.fromEntries(Object.entries(state.ended).map(([ip, info]) => [ip, info.status]));
 }

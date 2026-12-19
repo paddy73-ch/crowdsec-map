@@ -29,7 +29,7 @@ export const config = {
   // IP geolocation: monthly download of DB-IP Lite (CC BY 4.0) into this folder; geoip-lite is the fallback.
   geoipUpdate: parseBoolean(process.env.GEOIP_UPDATE, true),
   geoipDir: process.env.GEOIP_DIR || "data/geoip",
-  attacksCacheSeconds: Number(process.env.ATTACKS_CACHE_SECONDS || 5),
+  attacksCacheSeconds: Number(process.env.ATTACKS_CACHE_SECONDS || 30),
   demoSnapshotFile: process.env.DEMO_SNAPSHOT_FILE || "data/demo-snapshot.json",
   refreshSeconds: Number(process.env.REFRESH_SECONDS || 30),
   cscliCommand: process.env.CSCLI_COMMAND || "cscli alerts list -o json --limit 0",

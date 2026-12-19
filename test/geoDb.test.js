@@ -45,6 +45,15 @@ test("a broken download keeps the old database and reports the error", async () 
   await assert.rejects(fs.access(path.join(dir, "dbip-city-lite.mmdb")));
 });
 
+test("loading a new database clears the lookup cache", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "geodb-"));
+  await fs.writeFile(path.join(dir, "dbip-city-lite.mmdb"), Buffer.from("fake"));
+  await loadGeoDb(dir, fakeOpen);
+  assert.equal(lookupGeo("45.148.10.74").country, "NL");
+  await loadGeoDb(dir, async () => ({ get: (ip) => (ip === "45.148.10.74" ? { country: { iso_code: "DE" } } : null) }));
+  assert.equal(lookupGeo("45.148.10.74").country, "DE");
+});
+
 test("loadGeoDb without a downloaded file keeps working and lookups use geoip-lite", async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "geodb-"));
   await loadGeoDb(dir, fakeOpen);
