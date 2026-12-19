@@ -31,6 +31,8 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   const [error, setError] = useState("");
   // Manual expand/collapse per IP group; groups without an entry follow the server's auto-expand hint (search hits).
   const [expanded, setExpanded] = useState({});
+  // Page size (limit) - synced with server response, user can change via dropdown
+  const [limit, setLimit] = useState(50);
 
   useEffect(() => {
     try {
@@ -49,7 +51,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams({ limit: "100", offset: String(offset) });
+      const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
       if (appliedQuery) params.set("search", appliedQuery);
       if (originFilter) params.set("origin", originFilter);
       if (sort) {
@@ -61,12 +63,15 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setDecisions(payload);
+      // Sync offset/limit from server response (server clamps limit 1-200, default 50)
+      setOffset(payload.offset ?? 0);
+      setLimit(payload.limit ?? 50);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
       setLoading(false);
     }
-  }, [appliedQuery, direction, offset, originFilter, sort]);
+  }, [appliedQuery, direction, limit, offset, originFilter, sort]);
 
   useEffect(() => {
     loadDecisions();
@@ -100,6 +105,12 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
       setSort(field);
       setDirection("asc");
     }
+  };
+
+  const handleLimitChange = (event) => {
+    const newLimit = Number(event.target.value);
+    setLimit(newLimit);
+    setOffset(0);
   };
 
   const groups = decisions?.items.filter((item) => item.decisions.length > 1) || [];
@@ -190,10 +201,19 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
       </div>
 
       <footer className="decisionsPager">
-        <span>Cached {formatRelativeTime(decisions?.cachedAt)} · 50 IPs per page</span>
+        <label className="decisionsPagerLimit">
+          <span>IPs per page</span>
+          <select value={limit} onChange={handleLimitChange} disabled={loading} aria-label="IPs per page">
+            <option value={25}>25</option>
+            <option value={50}>50</option>
+            <option value={100}>100</option>
+            <option value={200}>200</option>
+          </select>
+        </label>
+        <span>Cached {formatRelativeTime(decisions?.cachedAt)}</span>
         <div>
-          <button type="button" disabled={offset === 0 || loading} onClick={() => setOffset((value) => Math.max(0, value - 50))}>Previous</button>
-          <strong>{offset + 1}–{Math.min(offset + 50, decisions?.groupCount || 0)} of {decisions?.groupCount || 0}</strong>
+          <button type="button" disabled={offset === 0 || loading} onClick={() => setOffset((value) => Math.max(0, value - limit))}>Previous</button>
+          <strong>{decisions?.offset !== undefined ? decisions.offset + 1 : offset + 1}–{Math.min((decisions?.offset ?? offset) + limit, decisions?.groupCount || 0)} of {decisions?.groupCount || 0}</strong>
           <button type="button" disabled={decisions?.nextOffset == null || loading} onClick={() => setOffset(decisions.nextOffset)}>Next</button>
         </div>
       </footer>
