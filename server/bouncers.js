@@ -88,12 +88,10 @@ export function findOwnEntry(payload, apiKey, now = Date.now()) {
   return fresh[0] || null;
 }
 
-export function findOwnLeftovers(payload, ours, now = Date.now(), minAgeMinutes = 10) {
+export function findOwnLeftovers(payload, ours) {
   if (!ours) return [];
-  const minAge = Math.max(1, minAgeMinutes) * 60 * 1000;
   return (Array.isArray(payload) ? payload : [])
     .filter((item) => item && item.name !== ours.name && LEFTOVER_NAME.test(String(item.name)) && !item.revoked)
-    .filter((item) => pullTime(item) === null || now - pullTime(item) > minAge)
     .map((item) => String(item.name));
 }
 
@@ -122,7 +120,7 @@ export async function cleanupOwnBouncers() {
     ours = findOwnEntry(payload, apiKey);
   }
   if (!ours) return { removed: [], reason: "own bouncer entry not identified, nothing deleted" };
-  const names = findOwnLeftovers(payload, ours, Date.now(), config.bouncerStaleMinutes);
+  const names = findOwnLeftovers(payload, ours);
   const removed = [];
   for (const name of names) {
     await runCscli(["bouncers", "delete", name]);
