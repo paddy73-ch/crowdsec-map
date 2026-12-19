@@ -5,6 +5,18 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.7.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.7.0...v1.7.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* increase limit for decisions query from 50 to 100 ([59bc67b](https://github.com/paddy73-ch/crowdsec-map/commit/59bc67bef3ebf535da7b9524f727e2227f5770e3))
+
+
+### Performance Improvements
+
+* cache geo lookups and polled read endpoints, raise the attacks cache default ([d50c638](https://github.com/paddy73-ch/crowdsec-map/commit/d50c6386930a77b54d6d06a99ed545335c8eaeff))
+
 ## [1.7.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.6.7...v1.7.0) (2026-12-18)
 
 
