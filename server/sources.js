@@ -26,6 +26,7 @@ let decisionCache = null;
 // can be reused for unchanged options instead of rebuilding it on every request.
 let decisionOverviewCache = null;
 const decisionOverviewSignature = (options) => JSON.stringify([
+  config.decisionsGroupable,
   String(options.search || "").trim(),
   String(options.origin || "").trim().toLowerCase(),
   Object.hasOwn(DECISION_FIELDS, options.sort) ? options.sort : "",
@@ -222,8 +223,10 @@ export function buildDecisionOverview(decisions, options, cachedAt) {
   const sorted = sort ? sortDecisions(filtered, sort, direction) : filtered;
   // One row per IP (or range): the decisions of the same address are folded into one group, so the table
   // and its pagination count addresses. Sorting orders the groups by their best-ranked decision.
-  const groups = groupDecisions(sorted, decisions, Boolean(query || originFilter));
-  const items = groups.slice(offset, offset + limit);
+  // With decisionsGroupable disabled, every decision is its own row (pre-grouping behavior).
+  const rows = config.decisionsGroupable ? groupDecisions(sorted, decisions, Boolean(query || originFilter)) : null;
+  const items = (rows || sorted).slice(offset, offset + limit);
+  const totalRows = rows ? rows.length : filtered.length;
   const blockedIpSummary = summarizeBlockedIps(filtered);
   const originSummary = originFilter ? summarizeBlockedIps(searched) : blockedIpSummary;
 
@@ -244,8 +247,8 @@ export function buildDecisionOverview(decisions, options, cachedAt) {
     direction,
     offset,
     limit,
-    groupCount: groups.length,
-    nextOffset: offset + limit < groups.length ? offset + limit : null,
+    groupCount: totalRows,
+    nextOffset: offset + limit < totalRows ? offset + limit : null,
     items
   };
 }

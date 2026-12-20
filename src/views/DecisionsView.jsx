@@ -113,7 +113,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     setOffset(0);
   };
 
-  const groups = decisions?.items.filter((item) => item.decisions.length > 1) || [];
+  const groups = decisions?.items.filter((item) => item.decisions && item.decisions.length > 1) || [];
   const allOpen = groups.length > 0 && groups.every((item) => Boolean(expanded[item.key]));
   const toggleAll = () => setExpanded(Object.fromEntries(groups.map((item) => [item.key, !allOpen])));
 
@@ -158,6 +158,18 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
             )}</th><th>{sortHeader("scope", "Scope")}</th><th>{sortHeader("country", "Country")}</th><th>{sortHeader("scenario", "Scenario / blocklist")}</th><th>{sortHeader("origin", "Origin")}</th><th>{sortHeader("duration", "Duration / until")}</th></tr></thead>
             <tbody>
               {decisions.items.map((item) => {
+                if (!item.decisions) {
+                  return (
+                    <tr className={isIpv4(item.ip) ? "clickableRow" : ""} key={item.id ?? item.ip} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip)}>
+                      <td><strong>{item.ip || item.value || "unknown"}</strong></td>
+                      <td>{item.scope || "Ip"}</td>
+                      <td>{item.country || "??"}</td>
+                      <td title={item.scenario}>{item.scenario || "unknown"}</td>
+                      <td>{item.origin || "unknown"}</td>
+                      <td title={item.until}>{item.duration || item.until || "active"}</td>
+                    </tr>
+                  );
+                }
                 const multiple = item.decisions.length > 1;
                 const open = multiple && Boolean(expanded[item.key]);
                 const single = item.decisions[0];
