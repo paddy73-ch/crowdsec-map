@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.7.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.7.2...v1.7.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* keep Decisions group rows collapsed by default ([#136](https://github.com/paddy73-ch/crowdsec-map/issues/136)) ([a3354a9](https://github.com/paddy73-ch/crowdsec-map/commit/a3354a97433005790516ab30f125d4a3969c0673))
+* remove only stale crowdsec-map@&lt;ip&gt; bouncer leftovers at startup ([#134](https://github.com/paddy73-ch/crowdsec-map/issues/134)) ([f43abb6](https://github.com/paddy73-ch/crowdsec-map/commit/f43abb6716adb39e76b0791de62f39ddc5a4c2d5))
+
 ## [1.7.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.7.1...v1.7.2) (2026-12-19)
 
 
