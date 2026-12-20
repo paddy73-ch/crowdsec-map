@@ -71,7 +71,7 @@ The Compose files do not mount the Docker socket by default (it is root-equivale
 Open the dashboard:
 
 ```text
-http://192.168.192.101:8088
+http://192.168.xxx.xxx:8088
 ```
 
 ### Deployment ports
@@ -80,24 +80,14 @@ The maintainer's setup on `.101` uses separate host ports:
 
 | Environment | Source | URL |
 | --- | --- | --- |
-| Production | image `ghcr.io/paddy73-ch/crowdsec-map:latest` (built from `main`) | `http://192.168.192.101:8088` |
-| Development | local build of a feature branch | `http://192.168.192.101:8089` |
-| Demo | `docker-compose.demo.yml` | `http://192.168.192.101:8090` |
+| Production | image `ghcr.io/paddy73-ch/crowdsec-map:latest` (built from `main`) | `http://192.168.xxx.xxx:8088` |
+| Demo | `docker-compose.demo.yml` | `http://192.168.xxx.xxx:8090` |
 
 Production pulls the published image; it is not built on the host. To update it:
 
 ```bash
 docker compose pull crowdsec-map && docker compose up -d --no-deps crowdsec-map
 ```
-
-To try a branch before merging, check it out and start the development deployment. It uses a separate
-container and persistent data volume, so it can run beside production:
-
-```bash
-docker compose -p crowdsec-map-dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
-```
-
-There is no long-lived `dev` branch: open a pull request against `main` and merge it when approved.
 
 ## Data Sources
 
