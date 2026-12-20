@@ -63,8 +63,9 @@ export function normalizeBouncers(payload, staleMinutes, now = Date.now()) {
 }
 
 // Every container recreate can leave another "crowdsec-map@<ip>" entry behind.
-// Only "crowdsec-map@<ip>" entries that are NOT the app's own current entry and
-// have not pulled for a while are deleted. The own entry is found by the
+// Only "crowdsec-map@<ip>" entries that are NOT the app's own current entry,
+// have not pulled for a while (within the last minute counts as live) and are
+// not revoked are deleted. The own entry is found by the
 // SHA-256 of our API key (how CrowdSec stores it, if cscli shows it) or, if not,
 // as the entry that pulled in the last minute after the app used its key once.
 // If the own entry cannot be identified, nothing is deleted.
@@ -88,12 +89,14 @@ export function findOwnEntry(payload, apiKey, now = Date.now()) {
   return fresh[0] || null;
 }
 
-export function findOwnLeftovers(payload, ours, now = Date.now(), minAgeMinutes = 10) {
+export function findOwnLeftovers(payload, ours, now = Date.now()) {
   if (!ours) return [];
-  const minAge = Math.max(1, minAgeMinutes) * 60 * 1000;
   return (Array.isArray(payload) ? payload : [])
     .filter((item) => item && item.name !== ours.name && LEFTOVER_NAME.test(String(item.name)) && !item.revoked)
-    .filter((item) => pullTime(item) === null || now - pullTime(item) > minAge)
+    .filter((item) => {
+      const time = pullTime(item);
+      return time === null || now - time > FRESH_MS;
+    })
     .map((item) => String(item.name));
 }
 
@@ -122,7 +125,7 @@ export async function cleanupOwnBouncers() {
     ours = findOwnEntry(payload, apiKey);
   }
   if (!ours) return { removed: [], reason: "own bouncer entry not identified, nothing deleted" };
-  const names = findOwnLeftovers(payload, ours, Date.now(), config.bouncerStaleMinutes);
+  const names = findOwnLeftovers(payload, ours);
   const removed = [];
   for (const name of names) {
     await runCscli(["bouncers", "delete", name]);
