@@ -187,3 +187,25 @@ test("decisionsGroupable=true (default) still groups decisions of the same IP", 
     config.decisionsGroupable = previous;
   }
 });
+
+test("DECISIONS_GROUPABLE_ORIGINS groups only the listed origins", async () => {
+  const { config } = await import("../server/config.js");
+  const previous = config.decisionsGroupableOrigins;
+  config.decisionsGroupableOrigins = ["crowdsec"];
+  try {
+    const rows = [
+      { id: 1, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "crowdsec", scenario: "ssh-bf" },
+      { id: 2, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "CrowdSec", scenario: "http-probing" },
+      { id: 3, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "capi", scenario: "blocklist" }
+    ];
+    const result = buildDecisionOverview(rows, {}, "now");
+    assert.equal(result.groupCount, 2);
+    assert.equal(result.items.length, 2);
+    assert.ok(result.items[0].decisions, "first row is a group for ip 1.1.1.1");
+    assert.equal(result.items[0].decisions.length, 2);
+    assert.ok(!("decisions" in result.items[1]), "second row is flat");
+    assert.equal(result.items[1].id, 3);
+  } finally {
+    config.decisionsGroupableOrigins = previous;
+  }
+});

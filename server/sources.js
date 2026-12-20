@@ -27,6 +27,7 @@ let decisionCache = null;
 let decisionOverviewCache = null;
 const decisionOverviewSignature = (options) => JSON.stringify([
   config.decisionsGroupable,
+  config.decisionsGroupableOrigins,
   String(options.search || "").trim(),
   String(options.origin || "").trim().toLowerCase(),
   Object.hasOwn(DECISION_FIELDS, options.sort) ? options.sort : "",
@@ -224,9 +225,11 @@ export function buildDecisionOverview(decisions, options, cachedAt) {
   // One row per IP (or range): the decisions of the same address are folded into one group, so the table
   // and its pagination count addresses. Sorting orders the groups by their best-ranked decision.
   // With decisionsGroupable disabled, every decision is its own row (pre-grouping behavior).
+  // decisionsGroupableOrigins limits grouping to the listed origins; other decisions stay individual rows.
   const rows = config.decisionsGroupable ? groupDecisions(sorted, decisions, Boolean(query || originFilter)) : null;
-  const items = (rows || sorted).slice(offset, offset + limit);
-  const totalRows = rows ? rows.length : filtered.length;
+  const ordered = rows ? orderDecisionRows(rows, sorted) : sorted;
+  const items = ordered.slice(offset, offset + limit);
+  const totalRows = ordered.length;
   const blockedIpSummary = summarizeBlockedIps(filtered);
   const originSummary = originFilter ? summarizeBlockedIps(searched) : blockedIpSummary;
 
@@ -257,12 +260,46 @@ function decisionGroupKey(decision) {
   return `${String(decision.scope || "ip").toLowerCase()}|${String(decision.ip || decision.value || "").trim().toLowerCase()}`;
 }
 
+// A decision is grouped only when grouping is enabled and its origin is in the configured origin list
+// (all origins when that list is empty).
+function isDecisionGroupable(decision) {
+  if (!config.decisionsGroupable) return false;
+  if (config.decisionsGroupableOrigins.length) {
+    const key = canonicalDecisionOrigin(decision.origin).key;
+    return config.decisionsGroupableOrigins.some((origin) => canonicalDecisionOrigin(origin).key === key);
+  }
+  return true;
+}
+
+// Merges the group rows into the sorted decision sequence: each group row takes the position of its first
+// decision, decisions that are not grouped (non-groupable origins) stay individual rows.
+function orderDecisionRows(rows, sorted) {
+  if (!rows.length) return sorted;
+  const byKey = new Map(rows.map((row) => [row.key, row]));
+  const seen = new Set();
+  const ordered = [];
+  for (const item of sorted) {
+    if (isDecisionGroupable(item)) {
+      const key = decisionGroupKey(item);
+      if (!seen.has(key)) {
+        seen.add(key);
+        const row = byKey.get(key);
+        if (row) ordered.push(row);
+      }
+    } else {
+      ordered.push(item);
+    }
+  }
+  return ordered;
+}
+
 // Builds one group per address from the (sorted) matching decisions. With an active search or origin filter
 // the group also carries the address's other decisions (matched: false), so a hit on a hidden scenario can
 // show its context. The UI keeps such groups collapsed by default.
 export function groupDecisions(matching, allDecisions, filterActive) {
   const groups = new Map();
   for (const decision of matching) {
+    if (!isDecisionGroupable(decision)) continue;
     const key = decisionGroupKey(decision);
     if (!groups.has(key)) groups.set(key, { key, decisions: [] });
     groups.get(key).decisions.push({ ...decision, matched: true });
@@ -271,6 +308,7 @@ export function groupDecisions(matching, allDecisions, filterActive) {
     const matchedSet = new Set(matching);
     for (const decision of allDecisions) {
       if (matchedSet.has(decision)) continue;
+      if (!isDecisionGroupable(decision)) continue;
       groups.get(decisionGroupKey(decision))?.decisions.push({ ...decision, matched: false });
     }
   }
