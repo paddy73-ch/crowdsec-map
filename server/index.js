@@ -17,6 +17,7 @@ import { groupCounts } from "./normalize.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { readActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
 import { trackBans } from "./banTracker.js";
+import { notifyNewBans } from "./banNotify.js";
 import { enrichAsn } from "./asnLookup.js";
 import { runDiagnostics } from "./diagnostics.js";
 import { readUpdateStatus, startUpdateNotifier } from "./updateStatus.js";
@@ -100,13 +101,19 @@ async function buildAttacksResponse(source) {
   ]);
 
   await enrichAsn(data.alerts);
-  const endedBans = config.demoMode || bans.warning ? {} : await trackBans(bans.activeBans);
-
+  const banTrack = config.demoMode || bans.warning
+    ? { ended: {}, added: [] }
+    : await trackBans(bans.activeBans);
+  const endedBans = banTrack.ended;
+  const newBans = banTrack.added;
   // History persistence must not hold up the live map. It is idempotent and
   // errors are logged for diagnostics instead of failing the dashboard load.
   if (data.source !== "lapi-decisions") {
     recordHistory(data.alerts).catch((error) => console.error(`Could not record alert history: ${error.message}`));
   }
+
+  // Ban notifications (webhook / Gotify) fire and forget; they never hold up the dashboard response.
+  notifyNewBans(newBans, data.source).catch((error) => console.error(`Ban notification failed: ${error.message}`));
 
   return {
     ...data,

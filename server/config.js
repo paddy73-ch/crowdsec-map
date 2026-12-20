@@ -50,6 +50,12 @@ export const config = {
   // Looks up the AS of alerts that CrowdSec gave none (e.g. injected via the LAPI).
   banTrackerFile: process.env.BAN_TRACKER_FILE || "data/ban-tracker.json",
   asnLookupEnabled: parseBoolean(process.env.ASN_LOOKUP, true),
+  // Ban-Benachrichtigungen bei neuen eigenen Bans (Origin crowdsec, nicht CAPI).
+  banNotifyEnabled: parseBoolean(process.env.BAN_NOTIFY_ENABLED, false),
+  banNotifyWebhookUrl: trimTrailingSlash(process.env.BAN_NOTIFY_WEBHOOK_URL || ""),
+  banNotifyGotifyUrl: trimTrailingSlash(process.env.BAN_NOTIFY_GOTIFY_URL || ""),
+  banNotifyGotifyToken: process.env.BAN_NOTIFY_GOTIFY_TOKEN || "",
+  banNotifyScenarios: parseList(process.env.BAN_NOTIFY_SCENARIOS || ""),
   // Optional manual override for the home pin. Both values must be valid.
   home: parseHome(process.env.HOME_LAT, process.env.HOME_LON),
   historyFile: process.env.HISTORY_FILE || "data/history.jsonl",

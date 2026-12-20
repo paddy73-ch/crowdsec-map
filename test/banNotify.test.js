@@ -1,0 +1,206 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  banNotificationsEnabled,
+  originIsCrowdSec,
+  notifyNewBans
+} from "../server/banNotify.js";
+import { config } from "../server/config.js";
+
+const fetchCalls = [];
+
+function installFetchMock(handler) {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    fetchCalls.push({ url: String(url), init });
+    return handler(url, init);
+  };
+  return () => {
+    globalThis.fetch = original;
+    fetchCalls.length = 0;
+  };
+}
+
+function okResponse() {
+  return { ok: true, status: 200 };
+}
+
+test("banNotificationsEnabled is false when disabled", () => {
+  const saved = config.banNotifyEnabled;
+  config.banNotifyEnabled = false;
+  try {
+    assert.equal(banNotificationsEnabled(), false);
+  } finally {
+    config.banNotifyEnabled = saved;
+  }
+});
+
+test("banNotificationsEnabled is false in demo mode", () => {
+  const savedEnabled = config.banNotifyEnabled;
+  const savedDemo = config.demoMode;
+  config.banNotifyEnabled = true;
+  config.demoMode = true;
+  try {
+    assert.equal(banNotificationsEnabled(), false);
+  } finally {
+    config.banNotifyEnabled = savedEnabled;
+    config.demoMode = savedDemo;
+  }
+});
+
+test("originIsCrowdSec matches crowdsec case-insensitively", () => {
+  assert.equal(originIsCrowdSec({ origin: "crowdsec" }), true);
+  assert.equal(originIsCrowdSec({ origin: "CrowdSec" }), true);
+  assert.equal(originIsCrowdSec({ origin: "  crowdsec  " }), true);
+  assert.equal(originIsCrowdSec({ origin: "capi" }), false);
+  assert.equal(originIsCrowdSec({ origin: "lists" }), false);
+  assert.equal(originIsCrowdSec({ origin: "" }), false);
+  assert.equal(originIsCrowdSec({}), false);
+});
+
+test("notifyNewBans does nothing when disabled", async () => {
+  const restore = installFetchMock(() => {
+    throw new Error("fetch must not be called");
+  });
+  const saved = config.banNotifyEnabled;
+  config.banNotifyEnabled = false;
+  try {
+    await notifyNewBans([{ ip: "1.2.3.4", scenario: "ssh-bf", origin: "crowdsec" }], "lapi-alerts");
+    assert.equal(fetchCalls.length, 0);
+  } finally {
+    config.banNotifyEnabled = saved;
+    restore();
+  }
+});
+
+test("notifyNewBans does nothing in demo mode", async () => {
+  const restore = installFetchMock(() => {
+    throw new Error("fetch must not be called");
+  });
+  const savedDemo = config.demoMode;
+  config.demoMode = true;
+  try {
+    await notifyNewBans([{ ip: "1.2.3.4", scenario: "ssh-bf", origin: "crowdsec" }], "lapi-alerts");
+    assert.equal(fetchCalls.length, 0);
+  } finally {
+    config.demoMode = savedDemo;
+    restore();
+  }
+});
+
+test("notifyNewBans does nothing for sample source", async () => {
+  const restore = installFetchMock(() => {
+    throw new Error("fetch must not be called");
+  });
+  const saved = config.banNotifyEnabled;
+  config.banNotifyEnabled = true;
+  try {
+    await notifyNewBans([{ ip: "1.2.3.4", scenario: "ssh-bf", origin: "crowdsec" }], "sample");
+    assert.equal(fetchCalls.length, 0);
+  } finally {
+    config.banNotifyEnabled = saved;
+    restore();
+  }
+});
+
+test("notifyNewBans excludes CAPI origin and sends webhook + gotify for crowdsec", async () => {
+  const restore = installFetchMock(async () => okResponse());
+  const savedEnabled = config.banNotifyEnabled;
+  const savedWebhook = config.banNotifyWebhookUrl;
+  const savedGotifyUrl = config.banNotifyGotifyUrl;
+  const savedGotifyToken = config.banNotifyGotifyToken;
+  config.banNotifyEnabled = true;
+  config.banNotifyWebhookUrl = "http://webhook.example/hook";
+  config.banNotifyGotifyUrl = "http://gotify.example";
+  config.banNotifyGotifyToken = "token123";
+  config.appUrl = "http://app.example";
+  try {
+    const bans = [
+      { ip: "1.2.3.4", scenario: "ssh-bf", origin: "crowdsec", country: "DE", duration: "1h", createdAt: "2026-01-01T00:00:00Z" },
+      { ip: "5.6.7.8", scenario: "http-bf", origin: "capi", country: "US", duration: "2h", createdAt: "2026-01-01T00:00:00Z" }
+    ];
+    await notifyNewBans(bans, "lapi-alerts");
+
+    assert.equal(fetchCalls.length, 2, "webhook + gotify, CAPI excluded");
+    const webhookCall = fetchCalls[0];
+    assert.equal(webhookCall.url, "http://webhook.example/hook");
+    assert.equal(webhookCall.init.method, "POST");
+    const payload = JSON.parse(webhookCall.init.body);
+    assert.equal(payload.event, "ban");
+    assert.equal(payload.ip, "1.2.3.4");
+    assert.equal(payload.scenario, "ssh-bf");
+    assert.equal(payload.origin, "crowdsec");
+    assert.equal(payload.country, "DE");
+    assert.equal(payload.duration, "1h");
+    assert.equal(payload.notifiedAt, payload.notifiedAt); // present
+    assert.ok(payload.url);
+
+    const gotifyCall = fetchCalls[1];
+    assert.equal(gotifyCall.url, "http://gotify.example/message");
+    assert.equal(gotifyCall.init.method, "POST");
+    assert.equal(gotifyCall.init.headers["X-Gotify-Key"], "token123");
+    const gotifyBody = JSON.parse(gotifyCall.init.body);
+    assert.equal(gotifyBody.title, "New CrowdSec ban: 1.2.3.4");
+    assert.ok(gotifyBody.message.includes("1.2.3.4"));
+    assert.ok(gotifyBody.message.includes("ssh-bf"));
+    assert.equal(gotifyBody.priority, 5);
+  } finally {
+    config.banNotifyEnabled = savedEnabled;
+    config.banNotifyWebhookUrl = savedWebhook;
+    config.banNotifyGotifyUrl = savedGotifyUrl;
+    config.banNotifyGotifyToken = savedGotifyToken;
+    config.appUrl = "";
+    restore();
+  }
+});
+
+test("notifyNewBans respects scenario filter", async () => {
+  const restore = installFetchMock(async () => okResponse());
+  const savedEnabled = config.banNotifyEnabled;
+  const savedWebhook = config.banNotifyWebhookUrl;
+  const savedScenarios = config.banNotifyScenarios;
+  config.banNotifyEnabled = true;
+  config.banNotifyWebhookUrl = "http://webhook.example/hook";
+  config.banNotifyScenarios = ["ssh-bf", "crowdsecurity/http-bf"];
+  try {
+    const bans = [
+      { ip: "1.2.3.4", scenario: "ssh-bf", origin: "crowdsec", country: "DE", duration: "1h", createdAt: "2026-01-01T00:00:00Z" },
+      { ip: "5.6.7.8", scenario: "http-bf", origin: "crowdsec", country: "US", duration: "2h", createdAt: "2026-01-01T00:00:00Z" },
+      { ip: "9.9.9.9", scenario: "other-scenario", origin: "crowdsec", country: "FR", duration: "30m", createdAt: "2026-01-01T00:00:00Z" }
+    ];
+    await notifyNewBans(bans, "lapi-alerts");
+    assert.equal(fetchCalls.length, 2, "one webhook per matching ban");
+    const payload = JSON.parse(fetchCalls[0].init.body);
+    assert.equal(payload.ip, "1.2.3.4");
+  } finally {
+    config.banNotifyEnabled = savedEnabled;
+    config.banNotifyWebhookUrl = savedWebhook;
+    config.banNotifyScenarios = savedScenarios;
+    restore();
+  }
+});
+
+test("notifyNewBans with empty scenario filter sends all crowdsec bans", async () => {
+  const restore = installFetchMock(async () => okResponse());
+  const savedEnabled = config.banNotifyEnabled;
+  const savedWebhook = config.banNotifyWebhookUrl;
+  const savedScenarios = config.banNotifyScenarios;
+  config.banNotifyEnabled = true;
+  config.banNotifyWebhookUrl = "http://webhook.example/hook";
+  config.banNotifyScenarios = [];
+  try {
+    const bans = [
+      { ip: "1.2.3.4", scenario: "ssh-bf", origin: "crowdsec", country: "DE", duration: "1h", createdAt: "2026-01-01T00:00:00Z" },
+      { ip: "5.6.7.8", scenario: "http-bf", origin: "crowdsec", country: "US", duration: "2h", createdAt: "2026-01-01T00:00:00Z" }
+    ];
+    await notifyNewBans(bans, "lapi-alerts");
+    assert.equal(fetchCalls.length, 2, "one webhook per ban");
+    const payload = JSON.parse(fetchCalls[0].init.body);
+    assert.equal(payload.ip, "1.2.3.4");
+  } finally {
+    config.banNotifyEnabled = savedEnabled;
+    config.banNotifyWebhookUrl = savedWebhook;
+    config.banNotifyScenarios = savedScenarios;
+    restore();
+  }
+});

@@ -14,6 +14,7 @@ const MAX_ENDED = 2000;
 
 let state = null;
 let loading = null;
+let seeded = false;
 const appDeleted = new Map();
 const APP_DELETE_MEMORY_MS = 10 * 60 * 1000;
 
@@ -86,11 +87,21 @@ export function markDeletedByApp(ip, now = Date.now()) {
   appDeleted.set(ip, now);
 }
 
-// Call with a successful active-ban read only. Returns { ip: "deleted" | "expired" | "ended" }.
+// Call with a successful active-ban read only. Returns { ended: { ip: "deleted" | "expired" | "ended" }, added: ban[] }.
+// `added` lists bans that were not active in the previous read (new bans). The first call
+// after startup seeds the state without reporting any ban as new, so already-active bans
+// do not trigger notifications on launch.
 export async function trackBans(activeBans, now = Date.now()) {
   await load();
   for (const [ip, at] of appDeleted) if (now - at > APP_DELETE_MEMORY_MS) appDeleted.delete(ip);
+  const previousActiveIps = new Set(Object.keys(state.active));
   const next = updateBanState(state, activeBans, now, new Set(appDeleted.keys()));
+  let added = [];
+  if (seeded) {
+    added = activeBans.filter((ban) => !previousActiveIps.has(ban.ip));
+  } else {
+    seeded = true;
+  }
   // Only write the file when the state actually changed, so periodic
   // refreshes without changes do not touch the disk.
   if (JSON.stringify(next) !== JSON.stringify(state)) {
@@ -98,5 +109,16 @@ export async function trackBans(activeBans, now = Date.now()) {
     save().catch((error) => console.warn(`Could not save ban state: ${error.message}`));
   }
   for (const ip of Object.keys(state.ended)) if (state.ended[ip].at === now) appDeleted.delete(ip);
-  return Object.fromEntries(Object.entries(state.ended).map(([ip, info]) => [ip, info.status]));
+  return {
+    ended: Object.fromEntries(Object.entries(state.ended).map(([ip, info]) => [ip, info.status])),
+    added
+  };
+}
+
+// Test helper: resets module state so each test starts from a fresh, unseeded tracker.
+export function resetBanTrackerForTesting() {
+  state = null;
+  loading = null;
+  seeded = false;
+  appDeleted.clear();
 }
