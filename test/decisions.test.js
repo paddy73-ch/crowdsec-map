@@ -88,11 +88,11 @@ test("decisions of the same IP are grouped into one row and pagination counts IP
   assert.equal(all.nextOffset, 1);
   assert.equal(all.items[0].decisionCount, 3);
   assert.equal(all.items[0].scenarioCount, 3);
-  assert.equal(all.items[0].expand, false);
+  assert.ok(!("expand" in all.items[0]));
   assert.deepEqual(all.items[0].origins, ["crowdsec", "lists"]);
 });
 
-test("a search hit on one scenario shows the IP, expanded, with the match flagged", () => {
+test("a search hit on one scenario shows the IP, collapsed, with the match flagged", () => {
   const rows = [
     { id: 1, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "crowdsec", scenario: "ssh-bf" },
     { id: 2, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "crowdsec", scenario: "http-crawl" },
@@ -102,7 +102,7 @@ test("a search hit on one scenario shows the IP, expanded, with the match flagge
   assert.equal(result.groupCount, 1);
   const [group] = result.items;
   assert.equal(group.ip, "1.1.1.1");
-  assert.equal(group.expand, true);
+  assert.ok(!("expand" in group));
   assert.deepEqual(group.decisions.map((item) => [item.scenario, item.matched]), [["http-crawl", true], ["ssh-bf", false]]);
 });
 
