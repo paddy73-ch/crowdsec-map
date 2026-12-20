@@ -5,6 +5,18 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.7.4](https://github.com/paddy73-ch/crowdsec-map/compare/v1.7.3...v1.7.4) (2026-12-20)
+
+
+### Bug Fixes
+
+* keep Decisions group rows collapsed by default ([#137](https://github.com/paddy73-ch/crowdsec-map/issues/137)) ([e4832af](https://github.com/paddy73-ch/crowdsec-map/commit/e4832af5f7baa28ac833ca7bbe86ba80800cfecd))
+
+
+### Performance Improvements
+
+* cache the decision overview and memoize duration parsing ([#139](https://github.com/paddy73-ch/crowdsec-map/issues/139)) ([977bca6](https://github.com/paddy73-ch/crowdsec-map/commit/977bca68131a2c82eac30b0d1bea1fa8affb0642))
+
 ## [1.7.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.7.2...v1.7.3) (2026-12-20)
 
 
