@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.9.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.8.0...v1.9.0) (2026-12-20)
+
+
+### Features
+
+* restrict decisions grouping to configured origins via DECISIONS_GROUPABLE_ORIGINS ([#143](https://github.com/paddy73-ch/crowdsec-map/issues/143)) ([f920a77](https://github.com/paddy73-ch/crowdsec-map/commit/f920a775109a6a7f6de421041095e2e90b873570))
+
 ## [1.8.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.7.4...v1.8.0) (2026-12-20)
 
 
