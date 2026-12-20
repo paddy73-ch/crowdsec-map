@@ -5,6 +5,19 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.10.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.9.0...v1.10.0) (2026-12-20)
+
+
+### Features
+
+* add Ban notifications via webhook (Home Assistant) and Gotify ([fe3b43a](https://github.com/paddy73-ch/crowdsec-map/commit/fe3b43a2a3cc97ebdb32d174af9446ad3c1f7e46))
+
+
+### Bug Fixes
+
+* Delete docker-compose.dev.yml ([#148](https://github.com/paddy73-ch/crowdsec-map/issues/148)) ([a0be997](https://github.com/paddy73-ch/crowdsec-map/commit/a0be997b989ee8296e6242b3e38fc8e7aef31f1c))
+* Update README with placeholder IPs and remove dev instructions ([#146](https://github.com/paddy73-ch/crowdsec-map/issues/146)) ([30c5be6](https://github.com/paddy73-ch/crowdsec-map/commit/30c5be65dc64e757a15d50f41c75d46299ab326f))
+
 ## [1.9.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.8.0...v1.9.0) (2026-12-20)
 
 
