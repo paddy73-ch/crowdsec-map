@@ -237,7 +237,7 @@ function decisionGroupKey(decision) {
 
 // Builds one group per address from the (sorted) matching decisions. With an active search or origin filter
 // the group also carries the address's other decisions (matched: false), so a hit on a hidden scenario can
-// show its context; `expand` tells the UI to open such groups on its own.
+// show its context. The UI keeps such groups collapsed by default.
 export function groupDecisions(matching, allDecisions, filterActive) {
   const groups = new Map();
   for (const decision of matching) {
@@ -267,7 +267,6 @@ export function groupDecisions(matching, allDecisions, filterActive) {
       origins,
       decisionCount: group.decisions.length,
       longestDuration: longestDecisionDuration(group.decisions),
-      expand: filterActive && group.decisions.length > 1 && group.decisions.some((item) => !item.matched),
       decisions: group.decisions
     };
   });

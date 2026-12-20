@@ -29,7 +29,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   const [direction, setDirection] = useState("asc");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  // Manual expand/collapse per IP group; groups without an entry follow the server's auto-expand hint (search hits).
+  // Manual expand/collapse per IP group; groups stay collapsed until expanded.
   const [expanded, setExpanded] = useState({});
   // Page size (limit) - synced with server response, user can change via dropdown
   const [limit, setLimit] = useState(50);
@@ -114,7 +114,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   };
 
   const groups = decisions?.items.filter((item) => item.decisions.length > 1) || [];
-  const allOpen = groups.length > 0 && groups.every((item) => expanded[item.key] ?? item.expand);
+  const allOpen = groups.length > 0 && groups.every((item) => Boolean(expanded[item.key]));
   const toggleAll = () => setExpanded(Object.fromEntries(groups.map((item) => [item.key, !allOpen])));
 
   const sortHeader = (field, label) => (
@@ -159,7 +159,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
             <tbody>
               {decisions.items.map((item) => {
                 const multiple = item.decisions.length > 1;
-                const open = multiple && (expanded[item.key] ?? item.expand);
+                const open = multiple && Boolean(expanded[item.key]);
                 const single = item.decisions[0];
                 const matchedCount = item.decisions.filter((entry) => entry.matched).length;
                 return [
