@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.8.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.7.4...v1.8.0) (2026-12-20)
+
+
+### Features
+
+* add DECISIONS_GROUPABLE to list decisions flat when disabled ([#140](https://github.com/paddy73-ch/crowdsec-map/issues/140)) ([71dbc7f](https://github.com/paddy73-ch/crowdsec-map/commit/71dbc7f89289eae9bbf155fb2aabae9429cb0c8c))
+
 ## [1.7.4](https://github.com/paddy73-ch/crowdsec-map/compare/v1.7.3...v1.7.4) (2026-12-20)
 
 
