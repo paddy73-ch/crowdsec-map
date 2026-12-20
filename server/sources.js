@@ -21,6 +21,18 @@ export function decisionCountry(given, ip) {
 
 const execFileAsync = promisify(execFile);
 let decisionCache = null;
+// Memoized decision overview, keyed by the options that buildDecisionOverview uses.
+// The decision list only changes when decisionCache is replaced, so the overview
+// can be reused for unchanged options instead of rebuilding it on every request.
+let decisionOverviewCache = null;
+const decisionOverviewSignature = (options) => JSON.stringify([
+  String(options.search || "").trim(),
+  String(options.origin || "").trim().toLowerCase(),
+  Object.hasOwn(DECISION_FIELDS, options.sort) ? options.sort : "",
+  options.direction === "desc" ? "desc" : "asc",
+  options.offset || 0,
+  options.limit === undefined ? null : options.limit
+]);
 const DECISION_FIELDS = {
   value: (item) => item.ip || item.value,
   ip: (item) => item.ip || item.value,
@@ -154,9 +166,16 @@ export async function readLapiDecisionOverview(options = {}) {
       cachedAt: new Date().toISOString(),
       expiresAt: now + 60_000
     };
+    decisionOverviewCache = null;
   }
 
-  return buildDecisionOverview(decisionCache.items, options, decisionCache.cachedAt);
+  const signature = decisionOverviewSignature(options);
+  if (decisionOverviewCache && decisionOverviewCache.signature === signature) {
+    return decisionOverviewCache.value;
+  }
+  const value = buildDecisionOverview(decisionCache.items, options, decisionCache.cachedAt);
+  decisionOverviewCache = { signature, value };
+  return value;
 }
 
 // Decisions carry no country; the bundled GeoIP database misses newer ranges. CrowdSec itself knows the country
@@ -386,9 +405,12 @@ function compareDecisionDurations(left, right) {
   return String(left || "").localeCompare(String(right || ""), undefined, { numeric: true, sensitivity: "base" });
 }
 
+const durationSecondsCache = new Map();
 function durationToSeconds(value) {
   const text = String(value || "").trim().toLowerCase();
   if (!text) return null;
+  let cached = durationSecondsCache.get(text);
+  if (cached !== undefined) return cached;
   let seconds = 0;
   let matchedLength = 0;
   for (const match of text.matchAll(/(\d+(?:\.\d+)?)([wdhms])/g)) {
@@ -396,7 +418,9 @@ function durationToSeconds(value) {
     seconds += Number(match[1]) * multiplier;
     matchedLength += match[0].length;
   }
-  return matchedLength === text.length ? seconds : null;
+  const result = matchedLength === text.length ? seconds : null;
+  durationSecondsCache.set(text, result);
+  return result;
 }
 
 // Custom regex searches run user-supplied patterns, so a catastrophic one such as
