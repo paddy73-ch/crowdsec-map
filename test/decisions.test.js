@@ -147,3 +147,43 @@ test("applyAlertCountries fills missing countries from alerts of the same IP", a
   applyAlertCountries(decisions, [{ ip: "1.1.1.1", country: "BG" }, { ip: "2.2.2.2", country: "US" }]);
   assert.deepEqual(decisions.map((item) => item.country), ["BG", "CH", ""]);
 });
+
+test("decisionsGroupable=false lists every decision as its own row", async () => {
+  const { config } = await import("../server/config.js");
+  const previous = config.decisionsGroupable;
+  config.decisionsGroupable = false;
+  try {
+    const rows = [
+      { id: 1, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "crowdsec", scenario: "ssh-bf" },
+      { id: 2, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "lists", scenario: "blocklist" },
+      { id: 3, ip: "2.2.2.2", value: "2.2.2.2", scope: "Ip", origin: "CAPI", scenario: "http-probing" }
+    ];
+    const result = buildDecisionOverview(rows, { limit: 2 }, "now");
+    assert.equal(result.groupCount, 3);
+    assert.equal(result.items.length, 2);
+    assert.deepEqual(result.items.map((item) => item.id), [1, 2]);
+    assert.equal(result.nextOffset, 2);
+    assert.ok(result.items.every((item) => !("decisions" in item)));
+  } finally {
+    config.decisionsGroupable = previous;
+  }
+});
+
+test("decisionsGroupable=true (default) still groups decisions of the same IP", async () => {
+  const { config } = await import("../server/config.js");
+  const previous = config.decisionsGroupable;
+  config.decisionsGroupable = true;
+  try {
+    const rows = [
+      { id: 1, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "crowdsec", scenario: "ssh-bf" },
+      { id: 2, ip: "1.1.1.1", value: "1.1.1.1", scope: "Ip", origin: "lists", scenario: "blocklist" },
+      { id: 3, ip: "2.2.2.2", value: "2.2.2.2", scope: "Ip", origin: "CAPI", scenario: "http-probing" }
+    ];
+    const result = buildDecisionOverview(rows, { limit: 1 }, "now");
+    assert.equal(result.groupCount, 2);
+    assert.equal(result.items.length, 1);
+    assert.ok(result.items[0].decisions);
+  } finally {
+    config.decisionsGroupable = previous;
+  }
+});
