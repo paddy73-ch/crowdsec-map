@@ -2069,6 +2069,7 @@ p {
 
 .hiddenMenuModal {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   width: min(760px, 100%);
   max-height: min(820px, calc(100dvh - 48px));
@@ -2081,6 +2082,7 @@ p {
 
 .hiddenMenuContent {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 0 18px 18px;
 }
@@ -4229,6 +4231,10 @@ button:not(:disabled):active,
   .homeInputs.passkeyForm { grid-template-columns: 1fr 1fr; }
   .homeInputs.passkeyForm label { grid-column: 1 / -1; }
   .homeInputs.passkeyForm button:only-of-type { grid-column: 1 / -1; }
+  .homeInputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .homeInputs button { white-space: normal; }
+  .settingsTabs { flex-wrap: wrap; }
+  .settingsTab { min-width: max-content; }
 }
 
 .scenarioLink {
