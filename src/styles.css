@@ -3839,6 +3839,29 @@ p {
   width: min(520px, 100%);
 }
 
+.settingsTabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.settingsTab {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid rgba(151, 181, 176, 0.18);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.settingsTabActive {
+  border-color: rgba(104, 221, 198, 0.5);
+  background: rgba(104, 221, 198, 0.08);
+}
+
 /* Settings lives in the sidebar on desktop so the toolbar layout stays unchanged;
    on narrow screens (sidebar hidden) the toolbar button is used instead. */
 .toolbar .settingsToggle { display: none; }
