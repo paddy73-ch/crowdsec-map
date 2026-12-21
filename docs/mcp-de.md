@@ -4,6 +4,8 @@ CrowdSec Map kann als [MCP](https://modelcontextprotocol.io)-Server dienen. Dami
 
 Standardmässig ist der Zugriff **aus** und **nur lesend**. Aktionen (bannen, löschen, Allowlist) gibt es nur, wenn du sie einzeln einschaltest, siehe [Aktionen](#aktionen-gefährlich).
 
+Alltag, Beispielfragen und Tipps: [CrowdsecMap-de.md](CrowdsecMap-de.md).
+
 ## Welcher Weg: Token oder Connector?
 
 | | Token (Claude Code, `claude_desktop_config.json`) | Connector (OAuth, Claude-App) |
