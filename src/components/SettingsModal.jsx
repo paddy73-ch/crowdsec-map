@@ -10,6 +10,7 @@ import { DiagnosticsSettings } from "./DiagnosticsSettings.jsx";
 
 // Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
 export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
+  const [tab, setTab] = useState("settings");
   return (
     <div className="modalBackdrop" role="presentation" onClick={onClose}>
       <section className="hiddenMenuModal settingsModal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}>
@@ -23,23 +24,32 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
           </button>
         </header>
         <div className="hiddenMenuContent">
-          <div className="settingsRow settingsVersion">
-            <span>Version <button type="button" className="versionLink" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button></span>
-            {updateStatus?.state === "update_available" && <button type="button" className="updateBadge" onClick={onOpenChangelog} title="Show changelog" aria-label={`Update available: v${updateStatus.latestVersion}`}>v{updateStatus.latestVersion} <ArrowUpCircle size={14} /></button>}
-            {updateStatus?.state === "current" && <small>Up to date</small>}
-            {updateStatus?.state === "unavailable" && <small>Check unavailable</small>}
-            <UpdateCheckButton className="settingsUpdateCheck" updateStatus={updateStatus} checking={updateChecking} onCheck={onCheckUpdate} size={15} />
+          <div className="settingsTabs" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === "settings"} className={tab === "settings" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => setTab("settings")}>Settings</button>
+            <button type="button" role="tab" aria-selected={tab === "diagnostics"} className={tab === "diagnostics" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => setTab("diagnostics")}>Diagnostics</button>
           </div>
-          <label className="settingsRow">
-            <input type="checkbox" checked={hideInternal} onChange={(event) => setHideInternal(event.target.checked)} />
-            <span>
-              <strong>Hide internal IPs</strong>
-              <small>Excludes traffic from private and local addresses (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, IPv6 ::1, fc00::/7, fe80::/10) from Protection statistics and Live attacks.</small>
-            </span>
-          </label>
-          <PasskeySettings />
-          <DiagnosticsSettings />
-          <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />
+          {tab === "settings" ? (
+            <>
+              <div className="settingsRow settingsVersion">
+                <span>Version <button type="button" className="versionLink" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button></span>
+                {updateStatus?.state === "update_available" && <button type="button" className="updateBadge" onClick={onOpenChangelog} title="Show changelog">v{updateStatus.latestVersion} <ArrowUpCircle size={14} /></button>}
+                {updateStatus?.state === "current" && <small>Up to date</small>}
+                {updateStatus?.state === "unavailable" && <small>Check unavailable</small>}
+                <UpdateCheckButton className="settingsUpdateCheck" updateStatus={updateStatus} checking={updateChecking} onCheck={onCheckUpdate} size={15} />
+              </div>
+              <label className="settingsRow">
+                <input type="checkbox" checked={hideInternal} onChange={(event) => setHideInternal(event.target.checked)} />
+                <span>
+                  <strong>Hide internal IPs</strong>
+                  <small>Excludes traffic from private and local addresses (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, IPv6 ::1, fc00::/7, fe80::/10) from Protection statistics and Live attacks.</small>
+                </span>
+              </label>
+              <PasskeySettings />
+              <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />
+            </>
+          ) : (
+            <DiagnosticsSettings />
+          )}
         </div>
       </section>
     </div>
