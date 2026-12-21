@@ -5,6 +5,22 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.14.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.13.0...v1.14.0) (2026-12-21)
+
+
+### Features
+
+* check ban notification channel reachability in diagnostics ([#156](https://github.com/paddy73-ch/crowdsec-map/issues/156)) ([28880bd](https://github.com/paddy73-ch/crowdsec-map/commit/28880bdcd1a273954644baa9e611fd5adb1aa9d6))
+
+
+### Bug Fixes
+
+* group ban notifications per IP and origin with all scenarios ([#162](https://github.com/paddy73-ch/crowdsec-map/issues/162)) ([f4bae8e](https://github.com/paddy73-ch/crowdsec-map/commit/f4bae8e21a1062034310c84971b24f829fef0724))
+* link scenario names to the CrowdSec Hub ([#163](https://github.com/paddy73-ch/crowdsec-map/issues/163)) ([d5dd866](https://github.com/paddy73-ch/crowdsec-map/commit/d5dd86695b5170a6620782b9a3df13e7eb261427))
+* remember the Decisions page size chosen by hand ([#161](https://github.com/paddy73-ch/crowdsec-map/issues/161)) ([101d0e9](https://github.com/paddy73-ch/crowdsec-map/commit/101d0e902425807c64acd732bd648796414fa476))
+* show new status right after deleting a decision ([#159](https://github.com/paddy73-ch/crowdsec-map/issues/159)) ([a56d095](https://github.com/paddy73-ch/crowdsec-map/commit/a56d095230daff635278cd299d8ca4166fa229cc))
+* tidy Decisions tab layout, compact ranking panels and aligned origin tiles ([#158](https://github.com/paddy73-ch/crowdsec-map/issues/158)) ([1cf3a5b](https://github.com/paddy73-ch/crowdsec-map/commit/1cf3a5b3424ec89b80fac763fa652cc9044b0d25))
+
 ## [1.13.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.12.0...v1.13.0) (2026-12-21)
 
 
