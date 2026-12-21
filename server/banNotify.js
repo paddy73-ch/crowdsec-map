@@ -27,6 +27,31 @@ export function originIsAllowed(ban) {
   return config.banNotifyOrigins.some((allowed) => String(allowed || "").trim().toLowerCase() === origin);
 }
 
+// One bucket per banned IP and origin: all scenarios that banned the address
+// in the same refresh cycle go out as a single notification.
+export function bucketBans(bans) {
+  const buckets = new Map();
+  for (const ban of bans) {
+    const decisions = Array.isArray(ban.decisions) && ban.decisions.length > 0
+      ? ban.decisions
+      : [{ scenario: ban.scenario, origin: ban.origin }];
+    for (const decision of decisions) {
+      const candidate = { ...ban, scenario: decision.scenario, origin: decision.origin };
+      if (!originIsAllowed(candidate) || !scenarioAllowed(candidate.scenario)) continue;
+      const key = `${ban.ip}|${String(decision.origin || "").trim().toLowerCase()}`;
+      let bucket = buckets.get(key);
+      if (!bucket) {
+        bucket = { ...candidate, scenarios: [] };
+        delete bucket.decisions;
+        buckets.set(key, bucket);
+      }
+      const scenario = decision.scenario || "ban";
+      if (!bucket.scenarios.includes(scenario)) bucket.scenarios.push(scenario);
+    }
+  }
+  return [...buckets.values()];
+}
+
 export async function notifyNewBans(bans, source) {
   if (!banNotificationsConfigured()) return;
   if (source === "sample" || source === "demo-snapshot") return;
@@ -34,18 +59,16 @@ export async function notifyNewBans(bans, source) {
   const link = config.appUrl ? config.appUrl : undefined;
   const notifiedAt = new Date().toISOString();
 
-  await Promise.allSettled(
-    bans
-      .filter((ban) => originIsAllowed(ban) && scenarioAllowed(ban.scenario))
-      .map((ban) => sendBanNotification(ban, link, notifiedAt))
-  );
+  await Promise.allSettled(bucketBans(bans).map((bucket) => sendBanNotification(bucket, link, notifiedAt)));
 }
 
 async function sendBanNotification(ban, link, notifiedAt) {
   const payload = {
     event: "ban",
     ip: ban.ip,
-    scenario: ban.scenario,
+    scenario: ban.scenarios.join(", "),
+    scenarios: ban.scenarios,
+    scenarioCount: ban.scenarios.length,
     origin: ban.origin,
     country: ban.country,
     duration: ban.duration,
@@ -79,7 +102,7 @@ async function sendGotify(ban, link) {
       title: `New CrowdSec ban: ${ban.ip}`,
       message: [
         `IP: ${ban.ip}`,
-        `Scenario: ${ban.scenario || "ban"}`,
+        ban.scenarios.length > 1 ? `Scenarios (${ban.scenarios.length}): ${ban.scenarios.join(", ")}` : `Scenario: ${ban.scenarios[0] || "ban"}`,
         `Origin: ${ban.origin || "crowdsec"}`,
         ban.country ? `Country: ${ban.country}` : null,
         ban.duration ? `Duration: ${ban.duration}` : null,

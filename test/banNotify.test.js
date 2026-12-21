@@ -263,3 +263,39 @@ test("notifyNewBans follows BAN_NOTIFY_ORIGINS (home-assistant allowed)", async 
     restore();
   }
 });
+
+test("notifyNewBans sends one notification per IP and origin with all scenarios", async () => {
+  const restore = installFetchMock(async () => okResponse());
+  const saved = { e: config.banNotifyEnabled, w: config.banNotifyWebhookUrl, g: config.banNotifyGotifyUrl, t: config.banNotifyGotifyToken, s: config.banNotifyScenarios };
+  config.banNotifyEnabled = true;
+  config.banNotifyWebhookUrl = "http://webhook.example/hook";
+  config.banNotifyGotifyUrl = "http://gotify.example";
+  config.banNotifyGotifyToken = "token123";
+  config.banNotifyScenarios = [];
+  try {
+    const bans = [{
+      ip: "80.94.95.40", scenario: "http-probing", origin: "crowdsec", country: "RO",
+      decisions: [
+        { scenario: "http-probing", origin: "crowdsec" },
+        { scenario: "http-crawl-non-statics", origin: "crowdsec" },
+        { scenario: "http-sensitive-files", origin: "crowdsec" },
+        { scenario: "http-probing", origin: "crowdsec" },
+        { scenario: "http-bad-user-agent", origin: "capi" }
+      ]
+    }];
+    await notifyNewBans(bans, "lapi-alerts");
+    assert.equal(fetchCalls.length, 2, "one webhook + one gotify, capi excluded");
+    const payload = JSON.parse(fetchCalls[0].init.body);
+    assert.deepEqual(payload.scenarios, ["http-probing", "http-crawl-non-statics", "http-sensitive-files"]);
+    assert.equal(payload.scenarioCount, 3);
+    const gotify = JSON.parse(fetchCalls[1].init.body);
+    assert.ok(gotify.message.includes("Scenarios (3): http-probing, http-crawl-non-statics, http-sensitive-files"));
+  } finally {
+    config.banNotifyEnabled = saved.e;
+    config.banNotifyWebhookUrl = saved.w;
+    config.banNotifyGotifyUrl = saved.g;
+    config.banNotifyGotifyToken = saved.t;
+    config.banNotifyScenarios = saved.s;
+    restore();
+  }
+});
