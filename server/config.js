@@ -56,6 +56,8 @@ export const config = {
   banNotifyGotifyUrl: trimTrailingSlash(process.env.BAN_NOTIFY_GOTIFY_URL || ""),
   banNotifyGotifyToken: process.env.BAN_NOTIFY_GOTIFY_TOKEN || "",
   banNotifyScenarios: parseList(process.env.BAN_NOTIFY_SCENARIOS || ""),
+  // Origins whose new bans trigger a notification (default: crowdsec only).
+  banNotifyOrigins: parseList(process.env.BAN_NOTIFY_ORIGINS || "crowdsec"),
   // Optional manual override for the home pin. Both values must be valid.
   home: parseHome(process.env.HOME_LAT, process.env.HOME_LON),
   historyFile: process.env.HISTORY_FILE || "data/history.jsonl",

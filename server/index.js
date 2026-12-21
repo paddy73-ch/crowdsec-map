@@ -18,6 +18,7 @@ import { readPublicTargetIp } from "./publicIp.js";
 import { readActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
 import { trackBans } from "./banTracker.js";
 import { notifyNewBans } from "./banNotify.js";
+import { startBanNotifyWatcher } from "./banNotifyWatcher.js";
 import { enrichAsn } from "./asnLookup.js";
 import { runDiagnostics } from "./diagnostics.js";
 import { readUpdateStatus, startUpdateNotifier } from "./updateStatus.js";
@@ -439,6 +440,7 @@ app.listen(config.port, () => {
     console.warn("AUTH_USER and AUTH_PASSWORD must both be set for Basic Auth; it is disabled.");
   }
   startUpdateNotifier();
+  startBanNotifyWatcher();
   startGeoDbUpdater();
   autoConfigureLapiCredentials()
     .then((result) => result.configured && console.log(`LAPI automatic setup completed (alerts: ${result.alerts}, decisions: ${result.decisions})`))
