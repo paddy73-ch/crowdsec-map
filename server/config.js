@@ -68,6 +68,10 @@ export const config = {
   banNotifyOrigins: parseList(process.env.BAN_NOTIFY_ORIGINS || "crowdsec"),
   // Alerts and decisions of own honeypot scenarios (name contains one of these, case-insensitive) get the origin "honeypot".
   honeypotScenarios: parseList(process.env.HONEYPOT_SCENARIOS ?? "honeypot"),
+  // Honeypot sessions view: folder with the Cowrie JSON logs (read-only is enough). Empty = off.
+  honeypotLogDir: process.env.HONEYPOT_LOG_DIR || "",
+  honeypotDatabaseFile: process.env.HONEYPOT_DATABASE_FILE || "data/honeypot.sqlite",
+  honeypotRetentionDays: Number(process.env.HONEYPOT_RETENTION_DAYS || 90),
   // Optional manual override for the home pin. Both values must be valid.
   home: parseHome(process.env.HOME_LAT, process.env.HOME_LON),
   historyFile: process.env.HISTORY_FILE || "data/history.jsonl",

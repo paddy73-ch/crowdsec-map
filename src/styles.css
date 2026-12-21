@@ -3725,6 +3725,7 @@ p {
 
 @media (min-width: 901px) {
   .mapStage--history,
+  .mapStage--honeypot,
   .mapStage--decisions,
   .mapStage--protection,
   .mapStage--whitelists {
@@ -4482,4 +4483,109 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
   .columnMenuMove,
   .columnMenuHint { display: none; }
   .columnMenuPopover { min-width: 190px; }
+}
+
+.honeypotSummary {
+  grid-template-columns: repeat(4, minmax(140px, 1fr));
+}
+
+.honeypotTopGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.honeypotTop {
+  border: 1px solid rgba(151, 181, 176, 0.15);
+  border-radius: 8px;
+  background: rgba(14, 28, 32, 0.72);
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.honeypotTop h3 {
+  margin: 0 0 8px;
+  color: #8da39f;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.honeypotTop ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.honeypotTop li {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 13px;
+  color: #d9e8e5;
+}
+
+.honeypotTop li i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: #a78bfa;
+  opacity: 0.7;
+}
+
+.honeypotValue {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.honeypotCount {
+  font-variant-numeric: tabular-nums;
+  color: #8da39f;
+}
+
+.honeypotProto {
+  color: #8da39f;
+  font-size: 11px;
+}
+
+.honeypotDetail td {
+  background: rgba(8, 16, 19, 0.6);
+}
+
+.honeypotDetail pre {
+  margin: 4px 0 10px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 12px;
+}
+
+.themeLight .honeypotTop,
+.themeLight .honeypotDetail td {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(30, 60, 60, 0.15);
+}
+
+.themeLight .honeypotTop li,
+.themeLight .honeypotDetail td {
+  color: #1d2f33;
+}
+
+@media (max-width: 760px) {
+  .honeypotSummary {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.honeypotIp {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
 }

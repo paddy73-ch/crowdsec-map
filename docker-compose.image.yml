@@ -37,6 +37,8 @@ services:
       BAN_NOTIFY_EXCLUDED_SCENARIOS: "${BAN_NOTIFY_EXCLUDED_SCENARIOS:-}"
       # Scenarios whose name contains one of these get the origin "honeypot", see docs/honeypot.md.
       HONEYPOT_SCENARIOS: "${HONEYPOT_SCENARIOS:-honeypot}"
+      # Honeypot tab: folder with the Cowrie cowrie.json (mount it read-only, e.g. "/honeypot-logs:/honeypot-logs:ro"). Empty = off.
+      HONEYPOT_LOG_DIR: "${HONEYPOT_LOG_DIR:-}"
       # Optional "Update now" button via Watchtower's HTTP API, see README.
       WATCHTOWER_URL: "${WATCHTOWER_URL:-}"
       WATCHTOWER_TOKEN: "${WATCHTOWER_TOKEN:-}"
