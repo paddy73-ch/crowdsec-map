@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.19.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.18.1...v1.19.0) (2026-12-21)
+
+
+### Features
+
+* let tables show, hide and reorder columns ([#189](https://github.com/paddy73-ch/crowdsec-map/issues/189)) ([b45e87d](https://github.com/paddy73-ch/crowdsec-map/commit/b45e87d3891c2eae15c68f2323cf2a398f959c45))
+* show honeypot hits as their own origin ([#191](https://github.com/paddy73-ch/crowdsec-map/issues/191)) ([a6e316b](https://github.com/paddy73-ch/crowdsec-map/commit/a6e316b5b9a60a5da6eddd23b0efee02a41aadf0))
+
 ## [1.18.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.18.0...v1.18.1) (2026-12-21)
 
 
