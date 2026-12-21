@@ -1312,7 +1312,7 @@ p {
 
 .decisionsView {
   display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
   gap: 12px;
   min-height: 0;
   padding: 0 28px 18px;
@@ -1378,8 +1378,7 @@ p {
 
 .decisionBlockedIpSummary {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: calc((100% - 10px) / 2);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1391,7 +1390,8 @@ p {
 
 .decisionBlockedIpOrigins {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-column: 2 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   overflow: hidden;
 }
 
@@ -1426,6 +1426,8 @@ p {
     grid-template-columns: minmax(0, 1fr);
     width: 100%;
   }
+
+  .decisionBlockedIpOrigins { grid-column: 1; }
 }
 
 .decisionRankingStrip {
