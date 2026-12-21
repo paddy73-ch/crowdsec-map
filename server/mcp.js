@@ -7,6 +7,7 @@ import { groupCounts } from "./normalize.js";
 import { readActiveBansForIp, readCrowdSecData, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
 import { enrichAsn } from "./asnLookup.js";
 import { appVersion } from "./version.js";
+import { oauthAvailable, resourceMetadataUrl } from "./mcpOAuth.js";
 import { isMcpEnabled, recordAudit, verifyToken } from "./mcpStore.js";
 import { WRITE_TOOL_DEFS, runWriteTool, writeBlockReason } from "./mcpWrite.js";
 
@@ -274,7 +275,7 @@ export async function mcpRoute(request, response) {
   const bearer = String(request.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
   const token = await verifyToken(bearer);
   if (!token) {
-    response.set("WWW-Authenticate", 'Bearer realm="CrowdSec Map MCP"');
+    response.set("WWW-Authenticate", oauthAvailable() ? `Bearer realm="CrowdSec Map MCP", resource_metadata="${resourceMetadataUrl(request)}"` : 'Bearer realm="CrowdSec Map MCP"');
     response.status(401).json({ error: "A valid MCP token is required" });
     return;
   }

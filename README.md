@@ -218,6 +218,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `AUTH_USER`, `AUTH_PASSWORD` | Optional HTTP Basic Auth for pages and API. Both must be set. Browsers show a login prompt. Default: off |
 | `AUTH_SCOPE` | `all` (default): the login protects the whole app. `actions`: viewing stays open and only changes (delete decision, allowlist, Whitelists edits, Update now) ask for the login. Only has an effect when a login is set. See [Login](#login) |
 | `METRICS_ENABLED` | `true` (default) serves Prometheus metrics at `GET /metrics`, see [Prometheus metrics](#prometheus-metrics-grafana). `false` turns it off |
+| `MCP_OAUTH`, `MCP_OAUTH_REDIRECTS` | OAuth for the MCP endpoint so the Claude app (phone, web) can add it as a connector. `MCP_OAUTH` (default `true`; needs a login and MCP switched on), `MCP_OAUTH_REDIRECTS` extra allowed return addresses, comma separated. See [docs/mcp.md](docs/mcp.md) |
 | `MCP_FILE`, `MCP_AUDIT_FILE` | AI access (MCP), see [AI access](#ai-access-mcp). `MCP_FILE` (default `data/mcp.json`) stores the on/off switch and the token hashes, `MCP_AUDIT_FILE` (default `data/mcp-audit.jsonl`) the audit log |
 | `PASSKEY_FILE`, `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` | Passkeys, see [Login](#login). `PASSKEY_FILE` (default `data/passkeys.json`) stores the registered passkeys. RP ID (the domain) and origin are taken from the request; set them only if your reverse proxy hides the real host name, for example `WEBAUTHN_RP_ID=map.example.com` and `WEBAUTHN_ORIGIN=https://map.example.com` |
 | `AUTH_TOKEN` | Optional token for scripts and proxies, sent as `Authorization: Bearer <token>` or `X-Auth-Token: <token>`. Default: off |
@@ -333,7 +334,7 @@ Settings > Diagnostics ("Run checks") shows what works and what does not, so you
 
 ## AI access (MCP)
 
-An optional MCP server (`POST /mcp`) lets an AI assistant such as Claude query decisions, alerts, IP history, bouncers, allowlists and diagnostics. It is off and read-only by default, needs a login, and is managed in Settings > AI access: switch on, create and revoke tokens, copy a client snippet, and see an audit log of every call. Actions (ban for a limited time, delete decisions, allowlist, remove allowlist entries) are possible only with `ACTIONS_ENABLED=true`, a master switch, a separate switch per function and a "Read + actions" token. Details: [docs/mcp.md](docs/mcp.md) (German: [docs/mcp-de.md](docs/mcp-de.md)).
+An optional MCP server (`POST /mcp`) lets an AI assistant such as Claude query decisions, alerts, IP history, bouncers, allowlists and diagnostics. It is off and read-only by default, needs a login, and is managed in Settings > AI access: switch on, create and revoke tokens, copy a client snippet, connect the Claude app on the phone or web through OAuth, and see an audit log of every call. Actions (ban for a limited time, delete decisions, allowlist, remove allowlist entries) are possible only with `ACTIONS_ENABLED=true`, a master switch, a separate switch per function and a "Read + actions" token. Details: [docs/mcp.md](docs/mcp.md) (German: [docs/mcp-de.md](docs/mcp-de.md)).
 
 ## Backup and restore
 

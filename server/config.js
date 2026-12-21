@@ -18,6 +18,9 @@ export const config = {
   authScope: process.env.AUTH_SCOPE === "actions" ? "actions" : "all",
   // MCP server for AI assistants (read-only), see server/mcp.js. Switched on in Settings > AI access (MCP).
   mcpFile: process.env.MCP_FILE || "data/mcp.json",
+  // OAuth for the MCP endpoint (Claude app as connector). Extra allowed return addresses, comma separated.
+  mcpOauth: parseBoolean(process.env.MCP_OAUTH, true),
+  mcpOauthRedirects: process.env.MCP_OAUTH_REDIRECTS || "",
   mcpAuditFile: process.env.MCP_AUDIT_FILE || "data/mcp-audit.jsonl",
   // Optional Gotify message when a newer release appears (needs UPDATE_CHECK).
   gotifyUrl: trimTrailingSlash(process.env.GOTIFY_URL || ""),

@@ -7,7 +7,7 @@ Settings > Backup saves your setup as one JSON file and restores it later, for e
 | Part | Content |
 | --- | --- |
 | Browser settings | Everything CrowdSec Map keeps in the browser: theme, refresh interval, home pin, hide internal IPs, filters, table sort order, timeline rows |
-| AI access (MCP) | On/off switch, the switches for actions, and the tokens (name, access level, creation date, SHA-256 hash) |
+| AI access (MCP) | On/off switch, the switches for actions, and the tokens (name, access level, creation date, SHA-256 hash) |. Apps connected through OAuth are not included; connect them again after a restore
 | Allowlists | Every CrowdSec allowlist with its entries, notes (descriptions) and expiry times. Only included when the Docker socket is set up |
 
 Not included: passkeys, `AUTH_*` passwords, LAPI credentials, environment variables, history, the audit log and CrowdSec's own decisions. Keep the environment (compose file or Unraid template) in your own backup.

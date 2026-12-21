@@ -25,6 +25,17 @@ Claude Desktop (`claude_desktop_config.json`, needs Node.js for `npx`):
 
 Use an `https://` address when the map is reachable from outside your LAN, because the token travels in the `Authorization` header.
 
+## Claude app on the phone or web (OAuth)
+
+Claude on the phone and on claude.ai adds MCP servers as a custom connector and signs in with OAuth instead of a pasted token. This works out of the box once MCP is on and a login is set:
+
+1. The map must be reachable from the internet over `https://` (reverse proxy; the Claude cloud connects to it, not your phone). Set `APP_URL` if the address the proxy forwards differs from the public one.
+2. In Claude: Settings > Connectors > Add custom connector, URL `https://map.example.com/mcp`.
+3. Claude opens the map's consent page. Log in (password, or a passkey you used in the app before), choose "Read only" or "Read + actions" (the latter only if actions are switched on) and press Allow.
+4. The connected app appears in Settings > AI access with the label "connected app" and can be revoked there at once.
+
+Bearer tokens from above keep working next to OAuth. Technical notes: OAuth 2.1 with PKCE (S256 required), dynamic client registration for public clients, access tokens last one hour, refresh tokens 30 days and are replaced on every use (a reused one ends the approval). Only the Claude return addresses (`https://claude.ai/api/mcp/auth_callback`, `https://claude.com/api/mcp/auth_callback`) and loopback addresses (`http://127.0.0.1`, `http://localhost`) are accepted; add more, comma separated, with `MCP_OAUTH_REDIRECTS`. `MCP_OAUTH=false` switches OAuth off. OAuth is off when no login is set.
+
 ## What the AI can ask
 
 | Tool | Answers |
@@ -68,6 +79,7 @@ Changing the configuration (for example `BAN_NOTIFY_ORIGINS`) is not available t
 - Creating or revoking tokens and switching MCP or any action on needs the login. Switching them off does not.
 - Every tool call is written to the audit log (`data/mcp-audit.jsonl`, the last 500 calls are kept) and shown in Settings > AI access: time, token name, tool and arguments.
 - The endpoint `POST /mcp` accepts only its own tokens. The app login (`AUTH_SCOPE`) does not apply to it, and the app tokens do not work there.
+- OAuth consent always needs the login, even with `AUTH_SCOPE=actions`. Approved apps get a token with the level you chose; "Read + actions" is offered only while actions are switched on.
 - Answers contain IP addresses and attack data from your network. Whatever the AI service does with them is governed by that service's terms.
 
 Settings > Diagnostics has a line "AI access (MCP)": on/off, number of tokens by level, switched-on action functions, and warnings for things that would stop an action from running (missing `ACTIONS_ENABLED=true`, Docker socket, login or token). No token values appear there.

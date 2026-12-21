@@ -26,11 +26,22 @@ function normalizeWrite(value) {
   return base;
 }
 
+// OAuth (server/mcpOAuth.js): registered clients and the grants a person approved.
+// Grants keep only hashes of their refresh token; access tokens live in memory.
+function normalizeOAuth(value) {
+  return {
+    clients: Array.isArray(value?.clients) ? value.clients.filter((item) => item && item.id && Array.isArray(item.redirectUris)) : [],
+    grants: Array.isArray(value?.grants) ? value.grants.filter((item) => item && item.id && item.refreshHash) : []
+  };
+}
+
 let state = null;
+const accessTokens = new Map();
 let writeQueue = Promise.resolve();
 
 export function resetMcpState() {
   state = null;
+  accessTokens.clear();
 }
 
 function hashToken(token) {
@@ -44,10 +55,11 @@ async function load(file = config.mcpFile) {
     state = {
       enabled: parsed.enabled === true,
       tokens: Array.isArray(parsed.tokens) ? parsed.tokens.filter((item) => item && item.id && item.hash) : [],
-      write: normalizeWrite(parsed.write)
+      write: normalizeWrite(parsed.write),
+      oauth: normalizeOAuth(parsed.oauth)
     };
   } catch {
-    state = { enabled: false, tokens: [], write: defaultWrite() };
+    state = { enabled: false, tokens: [], write: defaultWrite(), oauth: normalizeOAuth() };
   }
   return state;
 }
@@ -127,7 +139,28 @@ export async function importMcpState(data) {
 }
 
 export async function listTokens() {
-  return (await load()).tokens.map(publicToken);
+  const current = await load();
+  return [...current.tokens.map(publicToken), ...current.oauth.grants.map((grant) => ({ ...publicToken(grant), oauth: true }))];
+}
+
+// Shared with server/mcpOAuth.js.
+export async function getOAuthState() {
+  return (await load()).oauth;
+}
+
+export function saveMcpState() {
+  return save();
+}
+
+// OAuth access tokens: short-lived, kept in memory only (a restart makes clients use their refresh token).
+export function rememberAccessToken(token, grantId, expiresAt) {
+  accessTokens.set(hashToken(token).toString("hex"), { grantId, expiresAt });
+  const now = Date.now();
+  for (const [key, value] of accessTokens) if (value.expiresAt < now) accessTokens.delete(key);
+}
+
+export function forgetGrantAccessTokens(grantId) {
+  for (const [key, value] of accessTokens) if (value.grantId === grantId) accessTokens.delete(key);
 }
 
 // Returns the new token once; it cannot be read again.
@@ -147,7 +180,10 @@ export async function revokeToken(id) {
   const current = await load();
   const before = current.tokens.length;
   current.tokens = current.tokens.filter((item) => item.id !== id);
-  if (current.tokens.length === before) throw Object.assign(new Error("Token not found"), { status: 404 });
+  const grants = current.oauth.grants.length;
+  current.oauth.grants = current.oauth.grants.filter((item) => item.id !== id);
+  forgetGrantAccessTokens(id);
+  if (current.tokens.length === before && current.oauth.grants.length === grants) throw Object.assign(new Error("Token not found"), { status: 404 });
   await save();
 }
 
@@ -156,6 +192,17 @@ export async function verifyToken(token) {
   if (!token) return null;
   const current = await load();
   const given = hashToken(token);
+  if (String(token).startsWith("csmo_")) {
+    const entry = accessTokens.get(given.toString("hex"));
+    const grant = entry && entry.expiresAt > Date.now() ? current.oauth.grants.find((item) => item.id === entry.grantId) : null;
+    if (!grant) return null;
+    const now = Date.now();
+    if (!grant.lastUsedAt || now - new Date(grant.lastUsedAt).getTime() > 60_000) {
+      grant.lastUsedAt = new Date(now).toISOString();
+      save().catch(() => {});
+    }
+    return publicToken(grant);
+  }
   let found = null;
   // Compare against every token so the time does not reveal which one is close.
   for (const item of current.tokens) {

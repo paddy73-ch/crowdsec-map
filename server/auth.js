@@ -75,6 +75,9 @@ export function authMiddleware(settings = config) {
     }
     // The MCP endpoint has its own access tokens (Settings > AI access) and answers 401 itself.
     if (request.path === "/mcp") return next();
+    // OAuth for MCP: discovery, registration and token calls are public by design;
+    // the consent page (/oauth/authorize) checks the login itself.
+    if (request.path.startsWith("/.well-known/oauth-") || request.path === "/.well-known/openid-configuration" || request.path.startsWith("/oauth/")) return next();
     if (isOpenRequest(request.method, settings)) return next();
     if (request.method === "POST" && OPEN_POSTS.has(request.path)) return next();
     if (isAuthorized(request.get("authorization"), request.get("x-auth-token"), settings)) return next();
