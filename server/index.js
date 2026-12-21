@@ -6,6 +6,7 @@ import express from "express";
 import { authMiddleware, isAuthEnabled, isAuthorized, isOpenRequest } from "./auth.js";
 import { authRouter } from "./authRoutes.js";
 import { mcpRouter } from "./mcpRoutes.js";
+import { oauthRouter } from "./mcpOAuth.js";
 import { onMcpWrite } from "./mcpWrite.js";
 import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
@@ -35,6 +36,7 @@ app.set("trust proxy", config.trustProxy);
 app.disable("x-powered-by");
 app.use(authMiddleware());
 app.use(authRouter);
+app.use(oauthRouter);
 app.use(mcpRouter);
 
 // The dashboard often asks for the same data more than once while it starts

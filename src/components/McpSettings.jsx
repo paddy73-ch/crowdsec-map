@@ -97,10 +97,10 @@ export function McpSettings() {
             ))}
           </div>
           <ul className="passkeyList">
-            {status.tokens.length === 0 && <li><small>No token yet.</small></li>}
+            {status.tokens.length === 0 && <li><small>No token or connected app yet.</small></li>}
             {status.tokens.map((token) => (
               <li key={token.id}>
-                <span>{token.name}<small> · {token.level === "actions" ? "read + actions" : "read only"} · created {new Date(token.createdAt).toLocaleDateString()} · {token.lastUsedAt ? `used ${new Date(token.lastUsedAt).toLocaleString()}` : "never used"}</small></span>
+                <span>{token.name}<small> · {token.oauth ? "connected app · " : ""}{token.level === "actions" ? "read + actions" : "read only"} · created {new Date(token.createdAt).toLocaleDateString()} · {token.lastUsedAt ? `used ${new Date(token.lastUsedAt).toLocaleString()}` : "never used"}</small></span>
                 <button type="button" disabled={busy} onClick={() => run(async () => readJson(await actionFetch(`/api/mcp/tokens/${encodeURIComponent(token.id)}`, { method: "DELETE" })))}>Revoke</button>
               </li>
             ))}

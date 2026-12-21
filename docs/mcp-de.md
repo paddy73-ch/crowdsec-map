@@ -25,6 +25,17 @@ Claude Desktop (`claude_desktop_config.json`, braucht Node.js für `npx`):
 
 Verwende eine `https://`-Adresse, sobald die Map von ausserhalb deines LANs erreichbar ist, denn das Token wandert im `Authorization`-Header.
 
+## Claude-App am Handy oder im Web (OAuth)
+
+Claude am Handy und auf claude.ai fügt MCP-Server als eigenen Connector hinzu und meldet sich per OAuth an, ohne eingefügtes Token. Das klappt ohne weitere Einstellung, sobald MCP an und ein Login gesetzt ist:
+
+1. Die Map muss aus dem Internet per `https://` erreichbar sein (Reverse Proxy; die Claude-Cloud verbindet sich, nicht dein Handy). Setze `APP_URL`, wenn die Adresse hinter dem Proxy von der öffentlichen abweicht.
+2. In Claude: Einstellungen > Connectors > Eigenen Connector hinzufügen, URL `https://map.example.com/mcp`.
+3. Claude öffnet die Zustimmungsseite der Map. Einloggen (Passwort oder ein Passkey, den du in der App schon benutzt hast), «Read only» oder «Read + actions» wählen (Letzteres nur, wenn Aktionen eingeschaltet sind) und «Allow» drücken.
+4. Die verbundene App erscheint unter Einstellungen > KI-Zugriff mit dem Hinweis «connected app» und lässt sich dort sofort widerrufen.
+
+Die Bearer-Tokens von oben funktionieren weiterhin neben OAuth. Technisches: OAuth 2.1 mit PKCE (S256 Pflicht), dynamische Client-Registrierung für öffentliche Clients, Access-Tokens gelten eine Stunde, Refresh-Tokens 30 Tage und werden bei jeder Nutzung ersetzt (ein wiederverwendetes beendet die Freigabe). Erlaubt sind nur die Rücksprung-Adressen von Claude (`https://claude.ai/api/mcp/auth_callback`, `https://claude.com/api/mcp/auth_callback`) und Loopback-Adressen (`http://127.0.0.1`, `http://localhost`); weitere, kommagetrennt, mit `MCP_OAUTH_REDIRECTS`. `MCP_OAUTH=false` schaltet OAuth ab. Ohne Login ist OAuth aus.
+
 ## Was die KI fragen kann
 
 | Tool | Antwort |
@@ -68,6 +79,7 @@ Die Konfiguration ändern (z. B. `BAN_NOTIFY_ORIGINS`) ist über MCP nicht mögl
 - Token erstellen, widerrufen sowie MCP oder eine Aktion einschalten braucht das Login. Ausschalten nicht.
 - Jeder Tool-Aufruf landet im Audit-Log (`data/mcp-audit.jsonl`, die letzten 500 Aufrufe) und wird unter Einstellungen > KI-Zugriff angezeigt: Zeit, Token-Name, Tool und Argumente.
 - `POST /mcp` akzeptiert nur eigene MCP-Tokens. Das App-Login (`AUTH_SCOPE`) gilt dort nicht, und die App-Tokens funktionieren dort nicht.
+- Die Zustimmung bei OAuth braucht immer das Login, auch mit `AUTH_SCOPE=actions`. Freigegebene Apps bekommen die gewählte Stufe; «Read + actions» wird nur angeboten, solange Aktionen eingeschaltet sind.
 - Die Antworten enthalten IP-Adressen und Angriffsdaten aus deinem Netz. Was der KI-Dienst damit macht, regeln dessen Bedingungen.
 
 Unter Einstellungen > Diagnostics gibt es die Zeile «AI access (MCP)»: an/aus, Anzahl Tokens nach Stufe, eingeschaltete Aktions-Funktionen und Warnungen bei allem, was eine Aktion verhindern würde (fehlendes `ACTIONS_ENABLED=true`, Docker-Socket, Login oder Token). Token-Werte erscheinen dort nicht.
