@@ -70,4 +70,6 @@ Changing the configuration (for example `BAN_NOTIFY_ORIGINS`) is not available t
 - The endpoint `POST /mcp` accepts only its own tokens. The app login (`AUTH_SCOPE`) does not apply to it, and the app tokens do not work there.
 - Answers contain IP addresses and attack data from your network. Whatever the AI service does with them is governed by that service's terms.
 
+Settings > Diagnostics has a line "AI access (MCP)": on/off, number of tokens by level, switched-on action functions, and warnings for things that would stop an action from running (missing `ACTIONS_ENABLED=true`, Docker socket, login or token). No token values appear there.
+
 Settings: `MCP_FILE` (default `data/mcp.json`) and `MCP_AUDIT_FILE` (default `data/mcp-audit.jsonl`). Keep both on the data volume.

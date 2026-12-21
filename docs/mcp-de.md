@@ -70,4 +70,6 @@ Die Konfiguration ändern (z. B. `BAN_NOTIFY_ORIGINS`) ist über MCP nicht mögl
 - `POST /mcp` akzeptiert nur eigene MCP-Tokens. Das App-Login (`AUTH_SCOPE`) gilt dort nicht, und die App-Tokens funktionieren dort nicht.
 - Die Antworten enthalten IP-Adressen und Angriffsdaten aus deinem Netz. Was der KI-Dienst damit macht, regeln dessen Bedingungen.
 
+Unter Einstellungen > Diagnostics gibt es die Zeile «AI access (MCP)»: an/aus, Anzahl Tokens nach Stufe, eingeschaltete Aktions-Funktionen und Warnungen bei allem, was eine Aktion verhindern würde (fehlendes `ACTIONS_ENABLED=true`, Docker-Socket, Login oder Token). Token-Werte erscheinen dort nicht.
+
 Einstellungen: `MCP_FILE` (Standard `data/mcp.json`) und `MCP_AUDIT_FILE` (Standard `data/mcp-audit.jsonl`). Beide gehören auf das Daten-Volume.

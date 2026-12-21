@@ -12,6 +12,7 @@ import { readInvestigationLogSources } from "./investigation.js";
 import { getWatcherToken, lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey, getLapiCredentials } from "./lapiCredentials.js";
 import { banNotificationsConfigured } from "./banNotify.js";
+import { WRITE_TOOLS, getWriteSettings, isMcpEnabled, listTokens } from "./mcpStore.js";
 import { appVersion } from "./version.js";
 
 const execFileAsync = promisify(execFile);
@@ -35,6 +36,7 @@ export const CHECKS = [
   { id: "data", label: "Data folder writable", run: checkDataFolder },
   { id: "auth", label: "Login and actions", run: checkAuth },
   { id: "banNotify", label: "Ban notifications", run: checkBanNotify },
+  { id: "mcp", label: "AI access (MCP)", run: checkMcp },
   { id: "asn", label: "ASN lookup (DNS)", run: checkAsn, timeoutMs: SLOW_CHECK_TIMEOUT_MS }
 ];
 
@@ -234,6 +236,30 @@ async function checkBanNotify() {
   }
   const details = channels.map((channel) => `${channel.name}: ${channel.detail}`).join("; ");
   return { status: "ok", detail: `Enabled: origins [${origins}], scenarios [${scenarios}]. ${details}.` };
+}
+
+// AI access (MCP): state of the switch, tokens and write functions. No token values, only counts and names of functions.
+export async function checkMcp(deps = {}) {
+  if (config.demoMode) return { status: "info", detail: "Demo mode: AI access is not used." };
+  const enabled = await (deps.isMcpEnabled || isMcpEnabled)();
+  if (!enabled) return { status: "info", detail: "Off (switch it on in Settings > AI access)." };
+  const tokens = await (deps.listTokens || listTokens)();
+  const write = await (deps.getWriteSettings || getWriteSettings)();
+  const actionsTokens = tokens.filter((token) => token.level === "actions").length;
+  const summary = `On, ${tokens.length} token${tokens.length === 1 ? "" : "s"} (${tokens.length - actionsTokens} read only, ${actionsTokens} read + actions)`;
+  const problems = [];
+  if (!(deps.isAuthEnabled || isAuthEnabled)()) problems.push("no login is set (AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN), so tokens cannot be created or changed");
+  if (tokens.length === 0) problems.push("no token yet, so no AI client can connect");
+  const functions = WRITE_TOOLS.filter((name) => write.tools[name]);
+  let actions = "actions off";
+  if (write.enabled) {
+    actions = functions.length > 0 ? `actions on: ${functions.join(", ")}` : "actions master on, but no function switched on";
+    if (!config.actionsEnabled) problems.push("actions are switched on here, but ACTIONS_ENABLED=true is not set on the server, so none can run");
+    if (functions.some((name) => name !== "delete_decisions") && !config.crowdsecContainer) problems.push("ban and allowlist functions need CROWDSEC_CONTAINER and the Docker socket");
+    if (actionsTokens === 0 && functions.length > 0) problems.push("no token has \"read + actions\", so the switched-on functions are unused");
+  }
+  if (problems.length > 0) return { status: "warn", detail: `${summary}; ${actions}. Check: ${problems.join("; ")}.` };
+  return { status: "ok", detail: `${summary}; ${actions}.` };
 }
 
 // Reachability probe: a GET proves the endpoint exists; no ban message is sent.

@@ -129,3 +129,47 @@ test("banNotify diagnostic warns when a configured channel is not reachable", as
     config.banNotifyScenarios = savedScenarios;
   }
 });
+
+test("mcp diagnostic reports off, missing login, missing token and write problems", async () => {
+  const { checkMcp } = await import("../server/diagnostics.js");
+  const savedActions = config.actionsEnabled;
+  const savedContainer = config.crowdsecContainer;
+  const savedDemo = config.demoMode;
+  config.demoMode = false;
+  const tools = (names) => Object.fromEntries(["ban_ip", "delete_decisions", "allowlist_ip", "allowlist_permanent", "allowlist_remove"].map((name) => [name, names.includes(name)]));
+  const base = { isMcpEnabled: async () => true, isAuthEnabled: () => true, listTokens: async () => [{ level: "read" }], getWriteSettings: async () => ({ enabled: false, tools: tools([]) }) };
+  try {
+    let outcome = await checkMcp({ ...base, isMcpEnabled: async () => false });
+    assert.equal(outcome.status, "info");
+    assert.match(outcome.detail, /Off/);
+
+    outcome = await checkMcp({ ...base, isAuthEnabled: () => false });
+    assert.equal(outcome.status, "warn");
+    assert.match(outcome.detail, /no login/);
+
+    outcome = await checkMcp({ ...base, listTokens: async () => [] });
+    assert.equal(outcome.status, "warn");
+    assert.match(outcome.detail, /no token yet/);
+
+    outcome = await checkMcp(base);
+    assert.equal(outcome.status, "ok");
+    assert.match(outcome.detail, /1 token \(1 read only, 0 read \+ actions\); actions off/);
+
+    config.actionsEnabled = false;
+    config.crowdsecContainer = "";
+    outcome = await checkMcp({ ...base, listTokens: async () => [{ level: "actions" }], getWriteSettings: async () => ({ enabled: true, tools: tools(["ban_ip"]) }) });
+    assert.equal(outcome.status, "warn");
+    assert.match(outcome.detail, /ACTIONS_ENABLED=true is not set/);
+    assert.match(outcome.detail, /CROWDSEC_CONTAINER/);
+
+    config.actionsEnabled = true;
+    config.crowdsecContainer = "crowdsec";
+    outcome = await checkMcp({ ...base, listTokens: async () => [{ level: "actions" }], getWriteSettings: async () => ({ enabled: true, tools: tools(["ban_ip", "delete_decisions"]) }) });
+    assert.equal(outcome.status, "ok");
+    assert.match(outcome.detail, /actions on: ban_ip, delete_decisions/);
+  } finally {
+    config.actionsEnabled = savedActions;
+    config.crowdsecContainer = savedContainer;
+    config.demoMode = savedDemo;
+  }
+});
