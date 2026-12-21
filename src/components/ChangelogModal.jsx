@@ -4,6 +4,7 @@ import changelogText from "../../CHANGELOG.md?raw";
 import { APP_VERSION } from "../lib/constants.js";
 import { formatChangelogDate } from "../lib/format.js";
 import { actionFetch } from "../lib/actionFetch.js";
+import { updateLabel } from "../lib/updateLabel.js";
 import { UpdateCheckButton } from "./UpdateCheckButton.jsx";
 
 // Minimal renderer for the subset of Markdown used in CHANGELOG.md.
@@ -16,9 +17,12 @@ function renderInline(text) {
 }
 
 export function ChangelogModal({ onClose, updateStatus, updateChecking, onCheckUpdate }) {
+  const pending = updateStatus?.state === "update_pending";
+  // The bundled changelog ends at the running version; the notes of a newer release come from GitHub in the same format.
+  const text = updateStatus?.releaseNotes ? changelogText.replace(/^## /m, () => `${updateStatus.releaseNotes}\n\n## `) : changelogText;
   const blocks = [];
   let list = null;
-  changelogText.split("\n").forEach((line, index) => {
+  text.split("\n").forEach((line, index) => {
     const bullet = line.match(/^\s*[*-]\s+(.*)$/);
     if (bullet) {
       if (!list) { list = []; blocks.push(<ul key={`l${index}`}>{list}</ul>); }
@@ -58,6 +62,11 @@ export function ChangelogModal({ onClose, updateStatus, updateChecking, onCheckU
           {updateStatus.selfUpdate
             ? <SelfUpdate currentVersion={updateStatus.currentVersion} />
             : <span>Docker Compose: <code>docker compose pull &amp;&amp; docker compose up -d</code> · Unraid: Force Update</span>}
+          <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer">Release notes</a>
+        </div>}
+        {pending && <div className="updateNotice pending">
+          <strong>{updateLabel(updateStatus)}</strong>
+          <span>{updateStatus.imageOverdue ? "The build may have failed. " : "Usually ready within a few minutes. "}The update can be installed once the image is there; the changes are already listed below.</span>
           <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer">Release notes</a>
         </div>}
         <div className="hiddenMenuContent changelogBody">{blocks}</div>

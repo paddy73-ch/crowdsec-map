@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpCircle, BarChart3, Map as MapIcon, Moon, RefreshCcw, Settings, ShieldAlert, ShieldCheck, Sun, Timer } from "lucide-react";
+import { BarChart3, Map as MapIcon, Moon, RefreshCcw, Settings, ShieldAlert, ShieldCheck, Sun, Timer } from "lucide-react";
 import { APP_VERSION, REFRESH_OPTIONS } from "../lib/constants.js";
 import { formatRefreshInterval, formatTime } from "../lib/format.js";
+import { UpdateBadge } from "./UpdateBadge.jsx";
 
 const SOURCE_OPTIONS = [
   ["auto", "Auto"],
@@ -61,7 +62,7 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
         <p>{subtitle}</p>
         <div className="toolbarVersionRow">
           <button type="button" className="versionLink toolbarVersion" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button>
-          {updateStatus?.state === "update_available" && <button type="button" className="updateBadge" onClick={onOpenChangelog} title={`Update available: v${updateStatus.latestVersion}`} aria-label={`Update available: v${updateStatus.latestVersion}`}><ArrowUpCircle size={16} /></button>}
+          <UpdateBadge updateStatus={updateStatus} onClick={onOpenChangelog} size={16} />
         </div>
       </div>
       <div className="toolbarControls">

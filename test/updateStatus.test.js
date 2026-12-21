@@ -49,7 +49,7 @@ test("readUpdateStatus force skips the cache but is rate-limited", async () => {
   }
 });
 
-test("an update is only reported once its image is in the registry", async () => {
+test("an update stays pending until its image is in the registry", async () => {
   const original = globalThis.fetch;
   const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
   const check = async (name, { manifest, publishedAt }) => {
@@ -62,18 +62,23 @@ test("an update is only reported once its image is in the registry", async () =>
         if (!manifest) throw new Error("blocked");
         return { ok: manifest === 200, status: manifest };
       }
-      return { ok: true, json: async () => ({ tag_name: "v99.0.0", html_url: "https://example.test/r", published_at: publishedAt }) };
+      return { ok: true, json: async () => ({ tag_name: "v99.0.0", html_url: "https://example.test/r", body: "### Bug Fixes\n\n* example", published_at: publishedAt }) };
     };
     return readUpdateStatus();
   };
   try {
     const missing = await check("missing", { manifest: 404, publishedAt: minutesAgo(2) });
-    assert.equal(missing.state, "current");
-    assert.equal(missing.pendingVersion, "99.0.0");
+    assert.equal(missing.state, "update_pending");
+    assert.equal(missing.latestVersion, "99.0.0");
+    assert.match(missing.releaseNotes, /example/);
+    assert.equal(missing.imageOverdue, false);
+    const overdue = await check("overdue", { manifest: 404, publishedAt: minutesAgo(90) });
+    assert.equal(overdue.state, "update_pending");
+    assert.equal(overdue.imageOverdue, true);
     const ready = await check("ready", { manifest: 200, publishedAt: minutesAgo(4) });
     assert.equal(ready.state, "update_available");
-    assert.equal(ready.pendingVersion, undefined);
-    assert.equal((await check("blocked-new", { manifest: 0, publishedAt: minutesAgo(2) })).state, "current");
+    assert.match(ready.releaseNotes, /example/);
+    assert.equal((await check("blocked-new", { manifest: 0, publishedAt: minutesAgo(2) })).state, "update_pending");
     assert.equal((await check("blocked-old", { manifest: 0, publishedAt: minutesAgo(90) })).state, "update_available");
   } finally {
     globalThis.fetch = original;

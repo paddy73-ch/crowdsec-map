@@ -4064,6 +4064,15 @@ button:not(:disabled):active,
 .updateNotice strong { color: #f0bd66; }
 .updateNotice a { color: #f0bd66; }
 
+/* Released, but the image is not in the registry yet. */
+.updateBadge.pending,
+.toolbar button.updateBadge.pending { color: #8da39f; }
+.updateBadge.pending:hover,
+.toolbar button.updateBadge.pending:hover { color: #c8ddd9; }
+.updateNotice.pending { border-color: rgba(151, 181, 176, 0.35); background: rgba(151, 181, 176, 0.08); }
+.updateNotice.pending strong,
+.updateNotice.pending a { color: #c8ddd9; }
+
 .selfUpdate {
   display: flex;
   flex-wrap: wrap;

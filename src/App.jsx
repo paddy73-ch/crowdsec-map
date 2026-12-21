@@ -78,6 +78,19 @@ export function App() {
       })
       .catch(() => {});
   }, []);
+
+  // While the image of a new release is still being built, look again every minute (the server caches its answer).
+  const updatePending = updateStatus?.state === "update_pending";
+  useEffect(() => {
+    if (!updatePending) return undefined;
+    const timer = window.setInterval(() => {
+      fetch("/api/system/update-status")
+        .then((response) => (response.ok ? response.json() : null))
+        .then((payload) => { if (payload) setUpdateStatus(payload); })
+        .catch(() => {});
+    }, 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [updatePending]);
   const [hideInternal, setHideInternal] = useState(readStoredHideInternal);
   const [homeOverride, setHomeOverride] = useState(readStoredHome);
   const [rawData, setData] = useState(null);
