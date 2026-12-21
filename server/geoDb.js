@@ -25,6 +25,7 @@ let status = { source: "geoip-lite", month: "", error: "", checkedAt: "" };
 // expires), and a maxmind lookup is far more expensive than a memory hit.
 // The database only changes when a new month is downloaded, so the cache is
 // cleared then.
+const LOOKUP_CACHE_MAX = 10000;
 const lookupCache = new Map();
 
 function computeLookupGeo(value) {
@@ -57,6 +58,8 @@ export function lookupGeo(ip) {
   const value = String(ip);
   if (lookupCache.has(value)) return lookupCache.get(value);
   const result = computeLookupGeo(value);
+  // Bounded: drop the oldest entry when full, so scanner noise cannot grow memory without limit.
+  if (lookupCache.size >= LOOKUP_CACHE_MAX) lookupCache.delete(lookupCache.keys().next().value);
   lookupCache.set(value, result);
   return result;
 }
