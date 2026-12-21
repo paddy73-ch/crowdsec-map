@@ -1391,8 +1391,10 @@ p {
 .decisionBlockedIpOrigins {
   display: grid;
   grid-column: 2 / -1;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  overflow: hidden;
+  /* One row of equal tiles, however many origins there are (CrowdSec, CAPI, Lists, home-assistant, honeypot ...). */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(96px, 1fr);
+  overflow-x: auto;
 }
 
 .decisionOrigin {
@@ -1421,13 +1423,20 @@ p {
 .decisionOrigin strong { color: #d8e4e1; font-size: 14px; }
 .decisionOriginEmpty { display: block; padding: 14px 20px; color: #8da39f; font-size: 13px; }
 
-@media (max-width: 620px) {
+/* Narrow screens: the origin tiles get their own full-width row and wrap instead of scrolling. */
+@media (max-width: 900px) {
   .decisionBlockedIpSummary {
     grid-template-columns: minmax(0, 1fr);
     width: 100%;
   }
 
-  .decisionBlockedIpOrigins { grid-column: 1; }
+  .decisionBlockedIpOrigins {
+    grid-column: 1;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  }
+
+  .decisionOrigin { border-bottom: 1px solid rgba(151, 181, 176, 0.16); }
 }
 
 .decisionRankingStrip {
