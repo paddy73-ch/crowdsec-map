@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
 import { Metric } from "../components/Metrics.jsx";
 import { SortButton } from "../lib/tableSort.jsx";
-import { DECISIONS_FILTER_STORAGE_KEY } from "../lib/constants.js";
+import { DECISIONS_FILTER_STORAGE_KEY, DECISIONS_LIMIT_OPTIONS, DECISIONS_LIMIT_STORAGE_KEY } from "../lib/constants.js";
 import { formatRelativeTime, isIpv4 } from "../lib/format.js";
 
 function readStoredDecisionsFilter() {
@@ -14,6 +14,15 @@ function readStoredDecisionsFilter() {
     };
   } catch {
     return { query: "", origin: "" };
+  }
+}
+
+function readStoredDecisionsLimit() {
+  try {
+    const stored = Number(window.localStorage.getItem(DECISIONS_LIMIT_STORAGE_KEY));
+    return DECISIONS_LIMIT_OPTIONS.includes(stored) ? stored : 50;
+  } catch {
+    return 50;
   }
 }
 
@@ -31,8 +40,8 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   const [error, setError] = useState("");
   // Manual expand/collapse per IP group; groups stay collapsed until expanded.
   const [expanded, setExpanded] = useState({});
-  // Page size (limit) - synced with server response, user can change via dropdown
-  const [limit, setLimit] = useState(50);
+  // Page size: chosen by hand in the dropdown and remembered across tab switches and reloads.
+  const [limit, setLimit] = useState(readStoredDecisionsLimit);
 
   useEffect(() => {
     try {
@@ -63,9 +72,8 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setDecisions(payload);
-      // Sync offset/limit from server response (server clamps limit 1-200, default 50)
+      // Sync the offset from the server response; the page size stays as chosen by hand.
       setOffset(payload.offset ?? 0);
-      setLimit(payload.limit ?? 50);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -111,6 +119,11 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     const newLimit = Number(event.target.value);
     setLimit(newLimit);
     setOffset(0);
+    try {
+      window.localStorage.setItem(DECISIONS_LIMIT_STORAGE_KEY, String(newLimit));
+    } catch {
+      // storage unavailable: the page size just won't survive a reload
+    }
   };
 
   const groups = decisions?.items.filter((item) => item.decisions && item.decisions.length > 1) || [];
