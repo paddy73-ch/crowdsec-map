@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   banNotificationsEnabled,
-  originIsCrowdSec,
+  banNotificationsConfigured,
+  originIsAllowed,
   notifyNewBans
 } from "../server/banNotify.js";
 import { config } from "../server/config.js";
@@ -48,14 +49,46 @@ test("banNotificationsEnabled is false in demo mode", () => {
   }
 });
 
-test("originIsCrowdSec matches crowdsec case-insensitively", () => {
-  assert.equal(originIsCrowdSec({ origin: "crowdsec" }), true);
-  assert.equal(originIsCrowdSec({ origin: "CrowdSec" }), true);
-  assert.equal(originIsCrowdSec({ origin: "  crowdsec  " }), true);
-  assert.equal(originIsCrowdSec({ origin: "capi" }), false);
-  assert.equal(originIsCrowdSec({ origin: "lists" }), false);
-  assert.equal(originIsCrowdSec({ origin: "" }), false);
-  assert.equal(originIsCrowdSec({}), false);
+test("originIsAllowed defaults to crowdsec only", () => {
+  assert.equal(originIsAllowed({ origin: "crowdsec" }), true);
+  assert.equal(originIsAllowed({ origin: "CrowdSec" }), true);
+  assert.equal(originIsAllowed({ origin: "  crowdsec  " }), true);
+  assert.equal(originIsAllowed({ origin: "capi" }), false);
+  assert.equal(originIsAllowed({ origin: "lists" }), false);
+  assert.equal(originIsAllowed({ origin: "" }), false);
+  assert.equal(originIsAllowed({}), false);
+});
+
+test("originIsAllowed follows BAN_NOTIFY_ORIGINS", () => {
+  const saved = config.banNotifyOrigins;
+  config.banNotifyOrigins = ["crowdsec", "home-assistant"];
+  try {
+    assert.equal(originIsAllowed({ origin: "home-assistant" }), true);
+    assert.equal(originIsAllowed({ origin: "crowdsec" }), true);
+    assert.equal(originIsAllowed({ origin: "capi" }), false);
+    assert.equal(originIsAllowed({ origin: "lists" }), false);
+  } finally {
+    config.banNotifyOrigins = saved;
+  }
+});
+
+test("banNotificationsConfigured requires enabled and a configured channel", () => {
+  const savedEnabled = config.banNotifyEnabled;
+  const savedWebhook = config.banNotifyWebhookUrl;
+  const savedGotifyUrl = config.banNotifyGotifyUrl;
+  const savedGotifyToken = config.banNotifyGotifyToken;
+  config.banNotifyEnabled = true;
+  config.banNotifyWebhookUrl = "";
+  config.banNotifyGotifyUrl = "";
+  config.banNotifyGotifyToken = "";
+  try {
+    assert.equal(banNotificationsConfigured(), false);
+  } finally {
+    config.banNotifyEnabled = savedEnabled;
+    config.banNotifyWebhookUrl = savedWebhook;
+    config.banNotifyGotifyUrl = savedGotifyUrl;
+    config.banNotifyGotifyToken = savedGotifyToken;
+  }
 });
 
 test("notifyNewBans does nothing when disabled", async () => {
@@ -201,6 +234,32 @@ test("notifyNewBans with empty scenario filter sends all crowdsec bans", async (
     config.banNotifyEnabled = savedEnabled;
     config.banNotifyWebhookUrl = savedWebhook;
     config.banNotifyScenarios = savedScenarios;
+    restore();
+  }
+});
+
+test("notifyNewBans follows BAN_NOTIFY_ORIGINS (home-assistant allowed)", async () => {
+  const restore = installFetchMock(async () => okResponse());
+  const savedEnabled = config.banNotifyEnabled;
+  const savedWebhook = config.banNotifyWebhookUrl;
+  const savedOrigins = config.banNotifyOrigins;
+  config.banNotifyEnabled = true;
+  config.banNotifyWebhookUrl = "http://webhook.example/hook";
+  config.banNotifyOrigins = ["crowdsec", "home-assistant"];
+  try {
+    const bans = [
+      { ip: "1.2.3.4", scenario: "ssh-bf", origin: "crowdsec" },
+      { ip: "5.6.7.8", scenario: "http-bf", origin: "home-assistant" },
+      { ip: "9.9.9.9", scenario: "ssh-bf", origin: "capi" }
+    ];
+    await notifyNewBans(bans, "lapi-alerts");
+    assert.equal(fetchCalls.length, 2, "webhook + gotify for crowdsec and home-assistant, capi excluded");
+    const ips = fetchCalls.filter((call) => call.url === "http://webhook.example/hook").map((call) => JSON.parse(call.init.body).ip);
+    assert.deepEqual(ips.sort(), ["1.2.3.4", "5.6.7.8"]);
+  } finally {
+    config.banNotifyEnabled = savedEnabled;
+    config.banNotifyWebhookUrl = savedWebhook;
+    config.banNotifyOrigins = savedOrigins;
     restore();
   }
 });

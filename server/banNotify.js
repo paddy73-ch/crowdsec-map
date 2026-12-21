@@ -12,19 +12,23 @@ function hasConfiguredChannel() {
   return Boolean(config.banNotifyWebhookUrl || (config.banNotifyGotifyUrl && config.banNotifyGotifyToken));
 }
 
+export function banNotificationsConfigured() {
+  return banNotificationsEnabled() && hasConfiguredChannel();
+}
+
 function scenarioAllowed(scenario) {
   const filter = new Set(config.banNotifyScenarios.map((s) => normalizeScenario(s)));
   if (filter.size === 0) return true;
   return filter.has(normalizeScenario(scenario));
 }
 
-export function originIsCrowdSec(ban) {
-  return String(ban.origin || "").trim().toLowerCase() === "crowdsec";
+export function originIsAllowed(ban) {
+  const origin = String(ban?.origin || "").trim().toLowerCase();
+  return config.banNotifyOrigins.some((allowed) => String(allowed || "").trim().toLowerCase() === origin);
 }
 
 export async function notifyNewBans(bans, source) {
-  if (!banNotificationsEnabled()) return;
-  if (!hasConfiguredChannel()) return;
+  if (!banNotificationsConfigured()) return;
   if (source === "sample" || source === "demo-snapshot") return;
 
   const link = config.appUrl ? config.appUrl : undefined;
@@ -32,7 +36,7 @@ export async function notifyNewBans(bans, source) {
 
   await Promise.allSettled(
     bans
-      .filter((ban) => originIsCrowdSec(ban) && scenarioAllowed(ban.scenario))
+      .filter((ban) => originIsAllowed(ban) && scenarioAllowed(ban.scenario))
       .map((ban) => sendBanNotification(ban, link, notifiedAt))
   );
 }
