@@ -32,7 +32,8 @@ test("readUpdateStatus force skips the cache but is rate-limited", async () => {
   const { readUpdateStatus } = await import("../server/updateStatus.js");
   const original = globalThis.fetch;
   let calls = 0;
-  globalThis.fetch = async () => {
+  globalThis.fetch = async (url) => {
+    if (String(url).startsWith("https://ghcr.io/")) return { ok: true, status: 200, json: async () => ({ token: "t" }) };
     calls += 1;
     return { ok: true, json: async () => ({ tag_name: "v99.0.0", html_url: "https://example.test/r" }) };
   };
@@ -43,6 +44,42 @@ test("readUpdateStatus force skips the cache but is rate-limited", async () => {
     assert.equal(calls, 1, "normal reads use the cache");
     await readUpdateStatus({ force: true });
     assert.equal(calls, 1, "forced reads within 15 s reuse the cache");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("an update stays pending until its image is in the registry", async () => {
+  const original = globalThis.fetch;
+  const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const check = async (name, { manifest, publishedAt }) => {
+    // A fresh module copy per case, so the cache of one does not affect the next.
+    const { readUpdateStatus } = await import(`../server/updateStatus.js?case=${name}`);
+    globalThis.fetch = async (url) => {
+      if (String(url).startsWith("https://ghcr.io/token")) return { ok: true, status: 200, json: async () => ({ token: "t" }) };
+      if (String(url).startsWith("https://ghcr.io/v2/")) {
+        assert.match(String(url), /\/manifests\/99\.0\.0$/);
+        if (!manifest) throw new Error("blocked");
+        return { ok: manifest === 200, status: manifest };
+      }
+      return { ok: true, json: async () => ({ tag_name: "v99.0.0", html_url: "https://example.test/r", body: "### Bug Fixes\n\n* example", published_at: publishedAt }) };
+    };
+    return readUpdateStatus();
+  };
+  try {
+    const missing = await check("missing", { manifest: 404, publishedAt: minutesAgo(2) });
+    assert.equal(missing.state, "update_pending");
+    assert.equal(missing.latestVersion, "99.0.0");
+    assert.match(missing.releaseNotes, /example/);
+    assert.equal(missing.imageOverdue, false);
+    const overdue = await check("overdue", { manifest: 404, publishedAt: minutesAgo(90) });
+    assert.equal(overdue.state, "update_pending");
+    assert.equal(overdue.imageOverdue, true);
+    const ready = await check("ready", { manifest: 200, publishedAt: minutesAgo(4) });
+    assert.equal(ready.state, "update_available");
+    assert.match(ready.releaseNotes, /example/);
+    assert.equal((await check("blocked-new", { manifest: 0, publishedAt: minutesAgo(2) })).state, "update_pending");
+    assert.equal((await check("blocked-old", { manifest: 0, publishedAt: minutesAgo(90) })).state, "update_available");
   } finally {
     globalThis.fetch = original;
   }

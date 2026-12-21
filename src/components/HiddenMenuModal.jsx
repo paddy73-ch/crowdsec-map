@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Activity, Copy, Crosshair, Timer, X } from "lucide-react";
 import { Metric } from "./Metrics.jsx";
 import { formatRelativeTime } from "../lib/format.js";
+import { updateLabel } from "../lib/updateLabel.js";
 
 export function HiddenMenuModal({ onClose }) {
   const [summary, setSummary] = useState(null);
@@ -115,7 +116,7 @@ export function HiddenMenuModal({ onClose }) {
             </div>}
             {updateStatus && <div className="hiddenRecent updateStatus">
               <h4>Updates · GitHub releases</h4>
-              <p className={`updateState ${updateStatus.state}`}>{updateStatus.state === "current" ? "Up to date" : updateStatus.state === "update_available" ? `Update available: v${updateStatus.latestVersion}` : updateStatus.state === "disabled" ? "Update check disabled (UPDATE_CHECK=false)" : "Check unavailable"}</p>
+              <p className={`updateState ${updateStatus.state}`}>{updateLabel(updateStatus)}</p>
               {updateStatus.message && <p>{updateStatus.message}</p>}
               <p>Running: <code>v{updateStatus.currentVersion}</code>{updateStatus.latestVersion && <> · Latest: <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer"><code>v{updateStatus.latestVersion}</code></a></>}</p>
             </div>}

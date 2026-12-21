@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { UpdateCheckButton } from "./UpdateCheckButton.jsx";
-import { ArrowUpCircle, X } from "lucide-react";
+import { X } from "lucide-react";
 import { geoEqualEarth, geoPath } from "d3-geo";
 import { countries } from "../map/countries.js";
 import { APP_VERSION } from "../lib/constants.js";
@@ -9,6 +9,7 @@ import { PasskeySettings } from "./PasskeySettings.jsx";
 import { DiagnosticsSettings } from "./DiagnosticsSettings.jsx";
 import { McpSettings } from "./McpSettings.jsx";
 import { BackupSettings } from "./BackupSettings.jsx";
+import { UpdateBadge } from "./UpdateBadge.jsx";
 
 // Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
 export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
@@ -36,7 +37,7 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
             <>
               <div className="settingsRow settingsVersion">
                 <span>Version <button type="button" className="versionLink" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button></span>
-                {updateStatus?.state === "update_available" && <button type="button" className="updateBadge" onClick={onOpenChangelog} title="Show changelog">v{updateStatus.latestVersion} <ArrowUpCircle size={14} /></button>}
+                <UpdateBadge updateStatus={updateStatus} onClick={onOpenChangelog} size={14} showVersion />
                 {updateStatus?.state === "current" && <small>Up to date</small>}
                 {updateStatus?.state === "unavailable" && <small>Check unavailable</small>}
                 <UpdateCheckButton className="settingsUpdateCheck" updateStatus={updateStatus} checking={updateChecking} onCheck={onCheckUpdate} size={15} />

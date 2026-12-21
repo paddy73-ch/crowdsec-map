@@ -35,7 +35,7 @@ Ohne Schalter wird nichts aktiviert. LAPI-Login/-Passwort oder -Key legt das Skr
 
 ## Aktualisieren unter Unraid
 
-Das gelbe Update-Symbol (`UPDATE_CHECK`) funktioniert unter Unraid wie überall: Es fragt nur bei GitHub nach dem neuesten Release und braucht weder Watchtower noch den Docker-Socket.
+Das gelbe Update-Symbol (`UPDATE_CHECK`) funktioniert unter Unraid wie überall: Es fragt nur bei GitHub nach dem neuesten Release und bei ghcr.io, ob das Image dazu bereit ist, und braucht weder Watchtower noch den Docker-Socket. Solange das Image noch gebaut wird, ist das Symbol eine graue Sanduhr; Force Update erst beim gelben Pfeil verwenden.
 
 Anders ist der Knopf **Update now**. Er erscheint nur, wenn `WATCHTOWER_URL` und `WATCHTOWER_TOKEN` gesetzt sind, weil er [Watchtower](../README.md#update-button-watchtower) (mit aktivierter HTTP-API) bittet, das Update auszuführen. Ohne diese Werte zeigt der Changelog stattdessen die manuelle Anleitung (für Unraid: Force Update); es erscheint kein wirkungsloser Knopf.
 
