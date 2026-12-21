@@ -68,6 +68,9 @@ export const config = {
   banNotifyOrigins: parseList(process.env.BAN_NOTIFY_ORIGINS || "crowdsec"),
   // Alerts and decisions of own honeypot scenarios (name contains one of these, case-insensitive) get the origin "honeypot".
   honeypotScenarios: parseList(process.env.HONEYPOT_SCENARIOS ?? "honeypot"),
+  // Machine name(s) or IP address(es) of the honeypot's CrowdSec agent on the LAPI. Empty: no agent check in Diagnostics.
+  honeypotMachine: parseList(process.env.HONEYPOT_MACHINE || ""),
+  honeypotStaleMinutes: parseMinutes(process.env.HONEYPOT_STALE_MINUTES, 30),
   // Optional manual override for the home pin. Both values must be valid.
   home: parseHome(process.env.HOME_LAT, process.env.HOME_LON),
   historyFile: process.env.HISTORY_FILE || "data/history.jsonl",
