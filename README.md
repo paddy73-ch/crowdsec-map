@@ -335,6 +335,10 @@ Settings > Diagnostics ("Run checks") shows what works and what does not, so you
 
 An optional MCP server (`POST /mcp`) lets an AI assistant such as Claude query decisions, alerts, IP history, bouncers, allowlists and diagnostics. It is off and read-only by default, needs a login, and is managed in Settings > AI access: switch on, create and revoke tokens, copy a client snippet, and see an audit log of every call. Actions (ban for a limited time, delete decisions, allowlist, remove allowlist entries) are possible only with `ACTIONS_ENABLED=true`, a master switch, a separate switch per function and a "Read + actions" token. Details: [docs/mcp.md](docs/mcp.md) (German: [docs/mcp-de.md](docs/mcp-de.md)).
 
+## Backup and restore
+
+Settings > Backup downloads one JSON file with your browser settings (theme, refresh interval, home pin, filters, sort order), the AI access (MCP) switches and tokens, and the allowlist entries with their notes. Tokens are stored as SHA-256 hashes only, so a restore keeps existing AI clients working without the file ever containing a usable token. A restore adds missing allowlist entries to CrowdSec (needs `ACTIONS_ENABLED=true` and the Docker socket) and skips entries that exist or have expired. Backup and restore need a login (`AUTH_USER`/`AUTH_PASSWORD` or `AUTH_TOKEN`), also with `AUTH_SCOPE=actions`. Passkeys, passwords and environment variables are not included. Details: [docs/backup.md](docs/backup.md) (German: [docs/backup-de.md](docs/backup-de.md)).
+
 ## Prometheus metrics (Grafana)
 
 `GET /metrics` serves alerts, active bans and attackers per country (also per scenario and origin) in the Prometheus text format, so Grafana can chart them. It follows the same login rules as the other read endpoints (use `authorization` with the `AUTH_TOKEN` in the scrape config, or Basic Auth) and is switched off with `METRICS_ENABLED=false`. A ready-to-import Grafana dashboard is included ([docs/grafana/crowdsec-map-dashboard.json](docs/grafana/crowdsec-map-dashboard.json)). Metric list, scrape config and Grafana queries: [docs/prometheus.md](docs/prometheus.md) (German: [docs/prometheus-de.md](docs/prometheus-de.md)).

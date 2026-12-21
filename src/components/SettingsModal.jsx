@@ -8,6 +8,7 @@ import { parseHomeInput } from "../lib/storage.js";
 import { PasskeySettings } from "./PasskeySettings.jsx";
 import { DiagnosticsSettings } from "./DiagnosticsSettings.jsx";
 import { McpSettings } from "./McpSettings.jsx";
+import { BackupSettings } from "./BackupSettings.jsx";
 
 // Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
 export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
@@ -29,6 +30,7 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
             <button type="button" role="tab" aria-selected={tab === "settings"} className={tab === "settings" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => setTab("settings")}>Settings</button>
             <button type="button" role="tab" aria-selected={tab === "diagnostics"} className={tab === "diagnostics" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => setTab("diagnostics")}>Diagnostics</button>
             <button type="button" role="tab" aria-selected={tab === "mcp"} className={tab === "mcp" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => setTab("mcp")}>AI access</button>
+            <button type="button" role="tab" aria-selected={tab === "backup"} className={tab === "backup" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => setTab("backup")}>Backup</button>
           </div>
           {tab === "settings" ? (
             <>
@@ -51,6 +53,8 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
             </>
           ) : tab === "mcp" ? (
             <McpSettings />
+          ) : tab === "backup" ? (
+            <BackupSettings />
           ) : (
             <DiagnosticsSettings />
           )}

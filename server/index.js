@@ -6,6 +6,7 @@ import express from "express";
 import { authMiddleware, isAuthEnabled, isAuthorized, isOpenRequest } from "./auth.js";
 import { authRouter } from "./authRoutes.js";
 import { mcpRouter } from "./mcpRoutes.js";
+import { backupRouter } from "./backupRoutes.js";
 import { onMcpWrite } from "./mcpWrite.js";
 import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
@@ -36,6 +37,7 @@ app.disable("x-powered-by");
 app.use(authMiddleware());
 app.use(authRouter);
 app.use(mcpRouter);
+app.use(backupRouter);
 
 // The dashboard often asks for the same data more than once while it starts
 // (or when several browser tabs are open). Cache the assembled response, not
