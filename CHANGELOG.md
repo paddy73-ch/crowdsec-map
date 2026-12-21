@@ -5,6 +5,23 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.16.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.15.0...v1.16.0) (2026-12-21)
+
+
+### Features
+
+* add OAuth so the Claude app on phone and web can connect to MCP ([#178](https://github.com/paddy73-ch/crowdsec-map/issues/178)) ([8ea1a74](https://github.com/paddy73-ch/crowdsec-map/commit/8ea1a7462820874fec5d823d207604d5054da731))
+* add ready-to-import Grafana dashboard for /metrics ([#175](https://github.com/paddy73-ch/crowdsec-map/issues/175)) ([faa7a1a](https://github.com/paddy73-ch/crowdsec-map/commit/faa7a1a2a7338110af0d7c8cad487c37ef76e572))
+* back up and restore settings, AI access tokens and allowlist notes ([#177](https://github.com/paddy73-ch/crowdsec-map/issues/177)) ([a4c541d](https://github.com/paddy73-ch/crowdsec-map/commit/a4c541d18426cfee497dcc47711857ec61acc685))
+* show attack trends per day or week and new countries and ASNs in History ([#176](https://github.com/paddy73-ch/crowdsec-map/issues/176)) ([3b030e5](https://github.com/paddy73-ch/crowdsec-map/commit/3b030e56fa66d60aff6cfb925ff392458b463b96))
+
+
+### Bug Fixes
+
+* link crowdsecurity scenarios (shown without prefix) to the Hub ([#174](https://github.com/paddy73-ch/crowdsec-map/issues/174)) ([ba96696](https://github.com/paddy73-ch/crowdsec-map/commit/ba96696d94549012fbca882e3f0f1de61606b358))
+* show AI access (MCP) state and problems in Diagnostics ([#171](https://github.com/paddy73-ch/crowdsec-map/issues/171)) ([3d978f1](https://github.com/paddy73-ch/crowdsec-map/commit/3d978f1c366816ce313944e361b04c255ccba0a5))
+* show decision scope as IP instead of Ip ([#172](https://github.com/paddy73-ch/crowdsec-map/issues/172)) ([fcd16e9](https://github.com/paddy73-ch/crowdsec-map/commit/fcd16e977bed159dc914e8ba8ff123efa98345ba))
+
 ## [1.15.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.14.0...v1.15.0) (2026-12-21)
 
 
