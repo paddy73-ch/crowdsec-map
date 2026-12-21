@@ -5,6 +5,7 @@ import { Metric } from "../components/Metrics.jsx";
 import { SortableHeader, sortTableItems, useTableSort } from "../lib/tableSort.jsx";
 import { HistoryTrends } from "../components/HistoryTrends.jsx";
 import { IpDetailModal } from "../components/IpDetailModal.jsx";
+import { ColumnMenu, useColumnDrag, useTableColumns } from "../lib/tableColumns.jsx";
 import { formatRelativeTime, getHistoryGroupLabel, isIpv4 } from "../lib/format.js";
 
 const HISTORY_DAYS_OPTIONS = [7, 30, 90];
@@ -12,7 +13,7 @@ const HISTORY_DAYS_OPTIONS = [7, 30, 90];
 const HISTORY_SORT_STORAGE_KEY = "crowdsec-map.historySort";
 
 const HISTORY_SORT_COLUMNS = [
-  { key: "label", type: "text", value: (item) => item.label },
+  { key: "label", label: "Group", type: "text", value: (item) => item.label },
   { key: "daysSeen", label: "Days", type: "number", value: (item) => item.daysSeen },
   { key: "alerts", label: "Log events", type: "number", value: (item) => item.alerts },
   { key: "ipCount", label: "IPs", type: "number", value: (item) => item.ipCount },
@@ -20,6 +21,23 @@ const HISTORY_SORT_COLUMNS = [
   { key: "topScenario", label: "Top scenario", type: "text", value: (item) => item.topScenario },
   { key: "topCountry", label: "Country", type: "text", value: (item) => item.topCountry },
 ];
+
+function HistoryCells({ column, item, days, maxAlerts }) {
+  switch (column) {
+    case "label": return (
+      <td>
+        <strong title={item.label}>{item.label}</strong>
+        <div className="historyBar"><i style={{ width: `${Math.max(4, (item.alerts / maxAlerts) * 100)}%` }} /></div>
+      </td>
+    );
+    case "daysSeen": return <td>{item.daysSeen}/{days}</td>;
+    case "alerts": return <td>{item.alerts}</td>;
+    case "ipCount": return <td>{item.ipCount}</td>;
+    case "lastSeen": return <td title={item.lastSeen}>{formatRelativeTime(item.lastSeen)}</td>;
+    case "topScenario": return <td title={item.topScenario}>{item.topScenario}</td>;
+    default: return <td>{item.topCountry}</td>;
+  }
+}
 
 export function HistoryView() {
   const [mode, setMode] = useState("recurring");
@@ -31,6 +49,8 @@ export function HistoryView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [sort, toggleSort] = useTableSort(HISTORY_SORT_STORAGE_KEY, HISTORY_SORT_COLUMNS);
+  const layout = useTableColumns("history", HISTORY_SORT_COLUMNS);
+  const headerProps = useColumnDrag(layout.move);
 
   const loadHistory = useCallback(async () => {
     setLoading(true);
@@ -116,16 +136,19 @@ export function HistoryView() {
           </div>
         )}
         {history?.items?.length > 0 && (
+          <>
+          <div className="columnMenuBar"><ColumnMenu columns={HISTORY_SORT_COLUMNS} state={layout} /></div>
           <table className="historyTable">
             <thead>
               <tr>
-                {HISTORY_SORT_COLUMNS.map((column) => (
+                {layout.visible.map((column) => (
                   <SortableHeader
                     key={column.key}
                     column={column}
                     label={column.key === "label" ? getHistoryGroupLabel(groupBy) : column.label}
                     sort={sort}
                     onSort={toggleSort}
+                    headerProps={headerProps(column.key)}
                   />
                 ))}
               </tr>
@@ -146,21 +169,13 @@ export function HistoryView() {
                     setSelectedGroup({ groupBy, label: item.label });
                   }}
                 >
-                  <td>
-                    <strong title={item.label}>{item.label}</strong>
-                    <div className="historyBar"><i style={{ width: `${Math.max(4, (item.alerts / maxAlerts) * 100)}%` }} /></div>
-                  </td>
-                  <td>{item.daysSeen}/{history.days}</td>
-                  <td>{item.alerts}</td>
-                  <td>{item.ipCount}</td>
-                  <td title={item.lastSeen}>{formatRelativeTime(item.lastSeen)}</td>
-                  <td title={item.topScenario}>{item.topScenario}</td>
-                  <td>{item.topCountry}</td>
+                  {layout.visible.map((column) => <HistoryCells key={column.key} column={column.key} item={item} days={history.days} maxAlerts={maxAlerts} />)}
                 </tr>
                 );
               })}
             </tbody>
           </table>
+          </>
         )}
       </div>
         </>

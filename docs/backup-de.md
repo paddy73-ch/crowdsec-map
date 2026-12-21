@@ -6,7 +6,7 @@ Unter Einstellungen > Backup speichert CrowdSec Map die Einrichtung in einer JSO
 
 | Teil | Inhalt |
 | --- | --- |
-| Browser-Einstellungen | Alles, was CrowdSec Map im Browser merkt: Design, Aktualisierungsintervall, Heimat-Pin, interne IPs ausblenden, Filter, Sortierung der Tabellen, Zeitleisten-Zeilen |
+| Browser-Einstellungen | Alles, was CrowdSec Map im Browser merkt: Design, Aktualisierungsintervall, Heimat-Pin, interne IPs ausblenden, Filter, Sortierung der Tabellen, Reihenfolge und Sichtbarkeit der Tabellenspalten, Zeitleisten-Zeilen |
 | KI-Zugang (MCP) | Ein/Aus-Schalter, Schalter für Aktionen und die Tokens (Name, Zugriffsstufe, Erstelldatum, SHA-256-Hash) |. Über OAuth verbundene Apps sind nicht enthalten; nach einer Wiederherstellung neu verbinden
 | Allowlists | Jede CrowdSec-Allowlist mit Einträgen, Notizen (Beschreibungen) und Ablaufzeiten. Nur enthalten, wenn der Docker-Socket eingerichtet ist |
 
