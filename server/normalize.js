@@ -1,4 +1,5 @@
 import { lookupGeo } from "./geoDb.js";
+import { resolveOrigin } from "./honeypot.js";
 
 export function normalizeCrowdSecPayload(payload, sourceLabel) {
   const rawItems = Array.isArray(payload) ? payload : payload?.items || payload?.alerts || payload?.decisions || [];
@@ -36,7 +37,7 @@ function normalizeItem(item, index, sourceLabel) {
     createdAt,
     count: Number(item.events_count || item.events?.length || item.count || 1),
     asName: source.as_name || source.asName || "",
-    origin: item.origin || firstDecision.origin || "",
+    origin: resolveOrigin(item.origin || firstDecision.origin || "", scenario),
     scope: item.scope || firstDecision.scope || source.scope || "Ip",
     duration: item.duration || firstDecision.duration || "",
     until: item.until || item.expires_at || firstDecision.until || firstDecision.expires_at || ""

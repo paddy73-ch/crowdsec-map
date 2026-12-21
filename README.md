@@ -219,6 +219,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `AUTH_USER`, `AUTH_PASSWORD` | Optional HTTP Basic Auth for pages and API. Both must be set. Browsers show a login prompt. Default: off |
 | `AUTH_SCOPE` | `all` (default): the login protects the whole app. `actions`: viewing stays open and only changes (delete decision, allowlist, Whitelists edits, Update now) ask for the login. Only has an effect when a login is set. See [Login](#login) |
 | `METRICS_ENABLED` | `true` (default) serves Prometheus metrics at `GET /metrics`, see [Prometheus metrics](#prometheus-metrics-grafana). `false` turns it off |
+| `HONEYPOT_SCENARIOS` | Default `honeypot`: alerts and bans whose scenario name contains one of these comma-separated words get the origin `honeypot` (own filter, colour and tile). Empty turns it off, see [docs/honeypot.md](docs/honeypot.md) |
 | `MCP_OAUTH`, `MCP_OAUTH_REDIRECTS` | OAuth for the MCP endpoint so the Claude app (phone, web) can add it as a connector. `MCP_OAUTH` (default `true`; needs a login and MCP switched on), `MCP_OAUTH_REDIRECTS` extra allowed return addresses, comma separated. See [docs/mcp.md](docs/mcp.md) |
 | `MCP_FILE`, `MCP_AUDIT_FILE` | AI access (MCP), see [AI access](#ai-access-mcp). `MCP_FILE` (default `data/mcp.json`) stores the on/off switch and the token hashes, `MCP_AUDIT_FILE` (default `data/mcp-audit.jsonl`) the audit log |
 | `PASSKEY_FILE`, `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` | Passkeys, see [Login](#login). `PASSKEY_FILE` (default `data/passkeys.json`) stores the registered passkeys. RP ID (the domain) and origin are taken from the request; set them only if your reverse proxy hides the real host name, for example `WEBAUTHN_RP_ID=map.example.com` and `WEBAUTHN_ORIGIN=https://map.example.com` |
@@ -233,6 +234,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `BAN_NOTIFY_SCENARIOS` | Kommaseparierte Szenarien, auf die Benachrichtigungen eingeschränkt werden (leer = alle). Vergleich ohne `crowdsecurity/`-Präfix, kleingeschrieben |
 | `BAN_NOTIFY_EXCLUDED_SCENARIOS` | Kommaseparierte Szenarien, die nie gemeldet werden (alle anderen schon; leer = keine Ausnahme). Gleiche Schreibweise wie `BAN_NOTIFY_SCENARIOS`, die Ausschlussliste hat Vorrang |
 | `BAN_NOTIFY_ORIGINS` | Kommaseparierte Origins neuer Bans, default `crowdsec`. Beispiel: `crowdsec,home-assistant` |
+| `HONEYPOT_SCENARIOS` | Standard `honeypot`: Alerts und Bans, deren Szenario-Name eines dieser kommaseparierten Wörter enthält, bekommen die Herkunft `honeypot` (eigener Filter, Farbe und Kachel). Leer schaltet ab, siehe [docs/honeypot-de.md](docs/honeypot-de.md) |
 | `INVESTIGATION_LOG_PATHS` | Comma, semicolon, or newline separated log paths/globs for IP investigation |
 | `PROTECTION_LOG_PATHS` | Zoraxy or Nginx Proxy Manager access-log paths/globs used only by the Protection view (NPM example: `/host-logs/*_access.log`); default `/opt/security-stack/zoraxy/config/log/*.log` |
 | `PROTECTION_DATABASE_FILE` | Persistent SQLite aggregate for the Protection view; default `data/protection.sqlite` |
@@ -341,6 +343,10 @@ An optional MCP server (`POST /mcp`) lets an AI assistant such as Claude query d
 ## Backup and restore
 
 Settings > Backup downloads one JSON file with your browser settings (theme, refresh interval, home pin, filters, sort order, table columns), the AI access (MCP) switches and tokens, and the allowlist entries with their notes. Tokens are stored as SHA-256 hashes only, so a restore keeps existing AI clients working without the file ever containing a usable token. A restore adds missing allowlist entries to CrowdSec (needs `ACTIONS_ENABLED=true` and the Docker socket) and skips entries that exist or have expired. Backup and restore need a login (`AUTH_USER`/`AUTH_PASSWORD` or `AUTH_TOKEN`), also with `AUTH_SCOPE=actions`. Passkeys, passwords and environment variables are not included. Details: [docs/backup.md](docs/backup.md) (German: [docs/backup-de.md](docs/backup-de.md)).
+
+## Honeypot origin
+
+Hits of your own honeypot (scenario name contains `honeypot`, configurable with `HONEYPOT_SCENARIOS`) are shown as the separate origin **Honeypot** with its own filter, colour and Decisions tile. The map does not run a honeypot; run it isolated with its own CrowdSec agent. Details and German version: [docs/honeypot.md](docs/honeypot.md), [docs/honeypot-de.md](docs/honeypot-de.md).
 
 ## Prometheus metrics (Grafana)
 

@@ -157,7 +157,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
       case "scope": return <td>{formatScope(item.scope)}</td>;
       case "country": return <td>{item.country || "??"}</td>;
       case "scenario": return <td title={item.scenario}><ScenarioLink value={item.scenario} /></td>;
-      case "origin": return <td>{item.origin || "unknown"}</td>;
+      case "origin": return <td>{item.origin === "honeypot" ? <span className="originChip honeypot">honeypot</span> : item.origin || "unknown"}</td>;
       default: return <td title={item.until}>{item.duration || item.until || "active"}</td>;
     }
   };
@@ -183,7 +183,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
           {!open && matchedCount < item.decisions.length ? ` · ${matchedCount} matching` : ""}
         </td>
       ) : <td title={single.scenario}><ScenarioLink value={single.scenario} /></td>;
-      case "origin": return <td title={item.origins.join(", ")}>{item.origins.join(", ")}</td>;
+      case "origin": return <td title={item.origins.join(", ")}>{item.origins.map((origin, index) => <Fragment key={origin}>{index > 0 && ", "}{origin === "honeypot" ? <span className="originChip honeypot">honeypot</span> : origin}</Fragment>)}</td>;
       default: return <td title={multiple ? "Longest duration of this address" : single.until}>{multiple ? item.longestDuration || "active" : single.duration || single.until || "active"}</td>;
     }
   };

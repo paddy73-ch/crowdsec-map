@@ -6,6 +6,7 @@ import { lookupGeo } from "./geoDb.js";
 import { config } from "./config.js";
 import { fetchWithWatcherToken, lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey } from "./lapiCredentials.js";
+import { resolveOrigin } from "./honeypot.js";
 import { normalizeCrowdSecPayload } from "./normalize.js";
 import { sampleAlerts } from "./sampleData.js";
 
@@ -376,7 +377,7 @@ function summarizeBlockedIps(decisions) {
 
 function canonicalDecisionOrigin(origin) {
   const key = String(origin || "unknown").trim().toLowerCase() || "unknown";
-  const labels = { crowdsec: "CrowdSec", capi: "CAPI", lists: "Lists" };
+  const labels = { crowdsec: "CrowdSec", capi: "CAPI", lists: "Lists", honeypot: "Honeypot" };
   return { key, label: labels[key] || String(origin || "Unknown").trim() || "Unknown" };
 }
 
@@ -570,7 +571,7 @@ function normalizeActiveBans(payload) {
           duration: decision.duration || decision.expiration || "",
           createdAt: decision.created_at || decision.createdAt || decision.start_at || item.created_at || item.createdAt || "",
           until: decision.until || decision.expires_at || decision.expiration || "",
-          origin: decision.origin || item.origin || "",
+          origin: resolveOrigin(decision.origin || item.origin || "", decision.scenario || item.scenario || item.reason),
           scope: decision.scope || item.source?.scope || item.scope || "Ip"
         });
       });
@@ -623,7 +624,7 @@ function normalizeActiveBansRaw(output) {
       duration: fields[indexes.expiration] || "",
       createdAt: "",
       until: "",
-      origin: fields[indexes.source] || "",
+      origin: resolveOrigin(fields[indexes.source] || "", fields[indexes.reason]),
       scope: scope || "Ip"
     });
   }

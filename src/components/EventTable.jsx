@@ -22,7 +22,7 @@ const EVENT_CELLS = {
   country: (item) => <td>{item.country || "Unknown"}</td>,
   scenario: (item) => <td title={item.scenario}><ScenarioLink value={item.scenario}>{readableScenario(item.scenario)}</ScenarioLink></td>,
   asn: (item) => <td>{item.asn || item.asName || "—"}</td>,
-  origin: (item) => <td>{alertOrigin(item)}</td>,
+  origin: (item) => <td>{alertOrigin(item) === "honeypot" ? <span className="originChip honeypot">honeypot</span> : alertOrigin(item)}</td>,
   count: (item) => <td>{item.count || 1}</td>,
   status: (item, status) => <td><span className={`eventStatus ${status.key}`}>{status.label}</span></td>,
 };
