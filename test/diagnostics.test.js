@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { displayHost, runDiagnostics, safeMessage, summarize } from "../server/diagnostics.js";
+import { CHECKS, displayHost, runDiagnostics, safeMessage, summarize } from "../server/diagnostics.js";
+import { config } from "../server/config.js";
 
 test("runDiagnostics collects results and turns a throwing check into a failure", async () => {
   const result = await runDiagnostics([
@@ -27,4 +28,51 @@ test("safeMessage strips credentials from URLs and adds the error code", () => {
   const error = new Error("fetch failed");
   error.cause = { code: "ECONNREFUSED" };
   assert.equal(safeMessage(error), "fetch failed (ECONNREFUSED)");
+});
+
+test("banNotify diagnostic reflects enabled, channel and origins", async () => {
+  const check = CHECKS.find((item) => item.id === "banNotify");
+  assert.ok(check, "banNotify check registered");
+  const savedEnabled = config.banNotifyEnabled;
+  const savedWebhook = config.banNotifyWebhookUrl;
+  const savedGotifyUrl = config.banNotifyGotifyUrl;
+  const savedGotifyToken = config.banNotifyGotifyToken;
+  const savedOrigins = config.banNotifyOrigins;
+  const savedScenarios = config.banNotifyScenarios;
+  const savedDemo = config.demoMode;
+  config.banNotifyEnabled = false;
+  config.banNotifyWebhookUrl = "";
+  config.banNotifyGotifyUrl = "";
+  config.banNotifyGotifyToken = "";
+  try {
+    let outcome = await check.run();
+    assert.equal(outcome.status, "info");
+    assert.match(outcome.detail, /Disabled/);
+
+    config.banNotifyEnabled = true;
+    outcome = await check.run();
+    assert.equal(outcome.status, "warn");
+    assert.match(outcome.detail, /no channel/);
+
+    config.banNotifyWebhookUrl = "http://webhook.example/hook";
+    config.banNotifyOrigins = ["crowdsec", "home-assistant"];
+    config.banNotifyScenarios = ["ssh-bf"];
+    outcome = await check.run();
+    assert.equal(outcome.status, "ok");
+    assert.match(outcome.detail, /origins \[crowdsec, home-assistant\]/);
+    assert.match(outcome.detail, /scenarios \[ssh-bf\]/);
+
+    config.demoMode = true;
+    outcome = await check.run();
+    assert.equal(outcome.status, "info");
+    assert.match(outcome.detail, /Demo mode/);
+  } finally {
+    config.banNotifyEnabled = savedEnabled;
+    config.banNotifyWebhookUrl = savedWebhook;
+    config.banNotifyGotifyUrl = savedGotifyUrl;
+    config.banNotifyGotifyToken = savedGotifyToken;
+    config.banNotifyOrigins = savedOrigins;
+    config.banNotifyScenarios = savedScenarios;
+    config.demoMode = savedDemo;
+  }
 });
