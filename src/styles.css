@@ -4230,3 +4230,13 @@ button:not(:disabled):active,
   .homeInputs.passkeyForm label { grid-column: 1 / -1; }
   .homeInputs.passkeyForm button:only-of-type { grid-column: 1 / -1; }
 }
+
+.scenarioLink {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.scenarioLink:hover {
+  text-decoration-style: solid;
+}
