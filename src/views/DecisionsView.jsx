@@ -183,7 +183,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
           {!open && matchedCount < item.decisions.length ? ` · ${matchedCount} matching` : ""}
         </td>
       ) : <td title={single.scenario}><ScenarioLink value={single.scenario} /></td>;
-      case "origin": return <td title={item.origins.join(", ")}>{item.origins.join(", ")}</td>;
+      case "origin": return <td title={item.origins.join(", ")}>{item.origins.map((origin, index) => <Fragment key={origin}>{index > 0 && ", "}{origin === "honeypot" ? <span className="originChip honeypot">honeypot</span> : origin}</Fragment>)}</td>;
       default: return <td title={multiple ? "Longest duration of this address" : single.until}>{multiple ? item.longestDuration || "active" : single.duration || single.until || "active"}</td>;
     }
   };
