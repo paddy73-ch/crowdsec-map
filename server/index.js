@@ -23,6 +23,8 @@ import { trackBans } from "./banTracker.js";
 import { notifyNewBans } from "./banNotify.js";
 import { startBanNotifyWatcher } from "./banNotifyWatcher.js";
 import { enrichAsn } from "./asnLookup.js";
+import { renderMetrics } from "./metrics.js";
+import { appVersion } from "./version.js";
 import { runDiagnostics } from "./diagnostics.js";
 import { readUpdateStatus, startUpdateNotifier } from "./updateStatus.js";
 import { selfUpdateAvailable, triggerSelfUpdate } from "./selfUpdate.js";
@@ -55,6 +57,26 @@ app.get("/api/health", async (request, response) => {
     publicTargetIpSource: publicTargetIp.source,
     publicTargetIpWarning: publicTargetIp.warning
   });
+});
+
+// Prometheus scrape endpoint. Same login rules as every other read endpoint
+// (Bearer token or Basic Auth with AUTH_SCOPE=all, open with AUTH_SCOPE=actions).
+app.get("/metrics", async (_request, response) => {
+  if (!config.metricsEnabled) {
+    response.status(404).type("text/plain").send("Metrics are disabled (METRICS_ENABLED=false)\n");
+    return;
+  }
+  try {
+    const data = await readAttacksResponse("auto");
+    response.type("text/plain; version=0.0.4; charset=utf-8").send(renderMetrics({
+      alerts: data.alerts,
+      activeBans: data.activeBans,
+      warning: data.warning,
+      version: appVersion
+    }));
+  } catch (error) {
+    response.status(500).type("text/plain").send(`# error: ${error.message}\n`);
+  }
 });
 
 app.get("/api/attacks", async (request, response) => {

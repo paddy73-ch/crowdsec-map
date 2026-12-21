@@ -3,6 +3,7 @@ export const config = {
   dataSource: process.env.DATA_SOURCE || "auto",
   demoMode: parseBoolean(process.env.DEMO_MODE, false),
   updateCheckEnabled: parseBoolean(process.env.UPDATE_CHECK, true),
+  metricsEnabled: parseBoolean(process.env.METRICS_ENABLED, true),
   actionsEnabled: parseBoolean(process.env.ACTIONS_ENABLED, false),
   // Optional login for the whole app, see server/auth.js. Off unless set.
   authToken: process.env.AUTH_TOKEN || "",
