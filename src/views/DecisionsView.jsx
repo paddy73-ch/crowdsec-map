@@ -6,6 +6,12 @@ import { SortButton } from "../lib/tableSort.jsx";
 import { DECISIONS_FILTER_STORAGE_KEY, DECISIONS_LIMIT_OPTIONS, DECISIONS_LIMIT_STORAGE_KEY } from "../lib/constants.js";
 import { formatRelativeTime, isIpv4 } from "../lib/format.js";
 
+// CrowdSec reports the scope as "Ip"; show it as "IP". Other scopes (Range, Country, ...) stay as reported.
+function formatScope(scope) {
+  if (!scope) return "IP";
+  return String(scope).toLowerCase() === "ip" ? "IP" : scope;
+}
+
 function readStoredDecisionsFilter() {
   try {
     const stored = JSON.parse(window.localStorage.getItem(DECISIONS_FILTER_STORAGE_KEY) || "{}");
@@ -176,7 +182,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
                   return (
                     <tr className={isIpv4(item.ip) ? "clickableRow" : ""} key={item.id ?? item.ip} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip)}>
                       <td><strong>{item.ip || item.value || "unknown"}</strong></td>
-                      <td>{item.scope || "Ip"}</td>
+                      <td>{formatScope(item.scope)}</td>
                       <td>{item.country || "??"}</td>
                       <td title={item.scenario}><ScenarioLink value={item.scenario} /></td>
                       <td>{item.origin || "unknown"}</td>
@@ -198,7 +204,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
                         </button>
                       )}
                     </td>
-                    <td>{item.scope || "Ip"}</td>
+                    <td>{formatScope(item.scope)}</td>
                     <td>{item.country || "??"}</td>
                     {multiple ? (
                       <td title={item.decisions.map((entry) => entry.scenario).join("\n")}>
