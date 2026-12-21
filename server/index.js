@@ -1,4 +1,5 @@
 import { startGeoDbUpdater } from "./geoDb.js";
+import { cacheKey, createReadCache } from "./readCache.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
@@ -141,23 +142,14 @@ async function buildAttacksResponse(source) {
 
 // Short-TTL cache for the read endpoints that the client polls
 // (allowlists, bouncers, history, history/group, decisions).
-// It uses the same TTL as the live dashboard response cache.
-const readCache = new Map();
+// It uses the same TTL as the live dashboard response cache and is size-limited.
+const readCache = createReadCache();
+const cachedGet = readCache.cachedGet;
+setInterval(() => readCache.sweep(), 5 * 60 * 1000).unref();
 
-async function cachedGet(key, ttlSeconds, producer) {
-  const cached = readCache.get(key);
-  if (cached && cached.expiresAt > Date.now()) return cached.value;
-  if (cached?.pending) return cached.pending;
-  const pending = Promise.resolve(producer()).then((value) => {
-    readCache.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
-    return value;
-  }).catch((error) => {
-    readCache.delete(key);
-    throw error;
-  });
-  readCache.set(key, { pending });
-  return pending;
-}
+const DECISION_PARAMS = ["search", "origin", "sort", "direction", "offset", "limit"];
+const HISTORY_PARAMS = ["days", "groupBy"];
+const HISTORY_GROUP_PARAMS = ["days", "groupBy", "label"];
 
 // Write actions: JSON body plus a custom header, so a plain cross-site form
 // post cannot trigger them. They stay off unless ACTIONS_ENABLED=true.
@@ -170,6 +162,7 @@ function actionRoute(handler) {
       const result = await handler(ip, request.body?.duration);
       // The ban list changed: drop the cached dashboard response so the next refresh shows the new status.
       attacksCache.clear();
+      readCache.clear();
       response.json({ ok: true, ...result });
     } catch (error) {
       response.status(error.status || 500).json({ error: error.message });
@@ -183,7 +176,9 @@ app.post("/api/actions/allowlist-remove", express.json({ limit: "1kb" }), async 
   try {
     assertActionsAvailable();
     if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
-    response.json({ ok: true, ...(await removeFromAllowlist(request.body?.list, request.body?.value)) });
+    const result = await removeFromAllowlist(request.body?.list, request.body?.value);
+    readCache.clear();
+    response.json({ ok: true, ...result });
   } catch (error) {
     response.status(error.status || 500).json({ error: error.message });
   }
@@ -191,7 +186,7 @@ app.post("/api/actions/allowlist-remove", express.json({ limit: "1kb" }), async 
 
 app.get("/api/allowlists", async (request, response) => {
   try {
-    const value = await cachedGet(request.url, config.attacksCacheSeconds, async () => ({
+    const value = await cachedGet(cacheKey(request), config.attacksCacheSeconds, async () => ({
       ...(await readAllowlists()),
       actionsEnabled: config.actionsEnabled && !config.demoMode
     }));
@@ -203,7 +198,7 @@ app.get("/api/allowlists", async (request, response) => {
 
 app.get("/api/bouncers", async (request, response) => {
   try {
-    const value = await cachedGet(request.url, config.attacksCacheSeconds, async () => await readBouncers());
+    const value = await cachedGet(cacheKey(request), config.attacksCacheSeconds, async () => await readBouncers());
     response.json(value);
   } catch (error) {
     response.status(error.status || 500).json({ error: error.message });
@@ -211,11 +206,15 @@ app.get("/api/bouncers", async (request, response) => {
 });
 
 app.get("/api/history", async (request, response) => {
-  const value = await cachedGet(request.url, config.attacksCacheSeconds, async () => await readHistorySummary({
-    days: request.query.days,
-    groupBy: request.query.groupBy
-  }));
-  response.json(value);
+  try {
+    const value = await cachedGet(cacheKey(request, HISTORY_PARAMS), config.attacksCacheSeconds, async () => await readHistorySummary({
+      days: request.query.days,
+      groupBy: request.query.groupBy
+    }));
+    response.json(value);
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
+  }
 });
 
 function decisionRequestOptions(request) {
@@ -240,7 +239,7 @@ app.get("/api/decisions", async (request, response) => {
     return;
   }
   try {
-    const value = await cachedGet(request.url, config.attacksCacheSeconds, async () => await buildDecisionResponse(request));
+    const value = await cachedGet(cacheKey(request, DECISION_PARAMS), config.attacksCacheSeconds, async () => await buildDecisionResponse(request));
     response.json(value);
   } catch (error) {
     response.status(error.name === "DecisionQueryError" ? 400 : 500).json({ error: error.message });
@@ -256,7 +255,7 @@ async function buildDecisionResponse(request) {
 
 app.get("/api/history/group", async (request, response) => {
   try {
-    const value = await cachedGet(request.url, config.attacksCacheSeconds, async () => await readGroupIps({
+    const value = await cachedGet(cacheKey(request, HISTORY_GROUP_PARAMS), config.attacksCacheSeconds, async () => await readGroupIps({
       days: request.query.days,
       groupBy: request.query.groupBy,
       label: request.query.label
