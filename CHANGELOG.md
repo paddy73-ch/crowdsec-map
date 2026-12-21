@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.11.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.10.0...v1.11.0) (2026-12-21)
+
+
+### Features
+
+* notify new bans in the background and make origins configurable ([#150](https://github.com/paddy73-ch/crowdsec-map/issues/150)) ([c4c9620](https://github.com/paddy73-ch/crowdsec-map/commit/c4c96204704077092c7d4dfc2f72a5235eb062a0))
+
 ## [1.10.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.9.0...v1.10.0) (2026-12-20)
 
 
