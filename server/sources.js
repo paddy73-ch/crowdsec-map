@@ -531,6 +531,23 @@ function clampNumber(value, fallback, min, max) {
   return Number.isFinite(number) ? Math.max(min, Math.min(max, Math.round(number))) : fallback;
 }
 
+// One entry per IP. The first decision stays the representative ban; every
+// decision of the IP (scenario + origin) is kept in `decisions`, so ban
+// notifications can name all scenarios that banned the same address.
+export function dedupeBansByIp(bans) {
+  const byIp = new Map();
+  bans.forEach((ban) => {
+    const entry = { scenario: ban.scenario, origin: ban.origin };
+    const existing = byIp.get(ban.ip);
+    if (existing) {
+      existing.decisions.push(entry);
+    } else {
+      byIp.set(ban.ip, { ...ban, decisions: [entry] });
+    }
+  });
+  return [...byIp.values()].sort((a, b) => a.ip.localeCompare(b.ip));
+}
+
 function normalizeActiveBans(payload) {
   const rawItems = Array.isArray(payload) ? payload : payload?.items || payload?.decisions || [];
   const bans = [];
@@ -559,14 +576,7 @@ function normalizeActiveBans(payload) {
       });
   });
 
-  const byIp = new Map();
-  bans.forEach((ban) => {
-    if (!byIp.has(ban.ip)) {
-      byIp.set(ban.ip, ban);
-    }
-  });
-
-  return [...byIp.values()].sort((a, b) => a.ip.localeCompare(b.ip));
+  return dedupeBansByIp(bans);
 }
 
 function normalizeActiveBansRaw(output) {
@@ -618,14 +628,7 @@ function normalizeActiveBansRaw(output) {
     });
   }
 
-  const byIp = new Map();
-  bans.forEach((ban) => {
-    if (!byIp.has(ban.ip)) {
-      byIp.set(ban.ip, ban);
-    }
-  });
-
-  return [...byIp.values()].sort((a, b) => a.ip.localeCompare(b.ip));
+  return dedupeBansByIp(bans);
 }
 
 function parseCsvLine(line) {
