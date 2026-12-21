@@ -4249,3 +4249,137 @@ button:not(:disabled):active,
 .mcpAudit li { word-break: break-word; }
 .homeInputs select { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
 .mcpWrite { border-color: rgba(255, 150, 120, 0.35); }
+
+.trendsPanel {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.trendsToolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.trendsChart {
+  padding: 14px 16px 10px;
+  border: 1px solid rgba(151, 181, 176, 0.15);
+  border-radius: 8px;
+  background: rgba(14, 28, 32, 0.72);
+}
+
+.trendsBars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 160px;
+}
+
+.trendsBar {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  min-width: 2px;
+  height: 100%;
+}
+
+.trendsBar i {
+  display: block;
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(180deg, #ffcf6e, #68ddc6);
+}
+
+.trendsBar:hover i {
+  filter: brightness(1.3);
+}
+
+.trendsAxis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: #8da39f;
+  font-size: 12px;
+}
+
+.trendsLists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.trendsList {
+  padding: 12px 14px;
+  border: 1px solid rgba(151, 181, 176, 0.15);
+  border-radius: 8px;
+  background: rgba(14, 28, 32, 0.72);
+}
+
+.trendsList h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.trendsList h4 em {
+  margin-left: auto;
+  color: #8da39f;
+  font-style: normal;
+  font-weight: 400;
+}
+
+.trendsList p {
+  margin: 0;
+  color: #8da39f;
+}
+
+.trendsList ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trendsList li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+}
+
+.trendsList li strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trendsList li span,
+.trendsList li small {
+  color: #8da39f;
+  font-size: 12px;
+}
+
+.trendsList li small {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.themeLight .trendsChart,
+.themeLight .trendsList {
+  border-color: rgba(39, 87, 82, 0.16);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+@media (max-width: 760px) {
+  .trendsLists {
+    grid-template-columns: 1fr;
+  }
+}
+
+.historyView.trendsMode {
+  grid-template-rows: auto minmax(0, 1fr);
+}
