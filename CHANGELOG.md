@@ -5,6 +5,18 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.17.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.16.0...v1.17.0) (2026-12-21)
+
+
+### Features
+
+* add BAN_NOTIFY_EXCLUDED_SCENARIOS to report all bans except chosen scenarios ([#182](https://github.com/paddy73-ch/crowdsec-map/issues/182)) ([ab21190](https://github.com/paddy73-ch/crowdsec-map/commit/ab211904d498337f0ccfa1634f3c3121147e74ca))
+
+
+### Bug Fixes
+
+* Settings dialog no longer overflows sideways on phones (Backup, Diagnostics) ([#179](https://github.com/paddy73-ch/crowdsec-map/issues/179)) ([5444ada](https://github.com/paddy73-ch/crowdsec-map/commit/5444ada7ff9e78d3639a1464dcd68171f0e61881))
+
 ## [1.16.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.15.0...v1.16.0) (2026-12-21)
 
 
