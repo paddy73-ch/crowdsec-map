@@ -15,6 +15,7 @@ import { cleanupOwnBouncers, readBouncers } from "./bouncers.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
+import { readHoneypotSessions, startHoneypotLogReader } from "./honeypotLogs.js";
 import { isIpAddress, readGroupIps, readHistorySummary, readHistoryTrends, readIpHistory, recordHistory } from "./history.js";
 import { readInvestigationLogLines, readInvestigationLogSources, readIpInvestigation, readProtectionIps, readProtectionSummary } from "./investigation.js";
 import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCredentials.js";
@@ -264,6 +265,14 @@ function decisionRequestOptions(request) {
   };
 }
 
+app.get("/api/honeypot", async (request, response) => {
+  try {
+    response.json(await readHoneypotSessions({ days: request.query.days, limit: request.query.limit }));
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
+  }
+});
+
 app.get("/api/decisions", async (request, response) => {
   // A manual refresh bypasses the read cache.
   if (request.query.refresh === "1") {
@@ -494,6 +503,7 @@ app.listen(config.port, () => {
   startUpdateNotifier();
   startBanNotifyWatcher();
   startGeoDbUpdater();
+  startHoneypotLogReader();
   autoConfigureLapiCredentials()
     .then((result) => result.configured && console.log(`LAPI automatic setup completed (alerts: ${result.alerts}, decisions: ${result.decisions})`))
     .catch((error) => console.error(`LAPI automatic setup failed: ${error.message}`));

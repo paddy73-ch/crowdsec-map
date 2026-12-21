@@ -28,6 +28,26 @@ Only the origins `crowdsec` and empty are overridden. Decisions from `CAPI`, `li
 
 With `HONEYPOT_MACHINE` set, Settings > Diagnostics shows "Honeypot agent reporting". It reads `cscli machines list` (needs `CROWDSEC_CONTAINER` and the Docker socket) and warns when the agent is not registered, not validated, has never contacted the LAPI or has been silent for more than `HONEYPOT_STALE_MINUTES`. The latest of heartbeat and last alert push counts.
 
+## Honeypot sessions (passwords and commands)
+
+The **Honeypot** tab shows what attackers typed into a Cowrie decoy: top passwords, usernames and commands, SSH clients, and the latest sessions (IP, country, logins, commands, duration). Click a session to see its logins and commands.
+
+The map reads Cowrie's JSON log (`cowrie.json`, also the rotated `cowrie.json.N`) and keeps the events in its own SQLite database, `data/honeypot.sqlite`, so passwords and commands stay after the log is rotated. Retention is 90 days. The feature is off until you set `HONEYPOT_LOG_DIR`.
+
+1. Make the Cowrie log folder readable inside the map container, **read-only**. The decoy needs no network access to the map: with the honeypot in a Proxmox LXC, bind-mount the folder from the Proxmox host into the map's container (`pct set <map-ctid> -mp0 /path/on/host,mp=/honeypot-logs,ro=1`), then mount it into the map container (`/honeypot-logs:/honeypot-logs:ro`). Do not open the decoy's firewall for this.
+2. Set `HONEYPOT_LOG_DIR=/honeypot-logs`. The files must be readable for the user of the map container (uid 1000 unless `RUN_AS_ROOT=true`).
+3. Open the Honeypot tab. Settings > Diagnostics is not needed; an unreadable folder shows a warning in the tab.
+
+Everything in these logs was typed by attackers. The map shows it as plain text, shortens each value to 300 characters and never runs or downloads anything (download URLs are only listed).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `HONEYPOT_LOG_DIR` | empty (off) | Folder with `cowrie.json` |
+| `HONEYPOT_DATABASE_FILE` | `data/honeypot.sqlite` | SQLite file for the sessions |
+| `HONEYPOT_RETENTION_DAYS` | `90` | How long events are kept |
+
+API: `GET /api/honeypot?days=7&limit=50`.
+
 ## Ban notifications
 
 Ban notifications only report origins listed in `BAN_NOTIFY_ORIGINS` (default `crowdsec`). Honeypot bans have the origin `honeypot` now. To keep getting messages for them, set `BAN_NOTIFY_ORIGINS=crowdsec,honeypot`. Honeypot hits are frequent, so you may rather leave them out.

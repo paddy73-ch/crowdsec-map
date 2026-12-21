@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, Map as MapIcon, Moon, RefreshCcw, Settings, ShieldAlert, ShieldCheck, Sun, Timer } from "lucide-react";
+import { BarChart3, Map as MapIcon, Moon, RefreshCcw, Settings, ShieldAlert, ShieldCheck, Sun, Timer, Bug } from "lucide-react";
 import { APP_VERSION, REFRESH_OPTIONS } from "../lib/constants.js";
 import { formatRefreshInterval, formatTime } from "../lib/format.js";
 import { UpdateBadge } from "./UpdateBadge.jsx";
@@ -50,8 +50,8 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
 
   useEffect(() => cancelHiddenMenuLongPress, []);
 
-  const title = view === "live" ? (data?.demoMode ? "Demo snapshot" : "Live attacks") : view === "history" ? "History" : view === "protection" ? "Protection" : view === "whitelists" ? "Whitelists" : "Block decisions";
-  const subtitle = view === "live" ? `${data?.demoMode ? "Sanitized snapshot updated" : "Last update"} ${formatTime(data?.generatedAt)}` : view === "history" ? `Repeated sources ${formatTime(data?.generatedAt)}` : view === "protection" ? "Proxy access logs · no Grafana or Prometheus required" : view === "whitelists" ? "CrowdSec allowlists · IPs that are never banned" : "Enforcement data · not detected attacks";
+  const title = view === "live" ? (data?.demoMode ? "Demo snapshot" : "Live attacks") : view === "history" ? "History" : view === "protection" ? "Protection" : view === "whitelists" ? "Whitelists" : view === "honeypot" ? "Honeypot" : "Block decisions";
+  const subtitle = view === "live" ? `${data?.demoMode ? "Sanitized snapshot updated" : "Last update"} ${formatTime(data?.generatedAt)}` : view === "history" ? `Repeated sources ${formatTime(data?.generatedAt)}` : view === "protection" ? "Proxy access logs · no Grafana or Prometheus required" : view === "whitelists" ? "CrowdSec allowlists · IPs that are never banned" : view === "honeypot" ? "Attacker passwords, commands and sessions" : "Enforcement data · not detected attacks";
   return (
     <header className={`toolbar ${view === "live" ? "toolbarLive" : "toolbarHistory"}`}>
       <div className="toolbarTitleBlock">
@@ -170,6 +170,14 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
             title="Block decisions"
           >
             <ShieldAlert size={15} /> Decisions
+          </button>
+          <button
+            type="button"
+            className={view === "honeypot" ? "active" : ""}
+            onClick={() => setView("honeypot")}
+            title="Honeypot sessions"
+          >
+            <Bug size={15} /> Honeypot
           </button>
           <button
             type="button"

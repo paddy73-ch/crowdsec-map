@@ -71,6 +71,10 @@ export const config = {
   // Machine name(s) or IP address(es) of the honeypot's CrowdSec agent on the LAPI. Empty: no agent check in Diagnostics.
   honeypotMachine: parseList(process.env.HONEYPOT_MACHINE || ""),
   honeypotStaleMinutes: parseMinutes(process.env.HONEYPOT_STALE_MINUTES, 30),
+  // Honeypot sessions view: folder with the Cowrie JSON logs (read-only is enough). Empty = off.
+  honeypotLogDir: process.env.HONEYPOT_LOG_DIR || "",
+  honeypotDatabaseFile: process.env.HONEYPOT_DATABASE_FILE || "data/honeypot.sqlite",
+  honeypotRetentionDays: Number(process.env.HONEYPOT_RETENTION_DAYS || 90),
   // Optional manual override for the home pin. Both values must be valid.
   home: parseHome(process.env.HOME_LAT, process.env.HOME_LON),
   historyFile: process.env.HISTORY_FILE || "data/history.jsonl",

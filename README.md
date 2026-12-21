@@ -220,6 +220,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `AUTH_SCOPE` | `all` (default): the login protects the whole app. `actions`: viewing stays open and only changes (delete decision, allowlist, Whitelists edits, Update now) ask for the login. Only has an effect when a login is set. See [Login](#login) |
 | `METRICS_ENABLED` | `true` (default) serves Prometheus metrics at `GET /metrics`, see [Prometheus metrics](#prometheus-metrics-grafana). `false` turns it off |
 | `HONEYPOT_MACHINE`, `HONEYPOT_STALE_MINUTES` | Optional: name or IP of the honeypot's CrowdSec agent; adds a Diagnostics check that warns when it has not reported for more than `HONEYPOT_STALE_MINUTES` (default 30), see [docs/honeypot.md](docs/honeypot.md) |
+| `HONEYPOT_LOG_DIR`, `HONEYPOT_DATABASE_FILE`, `HONEYPOT_RETENTION_DAYS` | Honeypot tab (passwords and commands from the Cowrie log): folder with `cowrie.json` (mount it read-only; empty = off), SQLite file (default `data/honeypot.sqlite`), retention in days (default 90), see [docs/honeypot.md](docs/honeypot.md) |
 | `HONEYPOT_SCENARIOS` | Default `honeypot`: alerts and bans whose scenario name contains one of these comma-separated words get the origin `honeypot` (own filter, colour and tile). Empty turns it off, see [docs/honeypot.md](docs/honeypot.md) |
 | `MCP_OAUTH`, `MCP_OAUTH_REDIRECTS` | OAuth for the MCP endpoint so the Claude app (phone, web) can add it as a connector. `MCP_OAUTH` (default `true`; needs a login and MCP switched on), `MCP_OAUTH_REDIRECTS` extra allowed return addresses, comma separated. See [docs/mcp.md](docs/mcp.md) |
 | `MCP_FILE`, `MCP_AUDIT_FILE` | AI access (MCP), see [AI access](#ai-access-mcp). `MCP_FILE` (default `data/mcp.json`) stores the on/off switch and the token hashes, `MCP_AUDIT_FILE` (default `data/mcp-audit.jsonl`) the audit log |
@@ -236,6 +237,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `BAN_NOTIFY_EXCLUDED_SCENARIOS` | Kommaseparierte Szenarien, die nie gemeldet werden (alle anderen schon; leer = keine Ausnahme). Gleiche Schreibweise wie `BAN_NOTIFY_SCENARIOS`, die Ausschlussliste hat Vorrang |
 | `BAN_NOTIFY_ORIGINS` | Kommaseparierte Origins neuer Bans, default `crowdsec`. Beispiel: `crowdsec,home-assistant` |
 | `HONEYPOT_MACHINE`, `HONEYPOT_STALE_MINUTES` | Optional: Name oder IP des CrowdSec-Agents des Honeypots; ergibt einen Diagnose-Check, der warnt, wenn er länger als `HONEYPOT_STALE_MINUTES` (Standard 30) nicht gemeldet hat, siehe [docs/honeypot-de.md](docs/honeypot-de.md) |
+| `HONEYPOT_LOG_DIR`, `HONEYPOT_DATABASE_FILE`, `HONEYPOT_RETENTION_DAYS` | Tab Honeypot (Passwörter und Befehle aus dem Cowrie-Log): Ordner mit `cowrie.json` (nur lesend einhängen; leer = aus), SQLite-Datei (Standard `data/honeypot.sqlite`), Aufbewahrung in Tagen (Standard 90), siehe [docs/honeypot-de.md](docs/honeypot-de.md) |
 | `HONEYPOT_SCENARIOS` | Standard `honeypot`: Alerts und Bans, deren Szenario-Name eines dieser kommaseparierten Wörter enthält, bekommen die Herkunft `honeypot` (eigener Filter, Farbe und Kachel). Leer schaltet ab, siehe [docs/honeypot-de.md](docs/honeypot-de.md) |
 | `INVESTIGATION_LOG_PATHS` | Comma, semicolon, or newline separated log paths/globs for IP investigation |
 | `PROTECTION_LOG_PATHS` | Zoraxy or Nginx Proxy Manager access-log paths/globs used only by the Protection view (NPM example: `/host-logs/*_access.log`); default `/opt/security-stack/zoraxy/config/log/*.log` |
@@ -348,7 +350,7 @@ Settings > Backup downloads one JSON file with your browser settings (theme, ref
 
 ## Honeypot origin
 
-Hits of your own honeypot (scenario name contains `honeypot`, configurable with `HONEYPOT_SCENARIOS`) are shown as the separate origin **Honeypot** with its own filter, colour and Decisions tile. The map does not run a honeypot; run it isolated with its own CrowdSec agent. Details and German version: [docs/honeypot.md](docs/honeypot.md), [docs/honeypot-de.md](docs/honeypot-de.md). Guide for Unraid (with risk warning): [docs/honeypot-unraid.md](docs/honeypot-unraid.md), [docs/honeypot-unraid-de.md](docs/honeypot-unraid-de.md).
+Hits of your own honeypot (scenario name contains `honeypot`, configurable with `HONEYPOT_SCENARIOS`) are shown as the separate origin **Honeypot** with its own filter, colour and Decisions tile. The map does not run a honeypot; run it isolated with its own CrowdSec agent. Details and German version: [docs/honeypot.md](docs/honeypot.md), [docs/honeypot-de.md](docs/honeypot-de.md). The Honeypot tab shows attacker passwords, commands and sessions from the Cowrie log (`HONEYPOT_LOG_DIR`, read-only mount). Guide for Unraid (with risk warning): [docs/honeypot-unraid.md](docs/honeypot-unraid.md), [docs/honeypot-unraid-de.md](docs/honeypot-unraid-de.md).
 
 ## Prometheus metrics (Grafana)
 
