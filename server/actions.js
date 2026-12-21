@@ -51,6 +51,24 @@ export async function deleteDecisionsForIp(value) {
   return { ip, method: "lapi", message: "" };
 }
 
+// Bans an IP with a limited duration (cscli decisions add). Needs the CrowdSec container.
+export const BAN_DURATIONS = ["15m", "1h", "4h", "24h", "7d"];
+
+export async function banIp(value, duration, reason) {
+  const ip = validateIp(value);
+  const length = String(duration || "").trim();
+  if (!BAN_DURATIONS.includes(length)) throw actionError(`Duration must be one of ${BAN_DURATIONS.join(", ")}`);
+  if (!config.crowdsecContainer) throw actionError(`Banning is not enabled. ${SOCKET_SETUP_HINT}`, 501);
+  const note = String(reason || "").replace(/[\r\n]/g, " ").trim().slice(0, 120) || "Added from CrowdSec Map";
+  try {
+    const { stdout, stderr } = await runCscli(["decisions", "add", "--ip", ip, "--duration", length, "--type", "ban", "--reason", note]);
+    invalidateDecisionCache();
+    return { ip, duration: length, message: `${stdout}${stderr}`.trim() };
+  } catch (error) {
+    throw cscliError(error);
+  }
+}
+
 // Adds the IP to the "cs_map_allow" allowlist (CrowdSec 1.6.8+) and also
 // removes its current decisions, because an allowlist only affects new ones.
 export const ALLOWLIST_DURATIONS = { "15m": "15m", "1h": "1h", "24h": "24h" };

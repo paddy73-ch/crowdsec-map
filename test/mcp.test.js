@@ -6,7 +6,8 @@ import { test } from "node:test";
 import { authMiddleware } from "../server/auth.js";
 import { config } from "../server/config.js";
 import { TOOLS, handleMessage, readAlerts } from "../server/mcp.js";
-import { createToken, isMcpEnabled, listTokens, readAudit, recordAudit, resetMcpState, revokeToken, setMcpEnabled, verifyToken } from "../server/mcpStore.js";
+import { WRITE_TOOLS, createToken, getWriteSettings, isMcpEnabled, listTokens, readAudit, recordAudit, resetMcpState, revokeToken, setMcpEnabled, setWriteSettings, verifyToken } from "../server/mcpStore.js";
+import { WRITE_TOOL_DEFS, assertBanAllowed, resetWriteLimits, writeBlockReason } from "../server/mcpWrite.js";
 
 async function freshStore() {
   const dir = await mkdtemp(path.join(tmpdir(), "mcp-"));
@@ -109,4 +110,108 @@ test("the login middleware lets /mcp through because it checks its own token", (
   let passed = false;
   authMiddleware(settings)({ path: "/mcp", method: "POST", get: () => "" }, {}, () => { passed = true; });
   assert.equal(passed, true);
+});
+
+// --- Step 2: write tools ---------------------------------------------------
+
+async function writeSetup({ actions = true, master = true, tools = [], level = "actions" } = {}) {
+  await freshStore();
+  resetWriteLimits();
+  config.actionsEnabled = actions;
+  config.demoMode = false;
+  await setMcpEnabled(true);
+  await setWriteSettings({ enabled: master, tools: Object.fromEntries(tools.map((name) => [name, true])) });
+  return { id: "t1", name: "Claude", level };
+}
+
+test("every write function is off by default and has its own switch", async () => {
+  await freshStore();
+  const write = await getWriteSettings();
+  assert.equal(write.enabled, false);
+  assert.deepEqual(Object.keys(write.tools), WRITE_TOOLS);
+  assert.ok(Object.values(write.tools).every((value) => value === false));
+  assert.deepEqual(WRITE_TOOL_DEFS.map((tool) => tool.name), WRITE_TOOLS);
+  await assert.rejects(() => setWriteSettings({ tools: { format_disk: true } }), /Unknown tool/);
+});
+
+test("a write tool needs ACTIONS_ENABLED, the master, its own switch and an actions token", async () => {
+  const saved = config.actionsEnabled;
+  try {
+    let token = await writeSetup({ actions: false, tools: ["ban_ip"] });
+    assert.match(await writeBlockReason("ban_ip", token), /ACTIONS_ENABLED/);
+    token = await writeSetup({ master: false, tools: ["ban_ip"] });
+    assert.match(await writeBlockReason("ban_ip", token), /switched off/);
+    token = await writeSetup({ tools: ["delete_decisions"] });
+    assert.match(await writeBlockReason("ban_ip", token), /ban_ip is switched off/);
+    token = await writeSetup({ tools: ["ban_ip"], level: "read" });
+    assert.match(await writeBlockReason("ban_ip", token), /read only/);
+    token = await writeSetup({ tools: ["ban_ip"] });
+    assert.equal(await writeBlockReason("ban_ip", token), null);
+    assert.match(await writeBlockReason("allowlist_ip", token), /switched off/);
+  } finally {
+    config.actionsEnabled = saved;
+  }
+});
+
+test("switching MCP off also switches the write master off", async () => {
+  const saved = config.actionsEnabled;
+  try {
+    await writeSetup({ tools: ["ban_ip"] });
+    await setMcpEnabled(false);
+    const write = await getWriteSettings();
+    assert.equal(write.enabled, false);
+    assert.equal(write.tools.ban_ip, true);
+  } finally {
+    config.actionsEnabled = saved;
+  }
+});
+
+test("tools/list shows only the write tools that are allowed for the token", async () => {
+  const saved = config.actionsEnabled;
+  try {
+    const token = await writeSetup({ tools: ["ban_ip", "allowlist_ip"] });
+    const names = (await handleMessage({ jsonrpc: "2.0", id: 1, method: "tools/list" }, token)).result.tools.map((tool) => tool.name);
+    assert.ok(names.includes("ban_ip") && names.includes("allowlist_ip"));
+    assert.ok(!names.includes("delete_decisions") && !names.includes("allowlist_permanent"));
+    const readOnly = (await handleMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" }, { ...token, level: "read" })).result.tools.map((tool) => tool.name);
+    assert.ok(!readOnly.includes("ban_ip"));
+  } finally {
+    config.actionsEnabled = saved;
+  }
+});
+
+test("calling a switched-off write tool fails and is audited", async () => {
+  const saved = config.actionsEnabled;
+  try {
+    const token = await writeSetup({ tools: [] });
+    const reply = await handleMessage({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "delete_decisions", arguments: { ip: "8.8.8.8" } } }, token);
+    assert.equal(reply.result.isError, true);
+    assert.match(reply.result.content[0].text, /switched off/);
+    const [entry] = await readAudit(1);
+    assert.equal(entry.write, true);
+    assert.equal(entry.ok, false);
+  } finally {
+    config.actionsEnabled = saved;
+  }
+});
+
+test("ban protection refuses internal, own, caller and allowlisted addresses", async () => {
+  const deps = {
+    readPublicTargetIp: async () => ({ ip: "203.0.113.5" }),
+    readAllowlists: async () => ({ lists: [{ items: [{ value: "198.51.100.0/24" }, { value: "192.0.2.9" }, { value: "2001:db8::/32" }] }] })
+  };
+  await assert.rejects(() => assertBanAllowed("192.168.1.10", {}, deps), /internal/);
+  await assert.rejects(() => assertBanAllowed("127.0.0.1", {}, deps), /internal/);
+  await assert.rejects(() => assertBanAllowed("8.8.8.8", { ip: "::ffff:8.8.8.8" }, deps), /came from/);
+  await assert.rejects(() => assertBanAllowed("203.0.113.5", {}, deps), /own public/);
+  await assert.rejects(() => assertBanAllowed("198.51.100.77", {}, deps), /allowlist/);
+  await assert.rejects(() => assertBanAllowed("192.0.2.9", {}, deps), /allowlist/);
+  await assert.rejects(() => assertBanAllowed("2001:db8::5", {}, deps), /allowlist/);
+  await assert.doesNotReject(() => assertBanAllowed("45.9.9.9", { ip: "1.1.1.1" }, deps));
+});
+
+test("write tokens can be created with the actions level only", async () => {
+  await freshStore();
+  assert.equal((await createToken("rw", "actions")).level, "actions");
+  await assert.rejects(() => createToken("x", "admin"), /Unknown access level/);
 });

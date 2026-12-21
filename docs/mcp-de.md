@@ -2,7 +2,7 @@
 
 CrowdSec Map kann als [MCP](https://modelcontextprotocol.io)-Server dienen. Damit kann ein KI-Assistent wie Claude Fragen wie «Warum ist 203.0.113.7 gebannt?» oder «Welche Szenarien treffen mich diese Woche am häufigsten?» mit deinen Live-Daten beantworten.
 
-Dieser erste Schritt ist **nur lesend**. Kein Tool kann etwas bannen, löschen oder auf die Whitelist setzen. Der Zugriff ist **standardmässig aus**.
+Standardmässig ist der Zugriff **aus** und **nur lesend**. Aktionen (bannen, löschen, Allowlist) gibt es nur, wenn du sie einzeln einschaltest, siehe [Aktionen](#aktionen-gefährlich).
 
 ## Einschalten
 
@@ -39,10 +39,33 @@ Verwende eine `https://`-Adresse, sobald die Map von ausserhalb deines LANs erre
 | `run_diagnostics` | Die Checks aus der Diagnose (ohne Geheimnisse) |
 | `get_config` | Nicht geheime Einstellungen dieser Instanz |
 
+## Aktionen (gefährlich)
+
+Eine KI, die etwas ändern darf, kann dich aussperren oder Angreifer durchlassen. Darum hat jede Funktion einen eigenen Schalter, und alle sind aus, bis du sie unter Einstellungen > KI-Zugriff einschaltest:
+
+| Tool | Was es tut | Zusätzlicher Schutz |
+| --- | --- | --- |
+| `ban_ip` | Bannt eine IP für 15m, 1h, 4h, 24h oder 7d | Nie dauerhaft. Verweigert interne Adressen (LAN, Loopback, VPN), die eigene öffentliche Adresse des Servers, die Adresse des KI-Clients selbst und alles, was auf einer Allowlist steht |
+| `delete_decisions` | Entfernt alle Decisions einer IP | |
+| `allowlist_ip` | Setzt eine IP für 15m, 1h oder 24h auf die Allowlist und hebt den Bann auf | Läuft von selbst ab |
+| `allowlist_permanent` | Setzt eine IP ohne Ablauf auf die Allowlist | Eigener Schalter, weil am gefährlichsten |
+| `allowlist_remove` | Entfernt einen Eintrag aus einer Allowlist | |
+
+Ein Schreib-Tool läuft nur, wenn alles zutrifft. Sonst bekommt die KI einen Fehler, der sagt, welcher Schalter fehlt, und das Tool wird gar nicht erst aufgelistet:
+
+1. `ACTIONS_ENABLED=true` ist auf dem Server gesetzt (derselbe Schalter wie bei den Buttons in der App) und der Demo-Modus ist aus.
+2. Der Hauptschalter «Allow actions» unter Einstellungen > KI-Zugriff ist an. Wird MCP ausgeschaltet, geht auch der Hauptschalter aus.
+3. Der Schalter dieser einen Funktion ist an.
+4. Das Token wurde mit «Read + actions» erstellt. Tokens mit «Read only» können nie etwas ändern.
+
+Einen Schalter einschalten braucht das Login, ausschalten nicht. Pro Token sind höchstens 20 Änderungen pro Stunde erlaubt. Jeder Aufruf, erlaubt oder abgelehnt, steht im Audit-Log. Bannen, Allowlist-Einträge setzen und entfernen brauchen `CROWDSEC_CONTAINER` und den Docker-Socket, wie die Buttons in der App.
+
+Die Konfiguration ändern (z. B. `BAN_NOTIFY_ORIGINS`) ist über MCP nicht möglich.
+
 ## Sicherheit
 
 - Tokens lassen sich jederzeit unter Einstellungen > KI-Zugriff widerrufen und sind sofort ungültig.
-- Token erstellen, widerrufen und MCP einschalten braucht das Login. Ausschalten nicht.
+- Token erstellen, widerrufen sowie MCP oder eine Aktion einschalten braucht das Login. Ausschalten nicht.
 - Jeder Tool-Aufruf landet im Audit-Log (`data/mcp-audit.jsonl`, die letzten 500 Aufrufe) und wird unter Einstellungen > KI-Zugriff angezeigt: Zeit, Token-Name, Tool und Argumente.
 - `POST /mcp` akzeptiert nur eigene MCP-Tokens. Das App-Login (`AUTH_SCOPE`) gilt dort nicht, und die App-Tokens funktionieren dort nicht.
 - Die Antworten enthalten IP-Adressen und Angriffsdaten aus deinem Netz. Was der KI-Dienst damit macht, regeln dessen Bedingungen.

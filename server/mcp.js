@@ -8,9 +8,10 @@ import { readActiveBansForIp, readCrowdSecData, readDemoDecisionOverview, readLa
 import { enrichAsn } from "./asnLookup.js";
 import { appVersion } from "./version.js";
 import { isMcpEnabled, recordAudit, verifyToken } from "./mcpStore.js";
+import { WRITE_TOOL_DEFS, runWriteTool, writeBlockReason } from "./mcpWrite.js";
 
 // MCP (Model Context Protocol) server: lets an AI assistant such as Claude
-// Desktop ask this app questions. Read-only: no tool changes anything.
+// Desktop ask this app questions. The read tools change nothing; write tools exist only when switched on in Settings > AI access.
 // Transport: Streamable HTTP, stateless, plain JSON answers (POST /mcp).
 // Off by default; access needs a token from Settings > AI access (MCP).
 
@@ -192,8 +193,18 @@ function toolText(value) {
   return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}\n… (truncated, narrow the filter or use limit/offset)` : text;
 }
 
+// Read tools for everyone; write tools only while they would be allowed for this token.
+async function visibleTools(token, tools) {
+  if (tools !== TOOLS) return tools;
+  const writable = [];
+  for (const tool of WRITE_TOOL_DEFS) {
+    if (!(await writeBlockReason(tool.name, token))) writable.push(tool);
+  }
+  return [...TOOLS, ...writable];
+}
+
 // Handles one JSON-RPC message. Returns the response object, or null for notifications.
-export async function handleMessage(message, token, tools = TOOLS) {
+export async function handleMessage(message, token, tools = TOOLS, context = {}) {
   if (!message || message.jsonrpc !== "2.0" || typeof message.method !== "string") return rpcError(message?.id, -32600, "Invalid request");
   const { id, method, params } = message;
   const isNotification = id === undefined || id === null;
@@ -213,18 +224,19 @@ export async function handleMessage(message, token, tools = TOOLS) {
     case "ping":
       return { jsonrpc: "2.0", id, result: {} };
     case "tools/list":
-      return { jsonrpc: "2.0", id, result: { tools: tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema, annotations: { readOnlyHint: true, openWorldHint: false } })) } };
+      return { jsonrpc: "2.0", id, result: { tools: (await visibleTools(token, tools)).map(({ name, description, inputSchema }) => ({ name, description, inputSchema, annotations: tools === TOOLS && WRITE_TOOL_DEFS.some((item) => item.name === name) ? { readOnlyHint: false, destructiveHint: true, openWorldHint: false } : { readOnlyHint: true, openWorldHint: false } })) } };
     case "tools/call": {
-      const tool = tools.find((item) => item.name === params?.name);
+      const tool = [...tools, ...(tools === TOOLS ? WRITE_TOOL_DEFS : [])].find((item) => item.name === params?.name);
       if (!tool) return rpcError(id, -32602, `Unknown tool: ${params?.name}`);
       const args = params?.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const started = Date.now();
       try {
-        const value = await tool.run(args);
-        await recordAudit({ tokenId: token?.id, token: token?.name, tool: tool.name, args: summarizeArgs(args), ok: true, ms: Date.now() - started });
+        const isWrite = WRITE_TOOL_DEFS.includes(tool);
+        const value = isWrite ? await runWriteTool(tool, args, token, context) : await tool.run(args, context);
+        await recordAudit({ tokenId: token?.id, token: token?.name, tool: tool.name, write: isWrite || undefined, args: summarizeArgs(args), ok: true, ms: Date.now() - started });
         return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: toolText(value) }] } };
       } catch (error) {
-        await recordAudit({ tokenId: token?.id, token: token?.name, tool: tool.name, args: summarizeArgs(args), ok: false, ms: Date.now() - started, error: String(error.message).slice(0, 200) });
+        await recordAudit({ tokenId: token?.id, token: token?.name, tool: tool.name, write: WRITE_TOOL_DEFS.includes(tool) || undefined, args: summarizeArgs(args), ok: false, ms: Date.now() - started, error: String(error.message).slice(0, 200) });
         return { jsonrpc: "2.0", id, result: { isError: true, content: [{ type: "text", text: `Error: ${error.message}` }] } };
       }
     }
@@ -273,12 +285,12 @@ export async function mcpRoute(request, response) {
   }
   const body = request.body;
   if (Array.isArray(body)) {
-    const replies = (await Promise.all(body.map((message) => handleMessage(message, token)))).filter(Boolean);
+    const replies = (await Promise.all(body.map((message) => handleMessage(message, token, TOOLS, { ip: request.ip })))).filter(Boolean);
     if (replies.length === 0) response.status(202).end();
     else response.json(replies);
     return;
   }
-  const reply = await handleMessage(body, token);
+  const reply = await handleMessage(body, token, TOOLS, { ip: request.ip });
   if (reply === null) response.status(202).end();
   else response.json(reply);
 }

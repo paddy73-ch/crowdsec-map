@@ -6,6 +6,7 @@ import express from "express";
 import { authMiddleware, isAuthEnabled, isAuthorized, isOpenRequest } from "./auth.js";
 import { authRouter } from "./authRoutes.js";
 import { mcpRouter } from "./mcpRoutes.js";
+import { onMcpWrite } from "./mcpWrite.js";
 import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { cleanupOwnBouncers, readBouncers } from "./bouncers.js";
@@ -152,6 +153,12 @@ setInterval(() => readCache.sweep(), 5 * 60 * 1000).unref();
 const DECISION_PARAMS = ["search", "origin", "sort", "direction", "offset", "limit"];
 const HISTORY_PARAMS = ["days", "groupBy"];
 const HISTORY_GROUP_PARAMS = ["days", "groupBy", "label"];
+
+// A change made by an AI assistant through MCP: drop the caches like the buttons do.
+onMcpWrite(() => {
+  attacksCache.clear();
+  readCache.clear();
+});
 
 // Write actions: JSON body plus a custom header, so a plain cross-site form
 // post cannot trigger them. They stay off unless ACTIONS_ENABLED=true.

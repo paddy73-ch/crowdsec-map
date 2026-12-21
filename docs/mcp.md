@@ -2,7 +2,7 @@
 
 CrowdSec Map can act as an [MCP](https://modelcontextprotocol.io) server, so an AI assistant such as Claude can answer questions like "why is 203.0.113.7 banned?" or "which scenarios hit me most this week?" from your live data.
 
-This first step is **read only**. No tool can ban, delete or whitelist anything. It is **off by default**.
+By default it is **read only** and **off**. Actions (ban, delete, allowlist) exist only when you switch them on, each one separately, see [Actions](#actions-dangerous).
 
 ## Switch it on
 
@@ -39,10 +39,33 @@ Use an `https://` address when the map is reachable from outside your LAN, becau
 | `run_diagnostics` | The Diagnostics checks (no secrets) |
 | `get_config` | Non-secret settings of this instance |
 
+## Actions (dangerous)
+
+An AI that may change things can lock you out or let attackers in. That is why every function has its own switch, and all are off until you turn them on in Settings > AI access:
+
+| Tool | What it does | Extra protection |
+| --- | --- | --- |
+| `ban_ip` | Bans one IP for 15m, 1h, 4h, 24h or 7d | Never permanent. Refuses internal addresses (LAN, loopback, VPN), this server's own public address, the address of the AI client itself and anything on an allowlist |
+| `delete_decisions` | Removes every decision of one IP | |
+| `allowlist_ip` | Allowlists one IP for 15m, 1h or 24h and unbans it | Expires by itself |
+| `allowlist_permanent` | Allowlists one IP without expiry | Separate switch because it is the most dangerous |
+| `allowlist_remove` | Removes one entry from an allowlist | |
+
+A write tool runs only when all of this is true, otherwise the AI gets an error that says which switch is missing, and the tool is not even listed:
+
+1. `ACTIONS_ENABLED=true` is set on the server (the same switch as the buttons in the app) and demo mode is off.
+2. The master switch "Allow actions" in Settings > AI access is on. Switching MCP off also switches the master off.
+3. The switch of that one function is on.
+4. The token was created with "Read + actions". Tokens created as "Read only" can never change anything.
+
+Turning on a switch needs the login, turning one off does not. At most 20 changes per hour per token are allowed. Every call, allowed or refused, is in the audit log. Banning, allowlisting and removing allowlist entries need `CROWDSEC_CONTAINER` and the Docker socket, like the buttons in the app.
+
+Changing the configuration (for example `BAN_NOTIFY_ORIGINS`) is not available through MCP.
+
 ## Safety
 
 - Tokens can be revoked at any time in Settings > AI access. Revoked tokens stop working at once.
-- Creating or revoking tokens and switching MCP on needs the login. Switching it off does not.
+- Creating or revoking tokens and switching MCP or any action on needs the login. Switching them off does not.
 - Every tool call is written to the audit log (`data/mcp-audit.jsonl`, the last 500 calls are kept) and shown in Settings > AI access: time, token name, tool and arguments.
 - The endpoint `POST /mcp` accepts only its own tokens. The app login (`AUTH_SCOPE`) does not apply to it, and the app tokens do not work there.
 - Answers contain IP addresses and attack data from your network. Whatever the AI service does with them is governed by that service's terms.

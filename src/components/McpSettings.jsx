@@ -8,6 +8,14 @@ async function readJson(response) {
   return payload;
 }
 
+const WRITE_LABELS = {
+  ban_ip: ["Ban an IP (15 min to 7 days)", "Never permanent. Refuses internal addresses, this server's own address, the AI client's address and anything on an allowlist. Needs the Docker socket."],
+  delete_decisions: ["Remove the bans of an IP", "Deletes every decision of one address."],
+  allowlist_ip: ["Allowlist an IP temporarily (15 min, 1 h, 24 h)", "Also unbans it. The entry expires by itself. Needs the Docker socket."],
+  allowlist_permanent: ["Allowlist an IP permanently", "Most dangerous: an attacker stays unblocked until someone removes the entry. Needs the Docker socket."],
+  allowlist_remove: ["Remove an allowlist entry", "Removes one IP or range from an allowlist. Needs the Docker socket."]
+};
+
 function snippets(url, token) {
   const secret = token || "<TOKEN>";
   return [
@@ -24,6 +32,7 @@ function snippets(url, token) {
 export function McpSettings() {
   const [status, setStatus] = useState(null);
   const [name, setName] = useState("");
+  const [level, setLevel] = useState("read");
   const [created, setCreated] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
@@ -63,7 +72,7 @@ export function McpSettings() {
     <div className="settingsGroup mcpSettings">
       <strong>AI access (MCP)</strong>
       <small>
-        Lets an AI assistant such as Claude read decisions, alerts, IP history, bouncers, allowlists and diagnostics. Read only: it cannot ban, delete or change anything. Off by default, needs a login and a token.
+        Lets an AI assistant such as Claude read decisions, alerts, IP history, bouncers, allowlists and diagnostics. By default it can only read. Actions (ban, delete, allowlist) exist only when you switch them on below, one by one. Off by default, needs a login and a token.
       </small>
       {status.loginMissing && <small className="passkeyNotice" role="note">Set AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN first. AI access needs a login so that only you can create tokens.</small>}
       <label className="settingsRow">
@@ -72,19 +81,40 @@ export function McpSettings() {
       </label>
       {status.enabled && (
         <>
+          <div className="settingsGroup mcpWrite">
+            <strong>Allow actions (dangerous)</strong>
+            <small>An AI that may change things can lock you out or let attackers in. Every function has its own switch and everything is off until you turn it on. Each call is limited to 20 changes per hour per token and is written to the audit log.</small>
+            {!status.actionsEnabled && <small className="passkeyNotice" role="note">ACTIONS_ENABLED=true is not set on the server, so no action can run even if you switch it on here.</small>}
+            <label className="settingsRow">
+              <input type="checkbox" checked={status.write.enabled} disabled={busy} onChange={(event) => run(async () => readJson(await actionFetch("/api/mcp/write", { body: { enabled: event.target.checked } })))} />
+              <span><strong>Allow actions (master switch)</strong><small>Off: only the read tools work, whatever the switches below say.</small></span>
+            </label>
+            {status.writeTools.map((tool) => (
+              <label className="settingsRow" key={tool}>
+                <input type="checkbox" checked={Boolean(status.write.tools[tool])} disabled={busy || !status.write.enabled} onChange={(event) => run(async () => readJson(await actionFetch("/api/mcp/write", { body: { tools: { [tool]: event.target.checked } } })))} />
+                <span><strong>{(WRITE_LABELS[tool] || [tool])[0]}</strong><small>{(WRITE_LABELS[tool] || ["", ""])[1]}</small></span>
+              </label>
+            ))}
+          </div>
           <ul className="passkeyList">
             {status.tokens.length === 0 && <li><small>No token yet.</small></li>}
             {status.tokens.map((token) => (
               <li key={token.id}>
-                <span>{token.name}<small> · read only · created {new Date(token.createdAt).toLocaleDateString()} · {token.lastUsedAt ? `used ${new Date(token.lastUsedAt).toLocaleString()}` : "never used"}</small></span>
+                <span>{token.name}<small> · {token.level === "actions" ? "read + actions" : "read only"} · created {new Date(token.createdAt).toLocaleDateString()} · {token.lastUsedAt ? `used ${new Date(token.lastUsedAt).toLocaleString()}` : "never used"}</small></span>
                 <button type="button" disabled={busy} onClick={() => run(async () => readJson(await actionFetch(`/api/mcp/tokens/${encodeURIComponent(token.id)}`, { method: "DELETE" })))}>Revoke</button>
               </li>
             ))}
           </ul>
           <div className="homeInputs passkeyForm">
             <label><span>Name</span><input type="text" value={name} maxLength={60} placeholder="e.g. Claude Desktop" onChange={(event) => setName(event.target.value)} /></label>
+            <label><span>Access</span>
+              <select value={level} onChange={(event) => setLevel(event.target.value)}>
+                <option value="read">Read only</option>
+                <option value="actions">Read + actions</option>
+              </select>
+            </label>
             <button type="button" disabled={busy || status.tokens.length >= status.maxTokens} onClick={() => run(async () => {
-              const result = await readJson(await actionFetch("/api/mcp/tokens", { body: { name } }));
+              const result = await readJson(await actionFetch("/api/mcp/tokens", { body: { name, level } }));
               setCreated(result.token);
               setName("");
             })}>Create token</button>

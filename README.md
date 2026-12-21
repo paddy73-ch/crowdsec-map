@@ -330,7 +330,7 @@ Settings > Diagnostics ("Run checks") shows what works and what does not, so you
 
 ## AI access (MCP)
 
-An optional, read-only MCP server (`POST /mcp`) lets an AI assistant such as Claude query decisions, alerts, IP history, bouncers, allowlists and diagnostics. It is off by default, needs a login, and is managed in Settings > AI access: switch on, create and revoke tokens, copy a client snippet, and see an audit log of every call. Details: [docs/mcp.md](docs/mcp.md) (German: [docs/mcp-de.md](docs/mcp-de.md)).
+An optional MCP server (`POST /mcp`) lets an AI assistant such as Claude query decisions, alerts, IP history, bouncers, allowlists and diagnostics. It is off and read-only by default, needs a login, and is managed in Settings > AI access: switch on, create and revoke tokens, copy a client snippet, and see an audit log of every call. Actions (ban for a limited time, delete decisions, allowlist, remove allowlist entries) are possible only with `ACTIONS_ENABLED=true`, a master switch, a separate switch per function and a "Read + actions" token. Details: [docs/mcp.md](docs/mcp.md) (German: [docs/mcp-de.md](docs/mcp-de.md)).
 
 ## Login
 
