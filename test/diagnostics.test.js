@@ -3,6 +3,17 @@ import { test } from "node:test";
 import { CHECKS, displayHost, runDiagnostics, safeMessage, summarize } from "../server/diagnostics.js";
 import { config } from "../server/config.js";
 
+const fetchCalls = [];
+
+function installFetchMock(handler) {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => handler(url);
+  return () => {
+    globalThis.fetch = original;
+    fetchCalls.length = 0;
+  };
+}
+
 test("runDiagnostics collects results and turns a throwing check into a failure", async () => {
   const result = await runDiagnostics([
     { id: "a", label: "A", run: async () => ({ status: "ok", detail: "fine" }) },
@@ -57,10 +68,16 @@ test("banNotify diagnostic reflects enabled, channel and origins", async () => {
     config.banNotifyWebhookUrl = "http://webhook.example/hook";
     config.banNotifyOrigins = ["crowdsec", "home-assistant"];
     config.banNotifyScenarios = ["ssh-bf"];
-    outcome = await check.run();
-    assert.equal(outcome.status, "ok");
-    assert.match(outcome.detail, /origins \[crowdsec, home-assistant\]/);
-    assert.match(outcome.detail, /scenarios \[ssh-bf\]/);
+    const restoreFetch = installFetchMock(async () => ({ ok: true, status: 404 }));
+    try {
+      outcome = await check.run();
+      assert.equal(outcome.status, "ok");
+      assert.match(outcome.detail, /origins \[crowdsec, home-assistant\]/);
+      assert.match(outcome.detail, /scenarios \[ssh-bf\]/);
+      assert.match(outcome.detail, /webhook: reachable \(HTTP 404\)/);
+    } finally {
+      restoreFetch();
+    }
 
     config.demoMode = true;
     outcome = await check.run();
@@ -74,5 +91,41 @@ test("banNotify diagnostic reflects enabled, channel and origins", async () => {
     config.banNotifyOrigins = savedOrigins;
     config.banNotifyScenarios = savedScenarios;
     config.demoMode = savedDemo;
+  }
+});
+
+test("banNotify diagnostic warns when a configured channel is not reachable", async () => {
+  const check = CHECKS.find((item) => item.id === "banNotify");
+  assert.ok(check, "banNotify check registered");
+  const savedEnabled = config.banNotifyEnabled;
+  const savedWebhook = config.banNotifyWebhookUrl;
+  const savedGotifyUrl = config.banNotifyGotifyUrl;
+  const savedGotifyToken = config.banNotifyGotifyToken;
+  const savedOrigins = config.banNotifyOrigins;
+  const savedScenarios = config.banNotifyScenarios;
+  config.banNotifyEnabled = true;
+  config.banNotifyWebhookUrl = "http://webhook.example/hook";
+  config.banNotifyGotifyUrl = "";
+  config.banNotifyGotifyToken = "";
+  config.banNotifyOrigins = [];
+  config.banNotifyScenarios = [];
+  try {
+    const restoreFetch = installFetchMock(async () => {
+      throw new Error("fetch failed");
+    });
+    try {
+      const outcome = await check.run();
+      assert.equal(outcome.status, "warn");
+      assert.match(outcome.detail, /not reachable: webhook/);
+    } finally {
+      restoreFetch();
+    }
+  } finally {
+    config.banNotifyEnabled = savedEnabled;
+    config.banNotifyWebhookUrl = savedWebhook;
+    config.banNotifyGotifyUrl = savedGotifyUrl;
+    config.banNotifyGotifyToken = savedGotifyToken;
+    config.banNotifyOrigins = savedOrigins;
+    config.banNotifyScenarios = savedScenarios;
   }
 });

@@ -226,7 +226,24 @@ async function checkBanNotify() {
   }
   const origins = config.banNotifyOrigins.join(", ") || "crowdsec";
   const scenarios = config.banNotifyScenarios.length > 0 ? config.banNotifyScenarios.join(", ") : "all";
-  return { status: "ok", detail: `Enabled: origins [${origins}], scenarios [${scenarios}].` };
+  const channels = [];
+  if (config.banNotifyWebhookUrl) channels.push(await probeChannel("webhook", config.banNotifyWebhookUrl));
+  if (config.banNotifyGotifyUrl && config.banNotifyGotifyToken) channels.push(await probeChannel("gotify", `${config.banNotifyGotifyUrl}/message`));
+  if (channels.length > 0 && channels.some((channel) => !channel.ok)) {
+    return { status: "warn", detail: `Configured channel${channels.length > 1 ? "s" : ""} not reachable: ${channels.filter((channel) => !channel.ok).map((channel) => channel.name).join(", ")}. Fix BAN_NOTIFY_WEBHOOK_URL or BAN_NOTIFY_GOTIFY_URL.` };
+  }
+  const details = channels.map((channel) => `${channel.name}: ${channel.detail}`).join("; ");
+  return { status: "ok", detail: `Enabled: origins [${origins}], scenarios [${scenarios}]. ${details}.` };
+}
+
+// Reachability probe: a GET proves the endpoint exists; no ban message is sent.
+async function probeChannel(name, url) {
+  try {
+    const response = await fetch(url, { method: "GET", signal: AbortSignal.timeout(3000) });
+    return { name, ok: true, detail: `reachable (HTTP ${response.status})` };
+  } catch (error) {
+    return { name, ok: false, detail: `not reachable (${safeMessage(error)})` };
+  }
 }
 
 async function checkAsn() {
