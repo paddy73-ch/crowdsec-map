@@ -16,6 +16,7 @@ import { useBouncers } from "./lib/useBouncers.js";
 import { WhitelistsView } from "./views/WhitelistsView.jsx";
 import { DecisionsView } from "./views/DecisionsView.jsx";
 import { HistoryView } from "./views/HistoryView.jsx";
+import { HoneypotView } from "./views/HoneypotView.jsx";
 import { IpDetailModal } from "./components/IpDetailModal.jsx";
 import { LazyModal } from "./components/ModalBoundary.jsx";
 import { MapPlaceholder } from "./map/MapPlaceholder.jsx";
@@ -101,7 +102,7 @@ export function App() {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [eventDrilldown, setEventDrilldown] = useState(null);
   const [mapExpanded, setMapExpanded] = useState(false);
-  const [viewRefreshSignals, setViewRefreshSignals] = useState({ protection: 0, decisions: 0, whitelists: 0 });
+  const [viewRefreshSignals, setViewRefreshSignals] = useState({ protection: 0, decisions: 0, whitelists: 0, honeypot: 0 });
   const [selectedMapGroup, setSelectedMapGroup] = useState(null);
   const [filters, setFilters] = useState({ query: "", country: "all", scenario: "all", origin: "all", age: "all" });
   const requestControllerRef = useRef(null);
@@ -165,7 +166,7 @@ export function App() {
   }, [filteredAttacks, selectedEvent]);
 
   const refreshCurrentView = useCallback(() => {
-    if (view === "protection" || view === "decisions" || view === "whitelists") {
+    if (view === "protection" || view === "decisions" || view === "whitelists" || view === "honeypot") {
       setViewRefreshSignals((current) => ({ ...current, [view]: current[view] + 1 }));
       return;
     }
@@ -212,6 +213,8 @@ export function App() {
           <HistoryView />
         ) : view === "protection" ? (
           <ProtectionView refreshSignal={viewRefreshSignals.protection} onSelectIp={setSelectedIp} hideInternal={hideInternal} />
+        ) : view === "honeypot" ? (
+          <HoneypotView refreshSignal={viewRefreshSignals.honeypot} onSelectIp={setSelectedIp} />
         ) : view === "whitelists" ? (
           <WhitelistsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.whitelists} />
         ) : (

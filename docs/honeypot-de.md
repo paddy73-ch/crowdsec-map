@@ -22,6 +22,26 @@ CrowdSec meldet Honeypot-Alerts und -Bans mit der Herkunft `crowdsec`. Die Map u
 |---|---|---|
 | `HONEYPOT_SCENARIOS` | `honeypot` | Kommaseparierte Wörter; ein Szenario, dessen Name eines davon enthält, bekommt die Herkunft `honeypot`. Leer schaltet die Funktion ab. Beispiel: `honeypot,cowrie` |
 
+## Honeypot-Sitzungen (Passwörter und Befehle)
+
+Der Tab **Honeypot** zeigt, was Angreifer in einen Cowrie-Köder getippt haben: Top-Passwörter, -Benutzernamen und -Befehle, SSH-Clients und die letzten Sitzungen (IP, Land, Logins, Befehle, Dauer). Ein Klick auf eine Sitzung zeigt ihre Logins und Befehle.
+
+Die Map liest das JSON-Log von Cowrie (`cowrie.json`, auch die rotierten `cowrie.json.N`) und speichert die Ereignisse in einer eigenen SQLite-Datenbank, `data/honeypot.sqlite`. So bleiben Passwörter und Befehle nach der Log-Rotation erhalten. Aufbewahrung: 90 Tage. Ohne `HONEYPOT_LOG_DIR` ist die Funktion aus.
+
+1. Der Cowrie-Log-Ordner muss im Map-Container lesbar sein, **nur lesend**. Der Köder braucht dafür keinen Netzwerkzugang zur Map: Läuft der Honeypot in einem Proxmox-LXC, hängst du den Ordner vom Proxmox-Host per Bind-Mount in den Container der Map (`pct set <Map-CTID> -mp0 /Pfad/auf/dem/Host,mp=/honeypot-logs,ro=1`) und von dort in den Map-Container (`/honeypot-logs:/honeypot-logs:ro`). Öffne dafür nicht die Firewall des Köders.
+2. Setze `HONEYPOT_LOG_DIR=/honeypot-logs`. Die Dateien müssen für den Benutzer des Map-Containers lesbar sein (uid 1000, ausser bei `RUN_AS_ROOT=true`).
+3. Öffne den Tab Honeypot. Ist der Ordner nicht lesbar, zeigt der Tab eine Warnung.
+
+Alles in diesen Logs haben Angreifer getippt. Die Map zeigt es als reinen Text, kürzt jeden Wert auf 300 Zeichen und führt nichts aus und lädt nichts herunter (Download-URLs werden nur aufgelistet).
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `HONEYPOT_LOG_DIR` | leer (aus) | Ordner mit `cowrie.json` |
+| `HONEYPOT_DATABASE_FILE` | `data/honeypot.sqlite` | SQLite-Datei für die Sitzungen |
+| `HONEYPOT_RETENTION_DAYS` | `90` | Wie lange Ereignisse bleiben |
+
+API: `GET /api/honeypot?days=7&limit=50`.
+
 ## Ban-Benachrichtigungen
 
 Ban-Benachrichtigungen melden nur Herkünfte aus `BAN_NOTIFY_ORIGINS` (Standard `crowdsec`). Honeypot-Bans haben jetzt die Herkunft `honeypot`. Um weiterhin Meldungen dafür zu erhalten, setze `BAN_NOTIFY_ORIGINS=crowdsec,honeypot`. Honeypot-Treffer sind häufig, du lässt sie vielleicht besser weg.
