@@ -68,6 +68,9 @@ export const config = {
   banNotifyOrigins: parseList(process.env.BAN_NOTIFY_ORIGINS || "crowdsec"),
   // Alerts and decisions of own honeypot scenarios (name contains one of these, case-insensitive) get the origin "honeypot".
   honeypotScenarios: parseList(process.env.HONEYPOT_SCENARIOS ?? "honeypot"),
+  // Machine name(s) or IP address(es) of the honeypot's CrowdSec agent on the LAPI. Empty: no agent check in Diagnostics.
+  honeypotMachine: parseList(process.env.HONEYPOT_MACHINE || ""),
+  honeypotStaleMinutes: parseMinutes(process.env.HONEYPOT_STALE_MINUTES, 30),
   // Honeypot sessions view: folder with the Cowrie JSON logs (read-only is enough). Empty = off.
   honeypotLogDir: process.env.HONEYPOT_LOG_DIR || "",
   honeypotDatabaseFile: process.env.HONEYPOT_DATABASE_FILE || "data/honeypot.sqlite",

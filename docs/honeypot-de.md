@@ -21,6 +21,12 @@ CrowdSec meldet Honeypot-Alerts und -Bans mit der Herkunft `crowdsec`. Die Map u
 | Variable | Standard | Bedeutung |
 |---|---|---|
 | `HONEYPOT_SCENARIOS` | `honeypot` | Kommaseparierte Wörter; ein Szenario, dessen Name eines davon enthält, bekommt die Herkunft `honeypot`. Leer schaltet die Funktion ab. Beispiel: `honeypot,cowrie` |
+| `HONEYPOT_MACHINE` | leer | Name oder IP-Adresse des CrowdSec-Agents des Honeypots an der LAPI (`cscli machines list`), mehrere kommasepariert. Damit erscheint in Einstellungen > Diagnose der Check «Honeypot agent reporting». Leer: kein Check |
+| `HONEYPOT_STALE_MINUTES` | `30` | Der Check warnt, wenn der Agent länger als so viele Minuten nicht bei der LAPI war |
+
+## Diagnose-Check
+
+Mit gesetztem `HONEYPOT_MACHINE` zeigt Einstellungen > Diagnose den Check «Honeypot agent reporting». Er liest `cscli machines list` (braucht `CROWDSEC_CONTAINER` und den Docker-Socket) und warnt, wenn der Agent nicht registriert, nicht validiert, noch nie bei der LAPI war oder länger als `HONEYPOT_STALE_MINUTES` still ist. Es zählt der jüngere Wert aus Heartbeat und letztem Alert-Push.
 
 ## Honeypot-Sitzungen (Passwörter und Befehle)
 

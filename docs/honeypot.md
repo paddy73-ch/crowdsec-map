@@ -21,6 +21,12 @@ Only the origins `crowdsec` and empty are overridden. Decisions from `CAPI`, `li
 | Variable | Default | Meaning |
 |---|---|---|
 | `HONEYPOT_SCENARIOS` | `honeypot` | Comma-separated words; a scenario whose name contains one of them gets the origin `honeypot`. Empty turns the feature off. Example: `honeypot,cowrie` |
+| `HONEYPOT_MACHINE` | empty | Name or IP address of the honeypot's CrowdSec agent on the LAPI (`cscli machines list`), comma-separated for several. Set it to get the check "Honeypot agent reporting" in Settings > Diagnostics. Empty: no check |
+| `HONEYPOT_STALE_MINUTES` | `30` | The check warns when the agent has not contacted the LAPI for longer than this |
+
+## Diagnostics check
+
+With `HONEYPOT_MACHINE` set, Settings > Diagnostics shows "Honeypot agent reporting". It reads `cscli machines list` (needs `CROWDSEC_CONTAINER` and the Docker socket) and warns when the agent is not registered, not validated, has never contacted the LAPI or has been silent for more than `HONEYPOT_STALE_MINUTES`. The latest of heartbeat and last alert push counts.
 
 ## Honeypot sessions (passwords and commands)
 

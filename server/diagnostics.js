@@ -8,6 +8,7 @@ import { getServers } from "node:dns";
 import { asnCacheStats, lookupAsn } from "./asnLookup.js";
 import { isDockerUnavailable } from "./actions.js";
 import { readBouncers } from "./bouncers.js";
+import { checkHoneypotAgent } from "./honeypotAgent.js";
 import { readInvestigationLogSources } from "./investigation.js";
 import { getWatcherToken, lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey, getLapiCredentials } from "./lapiCredentials.js";
@@ -32,6 +33,7 @@ export const CHECKS = [
   { id: "apiKey", label: "LAPI API key (decisions)", run: checkApiKey },
   { id: "docker", label: "Docker socket and CrowdSec container", run: checkDocker },
   { id: "bouncers", label: "Bouncers pulling decisions", run: checkBouncers },
+  { id: "honeypot", label: "Honeypot agent reporting", run: checkHoneypotAgent },
   { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
   { id: "data", label: "Data folder writable", run: checkDataFolder },
   { id: "auth", label: "Login and actions", run: checkAuth },
@@ -42,14 +44,15 @@ export const CHECKS = [
 
 // context.mcpClient is the token entry of the calling AI client when the checks run through the MCP tool.
 export async function runDiagnostics(checks = CHECKS, context = {}) {
-  const results = await Promise.all(checks.map(async (check) => {
+  const results = (await Promise.all(checks.map(async (check) => {
     try {
       const outcome = await withTimeout(check.run({}, context), check.timeoutMs || CHECK_TIMEOUT_MS);
+      if (!outcome) return null; // the check does not apply (not configured): no line
       return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail };
     } catch (error) {
       return { id: check.id, label: check.label, status: "fail", detail: safeMessage(error) };
     }
-  }));
+  }))).filter(Boolean);
   return { generatedAt: new Date().toISOString(), version: appVersion, summary: summarize(results), checks: results };
 }
 
