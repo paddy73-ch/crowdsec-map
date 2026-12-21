@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
+import { ScenarioLink } from "./ScenarioLink.jsx";
 import { getEventStatus, groupEventSources, readableScenario } from "../lib/events.js";
 import { formatRelativeTime } from "../lib/format.js";
 import { actionFetch } from "../lib/actionFetch.js";
@@ -142,7 +143,7 @@ export function EventDetailDrawer({ event, activeBans, bansKnown, endedBans, act
     <aside className="eventDrawer" ref={drawer.ref} {...drawer.handlers} aria-label={`Event details for ${event.ip}`}>
       <header><div><span>Selected event</span><h3>{event.ip}</h3><p>{event.country || "Unknown location"}{event.city ? ` · ${event.city}` : ""}</p></div><button type="button" onClick={closeDrawer} aria-label="Close event details"><X size={18} /></button></header>
       <div className="eventDrawerStatus"><span className={`eventStatus ${status.key}`}>{status.label}</span><time>{formatRelativeTime(event.createdAt)}</time></div>
-      <dl><div><dt>Scenario</dt><dd>{readableScenario(event.scenario)}</dd></div><div><dt>Attempts</dt><dd>{event.count || 1}</dd></div><div><dt>Country</dt><dd>{event.country || "Unknown"}</dd></div><div><dt>ASN / provider</dt><dd>{event.asn || event.asName || "Not available"}</dd></div><div><dt>Decision</dt><dd>{ban?.type || event.decisionType || "observe"}</dd></div><div><dt>Detected</dt><dd>{new Date(event.createdAt).toLocaleString()}</dd></div></dl>
+      <dl><div><dt>Scenario</dt><dd><ScenarioLink value={event.scenario}>{readableScenario(event.scenario)}</ScenarioLink></dd></div><div><dt>Attempts</dt><dd>{event.count || 1}</dd></div><div><dt>Country</dt><dd>{event.country || "Unknown"}</dd></div><div><dt>ASN / provider</dt><dd>{event.asn || event.asName || "Not available"}</dd></div><div><dt>Decision</dt><dd>{ban?.type || event.decisionType || "observe"}</dd></div><div><dt>Detected</dt><dd>{new Date(event.createdAt).toLocaleString()}</dd></div></dl>
       {actions && (
         <div className="eventActions">
           {result && <p className={`eventActionResult ${result.ok ? "ok" : "error"}`} role="status">{result.text}</p>}

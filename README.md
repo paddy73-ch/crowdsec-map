@@ -158,6 +158,8 @@ The dedicated Decisions view uses a bouncer key against `/v1/decisions`. Decisio
 
 Decisions of the same address are shown as one row. When an IP has several decisions the Scenario column reads `4 scenarios` and the Duration column shows the longest duration of that address and the arrow behind the IP opens one line per scenario with its own origin and duration. The same arrow next to the Value header expands or collapses all addresses on the page at once. Decisions without a country take it from CrowdSec's alert for the same IP, otherwise from the local GeoIP database. Pages, sorting and the origin tiles count and work per IP. The search covers every scenario, collapsed ones included: if only a hidden scenario matches, the IP row appears (collapsed; expand it to see the scenarios) and the matching one is flagged.
 
+Scenario names of the form `author/name` (for example `crowdsecurity/ssh-bf` or `Dominic-Wagner/vaultwarden-bf`) are links: a click opens the scenario on the [CrowdSec Hub](https://app.crowdsec.net/hub) in a new tab. This works in the Decisions table, the Live events table and the event details. Blocklist names (`lists:...`) and `CAPI` are not hub scenarios and stay plain text.
+
 The search box also accepts regular expressions, for example `scenario=/ssh/i`. A regex search is cancelled after one second and reports an error, so a pattern with catastrophic backtracking such as `(a+)+$` cannot freeze the server.
 
 ```yaml

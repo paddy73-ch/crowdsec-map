@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
+import { ScenarioLink } from "../components/ScenarioLink.jsx";
 import { Metric } from "../components/Metrics.jsx";
 import { SortButton } from "../lib/tableSort.jsx";
 import { DECISIONS_FILTER_STORAGE_KEY, DECISIONS_LIMIT_OPTIONS, DECISIONS_LIMIT_STORAGE_KEY } from "../lib/constants.js";
@@ -177,7 +178,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
                       <td><strong>{item.ip || item.value || "unknown"}</strong></td>
                       <td>{item.scope || "Ip"}</td>
                       <td>{item.country || "??"}</td>
-                      <td title={item.scenario}>{item.scenario || "unknown"}</td>
+                      <td title={item.scenario}><ScenarioLink value={item.scenario} /></td>
                       <td>{item.origin || "unknown"}</td>
                       <td title={item.until}>{item.duration || item.until || "active"}</td>
                     </tr>
@@ -204,7 +205,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
                         <span className="decisionCount">{item.decisionCount} {item.decisionCount === 1 ? "scenario" : "scenarios"}</span>
                         {!open && matchedCount < item.decisions.length ? ` · ${matchedCount} matching` : ""}
                       </td>
-                    ) : <td title={single.scenario}>{single.scenario || "unknown"}</td>}
+                    ) : <td title={single.scenario}><ScenarioLink value={single.scenario} /></td>}
                     <td title={item.origins.join(", ")}>{item.origins.join(", ")}</td>
                     <td title={multiple ? "Longest duration of this address" : single.until}>{multiple ? item.longestDuration || "active" : single.duration || single.until || "active"}</td>
                   </tr>,
@@ -213,7 +214,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
                       <td />
                       <td />
                       <td />
-                      <td title={entry.scenario}>{entry.scenario || "unknown"}</td>
+                      <td title={entry.scenario}><ScenarioLink value={entry.scenario} /></td>
                       <td>{entry.origin || "unknown"}</td>
                       <td title={entry.until}>{entry.duration || entry.until || "active"}</td>
                     </tr>
