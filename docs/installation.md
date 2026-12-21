@@ -13,8 +13,11 @@ Deutsch: [installation-de.md](installation-de.md). The flow is always the same: 
 | `CROWDSEC_CONTAINER` + Docker socket | `cscli` fallback, Whitelists view, "Allowlist IP", bouncer status, log auto-detect | Optional. The socket gives practically root access to the host. Set both or neither |
 | CrowdSec 1.6.8+ | Whitelists view, "Allowlist IP" | Allowlists do not exist in older versions |
 | Proxy access logs + `PROTECTION_LOG_PATHS` | Protection view | Zoraxy or Nginx Proxy Manager (NPM), mounted read-only |
-| `ACTIONS_ENABLED=true` | "Delete decision" / "Allowlist IP" buttons ("Allowlist IP" can be permanent or limited to 15 min, 1 h or 24 h) | The app has no login: only on a trusted LAN or behind authentication |
+| `ACTIONS_ENABLED=true` | "Delete decision" / "Allowlist IP" buttons ("Allowlist IP" can be permanent or limited to 15 min, 1 h or 24 h) | Set a login (next row) or use it only on a trusted LAN or behind authentication |
 | `AUTH_USER` + `AUTH_PASSWORD` (optional `AUTH_SCOPE=actions`) | Login for the app | Off by default. With `AUTH_SCOPE=actions` viewing stays open and only changes (Delete decision, Allowlist IP, Whitelists, Update now) ask for the password. Optional: add passkeys in Settings > Passkeys (HTTPS with a domain name only; over `http://` or an IP address Settings shows a notice instead, see the README section "Login"). Store the password in the env file or `environment:` block of the container (for example `crowdsec-map.env`) and restart the container |
+| `AUTH_USER` + `AUTH_PASSWORD` or `AUTH_TOKEN`, then Settings > AI access | AI access (MCP) for assistants such as Claude | Off by default and read only. It needs a login. Actions (ban, delete, allowlist) need `ACTIONS_ENABLED=true`, a master switch and one switch per function. See [mcp.md](mcp.md) |
+| `METRICS_ENABLED=true` (default) | Prometheus metrics at `/metrics` for Grafana | Follows the login rules above, see [prometheus.md](prometheus.md) |
+| `BAN_NOTIFY_ENABLED=true` + webhook and/or Gotify | Messages for new bans | `BAN_NOTIFY_ORIGINS` (default `crowdsec`), `BAN_NOTIFY_SCENARIOS`; see the README |
 | `TRUST_PROXY=true` (default) | Behind a reverse proxy | Do not expose the app to the internet without authentication |
 
 Minimum for your own data: reachable LAPI + watcher login (+ bouncer key for Decisions). Everything else is optional.
