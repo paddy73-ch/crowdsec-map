@@ -299,3 +299,31 @@ test("notifyNewBans sends one notification per IP and origin with all scenarios"
     restore();
   }
 });
+
+test("notifyNewBans skips BAN_NOTIFY_EXCLUDED_SCENARIOS and reports all others", async () => {
+  const restore = installFetchMock(async () => okResponse());
+  const saved = { e: config.banNotifyEnabled, w: config.banNotifyWebhookUrl, s: config.banNotifyScenarios, x: config.banNotifyExcludedScenarios };
+  config.banNotifyEnabled = true;
+  config.banNotifyWebhookUrl = "http://webhook.example/hook";
+  config.banNotifyScenarios = [];
+  config.banNotifyExcludedScenarios = ["crowdsecurity/http-probing", "HTTP-crawl-non-statics"];
+  try {
+    const bans = [{
+      ip: "80.94.95.40", scenario: "http-probing", origin: "crowdsec",
+      decisions: [
+        { scenario: "http-probing", origin: "crowdsec" },
+        { scenario: "http-crawl-non-statics", origin: "crowdsec" },
+        { scenario: "http-sensitive-files", origin: "crowdsec" }
+      ]
+    }, { ip: "1.2.3.4", scenario: "http-probing", origin: "crowdsec" }];
+    await notifyNewBans(bans, "lapi-alerts");
+    assert.equal(fetchCalls.length, 1);
+    assert.deepEqual(JSON.parse(fetchCalls[0].init.body).scenarios, ["http-sensitive-files"]);
+  } finally {
+    config.banNotifyEnabled = saved.e;
+    config.banNotifyWebhookUrl = saved.w;
+    config.banNotifyScenarios = saved.s;
+    config.banNotifyExcludedScenarios = saved.x;
+    restore();
+  }
+});
