@@ -93,6 +93,6 @@ Changing the configuration (for example `BAN_NOTIFY_ORIGINS`) is not available t
 - OAuth consent always needs the login, even with `AUTH_SCOPE=actions`. Approved apps get a token with the level you chose; "Read + actions" is offered only while actions are switched on.
 - Answers contain IP addresses and attack data from your network. Whatever the AI service does with them is governed by that service's terms.
 
-Settings > Diagnostics has a line "AI access (MCP)": on/off, number of tokens by level, switched-on action functions, and warnings for things that would stop an action from running (missing `ACTIONS_ENABLED=true`, Docker socket, login or token). No token values appear there.
+Settings > Diagnostics has a line "AI access (MCP)": on/off, number of tokens by level, switched-on action functions, and warnings for things that would stop an action from running (missing `ACTIONS_ENABLED=true`, Docker socket, login or token). No token values appear there. It also shows how the clients are set up: ".json config / token" (a fixed token, also used by Claude Code) or "connector / OAuth" (a connected app), each with its number. When an AI runs `run_diagnostics`, the line also says which of the two ways this request used.
 
 Settings: `MCP_FILE` (default `data/mcp.json`) and `MCP_AUDIT_FILE` (default `data/mcp-audit.jsonl`). Keep both on the data volume.

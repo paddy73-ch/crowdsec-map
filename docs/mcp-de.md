@@ -93,6 +93,6 @@ Die Konfiguration ändern (z. B. `BAN_NOTIFY_ORIGINS`) ist über MCP nicht mögl
 - Die Zustimmung bei OAuth braucht immer das Login, auch mit `AUTH_SCOPE=actions`. Freigegebene Apps bekommen die gewählte Stufe; «Read + actions» wird nur angeboten, solange Aktionen eingeschaltet sind.
 - Die Antworten enthalten IP-Adressen und Angriffsdaten aus deinem Netz. Was der KI-Dienst damit macht, regeln dessen Bedingungen.
 
-Unter Einstellungen > Diagnostics gibt es die Zeile «AI access (MCP)»: an/aus, Anzahl Tokens nach Stufe, eingeschaltete Aktions-Funktionen und Warnungen bei allem, was eine Aktion verhindern würde (fehlendes `ACTIONS_ENABLED=true`, Docker-Socket, Login oder Token). Token-Werte erscheinen dort nicht.
+Unter Einstellungen > Diagnostics gibt es die Zeile «AI access (MCP)»: an/aus, Anzahl Tokens nach Stufe, eingeschaltete Aktions-Funktionen und Warnungen bei allem, was eine Aktion verhindern würde (fehlendes `ACTIONS_ENABLED=true`, Docker-Socket, Login oder Token). Token-Werte erscheinen dort nicht. Ausserdem zeigt sie, wie die Clients eingerichtet sind: «.json config / token» (festes Token, auch für Claude Code) oder «connector / OAuth» (verbundene App), jeweils mit Anzahl. Ruft eine KI `run_diagnostics` auf, steht dort auch, über welchen der beiden Wege diese Anfrage kam.
 
 Einstellungen: `MCP_FILE` (Standard `data/mcp.json`) und `MCP_AUDIT_FILE` (Standard `data/mcp-audit.jsonl`). Beide gehören auf das Daten-Volume.
