@@ -71,6 +71,8 @@ async function readAttacksResponse(source) {
 
   const pending = buildAttacksResponse(cacheKey)
     .then((value) => {
+      // A write action cleared the cache while this was building: the data may be stale, do not keep it.
+      if (attacksCache.get(cacheKey)?.pending !== pending) return value;
       attacksCache.set(cacheKey, {
         value,
         expiresAt: Date.now() + Math.max(0, config.attacksCacheSeconds) * 1000
@@ -165,7 +167,10 @@ function actionRoute(handler) {
       assertActionsAvailable();
       if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
       const ip = validateIp(request.body?.ip);
-      response.json({ ok: true, ...(await handler(ip, request.body?.duration)) });
+      const result = await handler(ip, request.body?.duration);
+      // The ban list changed: drop the cached dashboard response so the next refresh shows the new status.
+      attacksCache.clear();
+      response.json({ ok: true, ...result });
     } catch (error) {
       response.status(error.status || 500).json({ error: error.message });
     }
