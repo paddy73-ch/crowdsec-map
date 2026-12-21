@@ -185,7 +185,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `PORT` | Web/API port inside the container, default `8088` |
 | `DATA_SOURCE` | Live detection source: `auto`, `cscli`, `lapi-alerts`, or `sample` |
 | `REFRESH_SECONDS` | Default auto-refresh interval |
-| `ATTACKS_CACHE_SECONDS` | In-memory cache duration for the live dashboard response and for the polled read endpoints (`/api/allowlists`, `/api/bouncers`, `/api/history`, `/api/history/group`, `/api/decisions`); default `60` |
+| `ATTACKS_CACHE_SECONDS` | In-memory cache duration for the live dashboard response and for the polled read endpoints (`/api/allowlists`, `/api/bouncers`, `/api/history`, `/api/history/trends`, `/api/history/group`, `/api/decisions`); default `60` |
 | `DECISIONS_GROUPABLE` | Group decisions of the same address into one expandable row (expand/collapse per address, scenario count, longest duration); set to `false` to list every decision as its own row (pre-grouping behavior); with `false` there are no group expand/collapse buttons and the pagination counts decisions instead of addresses; default `true` |
 | `DECISIONS_GROUPABLE_ORIGINS` | Restrict decision grouping to these origins (comma-separated, e.g. `crowdsec`); decisions of other origins are listed individually even if they share an address. Default: all origins |
 | `CROWDSEC_CONTAINER` | Name of your CrowdSec Docker container (not auto-detected; set it to the actual name, e.g. `crowdsec`). Used for `docker exec <name> cscli ...`: `cscli` source fallback, IP investigation, the Whitelists view and "Allowlist IP". Needs the Docker socket mount. Without it these features are disabled. "Delete decision" then falls back to the LAPI with the watcher login |
@@ -242,6 +242,8 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 ## History storage
 
 CrowdSec Map stores its recorded alert history in SQLite. On the first v0.2.0 start, an existing `history.jsonl` is imported transactionally and deduplicated by alert ID. The original JSONL file is renamed with a `.migrated-<timestamp>` suffix and retained as a backup. New installations write directly to `history.sqlite`.
+
+The History view has a **Trends** mode: log events per day or week, the change against the previous period, and countries and ASNs that appeared for the first time in the window. Details: [docs/history-trends.md](docs/history-trends.md) (German: [docs/history-trends-de.md](docs/history-trends-de.md)).
 
 ### Protection view: Zoraxy and Nginx Proxy Manager
 
@@ -334,9 +336,13 @@ Settings > Diagnostics ("Run checks") shows what works and what does not, so you
 
 An optional MCP server (`POST /mcp`) lets an AI assistant such as Claude query decisions, alerts, IP history, bouncers, allowlists and diagnostics. It is off and read-only by default, needs a login, and is managed in Settings > AI access: switch on, create and revoke tokens, copy a client snippet, connect the Claude app on the phone or web through OAuth, and see an audit log of every call. Actions (ban for a limited time, delete decisions, allowlist, remove allowlist entries) are possible only with `ACTIONS_ENABLED=true`, a master switch, a separate switch per function and a "Read + actions" token. Details: [docs/mcp.md](docs/mcp.md) (German: [docs/mcp-de.md](docs/mcp-de.md)).
 
+## Backup and restore
+
+Settings > Backup downloads one JSON file with your browser settings (theme, refresh interval, home pin, filters, sort order), the AI access (MCP) switches and tokens, and the allowlist entries with their notes. Tokens are stored as SHA-256 hashes only, so a restore keeps existing AI clients working without the file ever containing a usable token. A restore adds missing allowlist entries to CrowdSec (needs `ACTIONS_ENABLED=true` and the Docker socket) and skips entries that exist or have expired. Backup and restore need a login (`AUTH_USER`/`AUTH_PASSWORD` or `AUTH_TOKEN`), also with `AUTH_SCOPE=actions`. Passkeys, passwords and environment variables are not included. Details: [docs/backup.md](docs/backup.md) (German: [docs/backup-de.md](docs/backup-de.md)).
+
 ## Prometheus metrics (Grafana)
 
-`GET /metrics` serves alerts, active bans and attackers per country (also per scenario and origin) in the Prometheus text format, so Grafana can chart them. It follows the same login rules as the other read endpoints (use `authorization` with the `AUTH_TOKEN` in the scrape config, or Basic Auth) and is switched off with `METRICS_ENABLED=false`. Metric list, scrape config and Grafana queries: [docs/prometheus.md](docs/prometheus.md) (German: [docs/prometheus-de.md](docs/prometheus-de.md)).
+`GET /metrics` serves alerts, active bans and attackers per country (also per scenario and origin) in the Prometheus text format, so Grafana can chart them. It follows the same login rules as the other read endpoints (use `authorization` with the `AUTH_TOKEN` in the scrape config, or Basic Auth) and is switched off with `METRICS_ENABLED=false`. A ready-to-import Grafana dashboard is included ([docs/grafana/crowdsec-map-dashboard.json](docs/grafana/crowdsec-map-dashboard.json)). Metric list, scrape config and Grafana queries: [docs/prometheus.md](docs/prometheus.md) (German: [docs/prometheus-de.md](docs/prometheus-de.md)).
 
 ## Login
 

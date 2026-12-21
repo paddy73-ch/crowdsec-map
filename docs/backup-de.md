@@ -1,0 +1,43 @@
+# Sicherung und Wiederherstellung
+
+Unter Einstellungen > Backup speichert CrowdSec Map die Einrichtung in einer JSON-Datei und stellt sie später wieder her, zum Beispiel nach einem Serverumzug oder in einem neuen Browser.
+
+## Was in der Datei steht
+
+| Teil | Inhalt |
+| --- | --- |
+| Browser-Einstellungen | Alles, was CrowdSec Map im Browser merkt: Design, Aktualisierungsintervall, Heimat-Pin, interne IPs ausblenden, Filter, Sortierung der Tabellen, Zeitleisten-Zeilen |
+| KI-Zugang (MCP) | Ein/Aus-Schalter, Schalter für Aktionen und die Tokens (Name, Zugriffsstufe, Erstelldatum, SHA-256-Hash) |. Über OAuth verbundene Apps sind nicht enthalten; nach einer Wiederherstellung neu verbinden
+| Allowlists | Jede CrowdSec-Allowlist mit Einträgen, Notizen (Beschreibungen) und Ablaufzeiten. Nur enthalten, wenn der Docker-Socket eingerichtet ist |
+
+Nicht enthalten: Passkeys, `AUTH_*`-Passwörter, LAPI-Zugangsdaten, Umgebungsvariablen, Verlauf, das Audit-Log und die Decisions von CrowdSec selbst. Die Umgebung (Compose-Datei oder Unraid-Template) bitte separat sichern.
+
+## Tokens nur als Hash
+
+Die App speichert nie ein Token, nur dessen Hash. Darum kann auch die Sicherung kein Token enthalten. Nach einer Wiederherstellung funktionieren dieselben Tokens wieder, weil der Hash passt. Aus der Datei kann niemand ein Token lesen. Die Datei trotzdem privat halten: sie zeigt deine freigegebenen Adressen und welche KI-Zugänge es gibt.
+
+## Sicherung erstellen
+
+1. Einstellungen > Backup > **Download backup**.
+2. Bei Bedarf anmelden. Die Datei `crowdsec-map-backup-JJJJ-MM-TT.json` wird gespeichert.
+
+## Wiederherstellen
+
+1. Einstellungen > Backup > **Choose backup file…** und die Datei wählen. Eine Zusammenfassung erscheint.
+2. **Also restore allowlist entries** an- oder abwählen.
+3. **Restore now**. Danach lädt die Seite neu.
+
+Was die Wiederherstellung macht:
+
+- Browser-Einstellungen werden in diesen Browser geschrieben.
+- KI-Zugang: Die Schalter werden durch die gespeicherten ersetzt. Tokens kommen per ID dazu; vorhandene bleiben, es gibt höchstens 10. Aktionen bleiben aus, wenn MCP in der Sicherung aus war.
+- Allowlists: Fehlende Einträge werden mit ihrer Notiz ergänzt. Vorhandene und abgelaufene Einträge werden übersprungen. Ein befristeter Eintrag behält seine Restzeit. Dafür braucht es `ACTIONS_ENABLED=true` und `CROWDSEC_CONTAINER` (Docker-Socket); sonst ohne die Allowlist-Option wiederherstellen.
+
+## Anmeldung nötig
+
+Sicherung und Wiederherstellung sind POST-Anfragen und brauchen eine Anmeldung (`AUTH_USER`/`AUTH_PASSWORD` oder `AUTH_TOKEN`), auch mit `AUTH_SCOPE=actions`. Ohne eingerichtete Anmeldung werden sie abgelehnt. Im Demo-Modus sind sie nicht verfügbar.
+
+## API
+
+- `POST /api/backup/export` mit Header `X-CrowdSec-Map-Action: 1` und optionalem Body `{"settings": {"crowdsec-map-theme": "light"}}`: liefert die Sicherung als JSON.
+- `POST /api/backup/import` mit demselben Header und Body `{"file": <Sicherung>, "allowlists": true}`: stellt sie wieder her und meldet, was gemacht wurde.

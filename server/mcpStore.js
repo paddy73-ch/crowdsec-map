@@ -109,6 +109,35 @@ export async function setWriteSettings(update) {
   return { enabled: current.write.enabled, tools: { ...current.write.tools } };
 }
 
+// Backup: all settings and the token hashes (never a usable token).
+export async function exportMcpState() {
+  const current = await load();
+  return {
+    enabled: current.enabled,
+    write: { enabled: current.write.enabled, tools: { ...current.write.tools } },
+    tokens: current.tokens.map((item) => ({ id: item.id, name: item.name, level: item.level, hash: item.hash, createdAt: item.createdAt }))
+  };
+}
+
+// Restore: switches are replaced, tokens are merged by id (existing ones stay, up to MAX_TOKENS).
+export async function importMcpState(data) {
+  const current = await load();
+  current.enabled = data?.enabled === true;
+  current.write = normalizeWrite(data?.write);
+  if (!current.enabled) current.write.enabled = false;
+  let added = 0;
+  let skipped = 0;
+  for (const item of Array.isArray(data?.tokens) ? data.tokens : []) {
+    const valid = item && typeof item.id === "string" && item.id.length <= 64 && /^[0-9a-f]{64}$/.test(String(item.hash || "")) && LEVELS.includes(item.level);
+    if (!valid || current.tokens.some((token) => token.id === item.id || token.hash === item.hash) || current.tokens.length >= MAX_TOKENS) { skipped += 1; continue; }
+    const created = Date.parse(item.createdAt);
+    current.tokens.push({ id: item.id, name: String(item.name || "AI client").slice(0, 60), level: item.level, hash: item.hash, createdAt: Number.isFinite(created) ? new Date(created).toISOString() : new Date().toISOString(), lastUsedAt: "" });
+    added += 1;
+  }
+  await save();
+  return { enabled: current.enabled, tokensAdded: added, tokensSkipped: skipped };
+}
+
 export async function listTokens() {
   const current = await load();
   return [...current.tokens.map(publicToken), ...current.oauth.grants.map((grant) => ({ ...publicToken(grant), oauth: true }))];
