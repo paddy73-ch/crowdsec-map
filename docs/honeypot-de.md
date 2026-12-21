@@ -25,3 +25,5 @@ CrowdSec meldet Honeypot-Alerts und -Bans mit der Herkunft `crowdsec`. Die Map u
 ## Ban-Benachrichtigungen
 
 Ban-Benachrichtigungen melden nur Herkünfte aus `BAN_NOTIFY_ORIGINS` (Standard `crowdsec`). Honeypot-Bans haben jetzt die Herkunft `honeypot`. Um weiterhin Meldungen dafür zu erhalten, setze `BAN_NOTIFY_ORIGINS=crowdsec,honeypot`. Honeypot-Treffer sind häufig, du lässt sie vielleicht besser weg.
+
+Den Köder auf Unraid statt Proxmox betreiben: [honeypot-unraid-de.md](honeypot-unraid-de.md) (zuerst den Risikoabschnitt lesen).

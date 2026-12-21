@@ -346,7 +346,7 @@ Settings > Backup downloads one JSON file with your browser settings (theme, ref
 
 ## Honeypot origin
 
-Hits of your own honeypot (scenario name contains `honeypot`, configurable with `HONEYPOT_SCENARIOS`) are shown as the separate origin **Honeypot** with its own filter, colour and Decisions tile. The map does not run a honeypot; run it isolated with its own CrowdSec agent. Details and German version: [docs/honeypot.md](docs/honeypot.md), [docs/honeypot-de.md](docs/honeypot-de.md).
+Hits of your own honeypot (scenario name contains `honeypot`, configurable with `HONEYPOT_SCENARIOS`) are shown as the separate origin **Honeypot** with its own filter, colour and Decisions tile. The map does not run a honeypot; run it isolated with its own CrowdSec agent. Details and German version: [docs/honeypot.md](docs/honeypot.md), [docs/honeypot-de.md](docs/honeypot-de.md). Guide for Unraid (with risk warning): [docs/honeypot-unraid.md](docs/honeypot-unraid.md), [docs/honeypot-unraid-de.md](docs/honeypot-unraid-de.md).
 
 ## Prometheus metrics (Grafana)
 

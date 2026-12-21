@@ -25,3 +25,5 @@ Only the origins `crowdsec` and empty are overridden. Decisions from `CAPI`, `li
 ## Ban notifications
 
 Ban notifications only report origins listed in `BAN_NOTIFY_ORIGINS` (default `crowdsec`). Honeypot bans have the origin `honeypot` now. To keep getting messages for them, set `BAN_NOTIFY_ORIGINS=crowdsec,honeypot`. Honeypot hits are frequent, so you may rather leave them out.
+
+Running the decoy on Unraid instead of Proxmox: [honeypot-unraid.md](honeypot-unraid.md) (read the risk section first).
