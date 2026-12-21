@@ -33,6 +33,14 @@ services:
       AUTH_TOKEN: "${AUTH_TOKEN:-}"
       AUTH_SCOPE: "${AUTH_SCOPE:-all}"
       ACTIONS_ENABLED: "${ACTIONS_ENABLED:-false}"
+      # Prometheus metrics at /metrics, see README. Ban notifications for new bans, see README.
+      METRICS_ENABLED: "${METRICS_ENABLED:-true}"
+      BAN_NOTIFY_ENABLED: "${BAN_NOTIFY_ENABLED:-false}"
+      BAN_NOTIFY_WEBHOOK_URL: "${BAN_NOTIFY_WEBHOOK_URL:-}"
+      BAN_NOTIFY_GOTIFY_URL: "${BAN_NOTIFY_GOTIFY_URL:-}"
+      BAN_NOTIFY_GOTIFY_TOKEN: "${BAN_NOTIFY_GOTIFY_TOKEN:-}"
+      BAN_NOTIFY_ORIGINS: "${BAN_NOTIFY_ORIGINS:-crowdsec}"
+      BAN_NOTIFY_SCENARIOS: "${BAN_NOTIFY_SCENARIOS:-}"
       # Optional "Update now" button via Watchtower's HTTP API, see README.
       WATCHTOWER_URL: "${WATCHTOWER_URL:-}"
       WATCHTOWER_TOKEN: "${WATCHTOWER_TOKEN:-}"
