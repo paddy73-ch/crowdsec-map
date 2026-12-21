@@ -126,6 +126,7 @@ export function McpSettings() {
               <button type="button" onClick={() => copy("token", created)}><Copy size={13} /> {copied === "token" ? "Copied" : "Copy token"}</button>
             </div>
           )}
+          <small>Claude app (phone, web): add a custom connector with {url} and choose dynamic client registration (DCR). Details: docs/mcp.md.</small>
           {snippets(url, created).map((snippet) => (
             <div className="mcpSnippet" key={snippet.id}>
               <small>{snippet.label}{created ? "" : " (replace <TOKEN> with your token)"}</small>
