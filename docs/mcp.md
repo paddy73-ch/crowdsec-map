@@ -4,6 +4,17 @@ CrowdSec Map can act as an [MCP](https://modelcontextprotocol.io) server, so an 
 
 By default it is **read only** and **off**. Actions (ban, delete, allowlist) exist only when you switch them on, each one separately, see [Actions](#actions-dangerous).
 
+## Which way: token or connector?
+
+| | Token (Claude Code, `claude_desktop_config.json`) | Connector (OAuth, Claude app) |
+| --- | --- | --- |
+| Works in | Claude Code and Claude Desktop on your computer | Claude on the phone, claude.ai and Claude Desktop (once added to your account) |
+| Connection | Directly from your computer to the map, LAN or VPN is enough | From the Claude cloud to the map |
+| Needs | A token from Settings > AI access (and Node.js for Claude Desktop) | Public `https://` address, `APP_URL` set to it, proxy lets the Claude cloud through |
+| Sign-in | Token pasted once | Map login and consent in the browser, no token |
+
+Use the token way if the map is only reachable inside your network and you work at your computer. Use the connector if you want it on the phone or in the browser, or do not want a long-lived token on your computer. You can use both; a connector in your Claude account also shows up in Claude Desktop, so the `claude_desktop_config.json` entry is then redundant.
+
 ## Switch it on
 
 1. Set a login (`AUTH_USER` + `AUTH_PASSWORD`, or `AUTH_TOKEN`). AI access refuses to start without one, because tokens give read access to the whole dashboard.
