@@ -107,6 +107,96 @@ export async function readHistorySummary(options = {}) {
   };
 }
 
+export async function readHistoryTrends(options = {}) {
+  const days = clampNumber(options.days, 30, 1, MAX_HISTORY_DAYS);
+  const bucket = options.bucket === "week" ? "week" : "day";
+  const now = Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+  const since = now - days * dayMs;
+  const database = await getHistoryDatabase();
+
+  const bucketExpr = bucket === "week"
+    ? "date(substr(seen_at, 1, 10), 'weekday 0', '-6 days')"
+    : "substr(seen_at, 1, 10)";
+  const rows = database.prepare(`
+    SELECT ${bucketExpr} AS bucket,
+           SUM(event_count) AS alerts,
+           COUNT(*) AS events,
+           COUNT(DISTINCT ip) AS ips
+    FROM alerts
+    WHERE seen_at_ms >= ?
+    GROUP BY bucket
+    ORDER BY bucket
+  `).all(since);
+  const byBucket = new Map(rows.map((row) => [row.bucket, row]));
+
+  // Fill empty buckets so quiet days show up as gaps instead of disappearing.
+  const buckets = [];
+  const cursor = new Date(since);
+  cursor.setUTCHours(0, 0, 0, 0);
+  if (bucket === "week") {
+    cursor.setUTCDate(cursor.getUTCDate() - ((cursor.getUTCDay() + 6) % 7));
+  }
+  const step = bucket === "week" ? 7 : 1;
+  while (cursor.getTime() <= now) {
+    const key = cursor.toISOString().slice(0, 10);
+    const row = byBucket.get(key);
+    buckets.push({
+      start: key,
+      alerts: Number(row?.alerts || 0),
+      events: Number(row?.events || 0),
+      ips: Number(row?.ips || 0)
+    });
+    cursor.setUTCDate(cursor.getUTCDate() + step);
+  }
+
+  const totals = (from, to) => database.prepare(
+    "SELECT COALESCE(SUM(event_count), 0) AS alerts, COUNT(DISTINCT ip) AS ips FROM alerts WHERE seen_at_ms >= ? AND seen_at_ms < ?"
+  ).get(from, to);
+  const current = totals(since, now + 1);
+  const previous = totals(since - days * dayMs, since);
+
+  const dataStart = database.prepare("SELECT MIN(seen_at_ms) AS first FROM alerts").get().first;
+  const recordedSince = Number.isFinite(Number(dataStart)) && dataStart !== null ? Number(dataStart) : null;
+  // Anything seen on the very first recorded day would look "new" only because
+  // recording started then, so the baseline needs at least one full day.
+  const newSince = recordedSince === null ? since : Math.max(since, recordedSince + dayMs);
+  const comparable = recordedSince !== null && recordedSince < since;
+
+  const firstSeenQuery = (column, excluded) => database.prepare(`
+    SELECT ${column} AS label, MIN(seen_at_ms) AS first, SUM(event_count) AS alerts, COUNT(DISTINCT ip) AS ips
+    FROM alerts
+    WHERE ${column} NOT IN (${excluded.map(() => "?").join(",")})
+    GROUP BY ${column}
+    HAVING MIN(seen_at_ms) >= ?
+    ORDER BY first DESC
+    LIMIT 30
+  `).all(...excluded, newSince).map((row) => ({
+    label: row.label,
+    firstSeen: new Date(Number(row.first)).toISOString(),
+    alerts: Number(row.alerts),
+    ips: Number(row.ips)
+  }));
+
+  return {
+    generatedAt: new Date(now).toISOString(),
+    days,
+    bucket,
+    retentionDays: config.historyRetentionDays,
+    recordedSince: recordedSince === null ? null : new Date(recordedSince).toISOString(),
+    comparable,
+    totals: {
+      alerts: Number(current.alerts),
+      ips: Number(current.ips),
+      previousAlerts: Number(previous.alerts),
+      previousIps: Number(previous.ips)
+    },
+    buckets,
+    newCountries: firstSeenQuery("country", ["", "??"]),
+    newAsns: firstSeenQuery("as_name", ["", "unknown"])
+  };
+}
+
 export async function readIpHistory(ip, options = {}) {
   if (!isIpAddress(ip)) {
     throw new Error("Invalid IP address");

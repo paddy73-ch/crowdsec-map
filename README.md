@@ -185,7 +185,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `PORT` | Web/API port inside the container, default `8088` |
 | `DATA_SOURCE` | Live detection source: `auto`, `cscli`, `lapi-alerts`, or `sample` |
 | `REFRESH_SECONDS` | Default auto-refresh interval |
-| `ATTACKS_CACHE_SECONDS` | In-memory cache duration for the live dashboard response and for the polled read endpoints (`/api/allowlists`, `/api/bouncers`, `/api/history`, `/api/history/group`, `/api/decisions`); default `60` |
+| `ATTACKS_CACHE_SECONDS` | In-memory cache duration for the live dashboard response and for the polled read endpoints (`/api/allowlists`, `/api/bouncers`, `/api/history`, `/api/history/trends`, `/api/history/group`, `/api/decisions`); default `60` |
 | `DECISIONS_GROUPABLE` | Group decisions of the same address into one expandable row (expand/collapse per address, scenario count, longest duration); set to `false` to list every decision as its own row (pre-grouping behavior); with `false` there are no group expand/collapse buttons and the pagination counts decisions instead of addresses; default `true` |
 | `DECISIONS_GROUPABLE_ORIGINS` | Restrict decision grouping to these origins (comma-separated, e.g. `crowdsec`); decisions of other origins are listed individually even if they share an address. Default: all origins |
 | `CROWDSEC_CONTAINER` | Name of your CrowdSec Docker container (not auto-detected; set it to the actual name, e.g. `crowdsec`). Used for `docker exec <name> cscli ...`: `cscli` source fallback, IP investigation, the Whitelists view and "Allowlist IP". Needs the Docker socket mount. Without it these features are disabled. "Delete decision" then falls back to the LAPI with the watcher login |
@@ -241,6 +241,8 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 ## History storage
 
 CrowdSec Map stores its recorded alert history in SQLite. On the first v0.2.0 start, an existing `history.jsonl` is imported transactionally and deduplicated by alert ID. The original JSONL file is renamed with a `.migrated-<timestamp>` suffix and retained as a backup. New installations write directly to `history.sqlite`.
+
+The History view has a **Trends** mode: log events per day or week, the change against the previous period, and countries and ASNs that appeared for the first time in the window. Details: [docs/history-trends.md](docs/history-trends.md) (German: [docs/history-trends-de.md](docs/history-trends-de.md)).
 
 ### Protection view: Zoraxy and Nginx Proxy Manager
 

@@ -3,6 +3,7 @@ import { Activity, BarChart3, RefreshCcw, Timer, X } from "lucide-react";
 import { HISTORY_GROUP_OPTIONS } from "../lib/constants.js";
 import { Metric } from "../components/Metrics.jsx";
 import { SortableHeader, sortTableItems, useTableSort } from "../lib/tableSort.jsx";
+import { HistoryTrends } from "../components/HistoryTrends.jsx";
 import { IpDetailModal } from "../components/IpDetailModal.jsx";
 import { formatRelativeTime, getHistoryGroupLabel, isIpv4 } from "../lib/format.js";
 
@@ -21,6 +22,7 @@ const HISTORY_SORT_COLUMNS = [
 ];
 
 export function HistoryView() {
+  const [mode, setMode] = useState("recurring");
   const [days, setDays] = useState(30);
   const [groupBy, setGroupBy] = useState("cidr24");
   const [history, setHistory] = useState(null);
@@ -55,7 +57,7 @@ export function HistoryView() {
   const sortedItems = useMemo(() => sortTableItems(history?.items || [], sort, HISTORY_SORT_COLUMNS), [history, sort]);
 
   return (
-    <section className="historyView">
+    <section className={`historyView${mode === "trends" ? " trendsMode" : ""}`}>
       <div className="historyControls">
         <div className="segmented" role="group" aria-label="History time range">
           {HISTORY_DAYS_OPTIONS.map((value) => (
@@ -69,22 +71,33 @@ export function HistoryView() {
             </button>
           ))}
         </div>
-        <div className="segmented wide" role="group" aria-label="History grouping">
-          {HISTORY_GROUP_OPTIONS.map(([value, label]) => (
-            <button
-              type="button"
-              className={groupBy === value ? "active" : ""}
-              key={value}
-              onClick={() => setGroupBy(value)}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="segmented" role="group" aria-label="History mode">
+          <button type="button" className={mode === "recurring" ? "active" : ""} onClick={() => setMode("recurring")}>Recurring</button>
+          <button type="button" className={mode === "trends" ? "active" : ""} onClick={() => setMode("trends")}>Trends</button>
         </div>
-        <button type="button" className="historyRefresh" onClick={loadHistory} disabled={loading} title="Refresh history">
-          <RefreshCcw size={16} className={loading ? "spin" : ""} />
-        </button>
+        {mode === "recurring" && (
+          <>
+            <div className="segmented wide" role="group" aria-label="History grouping">
+              {HISTORY_GROUP_OPTIONS.map(([value, label]) => (
+                <button
+                  type="button"
+                  className={groupBy === value ? "active" : ""}
+                  key={value}
+                  onClick={() => setGroupBy(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="historyRefresh" onClick={loadHistory} disabled={loading} title="Refresh history">
+              <RefreshCcw size={16} className={loading ? "spin" : ""} />
+            </button>
+          </>
+        )}
       </div>
+
+      {mode === "trends" ? <HistoryTrends days={days} /> : (
+        <>
 
       <div className="historySummary">
         <Metric icon={<BarChart3 />} label="Groups" value={history?.items?.length || 0} />
@@ -150,6 +163,8 @@ export function HistoryView() {
           </table>
         )}
       </div>
+        </>
+      )}
       {selectedIp && (
         <IpDetailModal
           days={days}
