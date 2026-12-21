@@ -35,7 +35,7 @@ Nothing is enabled without its flag. LAPI login/password or key are not created 
 
 ## Updating on Unraid
 
-The yellow update badge (`UPDATE_CHECK`) works on Unraid as it does everywhere: it only asks GitHub for the latest release, so it needs no Watchtower and no Docker socket.
+The yellow update badge (`UPDATE_CHECK`) works on Unraid as it does everywhere: it only asks GitHub for the latest release and ghcr.io whether its image is ready, so it needs no Watchtower and no Docker socket.
 
 The **Update now** button is different. It is shown only when `WATCHTOWER_URL` and `WATCHTOWER_TOKEN` are set, because it asks [Watchtower](../README.md#update-button-watchtower) (with its HTTP API enabled) to do the update. Without them the changelog shows the manual instructions instead (for Unraid: Force Update); no broken button appears.
 
