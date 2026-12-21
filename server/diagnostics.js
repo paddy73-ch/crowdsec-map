@@ -11,6 +11,7 @@ import { readBouncers } from "./bouncers.js";
 import { readInvestigationLogSources } from "./investigation.js";
 import { getWatcherToken, lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey, getLapiCredentials } from "./lapiCredentials.js";
+import { banNotificationsConfigured } from "./banNotify.js";
 import { appVersion } from "./version.js";
 
 const execFileAsync = promisify(execFile);
@@ -33,6 +34,7 @@ export const CHECKS = [
   { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
   { id: "data", label: "Data folder writable", run: checkDataFolder },
   { id: "auth", label: "Login and actions", run: checkAuth },
+  { id: "banNotify", label: "Ban notifications", run: checkBanNotify },
   { id: "asn", label: "ASN lookup (DNS)", run: checkAsn, timeoutMs: SLOW_CHECK_TIMEOUT_MS }
 ];
 
@@ -214,6 +216,17 @@ async function checkAuth() {
     return { status: "warn", detail: "Actions are enabled but no login is set: anyone who can reach this page can delete decisions. Set AUTH_USER and AUTH_PASSWORD." };
   }
   return { status: "info", detail: "No login set. Actions are disabled, so the app is read-only." };
+}
+
+async function checkBanNotify() {
+  if (config.demoMode) return { status: "info", detail: "Demo mode: ban notifications are off." };
+  if (!config.banNotifyEnabled) return { status: "info", detail: "Disabled (set BAN_NOTIFY_ENABLED=true)." };
+  if (!banNotificationsConfigured()) {
+    return { status: "warn", detail: "Enabled but no channel: set BAN_NOTIFY_WEBHOOK_URL or BAN_NOTIFY_GOTIFY_URL with BAN_NOTIFY_GOTIFY_TOKEN." };
+  }
+  const origins = config.banNotifyOrigins.join(", ") || "crowdsec";
+  const scenarios = config.banNotifyScenarios.length > 0 ? config.banNotifyScenarios.join(", ") : "all";
+  return { status: "ok", detail: `Enabled: origins [${origins}], scenarios [${scenarios}].` };
 }
 
 async function checkAsn() {
