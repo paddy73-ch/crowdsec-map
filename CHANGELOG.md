@@ -5,6 +5,21 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.15.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.14.0...v1.15.0) (2026-12-21)
+
+
+### Features
+
+* add Prometheus metrics endpoint for Grafana ([#169](https://github.com/paddy73-ch/crowdsec-map/issues/169)) ([48b0757](https://github.com/paddy73-ch/crowdsec-map/commit/48b0757eae222f96045111e67a09837183cf7c60))
+* add read-only MCP server for AI assistants ([#164](https://github.com/paddy73-ch/crowdsec-map/issues/164)) ([e4bd7fa](https://github.com/paddy73-ch/crowdsec-map/commit/e4bd7fa588aae814c9608fbfc3b10a60ee3db064))
+* let AI assistants ban, unban and allowlist through MCP with per-function switches ([#168](https://github.com/paddy73-ch/crowdsec-map/issues/168)) ([145ddd5](https://github.com/paddy73-ch/crowdsec-map/commit/145ddd5177ac86f1a2808ba8fc63d42dc6bc2dea))
+
+
+### Bug Fixes
+
+* add login, metrics and ban notification settings to the Unraid template and Compose files ([#170](https://github.com/paddy73-ch/crowdsec-map/issues/170)) ([32f7126](https://github.com/paddy73-ch/crowdsec-map/commit/32f7126269577544700ea56ee4a5af96cc83fbc9))
+* keep dashboard caches bounded and refresh lists right after actions ([#165](https://github.com/paddy73-ch/crowdsec-map/issues/165)) ([8c3d9ff](https://github.com/paddy73-ch/crowdsec-map/commit/8c3d9ff4f49bbc32b0976f7a1f799cdf6f18970f))
+
 ## [1.14.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.13.0...v1.14.0) (2026-12-21)
 
 
