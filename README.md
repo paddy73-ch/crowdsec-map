@@ -337,7 +337,7 @@ An optional MCP server (`POST /mcp`) lets an AI assistant such as Claude query d
 
 ## Prometheus metrics (Grafana)
 
-`GET /metrics` serves alerts, active bans and attackers per country (also per scenario and origin) in the Prometheus text format, so Grafana can chart them. It follows the same login rules as the other read endpoints (use `authorization` with the `AUTH_TOKEN` in the scrape config, or Basic Auth) and is switched off with `METRICS_ENABLED=false`. Metric list, scrape config and Grafana queries: [docs/prometheus.md](docs/prometheus.md) (German: [docs/prometheus-de.md](docs/prometheus-de.md)).
+`GET /metrics` serves alerts, active bans and attackers per country (also per scenario and origin) in the Prometheus text format, so Grafana can chart them. It follows the same login rules as the other read endpoints (use `authorization` with the `AUTH_TOKEN` in the scrape config, or Basic Auth) and is switched off with `METRICS_ENABLED=false`. A ready-to-import Grafana dashboard is included ([docs/grafana/crowdsec-map-dashboard.json](docs/grafana/crowdsec-map-dashboard.json)). Metric list, scrape config and Grafana queries: [docs/prometheus.md](docs/prometheus.md) (German: [docs/prometheus-de.md](docs/prometheus-de.md)).
 
 ## Login
 

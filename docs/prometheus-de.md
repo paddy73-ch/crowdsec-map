@@ -40,6 +40,10 @@ Bei nur `AUTH_USER`/`AUTH_PASSWORD` nimmt man `basic_auth: { username: ..., pass
 
 Die Antwort kommt aus demselben kurzen Cache wie das Dashboard (`ATTACKS_CACHE_SECONDS`, Standard 60). Häufigeres Abfragen liefert keine frischeren Werte und belastet CrowdSec nicht zusätzlich.
 
+## Fertiges Grafana-Dashboard
+
+[docs/grafana/crowdsec-map-dashboard.json](grafana/crowdsec-map-dashboard.json) ist ein Dashboard, das sich unverändert importieren lässt (Grafana 10 oder neuer). In Grafana: Dashboards > New > Import, Datei hochladen und die Prometheus-Datenquelle wählen. Es zeigt den Status der Quelle, aktive Bans, Alerts und Länder, Verläufe (Bans, Alerts, Bans pro Origin, Änderung pro Stunde), die Top-Angreifer pro Land, Bans pro Land und Alerts pro Szenario sowie eine Weltkarte der aktiven Bans pro Land. Die Variable `Job` oben wählt den Scrape-Job (`crowdsec-map` in der Konfiguration oben, "All" geht auch). Die Panels nutzen nur die oben aufgeführten Metriken, es ist nichts weiter einzurichten.
+
 ## Grafana-Beispiele
 
 - Angreifer pro Land (Bar gauge): `topk(10, crowdsec_map_attackers_by_country)`
