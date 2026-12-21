@@ -157,7 +157,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
       case "scope": return <td>{formatScope(item.scope)}</td>;
       case "country": return <td>{item.country || "??"}</td>;
       case "scenario": return <td title={item.scenario}><ScenarioLink value={item.scenario} /></td>;
-      case "origin": return <td>{item.origin || "unknown"}</td>;
+      case "origin": return <td>{item.origin === "honeypot" ? <span className="originChip honeypot">honeypot</span> : item.origin || "unknown"}</td>;
       default: return <td title={item.until}>{item.duration || item.until || "active"}</td>;
     }
   };

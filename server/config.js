@@ -66,6 +66,8 @@ export const config = {
   banNotifyExcludedScenarios: parseList(process.env.BAN_NOTIFY_EXCLUDED_SCENARIOS || ""),
   // Origins whose new bans trigger a notification (default: crowdsec only).
   banNotifyOrigins: parseList(process.env.BAN_NOTIFY_ORIGINS || "crowdsec"),
+  // Alerts and decisions of own honeypot scenarios (name contains one of these, case-insensitive) get the origin "honeypot".
+  honeypotScenarios: parseList(process.env.HONEYPOT_SCENARIOS ?? "honeypot"),
   // Optional manual override for the home pin. Both values must be valid.
   home: parseHome(process.env.HOME_LAT, process.env.HOME_LON),
   historyFile: process.env.HISTORY_FILE || "data/history.jsonl",
