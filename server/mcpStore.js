@@ -10,7 +10,21 @@ import { config } from "./config.js";
 export const MAX_TOKENS = 10;
 const AUDIT_MAX_BYTES = 1024 * 1024;
 const AUDIT_KEEP_LINES = 500;
-const LEVELS = ["read"];
+// "read": query tools only. "actions": may also use the write tools that are switched on.
+const LEVELS = ["read", "actions"];
+// Every write tool has its own switch; all are off until someone turns them on.
+export const WRITE_TOOLS = ["ban_ip", "delete_decisions", "allowlist_ip", "allowlist_permanent", "allowlist_remove"];
+
+function defaultWrite() {
+  return { enabled: false, tools: Object.fromEntries(WRITE_TOOLS.map((name) => [name, false])) };
+}
+
+function normalizeWrite(value) {
+  const base = defaultWrite();
+  base.enabled = value?.enabled === true;
+  for (const name of WRITE_TOOLS) base.tools[name] = value?.tools?.[name] === true;
+  return base;
+}
 
 let state = null;
 let writeQueue = Promise.resolve();
@@ -29,10 +43,11 @@ async function load(file = config.mcpFile) {
     const parsed = JSON.parse(await readFile(file, "utf8"));
     state = {
       enabled: parsed.enabled === true,
-      tokens: Array.isArray(parsed.tokens) ? parsed.tokens.filter((item) => item && item.id && item.hash) : []
+      tokens: Array.isArray(parsed.tokens) ? parsed.tokens.filter((item) => item && item.id && item.hash) : [],
+      write: normalizeWrite(parsed.write)
     };
   } catch {
-    state = { enabled: false, tokens: [] };
+    state = { enabled: false, tokens: [], write: defaultWrite() };
   }
   return state;
 }
@@ -59,8 +74,27 @@ export async function isMcpEnabled() {
 export async function setMcpEnabled(enabled) {
   const current = await load();
   current.enabled = Boolean(enabled);
+  // Switching MCP off also switches the write master off, so it never comes back on by itself.
+  if (!current.enabled) current.write.enabled = false;
   await save();
   return current.enabled;
+}
+
+export async function getWriteSettings() {
+  const { write } = await load();
+  return { enabled: write.enabled, tools: { ...write.tools } };
+}
+
+// Partial update: only the given keys change. Unknown tool names are rejected.
+export async function setWriteSettings(update) {
+  const current = await load();
+  if (update?.enabled !== undefined) current.write.enabled = update.enabled === true;
+  for (const [name, value] of Object.entries(update?.tools || {})) {
+    if (!WRITE_TOOLS.includes(name)) throw Object.assign(new Error(`Unknown tool: ${name}`), { status: 400 });
+    current.write.tools[name] = value === true;
+  }
+  await save();
+  return { enabled: current.write.enabled, tools: { ...current.write.tools } };
 }
 
 export async function listTokens() {

@@ -1,7 +1,7 @@
 import express from "express";
 import { isAuthEnabled } from "./auth.js";
 import { config } from "./config.js";
-import { MAX_TOKENS, createToken, isMcpEnabled, listTokens, readAudit, revokeToken, setMcpEnabled } from "./mcpStore.js";
+import { MAX_TOKENS, WRITE_TOOLS, createToken, getWriteSettings, isMcpEnabled, listTokens, readAudit, revokeToken, setMcpEnabled, setWriteSettings } from "./mcpStore.js";
 import { mcpRoute } from "./mcp.js";
 
 // POST /mcp for AI clients, and the settings API behind Settings > AI access (MCP).
@@ -39,6 +39,10 @@ mcpRouter.get("/api/mcp/status", route(async (_request, response) => {
     loginMissing: !isAuthEnabled(),
     demoMode: config.demoMode,
     maxTokens: MAX_TOKENS,
+    write: await getWriteSettings(),
+    writeTools: WRITE_TOOLS,
+    actionsEnabled: config.actionsEnabled && !config.demoMode,
+    crowdsecContainer: Boolean(config.crowdsecContainer),
     tokens: await listTokens(),
     audit: await readAudit(50)
   });
@@ -50,10 +54,18 @@ mcpRouter.post("/api/mcp/enabled", json, route(async (request, response) => {
   response.json({ ok: true, enabled: await setMcpEnabled(request.body?.enabled === true) });
 }));
 
+// Turning anything on needs the login; turning things off does not.
+mcpRouter.post("/api/mcp/write", json, route(async (request, response) => {
+  requireActionHeader(request);
+  const body = request.body || {};
+  if (body.enabled === true || Object.values(body.tools || {}).some((value) => value === true)) requireLogin();
+  response.json({ ok: true, write: await setWriteSettings({ enabled: body.enabled, tools: body.tools }) });
+}));
+
 mcpRouter.post("/api/mcp/tokens", json, route(async (request, response) => {
   requireActionHeader(request);
   requireLogin();
-  response.json({ ok: true, ...(await createToken(request.body?.name, "read")) });
+  response.json({ ok: true, ...(await createToken(request.body?.name, request.body?.level === "actions" ? "actions" : "read")) });
 }));
 
 mcpRouter.delete("/api/mcp/tokens/:id", route(async (request, response) => {
