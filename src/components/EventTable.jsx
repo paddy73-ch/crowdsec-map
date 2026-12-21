@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { ScenarioLink } from "./ScenarioLink.jsx";
 import { alertOrigin, getEventStatus, readableScenario } from "../lib/events.js";
 import { SortableHeader, sortTableItems, useTableSort } from "../lib/tableSort.jsx";
 import { formatTime } from "../lib/format.js";
+import { ColumnMenu, useColumnDrag, useTableColumns } from "../lib/tableColumns.jsx";
 
 const EVENT_SORT_COLUMNS = [
   { key: "createdAt", label: "Time", type: "time", value: (item) => item.createdAt },
@@ -15,19 +16,32 @@ const EVENT_SORT_COLUMNS = [
   { key: "status", label: "Status", type: "text", value: () => "" },
 ];
 
+const EVENT_CELLS = {
+  createdAt: (item) => <td>{formatTime(item.createdAt)}</td>,
+  ip: (item) => <td><strong>{item.ip || "unknown"}</strong></td>,
+  country: (item) => <td>{item.country || "Unknown"}</td>,
+  scenario: (item) => <td title={item.scenario}><ScenarioLink value={item.scenario}>{readableScenario(item.scenario)}</ScenarioLink></td>,
+  asn: (item) => <td>{item.asn || item.asName || "—"}</td>,
+  origin: (item) => <td>{alertOrigin(item)}</td>,
+  count: (item) => <td>{item.count || 1}</td>,
+  status: (item, status) => <td><span className={`eventStatus ${status.key}`}>{status.label}</span></td>,
+};
+
 export function EventTable({ attacks, activeBans, bansKnown, endedBans, selectedEvent, onSelectEvent }) {
   const banned = useMemo(() => new Set(activeBans.map((item) => item.ip || item.value).filter(Boolean)), [activeBans]);
   const [sort, toggleSort] = useTableSort(EVENT_SORT_STORAGE_KEY, EVENT_SORT_COLUMNS);
+  const layout = useTableColumns("events", EVENT_SORT_COLUMNS);
+  const headerProps = useColumnDrag(layout.move);
   const columns = useMemo(() => EVENT_SORT_COLUMNS.map((column) => column.key === "status"
     ? { ...column, value: (item) => getEventStatus(item, banned, bansKnown, endedBans).label }
     : column), [banned, bansKnown, endedBans]);
   const rows = useMemo(() => sortTableItems(attacks, sort, columns).slice(0, 12), [attacks, sort, columns]);
   return (
     <section className="eventTablePanel">
-      <header><div><h3>Recent security events</h3><p>Click an event to investigate its source IP.</p></div><span>{attacks.length} matching</span></header>
-      <div className="eventTableScroll"><table className="eventTable"><thead><tr>{EVENT_SORT_COLUMNS.map((column) => <SortableHeader key={column.key} column={column} sort={sort} onSort={toggleSort} />)}</tr></thead><tbody>
-        {rows.map((item, index) => { const status = getEventStatus(item, banned, bansKnown, endedBans); const selected = selectedEvent === item; return <tr className={selected ? "selected" : ""} aria-selected={selected} key={`${item.id || item.ip}-${index}`} onClick={() => item.ip && onSelectEvent(item)} tabIndex={0} onKeyDown={(event) => event.key === "Enter" && item.ip && onSelectEvent(item)}><td>{formatTime(item.createdAt)}</td><td><strong>{item.ip || "unknown"}</strong></td><td>{item.country || "Unknown"}</td><td title={item.scenario}><ScenarioLink value={item.scenario}>{readableScenario(item.scenario)}</ScenarioLink></td><td>{item.asn || item.asName || "—"}</td><td>{alertOrigin(item)}</td><td>{item.count || 1}</td><td><span className={`eventStatus ${status.key}`}>{status.label}</span></td></tr>; })}
-        {!rows.length && <tr><td colSpan="8" className="eventTableEmpty">No events match the current filters.</td></tr>}
+      <header><div><h3>Recent security events</h3><p>Click an event to investigate its source IP.</p></div><span>{attacks.length} matching</span><ColumnMenu columns={EVENT_SORT_COLUMNS} state={layout} /></header>
+      <div className="eventTableScroll"><table className="eventTable"><thead><tr>{layout.visible.map((column) => <SortableHeader key={column.key} column={column} sort={sort} onSort={toggleSort} headerProps={headerProps(column.key)} />)}</tr></thead><tbody>
+        {rows.map((item, index) => { const status = getEventStatus(item, banned, bansKnown, endedBans); const selected = selectedEvent === item; return <tr className={selected ? "selected" : ""} aria-selected={selected} key={`${item.id || item.ip}-${index}`} onClick={() => item.ip && onSelectEvent(item)} tabIndex={0} onKeyDown={(event) => event.key === "Enter" && item.ip && onSelectEvent(item)}>{layout.visible.map((column) => <Fragment key={column.key}>{EVENT_CELLS[column.key](item, status)}</Fragment>)}</tr>; })}
+        {!rows.length && <tr><td colSpan={layout.visible.length} className="eventTableEmpty">No events match the current filters.</td></tr>}
       </tbody></table></div>
     </section>
   );

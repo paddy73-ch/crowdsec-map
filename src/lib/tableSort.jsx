@@ -101,10 +101,10 @@ export function SortButton({ label, active, direction, onClick }) {
   );
 }
 
-export function SortableHeader({ column, label = column.label, sort, onSort }) {
+export function SortableHeader({ column, label = column.label, sort, onSort, headerProps }) {
   const active = sort?.key === column.key;
   return (
-    <th aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}>
+    <th {...headerProps} aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}>
       <SortButton
         label={label}
         active={active}

@@ -98,6 +98,7 @@ The Live map uses `LAPI alerts` as its primary source. In `Auto` mode it falls b
 - Toolbar source selection.
 - Toolbar refresh interval selection: `30s`, `1min`, `5min`, `30min`.
 - Browser-persisted interval, ranking panel selections, and timeline row count.
+- Movable columns: the tables in Live (Recent security events), Decisions and History have a `Columns` menu to show or hide columns and reset them to the default. On desktop you can also drag a column header onto another one (or use the arrow buttons in the menu) to change the order; on phones only show/hide is offered. Details: [docs/table-columns.md](docs/table-columns.md) (German: [docs/table-columns-de.md](docs/table-columns-de.md)). The layout is stored per table in the browser, is part of the backup, and at least one column always stays visible.
 - `Active Bans` metric in the top-left summary area.
 - Ranking panels for `Countries`, `IPs`, `Scenarios`, and `Bans`.
 - Search and live filters for source IP, ASN, country, scenario, decision origin (for example `crowdsec`, `cscli`, `CAPI`, `lists`; alerts without any decision, shown as `Observed`, were detected locally and count as `crowdsec`), and alert age.
@@ -339,7 +340,7 @@ An optional MCP server (`POST /mcp`) lets an AI assistant such as Claude query d
 
 ## Backup and restore
 
-Settings > Backup downloads one JSON file with your browser settings (theme, refresh interval, home pin, filters, sort order), the AI access (MCP) switches and tokens, and the allowlist entries with their notes. Tokens are stored as SHA-256 hashes only, so a restore keeps existing AI clients working without the file ever containing a usable token. A restore adds missing allowlist entries to CrowdSec (needs `ACTIONS_ENABLED=true` and the Docker socket) and skips entries that exist or have expired. Backup and restore need a login (`AUTH_USER`/`AUTH_PASSWORD` or `AUTH_TOKEN`), also with `AUTH_SCOPE=actions`. Passkeys, passwords and environment variables are not included. Details: [docs/backup.md](docs/backup.md) (German: [docs/backup-de.md](docs/backup-de.md)).
+Settings > Backup downloads one JSON file with your browser settings (theme, refresh interval, home pin, filters, sort order, table columns), the AI access (MCP) switches and tokens, and the allowlist entries with their notes. Tokens are stored as SHA-256 hashes only, so a restore keeps existing AI clients working without the file ever containing a usable token. A restore adds missing allowlist entries to CrowdSec (needs `ACTIONS_ENABLED=true` and the Docker socket) and skips entries that exist or have expired. Backup and restore need a login (`AUTH_USER`/`AUTH_PASSWORD` or `AUTH_TOKEN`), also with `AUTH_SCOPE=actions`. Passkeys, passwords and environment variables are not included. Details: [docs/backup.md](docs/backup.md) (German: [docs/backup-de.md](docs/backup-de.md)).
 
 ## Prometheus metrics (Grafana)
 

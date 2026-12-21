@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
 import { ScenarioLink } from "../components/ScenarioLink.jsx";
 import { Metric } from "../components/Metrics.jsx";
 import { SortButton } from "../lib/tableSort.jsx";
 import { DECISIONS_FILTER_STORAGE_KEY, DECISIONS_LIMIT_OPTIONS, DECISIONS_LIMIT_STORAGE_KEY } from "../lib/constants.js";
+import { ColumnMenu, useColumnDrag, useTableColumns } from "../lib/tableColumns.jsx";
 import { formatRelativeTime, isIpv4 } from "../lib/format.js";
 
 // CrowdSec reports the scope as "Ip"; show it as "IP". Other scopes (Range, Country, ...) stay as reported.
@@ -11,6 +12,15 @@ function formatScope(scope) {
   if (!scope) return "IP";
   return String(scope).toLowerCase() === "ip" ? "IP" : scope;
 }
+
+const DECISION_COLUMNS = [
+  { key: "value", label: "Value" },
+  { key: "scope", label: "Scope" },
+  { key: "country", label: "Country" },
+  { key: "scenario", label: "Scenario / blocklist" },
+  { key: "origin", label: "Origin" },
+  { key: "duration", label: "Duration / until" },
+];
 
 function readStoredDecisionsFilter() {
   try {
@@ -137,6 +147,57 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   const allOpen = groups.length > 0 && groups.every((item) => Boolean(expanded[item.key]));
   const toggleAll = () => setExpanded(Object.fromEntries(groups.map((item) => [item.key, !allOpen])));
 
+  const layout = useTableColumns("decisions", DECISION_COLUMNS);
+  const headerProps = useColumnDrag(layout.move);
+
+  // Cells of a flat decision row.
+  const flatCell = (key, item) => {
+    switch (key) {
+      case "value": return <td><strong>{item.ip || item.value || "unknown"}</strong></td>;
+      case "scope": return <td>{formatScope(item.scope)}</td>;
+      case "country": return <td>{item.country || "??"}</td>;
+      case "scenario": return <td title={item.scenario}><ScenarioLink value={item.scenario} /></td>;
+      case "origin": return <td>{item.origin || "unknown"}</td>;
+      default: return <td title={item.until}>{item.duration || item.until || "active"}</td>;
+    }
+  };
+
+  // Cells of an IP group row (one IP, one or more decisions).
+  const groupCell = (key, item, { multiple, open, single, matchedCount }) => {
+    switch (key) {
+      case "value": return (
+        <td>
+          <strong>{item.ip || item.value || "unknown"}</strong>
+          {multiple && (
+            <button type="button" className="decisionExpand" aria-expanded={open} aria-label={`${open ? "Collapse" : "Expand"} ${item.scenarioCount} scenarios of ${item.ip || item.value}`} onClick={(event) => { event.stopPropagation(); setExpanded((value) => ({ ...value, [item.key]: !open })); }}>
+              {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            </button>
+          )}
+        </td>
+      );
+      case "scope": return <td>{formatScope(item.scope)}</td>;
+      case "country": return <td>{item.country || "??"}</td>;
+      case "scenario": return multiple ? (
+        <td title={item.decisions.map((entry) => entry.scenario).join("\n")}>
+          <span className="decisionCount">{item.decisionCount} {item.decisionCount === 1 ? "scenario" : "scenarios"}</span>
+          {!open && matchedCount < item.decisions.length ? ` · ${matchedCount} matching` : ""}
+        </td>
+      ) : <td title={single.scenario}><ScenarioLink value={single.scenario} /></td>;
+      case "origin": return <td title={item.origins.join(", ")}>{item.origins.join(", ")}</td>;
+      default: return <td title={multiple ? "Longest duration of this address" : single.until}>{multiple ? item.longestDuration || "active" : single.duration || single.until || "active"}</td>;
+    }
+  };
+
+  // Cells of an expanded child row; only scenario, origin and duration carry data.
+  const childCell = (key, entry) => {
+    switch (key) {
+      case "scenario": return <td title={entry.scenario}><ScenarioLink value={entry.scenario} /></td>;
+      case "origin": return <td>{entry.origin || "unknown"}</td>;
+      case "duration": return <td title={entry.until}>{entry.duration || entry.until || "active"}</td>;
+      default: return <td />;
+    }
+  };
+
   const sortHeader = (field, label) => (
     <SortButton label={label} active={sort === field} direction={direction} onClick={() => changeSort(field)} />
   );
@@ -170,23 +231,22 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
         {error && <div className="warning">decisions: {error}</div>}
         {!error && loading && !decisions && <div className="modalLoading">Loading CrowdSec enforcement decisions...</div>}
         {!error && decisions && (
+          <>
+          <div className="columnMenuBar"><ColumnMenu columns={DECISION_COLUMNS} state={layout} /></div>
           <table className="decisionsTable">
-            <thead><tr><th>{sortHeader("value", "Value")}{groups.length > 0 && (
-              <button type="button" className="decisionExpand decisionExpandAll" aria-label={allOpen ? "Collapse all addresses" : "Expand all addresses"} title={allOpen ? "Collapse all" : "Expand all"} onClick={toggleAll}>
-                {allOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-              </button>
-            )}</th><th>{sortHeader("scope", "Scope")}</th><th>{sortHeader("country", "Country")}</th><th>{sortHeader("scenario", "Scenario / blocklist")}</th><th>{sortHeader("origin", "Origin")}</th><th>{sortHeader("duration", "Duration / until")}</th></tr></thead>
+            <thead><tr>{layout.visible.map((column) => (
+              <th key={column.key} {...headerProps(column.key)}>{sortHeader(column.key, column.label)}{column.key === "value" && groups.length > 0 && (
+                <button type="button" className="decisionExpand decisionExpandAll" aria-label={allOpen ? "Collapse all addresses" : "Expand all addresses"} title={allOpen ? "Collapse all" : "Expand all"} onClick={toggleAll}>
+                  {allOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                </button>
+              )}</th>
+            ))}</tr></thead>
             <tbody>
               {decisions.items.map((item) => {
                 if (!item.decisions) {
                   return (
                     <tr className={isIpv4(item.ip) ? "clickableRow" : ""} key={item.id ?? item.ip} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip)}>
-                      <td><strong>{item.ip || item.value || "unknown"}</strong></td>
-                      <td>{formatScope(item.scope)}</td>
-                      <td>{item.country || "??"}</td>
-                      <td title={item.scenario}><ScenarioLink value={item.scenario} /></td>
-                      <td>{item.origin || "unknown"}</td>
-                      <td title={item.until}>{item.duration || item.until || "active"}</td>
+                      {layout.visible.map((column) => <Fragment key={column.key}>{flatCell(column.key, item)}</Fragment>)}
                     </tr>
                   );
                 }
@@ -194,41 +254,21 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
                 const open = multiple && Boolean(expanded[item.key]);
                 const single = item.decisions[0];
                 const matchedCount = item.decisions.filter((entry) => entry.matched).length;
+                const context = { multiple, open, single, matchedCount };
                 return [
                   <tr className={`decisionGroupRow${isIpv4(item.ip) ? " clickableRow" : ""}`} key={item.key} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip)}>
-                    <td>
-                      <strong>{item.ip || item.value || "unknown"}</strong>
-                      {multiple && (
-                        <button type="button" className="decisionExpand" aria-expanded={open} aria-label={`${open ? "Collapse" : "Expand"} ${item.scenarioCount} scenarios of ${item.ip || item.value}`} onClick={(event) => { event.stopPropagation(); setExpanded((value) => ({ ...value, [item.key]: !open })); }}>
-                          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                        </button>
-                      )}
-                    </td>
-                    <td>{formatScope(item.scope)}</td>
-                    <td>{item.country || "??"}</td>
-                    {multiple ? (
-                      <td title={item.decisions.map((entry) => entry.scenario).join("\n")}>
-                        <span className="decisionCount">{item.decisionCount} {item.decisionCount === 1 ? "scenario" : "scenarios"}</span>
-                        {!open && matchedCount < item.decisions.length ? ` · ${matchedCount} matching` : ""}
-                      </td>
-                    ) : <td title={single.scenario}><ScenarioLink value={single.scenario} /></td>}
-                    <td title={item.origins.join(", ")}>{item.origins.join(", ")}</td>
-                    <td title={multiple ? "Longest duration of this address" : single.until}>{multiple ? item.longestDuration || "active" : single.duration || single.until || "active"}</td>
+                    {layout.visible.map((column) => <Fragment key={column.key}>{groupCell(column.key, item, context)}</Fragment>)}
                   </tr>,
                   ...(open ? item.decisions.map((entry, index) => (
                     <tr className={`decisionChildRow${entry.matched ? " matched" : " unmatched"}`} key={`${item.key}-${entry.id ?? index}`}>
-                      <td />
-                      <td />
-                      <td />
-                      <td title={entry.scenario}><ScenarioLink value={entry.scenario} /></td>
-                      <td>{entry.origin || "unknown"}</td>
-                      <td title={entry.until}>{entry.duration || entry.until || "active"}</td>
+                      {layout.visible.map((column) => <Fragment key={column.key}>{childCell(column.key, entry)}</Fragment>)}
                     </tr>
                   )) : [])
                 ];
               })}
             </tbody>
           </table>
+          </>
         )}
       </div>
 
