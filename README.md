@@ -217,6 +217,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `CTI_CACHE_HOURS` | CTI cache duration, default `72` |
 | `AUTH_USER`, `AUTH_PASSWORD` | Optional HTTP Basic Auth for pages and API. Both must be set. Browsers show a login prompt. Default: off |
 | `AUTH_SCOPE` | `all` (default): the login protects the whole app. `actions`: viewing stays open and only changes (delete decision, allowlist, Whitelists edits, Update now) ask for the login. Only has an effect when a login is set. See [Login](#login) |
+| `MCP_FILE`, `MCP_AUDIT_FILE` | AI access (MCP), see [AI access](#ai-access-mcp). `MCP_FILE` (default `data/mcp.json`) stores the on/off switch and the token hashes, `MCP_AUDIT_FILE` (default `data/mcp-audit.jsonl`) the audit log |
 | `PASSKEY_FILE`, `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` | Passkeys, see [Login](#login). `PASSKEY_FILE` (default `data/passkeys.json`) stores the registered passkeys. RP ID (the domain) and origin are taken from the request; set them only if your reverse proxy hides the real host name, for example `WEBAUTHN_RP_ID=map.example.com` and `WEBAUTHN_ORIGIN=https://map.example.com` |
 | `AUTH_TOKEN` | Optional token for scripts and proxies, sent as `Authorization: Bearer <token>` or `X-Auth-Token: <token>`. Default: off |
 | `TRUST_PROXY` | Trust reverse proxy headers such as `X-Forwarded-For`, default `true` |
@@ -326,6 +327,10 @@ Combined with the button, leave out `WATCHTOWER_HTTP_API_PERIODIC_POLLS` in Watc
 ## Diagnostics
 
 Settings > Diagnostics ("Run checks") shows what works and what does not, so you do not need a terminal: LAPI reachable, watcher login and API key accepted, Docker socket and CrowdSec container found (when `CROWDSEC_CONTAINER` is set), bouncers pulling, readable log files for the Investigation view, data folder writable, login and actions, ASN lookup (DNS; on failure it names the DNS servers in use and how many AS names were resolved already, because a timeout usually means a slow or filtering DNS server), plus version, Node version, whether the app runs as root and the data source. Each line is green (ok), yellow (warning), red (failed) or grey (information) with a hint on how to fix it. There is also a check for the ban notification configuration: it reports when notifications are disabled (BAN_NOTIFY_ENABLED is not set), when they are enabled without a channel (set BAN_NOTIFY_WEBHOOK_URL or BAN_NOTIFY_GOTIFY_URL with BAN_NOTIFY_GOTIFY_TOKEN), warns when a configured channel is not reachable (a GET is sent to the endpoint, no ban message is posted), and otherwise shows the configured origins (BAN_NOTIFY_ORIGINS, default crowdsec) and scenarios (BAN_NOTIFY_SCENARIOS). "Copy report" puts the result on the clipboard as text, handy for a bug report. No passwords, tokens or API keys appear in it. The same data is available as `GET /api/system/diagnostics`; with `AUTH_SCOPE=all` it needs the login like every other endpoint.
+
+## AI access (MCP)
+
+An optional, read-only MCP server (`POST /mcp`) lets an AI assistant such as Claude query decisions, alerts, IP history, bouncers, allowlists and diagnostics. It is off by default, needs a login, and is managed in Settings > AI access: switch on, create and revoke tokens, copy a client snippet, and see an audit log of every call. Details: [docs/mcp.md](docs/mcp.md) (German: [docs/mcp-de.md](docs/mcp-de.md)).
 
 ## Login
 

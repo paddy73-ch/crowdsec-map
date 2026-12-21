@@ -15,6 +15,9 @@ export const config = {
   webauthnRpId: process.env.WEBAUTHN_RP_ID || "",
   webauthnOrigin: process.env.WEBAUTHN_ORIGIN || "",
   authScope: process.env.AUTH_SCOPE === "actions" ? "actions" : "all",
+  // MCP server for AI assistants (read-only), see server/mcp.js. Switched on in Settings > AI access (MCP).
+  mcpFile: process.env.MCP_FILE || "data/mcp.json",
+  mcpAuditFile: process.env.MCP_AUDIT_FILE || "data/mcp-audit.jsonl",
   // Optional Gotify message when a newer release appears (needs UPDATE_CHECK).
   gotifyUrl: trimTrailingSlash(process.env.GOTIFY_URL || ""),
   gotifyToken: process.env.GOTIFY_TOKEN || "",

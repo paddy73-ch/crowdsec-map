@@ -1,0 +1,284 @@
+import { config } from "./config.js";
+import { isIpAddress, readHistorySummary, readIpHistory } from "./history.js";
+import { readAllowlists } from "./actions.js";
+import { readBouncers } from "./bouncers.js";
+import { runDiagnostics } from "./diagnostics.js";
+import { groupCounts } from "./normalize.js";
+import { readActiveBansForIp, readCrowdSecData, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
+import { enrichAsn } from "./asnLookup.js";
+import { appVersion } from "./version.js";
+import { isMcpEnabled, recordAudit, verifyToken } from "./mcpStore.js";
+
+// MCP (Model Context Protocol) server: lets an AI assistant such as Claude
+// Desktop ask this app questions. Read-only: no tool changes anything.
+// Transport: Streamable HTTP, stateless, plain JSON answers (POST /mcp).
+// Off by default; access needs a token from Settings > AI access (MCP).
+
+const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const MAX_TEXT = 60_000;
+
+const ipProp = { type: "string", description: "IPv4 or IPv6 address" };
+const daysProp = (fallback) => ({ type: "integer", minimum: 1, maximum: 180, description: `Look back this many days (default ${fallback})` });
+
+export const TOOLS = [
+  {
+    name: "get_decisions",
+    description: "List the active CrowdSec decisions (bans, captchas, allow) grouped per IP. Supports search text, origin filter, sorting and paging.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        search: { type: "string", description: "Text or IP to search for; also matches scenario, country and AS name" },
+        origin: { type: "string", description: "Only this origin, e.g. crowdsec, cscli, CAPI, lists" },
+        sort: { type: "string" },
+        direction: { type: "string", enum: ["asc", "desc"] },
+        limit: { type: "integer", minimum: 1, maximum: 200, description: "Rows per page (default 50)" },
+        offset: { type: "integer", minimum: 0 }
+      }
+    },
+    run: (args) => readDecisions(args)
+  },
+  {
+    name: "get_alerts",
+    description: "Recent CrowdSec alerts/events (attacks seen by this machine), newest first, with optional filters.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ip: ipProp,
+        scenario: { type: "string", description: "Part of the scenario name" },
+        country: { type: "string", description: "Country code, e.g. CH" },
+        asn: { type: "string", description: "Part of the AS name" },
+        origin: { type: "string" },
+        hours: { type: "number", minimum: 1, maximum: 4320, description: "Only alerts of the last N hours" },
+        limit: { type: "integer", minimum: 1, maximum: 200, description: "Default 50" }
+      }
+    },
+    run: (args) => readAlerts(args)
+  },
+  {
+    name: "get_stats",
+    description: "Summary of the current alerts: totals plus top countries, scenarios and AS names.",
+    inputSchema: { type: "object", properties: {} },
+    run: () => readStats()
+  },
+  {
+    name: "get_ip_info",
+    description: "Everything known about one IP: alert history in the chosen window, active decisions (why is it banned?), top scenarios, countries and AS names.",
+    inputSchema: { type: "object", properties: { ip: ipProp, days: daysProp(7) }, required: ["ip"] },
+    run: (args) => readIpInfo(args)
+  },
+  {
+    name: "get_history",
+    description: "Stored alert history grouped by ip, cidr24, asn, country or scenario for the last N days.",
+    inputSchema: {
+      type: "object",
+      properties: { days: daysProp(7), groupBy: { type: "string", enum: ["ip", "cidr24", "asn", "country", "scenario"] } }
+    },
+    run: (args) => readHistorySummary({ days: args.days, groupBy: args.groupBy })
+  },
+  {
+    name: "get_bouncers",
+    description: "Bouncer status like `cscli bouncers list`, including bouncers that stopped pulling decisions.",
+    inputSchema: { type: "object", properties: {} },
+    run: () => readBouncers()
+  },
+  {
+    name: "get_allowlists",
+    description: "The CrowdSec allowlists (whitelists) and their entries, including temporary ones with expiry.",
+    inputSchema: { type: "object", properties: {} },
+    run: () => readAllowlists()
+  },
+  {
+    name: "run_diagnostics",
+    description: "Runs the app's health checks (LAPI, Docker, bouncers, DNS, logs, login). Contains no passwords or keys.",
+    inputSchema: { type: "object", properties: {} },
+    run: () => runDiagnostics()
+  },
+  {
+    name: "get_config",
+    description: "Non-secret settings of this CrowdSec Map instance (data source, refresh, notification origins, features).",
+    inputSchema: { type: "object", properties: {} },
+    run: () => readPublicConfig()
+  }
+];
+
+async function readDecisions(args) {
+  const options = { search: args.search, origin: args.origin, sort: args.sort, direction: args.direction, offset: args.offset, limit: args.limit };
+  return config.demoMode ? readDemoDecisionOverview(options) : readLapiDecisionOverview(options);
+}
+
+function slimAlert(alert) {
+  return {
+    id: alert.id, ip: alert.ip, country: alert.country, city: alert.city, scenario: alert.scenario, decisionType: alert.decisionType,
+    createdAt: alert.createdAt, count: alert.count, asName: alert.asName, asn: alert.asn, origin: alert.origin, scope: alert.scope,
+    duration: alert.duration, until: alert.until
+  };
+}
+
+export async function readAlerts(args, loader = readAlertData) {
+  if (args.ip !== undefined && !isIpAddress(args.ip)) throw new Error("Invalid IP address");
+  const data = await loader();
+  const lower = (value) => String(value || "").toLowerCase();
+  const since = args.hours ? Date.now() - Number(args.hours) * 3_600_000 : 0;
+  const limit = Math.min(Math.max(Number(args.limit) || 50, 1), 200);
+  const matches = data.alerts.filter((alert) => {
+    if (args.ip && alert.ip !== args.ip) return false;
+    if (args.scenario && !lower(alert.scenario).includes(lower(args.scenario))) return false;
+    if (args.country && lower(alert.country) !== lower(args.country)) return false;
+    if (args.asn && !lower(`${alert.asName} ${alert.asn || ""}`).includes(lower(args.asn))) return false;
+    if (args.origin && lower(alert.origin) !== lower(args.origin)) return false;
+    if (since && !(new Date(alert.createdAt).getTime() >= since)) return false;
+    return true;
+  });
+  matches.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  return { source: data.source, matched: matches.length, returned: Math.min(matches.length, limit), alerts: matches.slice(0, limit).map(slimAlert) };
+}
+
+async function readAlertData() {
+  const data = await readCrowdSecData(config.dataSource);
+  await enrichAsn(data.alerts);
+  return data;
+}
+
+async function readStats() {
+  const data = await readAlertData();
+  return {
+    source: data.source,
+    generatedAt: data.generatedAt,
+    totals: data.totals,
+    topCountries: groupCounts(data.alerts, "country", 10),
+    topScenarios: groupCounts(data.alerts, "scenario", 10),
+    topAsNames: groupCounts(data.alerts, "asName", 10),
+    topOrigins: groupCounts(data.alerts, "origin", 10)
+  };
+}
+
+async function readIpInfo(args) {
+  if (!isIpAddress(args.ip)) throw new Error("Invalid IP address");
+  const history = await readIpHistory(args.ip, { days: args.days });
+  let activeDecisions = [];
+  let decisionsWarning = "";
+  try {
+    activeDecisions = config.demoMode ? [] : await readActiveBansForIp(args.ip);
+  } catch (error) {
+    decisionsWarning = error.message;
+  }
+  return { ip: args.ip, activeDecisions, decisionsWarning, history };
+}
+
+function readPublicConfig() {
+  return {
+    version: appVersion,
+    dataSource: config.dataSource,
+    demoMode: config.demoMode,
+    refreshSeconds: config.refreshSeconds,
+    actionsEnabled: config.actionsEnabled && !config.demoMode,
+    loginRequired: Boolean(config.authToken || (config.authUser && config.authPassword)),
+    authScope: config.authScope,
+    crowdsecContainerConfigured: Boolean(config.crowdsecContainer),
+    bouncerStaleMinutes: config.bouncerStaleMinutes,
+    asnLookup: config.asnLookupEnabled,
+    geoipUpdate: config.geoipUpdate,
+    historyRetentionDays: config.historyRetentionDays,
+    banNotify: { enabled: config.banNotifyEnabled, origins: config.banNotifyOrigins, scenarios: config.banNotifyScenarios }
+  };
+}
+
+function rpcError(id, code, message) {
+  return { jsonrpc: "2.0", id: id ?? null, error: { code, message } };
+}
+
+function toolText(value) {
+  const text = JSON.stringify(value, null, 1);
+  return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}\n… (truncated, narrow the filter or use limit/offset)` : text;
+}
+
+// Handles one JSON-RPC message. Returns the response object, or null for notifications.
+export async function handleMessage(message, token, tools = TOOLS) {
+  if (!message || message.jsonrpc !== "2.0" || typeof message.method !== "string") return rpcError(message?.id, -32600, "Invalid request");
+  const { id, method, params } = message;
+  const isNotification = id === undefined || id === null;
+
+  switch (method) {
+    case "initialize": {
+      const asked = params?.protocolVersion;
+      return {
+        jsonrpc: "2.0", id, result: {
+          protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: { name: "crowdsec-map", version: appVersion },
+          instructions: "Read-only access to a CrowdSec Map instance: decisions (bans), alerts, IP history, bouncers, allowlists and diagnostics. Nothing can be changed through this server."
+        }
+      };
+    }
+    case "ping":
+      return { jsonrpc: "2.0", id, result: {} };
+    case "tools/list":
+      return { jsonrpc: "2.0", id, result: { tools: tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema, annotations: { readOnlyHint: true, openWorldHint: false } })) } };
+    case "tools/call": {
+      const tool = tools.find((item) => item.name === params?.name);
+      if (!tool) return rpcError(id, -32602, `Unknown tool: ${params?.name}`);
+      const args = params?.arguments && typeof params.arguments === "object" ? params.arguments : {};
+      const started = Date.now();
+      try {
+        const value = await tool.run(args);
+        await recordAudit({ tokenId: token?.id, token: token?.name, tool: tool.name, args: summarizeArgs(args), ok: true, ms: Date.now() - started });
+        return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: toolText(value) }] } };
+      } catch (error) {
+        await recordAudit({ tokenId: token?.id, token: token?.name, tool: tool.name, args: summarizeArgs(args), ok: false, ms: Date.now() - started, error: String(error.message).slice(0, 200) });
+        return { jsonrpc: "2.0", id, result: { isError: true, content: [{ type: "text", text: `Error: ${error.message}` }] } };
+      }
+    }
+    default:
+      return isNotification ? null : rpcError(id, -32601, `Method not found: ${method}`);
+  }
+}
+
+function summarizeArgs(args) {
+  const out = {};
+  for (const [key, value] of Object.entries(args).slice(0, 10)) out[key] = typeof value === "string" ? value.slice(0, 100) : value;
+  return out;
+}
+
+function sameOrigin(request) {
+  const origin = request.get("origin");
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === request.get("host");
+  } catch {
+    return false;
+  }
+}
+
+export async function mcpRoute(request, response) {
+  if (!(await isMcpEnabled())) {
+    response.status(404).json({ error: "MCP is switched off. Enable it in Settings > AI access (MCP)." });
+    return;
+  }
+  // Browsers on other sites must not reach the endpoint (DNS rebinding); MCP clients send no Origin header.
+  if (!sameOrigin(request)) {
+    response.status(403).json({ error: "Origin not allowed" });
+    return;
+  }
+  const bearer = String(request.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+  const token = await verifyToken(bearer);
+  if (!token) {
+    response.set("WWW-Authenticate", 'Bearer realm="CrowdSec Map MCP"');
+    response.status(401).json({ error: "A valid MCP token is required" });
+    return;
+  }
+  if (request.method !== "POST") {
+    response.set("Allow", "POST");
+    response.status(405).json({ error: "Use POST" });
+    return;
+  }
+  const body = request.body;
+  if (Array.isArray(body)) {
+    const replies = (await Promise.all(body.map((message) => handleMessage(message, token)))).filter(Boolean);
+    if (replies.length === 0) response.status(202).end();
+    else response.json(replies);
+    return;
+  }
+  const reply = await handleMessage(body, token);
+  if (reply === null) response.status(202).end();
+  else response.json(reply);
+}
