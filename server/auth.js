@@ -73,6 +73,8 @@ export function authMiddleware(settings = config) {
     if (request.path === "/api/health" && request.method === "GET") {
       return next();
     }
+    // The MCP endpoint has its own access tokens (Settings > AI access) and answers 401 itself.
+    if (request.path === "/mcp") return next();
     if (isOpenRequest(request.method, settings)) return next();
     if (request.method === "POST" && OPEN_POSTS.has(request.path)) return next();
     if (isAuthorized(request.get("authorization"), request.get("x-auth-token"), settings)) return next();

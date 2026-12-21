@@ -1,0 +1,134 @@
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { appendFile, chmod, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { config } from "./config.js";
+
+// Settings, access tokens and audit log of the MCP server (server/mcp.js).
+// Everything is off until someone switches it on in Settings > AI access (MCP).
+// Tokens are shown once when they are created; only a SHA-256 hash is stored.
+
+export const MAX_TOKENS = 10;
+const AUDIT_MAX_BYTES = 1024 * 1024;
+const AUDIT_KEEP_LINES = 500;
+const LEVELS = ["read"];
+
+let state = null;
+let writeQueue = Promise.resolve();
+
+export function resetMcpState() {
+  state = null;
+}
+
+function hashToken(token) {
+  return createHash("sha256").update(String(token)).digest();
+}
+
+async function load(file = config.mcpFile) {
+  if (state) return state;
+  try {
+    const parsed = JSON.parse(await readFile(file, "utf8"));
+    state = {
+      enabled: parsed.enabled === true,
+      tokens: Array.isArray(parsed.tokens) ? parsed.tokens.filter((item) => item && item.id && item.hash) : []
+    };
+  } catch {
+    state = { enabled: false, tokens: [] };
+  }
+  return state;
+}
+
+function save(file = config.mcpFile) {
+  writeQueue = writeQueue.then(async () => {
+    await mkdir(path.dirname(file), { recursive: true });
+    const temp = `${file}.tmp`;
+    await writeFile(temp, JSON.stringify(state, null, 2), { mode: 0o600 });
+    await rename(temp, file);
+    await chmod(file, 0o600).catch(() => {});
+  });
+  return writeQueue;
+}
+
+function publicToken(item) {
+  return { id: item.id, name: item.name, level: item.level, createdAt: item.createdAt, lastUsedAt: item.lastUsedAt || "" };
+}
+
+export async function isMcpEnabled() {
+  return (await load()).enabled;
+}
+
+export async function setMcpEnabled(enabled) {
+  const current = await load();
+  current.enabled = Boolean(enabled);
+  await save();
+  return current.enabled;
+}
+
+export async function listTokens() {
+  return (await load()).tokens.map(publicToken);
+}
+
+// Returns the new token once; it cannot be read again.
+export async function createToken(name, level = "read") {
+  const current = await load();
+  if (!LEVELS.includes(level)) throw Object.assign(new Error("Unknown access level"), { status: 400 });
+  if (current.tokens.length >= MAX_TOKENS) throw Object.assign(new Error(`At most ${MAX_TOKENS} tokens. Revoke one first.`), { status: 400 });
+  const label = String(name || "").trim().slice(0, 60) || "AI client";
+  const token = `csm_${randomBytes(32).toString("base64url")}`;
+  const item = { id: randomUUID(), name: label, level, hash: hashToken(token).toString("hex"), createdAt: new Date().toISOString(), lastUsedAt: "" };
+  current.tokens.push(item);
+  await save();
+  return { token, ...publicToken(item) };
+}
+
+export async function revokeToken(id) {
+  const current = await load();
+  const before = current.tokens.length;
+  current.tokens = current.tokens.filter((item) => item.id !== id);
+  if (current.tokens.length === before) throw Object.assign(new Error("Token not found"), { status: 404 });
+  await save();
+}
+
+// Returns the public token entry for a valid bearer token, else null.
+export async function verifyToken(token) {
+  if (!token) return null;
+  const current = await load();
+  const given = hashToken(token);
+  let found = null;
+  // Compare against every token so the time does not reveal which one is close.
+  for (const item of current.tokens) {
+    const expected = Buffer.from(item.hash, "hex");
+    if (expected.length === given.length && timingSafeEqual(expected, given)) found = item;
+  }
+  if (!found) return null;
+  const now = Date.now();
+  // Persist the "last used" time at most once a minute.
+  if (!found.lastUsedAt || now - new Date(found.lastUsedAt).getTime() > 60_000) {
+    found.lastUsedAt = new Date(now).toISOString();
+    save().catch(() => {});
+  }
+  return publicToken(found);
+}
+
+// Audit log: one JSON line per tool call, so you can see what an AI did.
+export async function recordAudit(entry, file = config.mcpAuditFile) {
+  try {
+    await mkdir(path.dirname(file), { recursive: true });
+    await appendFile(file, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`, { mode: 0o600 });
+    const info = await stat(file);
+    if (info.size > AUDIT_MAX_BYTES) {
+      const lines = (await readFile(file, "utf8")).trim().split("\n").slice(-AUDIT_KEEP_LINES);
+      await writeFile(file, `${lines.join("\n")}\n`, { mode: 0o600 });
+    }
+  } catch (error) {
+    console.error(`Could not write MCP audit log: ${error.message}`);
+  }
+}
+
+export async function readAudit(limit = 100, file = config.mcpAuditFile) {
+  try {
+    const lines = (await readFile(file, "utf8")).trim().split("\n").filter(Boolean).slice(-limit);
+    return lines.map((line) => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean).reverse();
+  } catch {
+    return [];
+  }
+}
