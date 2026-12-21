@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.14.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.13.0...v1.14.0) (2026-12-21)
+
+
+### Features
+
+* check ban notification channel reachability in diagnostics ([#156](https://github.com/paddy73-ch/crowdsec-map/issues/156)) ([28880bd](https://github.com/paddy73-ch/crowdsec-map/commit/28880bdcd1a273954644baa9e611fd5adb1aa9d6))
+
 ## [1.13.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.12.0...v1.13.0) (2026-12-21)
 
 
