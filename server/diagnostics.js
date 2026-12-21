@@ -40,10 +40,11 @@ export const CHECKS = [
   { id: "asn", label: "ASN lookup (DNS)", run: checkAsn, timeoutMs: SLOW_CHECK_TIMEOUT_MS }
 ];
 
-export async function runDiagnostics(checks = CHECKS) {
+// context.mcpClient is the token entry of the calling AI client when the checks run through the MCP tool.
+export async function runDiagnostics(checks = CHECKS, context = {}) {
   const results = await Promise.all(checks.map(async (check) => {
     try {
-      const outcome = await withTimeout(check.run(), check.timeoutMs || CHECK_TIMEOUT_MS);
+      const outcome = await withTimeout(check.run({}, context), check.timeoutMs || CHECK_TIMEOUT_MS);
       return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail };
     } catch (error) {
       return { id: check.id, label: check.label, status: "fail", detail: safeMessage(error) };
@@ -241,7 +242,8 @@ async function checkBanNotify() {
 }
 
 // AI access (MCP): state of the switch, tokens and write functions. No token values, only counts and names of functions.
-export async function checkMcp(deps = {}) {
+// Also says how the clients are set up: a fixed token in a .json config (or Claude Code), or a connector (OAuth).
+export async function checkMcp(deps = {}, context = {}) {
   if (config.demoMode) return { status: "info", detail: "Demo mode: AI access is not used." };
   const enabled = await (deps.isMcpEnabled || isMcpEnabled)();
   if (!enabled) return { status: "info", detail: "Off (switch it on in Settings > AI access)." };
@@ -249,6 +251,12 @@ export async function checkMcp(deps = {}) {
   const write = await (deps.getWriteSettings || getWriteSettings)();
   const actionsTokens = tokens.filter((token) => token.level === "actions").length;
   const summary = `On, ${tokens.length} token${tokens.length === 1 ? "" : "s"} (${tokens.length - actionsTokens} read only, ${actionsTokens} read + actions)`;
+  const connectors = tokens.filter((token) => token.oauth).length;
+  const ways = [];
+  if (tokens.length > connectors) ways.push(`.json config / token (${tokens.length - connectors})`);
+  if (connectors > 0) ways.push(`connector / OAuth (${connectors})`);
+  let setup = ways.length > 0 ? ` Set up via: ${ways.join(", ")}.` : "";
+  if (context.mcpClient) setup += ` This request came via: ${context.mcpClient.oauth ? "connector / OAuth" : ".json config / token"}.`;
   const problems = [];
   if (!(deps.isAuthEnabled || isAuthEnabled)()) problems.push("no login is set (AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN), so tokens cannot be created or changed");
   if (tokens.length === 0) problems.push("no token yet, so no AI client can connect");
@@ -260,8 +268,8 @@ export async function checkMcp(deps = {}) {
     if (functions.some((name) => name !== "delete_decisions") && !config.crowdsecContainer) problems.push("ban and allowlist functions need CROWDSEC_CONTAINER and the Docker socket");
     if (actionsTokens === 0 && functions.length > 0) problems.push("no token has \"read + actions\", so the switched-on functions are unused");
   }
-  if (problems.length > 0) return { status: "warn", detail: `${summary}; ${actions}. Check: ${problems.join("; ")}.` };
-  return { status: "ok", detail: `${summary}; ${actions}.` };
+  if (problems.length > 0) return { status: "warn", detail: `${summary}; ${actions}. Check: ${problems.join("; ")}.${setup}` };
+  return { status: "ok", detail: `${summary}; ${actions}.${setup}` };
 }
 
 // Reachability probe: a GET proves the endpoint exists; no ban message is sent.

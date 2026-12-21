@@ -155,6 +155,14 @@ test("mcp diagnostic reports off, missing login, missing token and write problem
     assert.equal(outcome.status, "ok");
     assert.match(outcome.detail, /1 token \(1 read only, 0 read \+ actions\); actions off/);
 
+    assert.match(outcome.detail, /Set up via: \.json config \/ token \(1\)\.$/);
+
+    outcome = await checkMcp({ ...base, listTokens: async () => [{ level: "read" }, { level: "read" }, { level: "read", oauth: true }] }, { mcpClient: { oauth: true } });
+    assert.match(outcome.detail, /Set up via: \.json config \/ token \(2\), connector \/ OAuth \(1\)\. This request came via: connector \/ OAuth\.$/);
+
+    outcome = await checkMcp({ ...base, listTokens: async () => [{ level: "read", oauth: true }] }, { mcpClient: { level: "read" } });
+    assert.match(outcome.detail, /Set up via: connector \/ OAuth \(1\)\. This request came via: \.json config \/ token\.$/);
+
     config.actionsEnabled = false;
     config.crowdsecContainer = "";
     outcome = await checkMcp({ ...base, listTokens: async () => [{ level: "actions" }], getWriteSettings: async () => ({ enabled: true, tools: tools(["ban_ip"]) }) });

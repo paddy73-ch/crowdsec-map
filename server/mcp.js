@@ -93,7 +93,7 @@ export const TOOLS = [
     name: "run_diagnostics",
     description: "Runs the app's health checks (LAPI, Docker, bouncers, DNS, logs, login). Contains no passwords or keys.",
     inputSchema: { type: "object", properties: {} },
-    run: () => runDiagnostics()
+    run: (_args, context) => runDiagnostics(undefined, { mcpClient: context?.token })
   },
   {
     name: "get_config",
@@ -233,7 +233,7 @@ export async function handleMessage(message, token, tools = TOOLS, context = {})
       const started = Date.now();
       try {
         const isWrite = WRITE_TOOL_DEFS.includes(tool);
-        const value = isWrite ? await runWriteTool(tool, args, token, context) : await tool.run(args, context);
+        const value = isWrite ? await runWriteTool(tool, args, token, context) : await tool.run(args, { ...context, token });
         await recordAudit({ tokenId: token?.id, token: token?.name, tool: tool.name, write: isWrite || undefined, args: summarizeArgs(args), ok: true, ms: Date.now() - started });
         return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: toolText(value) }] } };
       } catch (error) {

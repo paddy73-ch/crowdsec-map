@@ -201,7 +201,7 @@ export async function verifyToken(token) {
       grant.lastUsedAt = new Date(now).toISOString();
       save().catch(() => {});
     }
-    return publicToken(grant);
+    return { ...publicToken(grant), oauth: true };
   }
   let found = null;
   // Compare against every token so the time does not reveal which one is close.
