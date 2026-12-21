@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.20.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.19.0...v1.20.0) (2026-12-21)
+
+
+### Features
+
+* show honeypot attacker passwords, commands and sessions in a Honeypot tab ([#194](https://github.com/paddy73-ch/crowdsec-map/issues/194)) ([128025a](https://github.com/paddy73-ch/crowdsec-map/commit/128025aac726998aa084a2a8eaaf315e7baac8dd))
+* warn in Diagnostics when the honeypot agent stops reporting ([#193](https://github.com/paddy73-ch/crowdsec-map/issues/193)) ([3126bd3](https://github.com/paddy73-ch/crowdsec-map/commit/3126bd3d0fd4036fedd1924eb22c8a9bb20d3a1e))
+
 ## [1.19.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.18.1...v1.19.0) (2026-12-21)
 
 
