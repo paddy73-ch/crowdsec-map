@@ -4,6 +4,8 @@ CrowdSec Map can act as an [MCP](https://modelcontextprotocol.io) server, so an 
 
 By default it is **read only** and **off**. Actions (ban, delete, allowlist) exist only when you switch them on, each one separately, see [Actions](#actions-dangerous).
 
+Daily use, example questions and tips: [CrowdsecMap.md](CrowdsecMap.md).
+
 ## Which way: token or connector?
 
 | | Token (Claude Code, `claude_desktop_config.json`) | Connector (OAuth, Claude app) |
