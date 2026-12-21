@@ -228,6 +228,8 @@ async function checkBanNotify() {
   }
   const origins = config.banNotifyOrigins.join(", ") || "crowdsec";
   const scenarios = config.banNotifyScenarios.length > 0 ? config.banNotifyScenarios.join(", ") : "all";
+  const excludedList = config.banNotifyExcludedScenarios || [];
+  const excluded = excludedList.length > 0 ? `, excluded [${excludedList.join(", ")}]` : "";
   const channels = [];
   if (config.banNotifyWebhookUrl) channels.push(await probeChannel("webhook", config.banNotifyWebhookUrl));
   if (config.banNotifyGotifyUrl && config.banNotifyGotifyToken) channels.push(await probeChannel("gotify", `${config.banNotifyGotifyUrl}/message`));
@@ -235,7 +237,7 @@ async function checkBanNotify() {
     return { status: "warn", detail: `Configured channel${channels.length > 1 ? "s" : ""} not reachable: ${channels.filter((channel) => !channel.ok).map((channel) => channel.name).join(", ")}. Fix BAN_NOTIFY_WEBHOOK_URL or BAN_NOTIFY_GOTIFY_URL.` };
   }
   const details = channels.map((channel) => `${channel.name}: ${channel.detail}`).join("; ");
-  return { status: "ok", detail: `Enabled: origins [${origins}], scenarios [${scenarios}]. ${details}.` };
+  return { status: "ok", detail: `Enabled: origins [${origins}], scenarios [${scenarios}]${excluded}. ${details}.` };
 }
 
 // AI access (MCP): state of the switch, tokens and write functions. No token values, only counts and names of functions.

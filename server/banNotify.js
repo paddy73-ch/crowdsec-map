@@ -17,9 +17,12 @@ export function banNotificationsConfigured() {
 }
 
 function scenarioAllowed(scenario) {
+  const name = normalizeScenario(scenario);
+  const excluded = new Set((config.banNotifyExcludedScenarios || []).map((s) => normalizeScenario(s)));
+  if (excluded.has(name)) return false;
   const filter = new Set(config.banNotifyScenarios.map((s) => normalizeScenario(s)));
   if (filter.size === 0) return true;
-  return filter.has(normalizeScenario(scenario));
+  return filter.has(name);
 }
 
 export function originIsAllowed(ban) {
