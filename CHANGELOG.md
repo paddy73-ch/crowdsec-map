@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.24.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.24.0...v1.24.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* AI access starts with tokens, an editable app address and a guided setup for connector and token ([#251](https://github.com/paddy73-ch/crowdsec-map/issues/251)) ([7691d51](https://github.com/paddy73-ch/crowdsec-map/commit/7691d514b5fa6897441bbfab8117f4279728c619))
+
 ## [1.24.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.23.0...v1.24.0) (2026-12-22)
 
 
