@@ -12,6 +12,7 @@ import { onMcpWrite } from "./mcpWrite.js";
 import { loadRuntimeSettings } from "./runtimeSettings.js";
 import { startAlertSuccessWatcher, successSummary } from "./alertSuccess.js";
 import { startDigestScheduler } from "./digest.js";
+import { notifySettingsRouter } from "./notifySettings.js";
 import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readBouncers, startBouncerCleanup } from "./bouncers.js";
@@ -44,6 +45,7 @@ app.use(authRouter);
 app.use(oauthRouter);
 app.use(mcpRouter);
 app.use(backupRouter);
+app.use(notifySettingsRouter);
 
 // The dashboard often asks for the same data more than once while it starts
 // (or when several browser tabs are open). Cache the assembled response, not

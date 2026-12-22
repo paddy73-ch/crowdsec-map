@@ -102,7 +102,7 @@ Die Funktion `set_config` (Schalter «Change settings», standardmässig aus, gl
 
 Alles andere lässt sich über MCP nicht ändern: Login, Passwörter, Tokens, Webhook- und Gotify-URLs und -Tokens, API-Keys, die MCP- und OAuth-Schalter, `ACTIONS_ENABLED`, Pfade und Aufbewahrungszeiten. So kann sich eine KI nie selbst mehr Rechte geben.
 
-- Die Änderungen wirken sofort und liegen in `data/settings.json` (`SETTINGS_FILE`). Sie **überlagern die env-Datei**: Solange eine Einstellung überlagert ist, wirkt eine spätere Änderung in der env-Datei nicht. Unter Einstellungen > AI access steht jede überlagerte Einstellung mit dem Wert der env-Datei und einem Knopf «Reset». `get_config` zeigt sie ebenfalls, und `set_config` mit dem Wert `null` stellt den Wert der env-Datei wieder her.
+- Die Änderungen wirken sofort und liegen in `data/settings.json` (`SETTINGS_FILE`). Sie **überlagern die env-Datei**: Solange eine Einstellung überlagert ist, wirkt eine spätere Änderung in der env-Datei nicht. Unter Einstellungen > AI access steht jede überlagerte Einstellung mit dem Wert der env-Datei und einem Knopf «Reset». Die Benachrichtigungen lassen sich auch von Hand unter Einstellungen > Notifications ändern (gleiche Datei). `get_config` zeigt sie ebenfalls, und `set_config` mit dem Wert `null` stellt den Wert der env-Datei wieder her.
 - Falsche Werte werden abgelehnt, und ein falscher Wert in einem Aufruf ändert nichts.
 - Den Schalter einschalten und «Reset» brauchen den App-Login (Passwort oder Passkey), auch bei `AUTH_SCOPE=actions`. Eine KI kann beides nicht.
 - Die Einstellungsdatei gehört nicht zum Backup.

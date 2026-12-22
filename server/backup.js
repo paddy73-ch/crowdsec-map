@@ -1,6 +1,7 @@
 import { assertActionsAvailable, readAllowlists, runCscli, validateAllowlistValue } from "./actions.js";
 import { config } from "./config.js";
 import { exportMcpState, importMcpState } from "./mcpStore.js";
+import { exportRuntimeOverrides, importRuntimeOverrides } from "./runtimeSettings.js";
 import { appVersion } from "./version.js";
 
 // Backup and restore (Settings > Backup): one JSON file with the browser settings,
@@ -31,6 +32,8 @@ export async function buildBackup() {
     appVersion,
     createdAt: new Date().toISOString(),
     mcp: await exportMcpState(),
+    // Settings changed in the app (Settings > Notifications or MCP set_config), not the env file.
+    appSettings: exportRuntimeOverrides(),
     allowlists,
     allowlistsNote
   };
@@ -56,7 +59,8 @@ export function parseBackup(raw) {
     }
     allowlists.push({ name, description: cleanText(list.description, 200), items: entries });
   }
-  return { mcp: raw.mcp && typeof raw.mcp === "object" ? raw.mcp : null, allowlists };
+  const appSettings = raw.appSettings && typeof raw.appSettings === "object" && !Array.isArray(raw.appSettings) ? raw.appSettings : null;
+  return { mcp: raw.mcp && typeof raw.mcp === "object" ? raw.mcp : null, appSettings, allowlists };
 }
 
 function cleanText(value, max) {
@@ -111,8 +115,9 @@ async function importAllowlists(wanted) {
 
 export async function restoreServerBackup(raw, { allowlists = true } = {}) {
   const parsed = parseBackup(raw);
-  const result = { mcp: null, allowlists: null };
+  const result = { mcp: null, appSettings: null, allowlists: null };
   if (parsed.mcp) result.mcp = await importMcpState(parsed.mcp);
+  if (parsed.appSettings) result.appSettings = await importRuntimeOverrides(parsed.appSettings);
   if (allowlists) result.allowlists = await importAllowlists(parsed.allowlists);
   return result;
 }

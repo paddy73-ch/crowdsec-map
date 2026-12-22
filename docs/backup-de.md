@@ -8,6 +8,7 @@ Unter Einstellungen > Backup speichert CrowdSec Map die Einrichtung in einer JSO
 | --- | --- |
 | Browser-Einstellungen | Alles, was CrowdSec Map im Browser merkt: Design, Aktualisierungsintervall, Heimat-Pin, interne IPs ausblenden, Filter, Sortierung der Tabellen, Reihenfolge und Sichtbarkeit der Tabellenspalten, Zeitleisten-Zeilen |
 | KI-Zugang (MCP) | Ein/Aus-Schalter, Schalter für Aktionen und die Tokens (Name, Zugriffsstufe, Erstelldatum, SHA-256-Hash) |. Über OAuth verbundene Apps sind nicht enthalten; nach einer Wiederherstellung neu verbinden
+| App-Einstellungen | Die unter Einstellungen > Notifications oder von einer KI per `set_config` geänderten Einstellungen (`data/settings.json`), nicht die Werte der env-Datei |
 | Allowlists | Jede CrowdSec-Allowlist mit Einträgen, Notizen (Beschreibungen) und Ablaufzeiten. Nur enthalten, wenn der Docker-Socket eingerichtet ist |
 
 Nicht enthalten: Passkeys, `AUTH_*`-Passwörter, LAPI-Zugangsdaten, Umgebungsvariablen, Verlauf, das Audit-Log und die Decisions von CrowdSec selbst. Die Umgebung (Compose-Datei oder Unraid-Template) bitte separat sichern.
@@ -31,6 +32,7 @@ Was die Wiederherstellung macht:
 
 - Browser-Einstellungen werden in diesen Browser geschrieben.
 - KI-Zugang: Die Schalter werden durch die gespeicherten ersetzt. Tokens kommen per ID dazu; vorhandene bleiben, es gibt höchstens 10. Aktionen bleiben aus, wenn MCP in der Sicherung aus war.
+- App-Einstellungen: Die gespeicherten Werte werden wieder gesetzt; Werte, die diese Version nicht annimmt, werden übersprungen.
 - Allowlists: Fehlende Einträge werden mit ihrer Notiz ergänzt. Vorhandene und abgelaufene Einträge werden übersprungen. Ein befristeter Eintrag behält seine Restzeit. Dafür braucht es `ACTIONS_ENABLED=true` und `CROWDSEC_CONTAINER` (Docker-Socket); sonst ohne die Allowlist-Option wiederherstellen.
 
 ## Anmeldung nötig
