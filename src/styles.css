@@ -3549,6 +3549,11 @@ p {
 .eventStatus.observed { color: #ffcf6e; background: rgba(171, 111, 22, 0.22); }
 .eventStatus.deleted { color: #aab4c3; background: rgba(120, 134, 156, 0.2); }
 .eventStatus.expired { color: #aab4c3; background: rgba(120, 134, 156, 0.2); }
+.eventStatus.succeeded { margin-left: 4px; color: #ff9a8a; background: rgba(196, 58, 42, 0.24); }
+.eventSucceeded { display: grid; gap: 6px; margin: 12px 0; padding: 10px 12px; border: 1px solid rgba(255, 128, 110, 0.45); border-radius: 8px; background: rgba(196, 58, 42, 0.1); color: #e8d6d3; font-size: 12px; }
+.eventSucceeded strong { color: #ff9a8a; }
+.eventSucceeded ul { margin: 0; padding-left: 18px; }
+.eventSucceeded code { overflow-wrap: anywhere; font-size: 11px; }
 .eventTableEmpty { height: 74px; color: #78918d; text-align: center !important; }
 
 .eventDrawer {

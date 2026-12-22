@@ -65,6 +65,10 @@ export const config = {
   banNotifyGotifyToken: process.env.BAN_NOTIFY_GOTIFY_TOKEN || "",
   banNotifyScenarios: parseList(process.env.BAN_NOTIFY_SCENARIOS || ""),
   banNotifyExcludedScenarios: parseList(process.env.BAN_NOTIFY_EXCLUDED_SCENARIOS || ""),
+  // Own message when a request behind an alert was answered with 2xx (independent of the two lists above).
+  banNotifySuccess: parseBoolean(process.env.BAN_NOTIFY_SUCCESS, true),
+  banNotifySuccessIgnoredScenarios: parseList(process.env.BAN_NOTIFY_SUCCESS_IGNORED_SCENARIOS ?? "http-crawl-non_statics,http-bad-user-agent"),
+  successNotifyFile: process.env.SUCCESS_NOTIFY_FILE || "data/success-notify.json",
   // Origins whose new bans trigger a notification (default: crowdsec only).
   banNotifyOrigins: parseList(process.env.BAN_NOTIFY_ORIGINS || "crowdsec"),
   // Alerts and decisions of own honeypot scenarios (name contains one of these, case-insensitive) get the origin "honeypot".

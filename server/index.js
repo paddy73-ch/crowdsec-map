@@ -10,6 +10,7 @@ import { oauthRouter } from "./mcpOAuth.js";
 import { backupRouter } from "./backupRoutes.js";
 import { onMcpWrite } from "./mcpWrite.js";
 import { loadRuntimeSettings } from "./runtimeSettings.js";
+import { startAlertSuccessWatcher, successSummary } from "./alertSuccess.js";
 import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readBouncers, startBouncerCleanup } from "./bouncers.js";
@@ -153,7 +154,8 @@ async function buildAttacksResponse(source) {
   return {
     ...data,
     // The HTTP requests of each alert are for MCP only; leaving them out keeps the dashboard answer small.
-    alerts: data.alerts.map(({ requests: _requests, ...alert }) => alert),
+    // Alerts with a request answered with 2xx keep those few requests (see alertSuccess.js).
+    alerts: data.alerts.map(({ requests: _requests, ...alert }) => ({ ...alert, ...successSummary({ ...alert, requests: _requests }) })),
     activeBans: bans.activeBans,
     endedBans,
     refreshSeconds: config.refreshSeconds,
@@ -506,6 +508,7 @@ app.listen(config.port, () => {
   }
   startUpdateNotifier();
   startBanNotifyWatcher();
+  startAlertSuccessWatcher();
   startGeoDbUpdater();
   startHoneypotLogReader();
   autoConfigureLapiCredentials()

@@ -54,7 +54,7 @@ Die Bearer-Tokens von oben funktionieren weiterhin neben OAuth. Technisches: OAu
 | Tool | Antwort |
 | --- | --- |
 | `get_decisions` | Aktive Decisions pro IP gruppiert, mit Suche, Origin-Filter, Sortierung und Seiten |
-| `get_alerts` | Aktuelle Alerts, gefiltert nach IP, Szenario, Land, AS-Name, Origin, Alter sowie angefragtem Host, Pfad oder HTTP-Status. Jeder Alert listet bis zu 10 seiner HTTP-Anfragen (Zeit, Methode, Host, Pfad, Status), so wie CrowdSec sie mit dem Alert schickt; `requestsKnown: false` heisst, CrowdSec hat keine mitgeschickt, etwa bei SSH- oder Honeypot-Alerts |
+| `get_alerts` | Aktuelle Alerts, gefiltert nach IP, Szenario, Land, AS-Name, Origin, Alter sowie angefragtem Host, Pfad oder HTTP-Status. Jeder Alert listet bis zu 10 seiner HTTP-Anfragen (Zeit, Methode, Host, Pfad, Status), so wie CrowdSec sie mit dem Alert schickt; `requestsKnown: false` heisst, CrowdSec hat keine mitgeschickt, etwa bei SSH- oder Honeypot-Alerts; `possiblySucceeded: true` markiert eine mit 2xx beantwortete Anfrage, wo das nicht normal ist (Filter `possiblySucceeded`) |
 | `get_stats` | Summen sowie Top-Länder, -Szenarien, -AS-Namen und -Origins |
 | `get_ip_info` | Alert-Verlauf und aktive Decisions einer IP |
 | `get_history` | Gespeicherter Verlauf nach IP, /24, ASN, Land oder Szenario |
@@ -94,6 +94,7 @@ Die Funktion `set_config` (Schalter «Change settings», standardmässig aus, gl
 | `banNotifyEnabled` | Ban-Meldungen an oder aus (Webhook oder Gotify muss in der env-Datei stehen) |
 | `banNotifyOrigins` | Origins, die gemeldet werden |
 | `banNotifyScenarios`, `banNotifyExcludedScenarios` | Szenarien, die gemeldet oder nie gemeldet werden |
+| `banNotifySuccess`, `banNotifySuccessIgnoredScenarios` | Eigene Meldung für mit 2xx beantwortete Anfragen und die Szenarien, bei denen 2xx normal ist |
 | `bouncerStaleMinutes` | Minuten ohne Kontakt, bis ein Bouncer als veraltet gilt (1 bis 1440) |
 | `decisionsGroupable`, `decisionsGroupableOrigins` | Decisions pro IP gruppieren |
 | `attacksCacheSeconds` | Cache-Zeit der Dashboard-Antworten (0 bis 3600) |

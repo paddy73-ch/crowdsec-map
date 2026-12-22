@@ -16,6 +16,8 @@ export const SETTING_DEFS = {
   banNotifyOrigins: { type: "list", description: "Only bans from these origins are announced (for example crowdsec, cscli, CAPI, lists)" },
   banNotifyScenarios: { type: "list", description: "Only these scenarios are announced; empty means all (same syntax as BAN_NOTIFY_SCENARIOS)" },
   banNotifyExcludedScenarios: { type: "list", description: "These scenarios are never announced; wins over the list above" },
+  banNotifySuccess: { type: "boolean", description: "Send an own message when a request behind an alert was answered with 2xx (not affected by the scenario lists)" },
+  banNotifySuccessIgnoredScenarios: { type: "list", description: "Scenarios whose 2xx answers are normal and never reported as possibly successful (* as wildcard)" },
   bouncerStaleMinutes: { type: "number", min: 1, max: 1440, description: "Minutes without contact before a bouncer counts as stale" },
   decisionsGroupable: { type: "boolean", description: "Group decisions per IP in the Decisions view" },
   decisionsGroupableOrigins: { type: "list", description: "Origins whose decisions are grouped; empty means all" },

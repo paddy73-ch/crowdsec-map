@@ -242,14 +242,17 @@ export async function checkBanNotify(deps = {}) {
     return { status: "warn", detail: `Configured channel${channels.length > 1 ? "s" : ""} not reachable: ${channels.filter((channel) => !channel.ok).map((channel) => channel.name).join(", ")}. Fix BAN_NOTIFY_WEBHOOK_URL or BAN_NOTIFY_GOTIFY_URL.` };
   }
   const details = channels.map((channel) => `${channel.name}: ${channel.detail}`).join("; ");
-  const summary = `Enabled: origins [${origins}], scenarios [${scenarios}]${excluded}. ${details}.`;
+  const success = config.banNotifySuccess
+    ? ` Possibly successful requests (2xx) are reported separately${config.banNotifySuccessIgnoredScenarios.length ? `, except for [${config.banNotifySuccessIgnoredScenarios.join(", ")}]` : ""}.`
+    : " Messages for possibly successful requests are off.";
+  const summary = `Enabled: origins [${origins}], scenarios [${scenarios}]${excluded}. ${details}.${success}`;
   // List entries that never matched a scenario of the stored history are often typos or partial names.
   let seen = null;
   try {
     seen = await (deps.readHistoryScenarios || readHistoryScenarios)();
   } catch { /* history not readable: skip this part */ }
   if (!seen) return { status: "ok", detail: summary };
-  const unmatched = unmatchedScenarioEntries([...config.banNotifyScenarios, ...excludedList], seen);
+  const unmatched = unmatchedScenarioEntries([...config.banNotifyScenarios, ...excludedList, ...(config.banNotifySuccessIgnoredScenarios || [])], seen);
   const partial = unmatched.filter((item) => item.suggestion);
   const unseen = unmatched.filter((item) => !item.suggestion);
   const notes = [];

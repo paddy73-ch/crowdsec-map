@@ -199,6 +199,7 @@ test("banNotify diagnostic points out list entries that match no stored scenario
   config.banNotifyGotifyUrl = "";
   config.banNotifyScenarios = [];
   config.banNotifyExcludedScenarios = ["honeypot", "paddy73/*", "http-probing", "port-scan"];
+  config.banNotifySuccessIgnoredScenarios = [];
   const restoreFetch = installFetchMock(async () => ({ ok: true, status: 404 }));
   try {
     const seen = async () => ["paddy73/honeypot-ssh", "http-probing", "PumbaLP/cowrie-precision"];

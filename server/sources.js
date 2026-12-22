@@ -159,6 +159,15 @@ async function readLapiAlerts() {
   return normalizeCrowdSecPayload(await response.json(), "lapi-alerts");
 }
 
+// Alerts of the last minutes only (LAPI "since", for example "15m"): small enough to ask often.
+export async function readRecentLapiAlerts(since) {
+  const url = new URL(`${config.lapiUrl}/v1/alerts`);
+  url.searchParams.set("since", since);
+  const response = await fetchWithWatcherToken(url);
+  if (!response.ok) throw new Error(`LAPI alerts failed with HTTP ${response.status}`);
+  return normalizeCrowdSecPayload(await response.json(), "lapi-alerts").alerts;
+}
+
 export async function readLapiDecisionOverview(options = {}) {
   const now = Date.now();
   if (!decisionCache || options.refresh || decisionCache.expiresAt <= now) {
