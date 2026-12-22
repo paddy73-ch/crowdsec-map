@@ -54,7 +54,7 @@ Die Bearer-Tokens von oben funktionieren weiterhin neben OAuth. Technisches: OAu
 | Tool | Antwort |
 | --- | --- |
 | `get_decisions` | Aktive Decisions pro IP gruppiert, mit Suche, Origin-Filter, Sortierung und Seiten |
-| `get_alerts` | Aktuelle Alerts, gefiltert nach IP, Szenario, Land, AS-Name, Origin und Alter |
+| `get_alerts` | Aktuelle Alerts, gefiltert nach IP, Szenario, Land, AS-Name, Origin, Alter sowie angefragtem Host, Pfad oder HTTP-Status. Jeder Alert listet bis zu 10 seiner HTTP-Anfragen (Zeit, Methode, Host, Pfad, Status), so wie CrowdSec sie mit dem Alert schickt; `requestsKnown: false` heisst, CrowdSec hat keine mitgeschickt, etwa bei SSH- oder Honeypot-Alerts |
 | `get_stats` | Summen sowie Top-Länder, -Szenarien, -AS-Namen und -Origins |
 | `get_ip_info` | Alert-Verlauf und aktive Decisions einer IP |
 | `get_history` | Gespeicherter Verlauf nach IP, /24, ASN, Land oder Szenario |

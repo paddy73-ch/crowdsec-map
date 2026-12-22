@@ -54,7 +54,7 @@ Bearer tokens from above keep working next to OAuth. Technical notes: OAuth 2.1 
 | Tool | Answers |
 | --- | --- |
 | `get_decisions` | Active decisions grouped per IP, with search, origin filter, sorting and paging |
-| `get_alerts` | Recent alerts, filtered by IP, scenario, country, AS name, origin and age |
+| `get_alerts` | Recent alerts, filtered by IP, scenario, country, AS name, origin, age and the requested host, path or HTTP status. Each alert lists up to 10 of its HTTP requests (time, method, host, path, status) as CrowdSec sent them with the alert; `requestsKnown: false` means CrowdSec sent none, for example for SSH or honeypot alerts |
 | `get_stats` | Totals and top countries, scenarios, AS names and origins |
 | `get_ip_info` | Alert history and active decisions of one IP |
 | `get_history` | Stored history grouped by IP, /24, ASN, country or scenario |
