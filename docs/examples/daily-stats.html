@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrowdSec Map: alerts per day (example)</title>
+<style>
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;margin:24px;color:#222;background:#fff}
+h1{font-size:16px;margin:0 0 4px}p{font-size:12px;color:#666;margin:0 0 12px}
+.legend{display:flex;gap:14px;margin-bottom:8px;font-size:12px}
+.legend button{border:0;background:none;cursor:pointer;display:flex;gap:6px;align-items:center;font:inherit;color:#555;padding:0}
+.legend button[aria-pressed=false]{opacity:.4}.sw{width:10px;height:10px;border-radius:2px}
+#chart{position:relative;max-width:640px}svg{width:100%;height:auto;display:block}
+.tip{position:absolute;pointer-events:none;background:#222;color:#fff;font-size:12px;padding:6px 8px;border-radius:6px;display:none;white-space:nowrap}
+@media (prefers-color-scheme:dark){body{background:#1e1e1e;color:#eee}p,.legend button{color:#aaa}}
+</style></head><body>
+<h1 id="title"></h1><p id="note"></p>
+<div class="legend" id="legend"></div>
+<div id="chart"><svg id="svg"></svg><div class="tip" id="tip"></div></div>
+<script>
+// Example data. No external scripts or services are loaded.
+var lang = new URLSearchParams(location.search).get("lang") || (navigator.language || "en").slice(0, 2);
+var de = lang === "de";
+var days = de ? ["16.12.","17.12.","18.12.","19.12.","20.12.","21.12.","22.12."] : ["Dec 16","Dec 17","Dec 18","Dec 19","Dec 20","Dec 21","Dec 22"];
+var series = [
+  { name: de ? "Übrige" : "Other alerts", color: "#257de0", data: [204,112,36,295,213,422,482], on: true },
+  { name: "Honeypot", color: "#6a4ce2", data: [0,0,0,0,0,0,435], on: true }
+];
+document.documentElement.lang = de ? "de" : "en";
+document.getElementById("title").textContent = de ? "CrowdSec-Alerts pro Tag" : "CrowdSec alerts per day";
+document.getElementById("note").textContent = de ? "Beispiel. Mit der Maus über einen Balken fahren, Legende anklicken zum Aus- und Einblenden." : "Example. Hover a bar, click the legend to hide or show a series.";
+var W = 640, H = 320, L = 44, R = 16, T = 20, B = 40, NS = "http://www.w3.org/2000/svg";
+var svg = document.getElementById("svg"), tip = document.getElementById("tip");
+svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+function el(name, attrs, text) { var e = document.createElementNS(NS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; }
+function draw() {
+  svg.textContent = "";
+  var ph = H - T - B, bw = (W - L - R) / days.length;
+  var totals = days.map(function (_, i) { return series.reduce(function (s, x) { return s + (x.on ? x.data[i] : 0); }, 0); });
+  var mx = Math.max(250, Math.ceil(Math.max.apply(null, totals) / 250) * 250);
+  for (var v = 0; v <= mx; v += 250) {
+    var y = T + ph - ph * v / mx;
+    svg.appendChild(el("line", { x1: L, y1: y, x2: W - R, y2: y, stroke: "#8884", "stroke-width": 1 }));
+    svg.appendChild(el("text", { x: L - 6, y: y + 3, "font-size": 10, "text-anchor": "end", fill: "#888" }, v));
+  }
+  days.forEach(function (d, i) {
+    var x = L + bw * i + bw / 2, w = 28, base = T + ph;
+    series.forEach(function (s) {
+      if (!s.on || !s.data[i]) return;
+      var h = ph * s.data[i] / mx; base -= h;
+      var r = el("rect", { x: x - w / 2, y: base, width: w, height: h, fill: s.color, rx: 2 });
+      r.addEventListener("mousemove", function (ev) {
+        var box = document.getElementById("chart").getBoundingClientRect();
+        tip.style.display = "block"; tip.style.left = (ev.clientX - box.left + 12) + "px"; tip.style.top = (ev.clientY - box.top - 8) + "px";
+        tip.textContent = d + " · " + s.name + ": " + s.data[i];
+      });
+      r.addEventListener("mouseleave", function () { tip.style.display = "none"; });
+      svg.appendChild(r);
+    });
+    if (totals[i]) svg.appendChild(el("text", { x: x, y: base - 5, "font-size": 11, "text-anchor": "middle", fill: "#888" }, totals[i]));
+    svg.appendChild(el("text", { x: x, y: H - 18, "font-size": 11, "text-anchor": "middle", fill: "#888" }, d));
+  });
+}
+var legend = document.getElementById("legend");
+series.forEach(function (s) {
+  var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", "true");
+  var sw = document.createElement("span"); sw.className = "sw"; sw.style.background = s.color;
+  b.appendChild(sw); b.appendChild(document.createTextNode(s.name));
+  b.addEventListener("click", function () { s.on = !s.on; b.setAttribute("aria-pressed", String(s.on)); draw(); });
+  legend.appendChild(b);
+});
+draw();
+</script></body></html>

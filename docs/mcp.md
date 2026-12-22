@@ -27,6 +27,14 @@ You write normal sentences, the AI picks the right query by itself. The answers 
 
 > 11 checks passed and one warning: the bouncer "firewall-bouncer" last contacted CrowdSec 25 minutes ago, the limit is 10 minutes. Probably the bouncer is stopped or cannot reach CrowdSec. Check the service on that host. Everything else, including AI access, is fine.
 
+**4. "Show me the daily statistics of CrowdSec Map. Show the honeypot separately in the chart and colour it purple."**
+
+> Here are the alerts per day for the last 7 days. 204, 112 and 36 alerts on the first three days, 295 and 213 after that, 422 on Dec 21. On Dec 22 there are 917 so far: 482 ordinary alerts and, in purple, 435 from the honeypot. The honeypot had nothing before that day, so the jump is the honeypot going live, not a sudden wave of attacks on your services.
+
+![Bar chart of alerts per day, the honeypot part of Dec 22 in purple](images/mcp-daily-stats.svg)
+
+In the Claude app the answer can come as a chart you can hover and filter. [daily-stats.html](examples/daily-stats.html) is such a chart as a single file without external scripts. GitHub only shows its source, so download it (open the file, then "Download raw file") and open it in your browser: hover a bar for the numbers, click "Honeypot" in the legend to hide it. Add `?lang=de` to the address for German.
+
 With actions switched on (see [Actions](#actions-dangerous)) the same way works for changes:
 
 **"Ban 203.0.113.7 for 24 hours because of the SSH attack."**

@@ -27,7 +27,13 @@ Du schreibst normale Sätze, die KI wählt die passende Abfrage selbst. Die Antw
 
 > 11 Prüfungen sind in Ordnung, eine Warnung: Der Bouncer «firewall-bouncer» hat sich vor 25 Minuten zuletzt bei CrowdSec gemeldet, die Grenze liegt bei 10 Minuten. Wahrscheinlich ist der Bouncer gestoppt oder erreicht CrowdSec nicht. Prüfe den Dienst auf diesem Rechner. Alles andere, auch der KI-Zugriff, ist in Ordnung.
 
-Wenn Aktionen eingeschaltet sind (siehe [Aktionen](#aktionen-gefährlich)), geht das gleiche auch für Änderungen:
+**4. «Zeig mir die tägliche Statistik von CrowdSec Map an. Trenne im Diagramm die Honeypot-Statistik und färbe Honeypot violett.»**
+
+> Hier sind die Alerts pro Tag der letzten 7 Tage. An den ersten drei Tagen 204, 112 und 36 Alerts, danach 295 und 213, am 21.12. 422. Am 22.12. sind es bisher 917: 482 normale Alerts und, in Violett, 435 vom Honeypot. Davor gab es vom Honeypot nichts, der Sprung kommt also vom Start des Honeypots und ist keine plötzliche Angriffswelle auf deine Dienste.
+
+![Balkendiagramm der Alerts pro Tag, der Honeypot-Anteil am 22.12. in Violett](images/mcp-daily-stats-de.svg)
+
+In der Claude-App kann die Antwort als Diagramm kommen, über das du mit der Maus fahren und das du filtern kannst. [daily-stats.html](examples/daily-stats.html) ist ein solches Diagramm als einzelne Datei ohne externe Skripte. GitHub zeigt davon nur den Quelltext. Lade die Datei darum herunter (Datei öffnen, dann «Download raw file») und öffne sie im Browser: Maus über einen Balken zeigt die Zahlen, ein Klick auf «Honeypot» in der Legende blendet ihn aus. Mit `?lang=de` hinten in der Adresse erscheint sie deutsch.
 
 **«Banne 203.0.113.7 für 24 Stunden wegen des SSH-Angriffs.»**
 
