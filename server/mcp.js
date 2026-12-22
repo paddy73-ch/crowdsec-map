@@ -42,7 +42,7 @@ export const TOOLS = [
   },
   {
     name: "get_alerts",
-    description: "Recent CrowdSec alerts/events (attacks seen by this machine), newest first, with optional filters.",
+    description: "Recent CrowdSec alerts/events (attacks seen by this machine), newest first, with optional filters. Each alert lists up to 10 of its HTTP requests (time, method, host, path, status) when CrowdSec sent them with the alert; requestsKnown is false when it did not.",
     inputSchema: {
       type: "object",
       properties: {
@@ -51,6 +51,9 @@ export const TOOLS = [
         country: { type: "string", description: "Country code, e.g. CH" },
         asn: { type: "string", description: "Part of the AS name" },
         origin: { type: "string" },
+        host: { type: "string", description: "Part of the requested host name (from the alert's HTTP requests)" },
+        path: { type: "string", description: "Part of the requested path, e.g. ../ or .env" },
+        status: { type: "string", description: "HTTP status of at least one request: a code like 200 or a class like 2xx" },
         hours: { type: "number", minimum: 1, maximum: 4320, description: "Only alerts of the last N hours" },
         limit: { type: "integer", minimum: 1, maximum: 200, description: "Default 50" }
       }
@@ -113,8 +116,20 @@ function slimAlert(alert) {
   return {
     id: alert.id, ip: alert.ip, country: alert.country, city: alert.city, scenario: alert.scenario, decisionType: alert.decisionType,
     createdAt: alert.createdAt, count: alert.count, asName: alert.asName, asn: alert.asn, origin: alert.origin, scope: alert.scope,
-    duration: alert.duration, until: alert.until
+    duration: alert.duration, until: alert.until,
+    requestsKnown: Array.isArray(alert.requests) && alert.requests.length > 0, requests: alert.requests || []
   };
+}
+
+// "200" matches that code, "2xx" (or "2") the whole class.
+function statusMatcher(value) {
+  const text = String(value ?? "").trim().toLowerCase();
+  if (!text) return null;
+  const exact = text.match(/^([1-5]\d\d)$/);
+  if (exact) return (status) => status === Number(exact[1]);
+  const group = text.match(/^([1-5])(?:xx)?$/);
+  if (group) return (status) => Math.floor(Number(status) / 100) === Number(group[1]);
+  throw new Error("status must be a code like 200 or a class like 2xx");
 }
 
 export async function readAlerts(args, loader = readAlertData) {
@@ -123,6 +138,7 @@ export async function readAlerts(args, loader = readAlertData) {
   const lower = (value) => String(value || "").toLowerCase();
   const since = args.hours ? Date.now() - Number(args.hours) * 3_600_000 : 0;
   const limit = Math.min(Math.max(Number(args.limit) || 50, 1), 200);
+  const status = statusMatcher(args.status);
   const matches = data.alerts.filter((alert) => {
     if (args.ip && alert.ip !== args.ip) return false;
     if (args.scenario && !lower(alert.scenario).includes(lower(args.scenario))) return false;
@@ -130,6 +146,10 @@ export async function readAlerts(args, loader = readAlertData) {
     if (args.asn && !lower(`${alert.asName} ${alert.asn || ""}`).includes(lower(args.asn))) return false;
     if (args.origin && lower(alert.origin) !== lower(args.origin)) return false;
     if (since && !(new Date(alert.createdAt).getTime() >= since)) return false;
+    const requests = alert.requests || [];
+    if (args.host && !requests.some((request) => lower(request.host).includes(lower(args.host)))) return false;
+    if (args.path && !requests.some((request) => lower(request.path).includes(lower(args.path)))) return false;
+    if (status && !requests.some((request) => status(request.status))) return false;
     return true;
   });
   matches.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));

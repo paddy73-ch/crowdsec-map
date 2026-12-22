@@ -152,6 +152,8 @@ async function buildAttacksResponse(source) {
 
   return {
     ...data,
+    // The HTTP requests of each alert are for MCP only; leaving them out keeps the dashboard answer small.
+    alerts: data.alerts.map(({ requests: _requests, ...alert }) => alert),
     activeBans: bans.activeBans,
     endedBans,
     refreshSeconds: config.refreshSeconds,
