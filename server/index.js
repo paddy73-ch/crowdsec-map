@@ -8,14 +8,14 @@ import { authRouter } from "./authRoutes.js";
 import { mcpRouter } from "./mcpRoutes.js";
 import { oauthRouter } from "./mcpOAuth.js";
 import { backupRouter } from "./backupRoutes.js";
-import { onMcpWrite } from "./mcpWrite.js";
+import { assertBanAllowed, onMcpWrite } from "./mcpWrite.js";
 import { loadRuntimeSettings } from "./runtimeSettings.js";
 import { runSettingsSync } from "./settingsSync.js";
 import { startAlertSuccessWatcher, successSummary } from "./alertSuccess.js";
 import { startDigestScheduler } from "./digest.js";
 import { notifySettingsRouter } from "./notifySettings.js";
 import { initPasskeys } from "./passkeys.js";
-import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
+import { actionError, allowlistIp, assertActionsAvailable, banIp, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readBouncers, startBouncerCleanup } from "./bouncers.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
@@ -228,6 +228,27 @@ function actionRoute(handler, kind) {
 }
 app.post("/api/actions/delete-decision", express.json({ limit: "1kb" }), actionRoute(deleteDecisionsForIp, "delete-decision"));
 app.post("/api/actions/allowlist", express.json({ limit: "1kb" }), actionRoute(allowlistIp, "allowlist"));
+
+// Manual ban from the Decisions view. Same protection as the AI tool: never internal
+// addresses, this server's own address, the caller's own address or allowlisted IPs.
+app.post("/api/actions/ban", express.json({ limit: "1kb" }), async (request, response) => {
+  try {
+    if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
+    if (config.demoMode) {
+      response.json({ ok: true, simulated: true, ...simulateDemoAction("ban", request.body) });
+      return;
+    }
+    assertActionsAvailable();
+    const ip = validateIp(request.body?.ip);
+    await assertBanAllowed(ip, { ip: request.ip });
+    const result = await banIp(ip, request.body?.duration, request.body?.reason);
+    attacksCache.clear();
+    readCache.clear();
+    response.json({ ok: true, ...result });
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
+  }
+});
 
 app.post("/api/actions/allowlist-remove", express.json({ limit: "1kb" }), async (request, response) => {
   try {

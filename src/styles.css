@@ -4655,3 +4655,8 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
 .unsavedDialog p { margin: 8px 0 0; color: #8da39f; font-size: 13px; }
 .themeLight .unsavedDialog { background: #eef7f5; color: #12302d; }
 .themeLight .unsavedDialog p { color: #4b6662; }
+
+.decisionsTop { display: grid; gap: 10px; }
+.decisionsControls .banIpToggle { white-space: nowrap; }
+.banIpPanel { display: grid; gap: 8px; }
+.banIpPanel .whitelistAddForm input[aria-label="Ban reason"] { flex: 1 1 200px; }

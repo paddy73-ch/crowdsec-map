@@ -1,8 +1,9 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, Crosshair, Globe2, Search, ShieldAlert, ShieldBan } from "lucide-react";
 import { ScenarioLink } from "../components/ScenarioLink.jsx";
 import { Metric } from "../components/Metrics.jsx";
 import { demoHeaders } from "../lib/demoState.js";
+import { actionFetch } from "../lib/actionFetch.js";
 import { SortButton } from "../lib/tableSort.jsx";
 import { DECISIONS_FILTER_STORAGE_KEY, DECISIONS_LIMIT_OPTIONS, DECISIONS_LIMIT_STORAGE_KEY } from "../lib/constants.js";
 import { ColumnMenu, useColumnDrag, useTableColumns } from "../lib/tableColumns.jsx";
@@ -44,7 +45,61 @@ function readStoredDecisionsLimit() {
   }
 }
 
-export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
+const BAN_DURATION_OPTIONS = [["15m", "15 minutes"], ["1h", "1 hour"], ["4h", "4 hours"], ["24h", "24 hours"], ["7d", "7 days"]];
+
+// Manual ban: IP, duration and reason, then a confirmation. The server refuses protected addresses.
+function BanIpForm({ demo, onDone }) {
+  const [ip, setIp] = useState("");
+  const [duration, setDuration] = useState("24h");
+  const [reason, setReason] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+
+  const submit = async () => {
+    setBusy(true);
+    setResult(null);
+    try {
+      const response = await actionFetch("/api/actions/ban", { body: { ip: ip.trim(), duration, reason: reason.trim() } });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      setResult({ ok: true, text: `${ip.trim()} banned for ${BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1] || duration}.` });
+      setIp("");
+      setReason("");
+      onDone();
+    } catch (error) {
+      setResult({ ok: false, text: error.message });
+    } finally {
+      setBusy(false);
+      setConfirming(false);
+    }
+  };
+
+  return (
+    <div className="banIpPanel">
+      <form className="whitelistAddForm" onSubmit={(event) => { event.preventDefault(); if (ip.trim()) setConfirming(true); }}>
+        <input value={ip} onChange={(event) => { setIp(event.target.value); setConfirming(false); }} placeholder="IP address to ban, e.g. 203.0.113.7" aria-label="IP address to ban" spellCheck="false" />
+        <select value={duration} onChange={(event) => setDuration(event.target.value)} aria-label="Ban duration">
+          {BAN_DURATION_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+        <input value={reason} maxLength={120} onChange={(event) => setReason(event.target.value)} placeholder="Reason (optional)" aria-label="Ban reason" />
+        {!confirming && <button type="submit" disabled={busy || !ip.trim()}>Ban IP</button>}
+        {confirming && (
+          <span className="whitelistConfirm">
+            Ban {ip.trim()} for {BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1]}?
+            <button type="button" disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
+            <button type="button" className="danger" disabled={busy} onClick={submit}>{busy ? "Banning…" : "Confirm"}</button>
+          </span>
+        )}
+      </form>
+      {demo && <p className="whitelistDescription" role="note">Demo: banning is only simulated, nothing is sent to CrowdSec.</p>}
+      {result && <p className={`eventActionResult ${result.ok ? "ok" : "error"}`} role="status">{result.text}</p>}
+    </div>
+  );
+}
+
+export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBan = false, demoMode = false }) {
+  const [banOpen, setBanOpen] = useState(false);
   const [decisions, setDecisions] = useState(null);
   // The filters stay until the user clears them: restored from localStorage after tab switches and reloads.
   const [initialFilter] = useState(readStoredDecisionsFilter);
@@ -205,12 +260,16 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
 
   return (
     <section className="decisionsView">
+      <div className="decisionsTop">
       <div className="decisionsControls">
         <form onSubmit={applySearch}>
           <Search size={16} />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search, e.g. origin=capi or scenario=/http-.*/i" title="Field filters: value, scope, country, scenario, origin, duration, until. Regex: /pattern/i" />
           <button type="submit">Search</button>
         </form>
+        {canBan && <button type="button" className="banIpToggle" aria-expanded={banOpen} onClick={() => setBanOpen((value) => !value)}><ShieldBan size={16} /> Ban IP</button>}
+      </div>
+      {canBan && banOpen && <BanIpForm demo={demoMode} onDone={() => loadDecisions(true)} />}
       </div>
 
       <div className="decisionsSummary">
