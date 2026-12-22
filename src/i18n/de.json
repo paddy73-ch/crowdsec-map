@@ -72,7 +72,7 @@
  "Attempts": "Versuche",
  "Audit log": "Protokoll",
  "Auto": "Auto",
- "Automatic (browser language)": "Automatisch (Browsersprache)",
+ "Automatic": "Automatisch",
  "Automatic setup runs on container start.": "Die automatische Einrichtung läuft beim Start des Containers.",
  "Background noise": "Hintergrundrauschen",
  "Backup": "Backup",

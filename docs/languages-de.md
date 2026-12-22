@@ -2,7 +2,7 @@
 
 English version: [languages.md](languages.md)
 
-CrowdSec Map gibt es auf Englisch und Deutsch. Öffne `Einstellungen > Einstellungen > Sprache` und wähle `Automatisch (Browsersprache)`, `English` oder `Deutsch`. Die Seite lädt einmal neu, wenn du die Sprache änderst.
+CrowdSec Map gibt es auf Englisch und Deutsch. Öffne `Einstellungen > Einstellungen > Sprache` und wähle `Automatisch`, `English` oder `Deutsch`. Die Seite lädt einmal neu, wenn du die Sprache änderst.
 
 - Automatisch folgt der Sprache deines Browsers: Deutsch, wenn er auf Deutsch steht, sonst Englisch.
 - Die Wahl liegt im Browser (`crowdsec-map-language`) und gehört zu den Browser-Einstellungen unter [Einstellungen > Backup](backup-de.md).

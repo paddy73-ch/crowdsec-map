@@ -100,7 +100,7 @@ function LanguageSetting() {
         <label>
           <span>{t("Interface language")}</span>
           <select value={readStoredLanguage()} onChange={(event) => setLanguage(event.target.value)}>
-            <option value="auto">{t("Automatic (browser language)")}</option>
+            <option value="auto">{t("Automatic")}</option>
             {LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
           </select>
         </label>

@@ -2,7 +2,7 @@
 
 German version: [languages-de.md](languages-de.md)
 
-CrowdSec Map is available in English and German. Open `Settings > Settings > Language` and choose `Automatic (browser language)`, `English` or `Deutsch`. The page reloads once when you change it.
+CrowdSec Map is available in English and German. Open `Settings > Settings > Language` and choose `Automatic`, `English` or `Deutsch`. The page reloads once when you change it.
 
 - Automatic follows the language of your browser: German if it is German, English otherwise.
 - The choice is stored in the browser (`crowdsec-map-language`) and is part of the browser settings in [Settings > Backup](backup.md).
