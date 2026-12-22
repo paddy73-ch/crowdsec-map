@@ -6,6 +6,39 @@ Standardmässig ist der Zugriff **aus** und **nur lesend**. Aktionen (bannen, l�
 
 Alltag, Beispielfragen und Tipps: [CrowdsecMap-de.md](CrowdsecMap-de.md).
 
+## Beispiele
+
+Du schreibst normale Sätze, die KI wählt die passende Abfrage selbst. Die Antworten unten sind Beispiele mit erfundenen Daten. Der Wortlaut ist in jedem Chat anders, die Fakten kommen aus deiner Map.
+
+**1. «Welche Angriffe treffen mich in den letzten 7 Tagen am häufigsten?»**
+
+> In den letzten 7 Tagen hat CrowdSec Map 412 Alerts gesehen. Die drei häufigsten Szenarien:
+> 1. `ssh-bf` (188 Alerts), meist aus den Niederlanden und Russland
+> 2. `http-probing` (121 Alerts)
+> 3. `http-bad-user-agent` (54 Alerts)
+>
+> Der aktivste Provider ist «Example Hosting Ltd» mit 63 Alerts von 9 verschiedenen Adressen.
+
+**2. «Warum ist 203.0.113.7 gebannt?»**
+
+> 203.0.113.7 (Example Hosting Ltd, Niederlande) hat noch einen aktiven Bann für 3 h 41 min. Grund: Szenario `ssh-bf`, 6 fehlgeschlagene Logins innerhalb einer Minute, Origin `crowdsec`. In den letzten 7 Tagen wurde sie 14 Mal gesehen, immer auf SSH. Es gibt keinen Hinweis auf einen Fehlalarm.
+
+**3. «Ist alles in Ordnung? Erkläre mir Warnungen.»** (Diagnose)
+
+> 11 Prüfungen sind in Ordnung, eine Warnung: Der Bouncer «firewall-bouncer» hat sich vor 25 Minuten zuletzt bei CrowdSec gemeldet, die Grenze liegt bei 10 Minuten. Wahrscheinlich ist der Bouncer gestoppt oder erreicht CrowdSec nicht. Prüfe den Dienst auf diesem Rechner. Alles andere, auch der KI-Zugriff, ist in Ordnung.
+
+Wenn Aktionen eingeschaltet sind (siehe [Aktionen](#aktionen-gefährlich)), geht das gleiche auch für Änderungen:
+
+**«Banne 203.0.113.7 für 24 Stunden wegen des SSH-Angriffs.»**
+
+> Erledigt: 203.0.113.7 ist für 24 Stunden gebannt (Grund «MCP: SSH-Angriff»). Sie steht auf keiner Allowlist und ist keine deiner eigenen Adressen.
+
+**«Melde nur Bans vom Origin crowdsec.»** (braucht «Change settings», siehe [Einstellungen ändern](#einstellungen-ändern))
+
+> `banNotifyOrigins` wurde von `crowdsec, CAPI` auf `crowdsec` geändert. Die Einstellung überlagert die env-Datei, bis du in Einstellungen > AI access «Reset» drückst.
+
+Weitere Sätze zum Kopieren: [CrowdsecMap-de.md](CrowdsecMap-de.md).
+
 ## Welcher Weg: Token oder Connector?
 
 | | Token (Claude Code, `claude_desktop_config.json`) | Connector (OAuth, Claude-App) |
