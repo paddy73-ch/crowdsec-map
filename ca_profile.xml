@@ -1,0 +1,9 @@
+<CommunityApplications>
+  <Profile>
+    CrowdSec Map is an unofficial, open-source dashboard for CrowdSec: a live attack map, active bans, an optional honeypot view and optional AI access (MCP). Support: open an issue on GitHub or use the Unraid forum support thread.
+  </Profile>
+  <Icon>https://raw.githubusercontent.com/paddy73-ch/crowdsec-map/main/public/pwa-192-radar-light.png</Icon>
+  <WebPage>https://github.com/paddy73-ch/crowdsec-map</WebPage>
+  <DonateLink>https://www.buymeacoffee.com/paddy73.ch</DonateLink>
+  <DonateText>Buy me a coffee</DonateText>
+</CommunityApplications>
