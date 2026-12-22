@@ -32,6 +32,9 @@ export const SETTING_DEFS = {
   geoipUpdate: { type: "boolean", group: "features", description: "Download the DB-IP Lite GeoIP database once a month" },
   honeypotScenarios: { type: "list", group: "honeypot", description: "Alerts whose scenario contains one of these words get the origin honeypot" },
   honeypotStaleMinutes: { type: "number", group: "honeypot", min: 1, max: 1440, description: "Minutes without a report before the honeypot agent counts as stale" },
+  // The public address of the app: links in messages, the sign-in address of the Claude connector and of single sign-on.
+  // Only changed in the app (Settings > AI access), never by an AI.
+  appUrl: { type: "url", appOnly: true, description: "Public address of this app (https://map.example.com), used in messages, the Claude connector and single sign-on" },
   // Lower values delete stored data, so these are changed in the app only (with a confirmation), never by an AI.
   historyRetentionDays: { type: "number", min: 1, max: 180, appOnly: true, shrinkDeletes: true, description: "Days of alert history to keep" },
   protectionRetentionDays: { type: "number", min: 1, max: 180, appOnly: true, shrinkDeletes: true, description: "Days of Protection statistics to keep" },
@@ -80,6 +83,20 @@ export function validateSetting(key, value) {
       throw fail(`${key} must be a number from ${def.min} to ${def.max}`);
     }
     return number;
+  }
+  if (def.type === "url") {
+    const text = String(value ?? "").trim();
+    if (!text) return "";
+    let url;
+    try {
+      url = new URL(text);
+    } catch {
+      throw fail(`${key} must be an address like https://map.example.com`);
+    }
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname.replace(/\/+$/, "")) {
+      throw fail(`${key} must be only the address (http:// or https://, host and optional port), without path, login or query`);
+    }
+    return url.origin;
   }
   const items = (Array.isArray(value) ? value : String(value ?? "").split(/[\n,;]/)).map((item) => String(item).trim()).filter(Boolean);
   const maxItems = def.maxItems || LIST_MAX_ITEMS;

@@ -172,3 +172,13 @@ test("the test message goes to each channel and reports how it answered", async 
     Object.assign(config, saved);
   }
 });
+
+test("appUrl: only an address is accepted, cleaned to its origin, and an AI may not change it", () => {
+  assert.equal(validateSetting("appUrl", " https://map.example.com/ "), "https://map.example.com");
+  assert.equal(validateSetting("appUrl", "http://192.168.1.5:8080"), "http://192.168.1.5:8080");
+  assert.equal(validateSetting("appUrl", ""), "");
+  assert.throws(() => validateSetting("appUrl", "map.example.com"), /address/);
+  assert.throws(() => validateSetting("appUrl", "ftp://map.example.com"), /only the address/);
+  assert.throws(() => validateSetting("appUrl", "https://user:pw@map.example.com"), /only the address/);
+  assert.throws(() => validateSetting("appUrl", "https://map.example.com/app?x=1"), /only the address/);
+});

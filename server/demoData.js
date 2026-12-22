@@ -197,8 +197,9 @@ export function demoMcpStatus(writeTools = [], settingGroups = [], readTools = [
     readTools,
     settingGroups,
     actionsEnabled: true,
+    oauthEnabled: true,
     crowdsecContainer: true,
-    settings: [],
+    settings: [{ key: "appUrl", group: "", value: "https://map.example.com", envValue: "https://map.example.com", overridden: false }],
     tokens: [
       { id: "demo-token-1", name: "Claude on my phone", level: "read", createdAt: ago(24 * 9), lastUsedAt: ago(3), oauth: true },
       { id: "demo-token-2", name: "Claude Desktop", level: "read", createdAt: ago(24 * 12), lastUsedAt: ago(30) }

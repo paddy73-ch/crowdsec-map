@@ -77,12 +77,18 @@ More sentences to copy: [CrowdsecMap.md](CrowdsecMap.md).
 
 Use the token way if the map is only reachable inside your network and you work at your computer. Use the connector if you want it on the phone or in the browser, or do not want a long-lived token on your computer. You can use both; a connector in your Claude account also shows up in Claude Desktop, so the `claude_desktop_config.json` entry is then redundant.
 
+## Guided setup in the app
+
+Settings > AI access starts with **Tokens and connected apps**, then the **App address (APP_URL)** field, then **Connect an AI assistant**. The assistant asks which way you want (Claude app on phone or web, or Claude Desktop / Claude Code), checks what is missing (login, `MCP_OAUTH`, a public `https://` address) and shows the exact steps. For the token way it creates the token and puts it into the command or the `claude_desktop_config.json` entry for you.
+
+The App address field changes `APP_URL` while the app runs (kept in `data/settings.json`, part of the backup). It overrides the env file until you press "Use env file value", needs the login, and can only be changed in the app, never by an AI.
+
 ## Switch it on
 
 1. Set a login (`AUTH_USER` + `AUTH_PASSWORD`, or `AUTH_TOKEN`). AI access refuses to start without one, because tokens give read access to the whole dashboard.
 2. Open Settings > AI access, tick "Enable MCP server".
-3. Enter a name (for example "Claude Desktop") and press "Create token". The token is shown **once**; copy it. Only a hash is stored in `data/mcp.json`.
-4. Copy the matching snippet from the same page.
+3. Open "Connect an AI assistant", choose "Claude Desktop or Claude Code", enter a name (for example "Claude Desktop") and press "Create token". The token is shown **once**; copy it. Only a hash is stored in `data/mcp.json`.
+4. Copy the snippet that appears below, with the token filled in.
 
 Claude Code:
 
@@ -102,7 +108,7 @@ Use an `https://` address when the map is reachable from outside your LAN, becau
 
 Claude on the phone and on claude.ai adds MCP servers as a custom connector and signs in with OAuth instead of a pasted token. This works out of the box once MCP is on and a login is set:
 
-1. The map must be reachable from the internet over `https://` (reverse proxy; the Claude cloud connects to it, not your phone). Set `APP_URL` to this public address (for example `APP_URL=https://map.example.com`). If `APP_URL` still holds a LAN address (used for links in notifications), the sign-in data names that address and Claude cannot connect. If the proxy has an IP or country allowlist, let the Claude cloud through: Anthropic's outgoing addresses are published in its documentation (`160.79.104.0/21` at the time of writing). Better only for `/mcp`, `/oauth/*` and `/.well-known/*`, if your proxy can do that per path.
+1. The map must be reachable from the internet over `https://` (reverse proxy; the Claude cloud connects to it, not your phone). Set `APP_URL` to this public address (for example `APP_URL=https://map.example.com`, or enter it in the App address field in Settings > AI access). If `APP_URL` still holds a LAN address (used for links in notifications), the sign-in data names that address and Claude cannot connect. If the proxy has an IP or country allowlist, let the Claude cloud through: Anthropic's outgoing addresses are published in its documentation (`160.79.104.0/21` at the time of writing). Better only for `/mcp`, `/oauth/*` and `/.well-known/*`, if your proxy can do that per path.
 2. In Claude: Settings > Connectors > Add custom connector, URL `https://map.example.com/mcp`. Under the advanced OAuth settings choose dynamic client registration (DCR). Client ID metadata documents (CIMD) and your own client ID are not supported, and no client ID or secret is needed.
 3. Claude opens the map's consent page in your browser. If your proxy only lets your LAN or VPN reach the map, do this step from there. Log in (password, or a passkey you used in the app before), choose "Read only" or "Read + actions" (the latter only if actions are switched on) and press Allow.
 4. The connected app appears in Settings > AI access with the label "connected app" and can be revoked there at once.
