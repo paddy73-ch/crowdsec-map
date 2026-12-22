@@ -8,7 +8,7 @@ import { isAuthEnabled } from "./auth.js";
 import { getServers } from "node:dns";
 import { asnCacheStats, lookupAsn } from "./asnLookup.js";
 import { isDockerUnavailable } from "./actions.js";
-import { readBouncers } from "./bouncers.js";
+import { previewBouncerCleanup, readBouncers } from "./bouncers.js";
 import { checkHoneypotAgent } from "./honeypotAgent.js";
 import { readInvestigationLogSources } from "./investigation.js";
 import { getWatcherToken, lapiHeaders } from "./lapiAuth.js";
@@ -55,7 +55,7 @@ export async function runDiagnostics(checks = CHECKS, context = {}) {
     try {
       const outcome = await withTimeout(check.run({}, context), check.timeoutMs || CHECK_TIMEOUT_MS);
       if (!outcome) return null; // the check does not apply (not configured): no line
-      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail };
+      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail, ...(outcome.action ? { action: outcome.action } : {}) };
     } catch (error) {
       return { id: check.id, label: check.label, status: "fail", detail: safeMessage(error) };
     }
@@ -172,10 +172,18 @@ async function checkBouncers() {
     return { status: "warn", detail: `${problems.map((item) => `${item.name}: ${item.status}`).join(", ")} (of ${info.bouncers.length}). A bouncer that does not pull enforces nothing.` };
   }
   const real = info.bouncers.filter((item) => !item.own).length;
-  const leftovers = info.bouncers.filter((item) => item.own && item.name.includes("@")).map((item) => item.name);
-  const note = leftovers.length ? ` crowdsec-map asks for decisions on demand, so its own entries are not flagged. ${leftovers.length} old "crowdsec-map@…" entr${leftovers.length === 1 ? "y is a leftover" : "ies are leftovers"} from container recreates; remove with docker exec ${config.crowdsecContainer} cscli bouncers delete <name>.` : "";
-  if (real === 0) return { status: "warn", detail: `Only crowdsec-map itself is registered, so nothing enforces the decisions. Add a bouncer (cscli bouncers add).${note}` };
-  return { status: "ok", detail: `${real} bouncer${real === 1 ? "" : "s"} pulling.${note}` };
+  const preview = await previewBouncerCleanup().catch(() => null);
+  const own = (preview?.entries || []).filter((entry) => entry.own);
+  const foreign = (preview?.entries || []).filter((entry) => !entry.own);
+  let note = "";
+  let action;
+  if (own.length) {
+    note = ` ${own.length} old "crowdsec-map@…" entr${own.length === 1 ? "y is a leftover" : "ies are leftovers"} from container recreates (${own.map((entry) => entry.name).join(", ")}). crowdsec-map asks for decisions on demand, so its own entries are not flagged. CrowdSec cannot delete them one by one; Clean up runs cscli bouncers prune -d 2m after you have confirmed the list.`;
+    action = { id: "bouncer-cleanup", label: "Remove old entries", entries: preview.entries, enabled: config.actionsEnabled, hint: config.actionsEnabled ? "" : "Needs ACTIONS_ENABLED=true." };
+    if (foreign.length) note += ` Careful: prune would also remove ${foreign.map((entry) => entry.name).join(", ")} (not from this app).`;
+  }
+  if (real === 0) return { status: "warn", detail: `Only crowdsec-map itself is registered, so nothing enforces the decisions. Add a bouncer (cscli bouncers add).${note}`, action };
+  return { status: "ok", detail: `${real} bouncer${real === 1 ? "" : "s"} pulling.${note}`, action };
 }
 
 async function checkLogPaths() {
