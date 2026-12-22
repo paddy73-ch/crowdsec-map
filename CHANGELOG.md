@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.22.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.22.1...v1.22.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* show honeypot settings in the third column and list ASN lookup and AI access before ban notifications in Diagnostics ([#241](https://github.com/paddy73-ch/crowdsec-map/issues/241)) ([1c06bb3](https://github.com/paddy73-ch/crowdsec-map/commit/1c06bb3e3e486292c0cb2d1fcc85f4512f688d2f))
+
 ## [1.22.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.22.0...v1.22.1) (2026-12-22)
 
 
