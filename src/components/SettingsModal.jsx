@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UpdateCheckButton } from "./UpdateCheckButton.jsx";
 import { X } from "lucide-react";
 import { geoEqualEarth, geoPath } from "d3-geo";
@@ -12,29 +12,46 @@ import { BackupSettings } from "./BackupSettings.jsx";
 import { NotifySettings } from "./NotifySettings.jsx";
 import { ServerSettings } from "./ServerSettings.jsx";
 import { UpdateBadge } from "./UpdateBadge.jsx";
+import { UnsavedDialog } from "./UnsavedDialog.jsx";
 
 // Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
 export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
   const [tab, setTab] = useState("settings");
+  // Unsaved changes of the open tab, reported by the forms that have a Save button.
+  const unsaved = useRef(null);
+  const [leaving, setLeaving] = useState(null);
+  const onUnsaved = useCallback((pending) => { unsaved.current = pending; }, []);
+  const leave = (action) => (unsaved.current ? setLeaving({ action, ...unsaved.current }) : action());
+  const openTab = (next) => next !== tab && leave(() => setTab(next));
+  const close = () => leave(onClose);
+  const proceed = () => {
+    unsaved.current = null;
+    setLeaving(null);
+    leaving.action();
+  };
+  const saveAndProceed = async () => {
+    if (await leaving.save()) proceed();
+    else setLeaving(null); // the form shows why it was not saved
+  };
   return (
-    <div className="modalBackdrop" role="presentation" onClick={onClose}>
+    <div className="modalBackdrop" role="presentation" onClick={close}>
       <section className="hiddenMenuModal settingsModal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}>
         <header className="modalHeader">
           <div>
             <h3 id="settings-title">Settings</h3>
             <p>Saved in this browser</p>
           </div>
-          <button type="button" onClick={onClose} title="Close" aria-label="Close">
+          <button type="button" onClick={close} title="Close" aria-label="Close">
             <X size={18} />
           </button>
         </header>
         <div className="hiddenMenuContent">
           <div className="settingsTabs" role="tablist">
-            <button type="button" role="tab" aria-selected={tab === "settings"} className={tab === "settings" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => setTab("settings")}>Settings</button>
-            <button type="button" role="tab" aria-selected={tab === "diagnostics"} className={tab === "diagnostics" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => setTab("diagnostics")}>Diagnostics</button>
-            <button type="button" role="tab" aria-selected={tab === "notify"} className={tab === "notify" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => setTab("notify")}>Notifications</button>
-            <button type="button" role="tab" aria-selected={tab === "mcp"} className={tab === "mcp" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => setTab("mcp")}>AI access</button>
-            <button type="button" role="tab" aria-selected={tab === "backup"} className={tab === "backup" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => setTab("backup")}>Backup</button>
+            <button type="button" role="tab" aria-selected={tab === "settings"} className={tab === "settings" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => openTab("settings")}>Settings</button>
+            <button type="button" role="tab" aria-selected={tab === "diagnostics"} className={tab === "diagnostics" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => openTab("diagnostics")}>Diagnostics</button>
+            <button type="button" role="tab" aria-selected={tab === "notify"} className={tab === "notify" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => openTab("notify")}>Notifications</button>
+            <button type="button" role="tab" aria-selected={tab === "mcp"} className={tab === "mcp" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => openTab("mcp")}>AI access</button>
+            <button type="button" role="tab" aria-selected={tab === "backup"} className={tab === "backup" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => openTab("backup")}>Backup</button>
           </div>
           {tab === "settings" ? (
             <>
@@ -54,10 +71,10 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
               </label>
               <PasskeySettings />
               <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />
-              <ServerSettings />
+              <ServerSettings onUnsaved={onUnsaved} />
             </>
           ) : tab === "notify" ? (
-            <NotifySettings />
+            <NotifySettings onUnsaved={onUnsaved} />
           ) : tab === "mcp" ? (
             <McpSettings />
           ) : tab === "backup" ? (
@@ -66,6 +83,7 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
             <DiagnosticsSettings />
           )}
         </div>
+        {leaving && <UnsavedDialog canSave={leaving.canSave} onSave={saveAndProceed} onDiscard={proceed} onStay={() => setLeaving(null)} />}
       </section>
     </div>
   );
