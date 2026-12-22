@@ -78,9 +78,9 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
           ) : tab === "mcp" ? (
             <McpSettings />
           ) : tab === "backup" ? (
-            <div className="settingsNarrow"><BackupSettings /></div>
+            <div className="settingsColumns"><BackupSettings /></div>
           ) : (
-            <div className="settingsNarrow"><DiagnosticsSettings /></div>
+            <DiagnosticsSettings />
           )}
         </div>
         {leaving && <UnsavedDialog canSave={leaving.canSave} onSave={saveAndProceed} onDiscard={proceed} onStay={() => setLeaving(null)} />}
