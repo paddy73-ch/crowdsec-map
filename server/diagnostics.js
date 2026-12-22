@@ -245,7 +245,8 @@ export async function checkBanNotify(deps = {}) {
   const success = config.banNotifySuccess
     ? ` Possibly successful requests (2xx) are reported separately${config.banNotifySuccessIgnoredScenarios.length ? `, except for [${config.banNotifySuccessIgnoredScenarios.join(", ")}]` : ""}.`
     : " Messages for possibly successful requests are off.";
-  const summary = `Enabled: origins [${origins}], scenarios [${scenarios}]${excluded}. ${details}.${success}`;
+  const digest = config.banNotifyDigest ? ` Daily summary at ${String(config.banNotifyDigestHour).padStart(2, "0")}:00 (container time).` : "";
+  const summary = `Enabled: origins [${origins}], scenarios [${scenarios}]${excluded}. ${details}.${success}${digest}`;
   // List entries that never matched a scenario of the stored history are often typos or partial names.
   let seen = null;
   try {

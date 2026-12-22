@@ -18,6 +18,8 @@ export const SETTING_DEFS = {
   banNotifyExcludedScenarios: { type: "list", description: "These scenarios are never announced; wins over the list above" },
   banNotifySuccess: { type: "boolean", description: "Send an own message when a request behind an alert was answered with 2xx (not affected by the scenario lists)" },
   banNotifySuccessIgnoredScenarios: { type: "list", description: "Scenarios whose 2xx answers are normal and never reported as possibly successful (* as wildcard)" },
+  banNotifyDigest: { type: "boolean", description: "Send one summary of the last 24 hours per day (same channels as the ban messages)" },
+  banNotifyDigestHour: { type: "number", min: 0, max: 23, description: "Hour of the daily summary, local time of the container" },
   bouncerStaleMinutes: { type: "number", min: 1, max: 1440, description: "Minutes without contact before a bouncer counts as stale" },
   decisionsGroupable: { type: "boolean", description: "Group decisions per IP in the Decisions view" },
   decisionsGroupableOrigins: { type: "list", description: "Origins whose decisions are grouped; empty means all" },

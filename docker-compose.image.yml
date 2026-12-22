@@ -37,6 +37,8 @@ services:
       BAN_NOTIFY_EXCLUDED_SCENARIOS: "${BAN_NOTIFY_EXCLUDED_SCENARIOS:-}"
       BAN_NOTIFY_SUCCESS: "${BAN_NOTIFY_SUCCESS:-true}"
       BAN_NOTIFY_SUCCESS_IGNORED_SCENARIOS: "${BAN_NOTIFY_SUCCESS_IGNORED_SCENARIOS:-http-crawl-non_statics,http-bad-user-agent}"
+      BAN_NOTIFY_DIGEST: "${BAN_NOTIFY_DIGEST:-false}"
+      BAN_NOTIFY_DIGEST_HOUR: "${BAN_NOTIFY_DIGEST_HOUR:-7}"
       # Scenarios whose name contains one of these get the origin "honeypot", see docs/honeypot.md.
       HONEYPOT_SCENARIOS: "${HONEYPOT_SCENARIOS:-honeypot}"
       # Honeypot tab: folder with the Cowrie cowrie.json (mount it read-only, e.g. "/honeypot-logs:/honeypot-logs:ro"). Empty = off.

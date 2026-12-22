@@ -11,6 +11,7 @@ import { backupRouter } from "./backupRoutes.js";
 import { onMcpWrite } from "./mcpWrite.js";
 import { loadRuntimeSettings } from "./runtimeSettings.js";
 import { startAlertSuccessWatcher, successSummary } from "./alertSuccess.js";
+import { startDigestScheduler } from "./digest.js";
 import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readBouncers, startBouncerCleanup } from "./bouncers.js";
@@ -509,6 +510,7 @@ app.listen(config.port, () => {
   startUpdateNotifier();
   startBanNotifyWatcher();
   startAlertSuccessWatcher();
+  startDigestScheduler();
   startGeoDbUpdater();
   startHoneypotLogReader();
   autoConfigureLapiCredentials()

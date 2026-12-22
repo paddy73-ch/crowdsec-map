@@ -95,6 +95,7 @@ The function `set_config` (switch "Change settings", off by default, same master
 | `banNotifyOrigins` | Origins that are announced |
 | `banNotifyScenarios`, `banNotifyExcludedScenarios` | Scenarios that are announced or never announced |
 | `banNotifySuccess`, `banNotifySuccessIgnoredScenarios` | Own message for requests answered with 2xx, and the scenarios where 2xx is normal |
+| `banNotifyDigest`, `banNotifyDigestHour` | Daily summary on or off, and its hour (0 to 23, container time) |
 | `bouncerStaleMinutes` | Minutes without contact before a bouncer counts as stale (1 to 1440) |
 | `decisionsGroupable`, `decisionsGroupableOrigins` | Group decisions per IP |
 | `attacksCacheSeconds` | Cache time of dashboard answers (0 to 3600) |
