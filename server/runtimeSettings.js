@@ -9,15 +9,17 @@ import { config } from "./config.js";
 // brings back the value of the env file.
 
 const LIST_MAX_ITEMS = 30;
+// Scenario lists get longer: one entry per silenced scenario is common.
+const SCENARIO_LIST_MAX_ITEMS = 100;
 const LIST_MAX_LENGTH = 80;
 
 export const SETTING_DEFS = {
   banNotifyEnabled: { type: "boolean", description: "Send a message for every new ban (needs a webhook or Gotify set in the env file)" },
   banNotifyOrigins: { type: "list", description: "Only bans from these origins are announced (for example crowdsec, cscli, CAPI, lists)" },
-  banNotifyScenarios: { type: "list", description: "Only these scenarios are announced; empty means all (same syntax as BAN_NOTIFY_SCENARIOS)" },
-  banNotifyExcludedScenarios: { type: "list", description: "These scenarios are never announced; wins over the list above" },
+  banNotifyScenarios: { type: "list", maxItems: SCENARIO_LIST_MAX_ITEMS, description: "Only these scenarios are announced; empty means all (same syntax as BAN_NOTIFY_SCENARIOS)" },
+  banNotifyExcludedScenarios: { type: "list", maxItems: SCENARIO_LIST_MAX_ITEMS, description: "These scenarios are never announced; wins over the list above" },
   banNotifySuccess: { type: "boolean", description: "Send an own message when a request behind an alert was answered with 2xx (not affected by the scenario lists)" },
-  banNotifySuccessIgnoredScenarios: { type: "list", description: "Scenarios whose 2xx answers are normal and never reported as possibly successful (* as wildcard)" },
+  banNotifySuccessIgnoredScenarios: { type: "list", maxItems: SCENARIO_LIST_MAX_ITEMS, description: "Scenarios whose 2xx answers are normal and never reported as possibly successful (* as wildcard)" },
   banNotifyDigest: { type: "boolean", description: "Send one summary of the last 24 hours per day (same channels as the ban messages)" },
   banNotifyDigestHour: { type: "number", min: 0, max: 23, description: "Hour of the daily summary, local time of the container" },
   bouncerStaleMinutes: { type: "number", min: 1, max: 1440, description: "Minutes without contact before a bouncer counts as stale" },
@@ -53,10 +55,11 @@ export function validateSetting(key, value) {
     return number;
   }
   const items = (Array.isArray(value) ? value : String(value ?? "").split(/[\n,;]/)).map((item) => String(item).trim()).filter(Boolean);
-  if (items.length > LIST_MAX_ITEMS || items.some((item) => item.length > LIST_MAX_LENGTH)) {
-    throw fail(`${key}: at most ${LIST_MAX_ITEMS} entries of ${LIST_MAX_LENGTH} characters`);
+  const maxItems = def.maxItems || LIST_MAX_ITEMS;
+  if (items.length > maxItems || items.some((item) => item.length > LIST_MAX_LENGTH)) {
+    throw fail(`${key}: at most ${maxItems} entries of ${LIST_MAX_LENGTH} characters`);
   }
-  return items;
+  return [...new Set(items)];
 }
 
 function apply() {
@@ -121,6 +124,22 @@ export async function resetRuntimeSettings(key, file = config.settingsFile) {
   apply();
   await save(file);
   return listRuntimeSettings();
+}
+
+// For the backup: only what was changed in the app, never the env values.
+export function exportRuntimeOverrides() {
+  return structuredClone(overrides);
+}
+
+// Restores the changed settings of a backup; values that do not validate are skipped.
+export async function importRuntimeOverrides(value, file = config.settingsFile) {
+  const update = {};
+  let skipped = 0;
+  for (const [key, item] of Object.entries(value && typeof value === "object" ? value : {})) {
+    try { update[key] = validateSetting(key, item); } catch { skipped += 1; }
+  }
+  if (Object.keys(update).length) await updateRuntimeSettings(update, file);
+  return { restored: Object.keys(update).length, skipped };
 }
 
 // Tests only: forget all overrides without touching a file.

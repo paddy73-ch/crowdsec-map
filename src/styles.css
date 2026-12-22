@@ -4600,3 +4600,23 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
   text-decoration: underline dotted;
   cursor: pointer;
 }
+
+/* Settings > Notifications */
+.notifySettings .settingsRow small { display: block; }
+.notifyReset { margin-left: 8px; padding: 1px 6px; font-size: 11px; }
+.notifyDigest select { margin-top: 6px; padding: 4px 6px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.notifyField { display: grid; gap: 4px; margin-top: 12px; }
+.notifyField > span { display: flex; align-items: center; font-size: 12px; }
+.notifyField textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 6px; background: transparent; color: inherit; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+.notifyField small, .notifyScenarios > small { color: #8da39f; font-size: 11px; line-height: 1.4; }
+.notifyScenarios { display: grid; gap: 4px; margin-top: 14px; }
+.notifyScenarios > strong { font-size: 12px; }
+.notifyScenarioTable { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 12px; }
+.notifyScenarioTable th { padding: 4px 6px; color: #8da39f; font-weight: 600; text-align: left; }
+.notifyScenarioTable td { padding: 4px 6px; border-top: 1px solid rgba(151, 181, 176, 0.1); overflow-wrap: anywhere; }
+.notifyScenarioTable td small { color: #8da39f; }
+.notifyScenarioTable th:nth-child(n+3), .notifyScenarioTable td:nth-child(n+3) { text-align: right; white-space: nowrap; }
+.notifyActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.notifyActions button { padding: 6px 12px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; font: inherit; }
+.notifyActions button:disabled { opacity: .4; cursor: default; }
+.notifyOk { color: #68ddc6; font-size: 12px; }

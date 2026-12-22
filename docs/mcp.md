@@ -102,7 +102,7 @@ The function `set_config` (switch "Change settings", off by default, same master
 
 Everything else cannot be changed through MCP: login, passwords, tokens, webhook and Gotify URLs and tokens, API keys, the MCP and OAuth switches, `ACTIONS_ENABLED`, paths and retention times. So an AI can never give itself more rights.
 
-- The changes take effect at once and are kept in `data/settings.json` (`SETTINGS_FILE`). They **override the env file**: while a setting is overridden, a later change in the env file has no effect. Settings > AI access lists every overridden setting with the env file value and a "Reset" button. `get_config` shows them too, and `set_config` with the value `null` returns a setting to the env file value.
+- The changes take effect at once and are kept in `data/settings.json` (`SETTINGS_FILE`). They **override the env file**: while a setting is overridden, a later change in the env file has no effect. Settings > AI access lists every overridden setting with the env file value and a "Reset" button. The notification settings can also be changed by hand in Settings > Notifications (same file). `get_config` shows them too, and `set_config` with the value `null` returns a setting to the env file value.
 - Wrong values are refused, and one wrong value in a call changes nothing.
 - Switching the function on, and Reset, need the app login (password or passkey), also with `AUTH_SCOPE=actions`. An AI cannot do either.
 - The settings file is not part of the backup.
