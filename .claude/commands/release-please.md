@@ -22,5 +22,7 @@ Then point to the Actions tab. This needs `workflow_dispatch` in `release-please
 ## merge
 
 1. Find the open release PR as in `status`. If there is none, stop and say so.
-2. Show its number and title (the new version) and merge it: `gh pr merge <n> -R paddy73-ch/crowdsec-map --squash --delete-branch`
-3. Tell the user that the release workflow now creates tag `vX.Y.Z` and builds the image tags `X.Y.Z`, `X.Y` and `latest`. Merging does not deploy to production.
+2. Show its number and title (the new version).
+3. Check the required checks: `gh pr view <n> -R paddy73-ch/crowdsec-map --json mergeStateStatus,statusCheckRollup`. A release PR opened by a bot often has no checks ("waiting for approval"). Then close and reopen it (`gh pr close <n>` then `gh pr reopen <n>`) to start them, wait until `mergeStateStatus` is `CLEAN`, and check again. Never use `--admin` to bypass the checks. If a check fails, stop and report.
+4. Merge it: `gh pr merge <n> -R paddy73-ch/crowdsec-map --squash --delete-branch`
+5. Tell the user that the release workflow now creates tag `vX.Y.Z` and builds the image tags `X.Y.Z`, `X.Y` and `latest`. Merging does not deploy to production.

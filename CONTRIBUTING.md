@@ -27,4 +27,6 @@ The `CI` workflow runs `pnpm audit --prod`, `pnpm lint`, `pnpm build` and `pnpm 
 
 Merge feature PRs into `main`. release-please opens or updates the "chore(main): release x.y.z" PR. Merging it creates tag `vX.Y.Z`, the GitHub release and the image tags `X.Y.Z`, `X.Y`, `latest`. Details are in the README section "Releases and Changelog".
 
+The release PR is opened by a bot, so its required checks (`PR title`, `Lint, build and test`) often show "waiting for approval" and do not start. Click **Approve workflows to run**, or close and reopen the PR; once all checks are green, squash-merge it. Never bypass the checks with admin rights.
+
 In Claude Code, `/release-please status` shows the current release and the open release PR, `/release-please create` re-runs the release workflow (Actions → Release → Run workflow does the same), and `/release-please merge` merges the release PR (see `.claude/commands/release-please.md`).
