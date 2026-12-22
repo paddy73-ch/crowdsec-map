@@ -4797,6 +4797,10 @@ html:lang(de) .homeInputs.passkeyForm button { justify-self: start; }
 .accountForm { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .accountForm button { grid-column: 1 / -1; justify-self: start; }
 .accountSignOut { grid-template-columns: auto; justify-content: start; }
+.accountSso { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.accountSso button { grid-column: 1 / -1; justify-self: stretch; }
+/* With a single sign-on button below, both sign-in buttons are equally wide. */
+.accountWithSso button { justify-self: stretch; }
 .usersColumns > .usersMessage { margin-top: 12px; display: block; }
 .usersRoles > small { display: block; margin-top: 4px; }
 .usersTable { gap: 0; }

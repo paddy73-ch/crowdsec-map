@@ -36,4 +36,4 @@ Admins können die Rolle jederzeit ändern (gilt sofort), ein neues Passwort set
 - Eine App über OAuth verbinden (Claude-App, siehe [mcp-de.md](mcp-de.md)) und Tokens verwalten braucht einen Admin.
 - Einstellungen, die ein KI-Client ändert (`set_config`), und die MCP-Tokens hängen nicht von der Benutzerliste ab; es gelten die Schalter unter `Einstellungen > KI-Zugang`.
 - Jedes Konto kann einen zweiten Schritt mit einer Authenticator-App einschalten, siehe [two-factor-de.md](two-factor-de.md).
-- Als Nächstes geplant: Anmeldung über einen Identity Provider (OIDC).
+- Anmeldung über einen Identity Provider (Pocket ID, Authentik, Authelia ...) mit Rollen aus dessen Gruppen: siehe [oidc-de.md](oidc-de.md).

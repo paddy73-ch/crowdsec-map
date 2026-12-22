@@ -5,7 +5,14 @@ import { t } from "../i18n/index.js";
 const roleLabel = (role) => ({ viewer: t("Viewer"), operator: t("Operator"), admin: t("Admin") })[role] || role;
 
 // Who is signed in, the login form, sign-out and the own password (users are managed in Settings > Users).
-export function AccountSettings({ auth, onAuthChanged }) {
+const ssoMessage = (result) => ({
+  denied: () => t("Single sign-on worked, but your account is in none of the groups that may use CrowdSec Map."),
+  expired: () => t("The single sign-on attempt expired or came from another browser. Please try again."),
+  failed: () => t("Single sign-on failed. The provider's answer was refused. Please try again."),
+  unreachable: () => t("The single sign-on provider cannot be reached.")
+})[result]?.();
+
+export function AccountSettings({ auth, onAuthChanged, ssoResult }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -13,7 +20,7 @@ export function AccountSettings({ auth, onAuthChanged }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(null);
+  const [message, setMessage] = useState(ssoMessage(ssoResult) ? { ok: false, text: ssoMessage(ssoResult) } : null);
 
   if (!auth?.authEnabled) return null;
   const user = auth.user;
@@ -64,19 +71,24 @@ export function AccountSettings({ auth, onAuthChanged }) {
     <div className="settingsGroup accountSettings">
       <strong>{t("Account")}</strong>
       {user ? (
-        <small>{t("Signed in as {name} ({role}).", { name: user.name, role: roleLabel(user.role) })}{user.builtin ? ` ${t("This is the login from the env file.")}` : ""}</small>
+        <small>{t("Signed in as {name} ({role}).", { name: user.name, role: roleLabel(user.role) })}{user.builtin ? ` ${t("This is the login from the env file.")}` : ""}{user.sso ? ` ${t("You signed in through single sign-on; your role comes from the provider's groups.")}` : ""}</small>
       ) : (
         <small>{auth.scope === "actions" ? t("Not signed in. Everyone can look; changes ask for a login.") : t("Not signed in.")}</small>
       )}
       {!user && (
-        <form className="homeInputs accountForm" onSubmit={signIn}>
+        <form className={auth.sso ? "homeInputs accountForm accountWithSso" : "homeInputs accountForm"} onSubmit={signIn}>
           <label><span>{t("User name")}</span><input type="text" value={username} autoComplete="username" maxLength={60} onChange={(event) => setUsername(event.target.value)} /></label>
           <label><span>{t("Password")}</span><input type="password" value={password} autoComplete="current-password" maxLength={200} onChange={(event) => setPassword(event.target.value)} /></label>
           {needsCode && <label className="accountCode"><span>{t("Code from your authenticator app (or a recovery code)")}</span><input type="text" value={code} autoComplete="one-time-code" maxLength={12} autoFocus onChange={(event) => setCode(event.target.value)} /></label>}
           <button type="submit" disabled={busy || !username.trim() || !password || (needsCode && !code.trim())}>{t("Sign in")}</button>
         </form>
       )}
-      {user && !user.builtin && (
+      {!user && auth.sso && (
+        <div className="homeInputs accountSso">
+          <button type="button" onClick={() => { window.location.href = "/api/auth/oidc/login"; }}>{auth.sso.label ? t("Sign in with {name}", { name: auth.sso.label }) : t("Sign in with single sign-on")}</button>
+        </div>
+      )}
+      {user && !user.builtin && !user.sso && (
         <form className="homeInputs accountForm" onSubmit={savePassword}>
           <label><span>{t("Current password")}</span><input type="password" value={current} autoComplete="current-password" maxLength={200} onChange={(event) => setCurrent(event.target.value)} /></label>
           <label><span>{t("New password")}</span><input type="password" value={next} autoComplete="new-password" maxLength={200} onChange={(event) => setNext(event.target.value)} /></label>

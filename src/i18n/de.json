@@ -807,5 +807,14 @@
  "· by {pattern}": "· durch {pattern}",
  "· now {value} · env file {envValue}": "· jetzt {value} · Env-Datei {envValue}",
  "π - Ctrl+Shift click or touch and hold for 3 seconds": "π - Strg+Umschalt+Klick oder 3 Sekunden gedrückt halten",
- "… and {count} more (MCP get_alerts lists them all)": "… und {count} weitere (MCP get_alerts listet alle auf)"
+ "… and {count} more (MCP get_alerts lists them all)": "… und {count} weitere (MCP get_alerts listet alle auf)",
+ "Single sign-on": "Single Sign-on",
+ "Sign in with {name}": "Mit {name} anmelden",
+ "Sign in with single sign-on": "Mit Single Sign-on anmelden",
+ "Single sign-on worked, but your account is in none of the groups that may use CrowdSec Map.": "Single Sign-on hat geklappt, aber dein Konto gehört zu keiner Gruppe, die CrowdSec Map nutzen darf.",
+ "The single sign-on attempt expired or came from another browser. Please try again.": "Der Single-Sign-on-Versuch ist abgelaufen oder kam aus einem anderen Browser. Bitte nochmals versuchen.",
+ "Single sign-on failed. The provider's answer was refused. Please try again.": "Single Sign-on ist fehlgeschlagen. Die Antwort des Anbieters wurde abgelehnt. Bitte nochmals versuchen.",
+ "The single sign-on provider cannot be reached.": "Der Single-Sign-on-Anbieter ist nicht erreichbar.",
+ "You signed in through single sign-on; your role comes from the provider's groups.": "Du hast dich per Single Sign-on angemeldet; deine Rolle kommt aus den Gruppen des Anbieters.",
+ "Single sign-on is on. Accounts that signed in through the provider appear here; their role comes from the provider's groups at every sign-in. Deleting one only signs them out: they can sign in again.": "Single Sign-on ist an. Konten, die sich über den Anbieter angemeldet haben, erscheinen hier; ihre Rolle kommt bei jeder Anmeldung aus den Gruppen des Anbieters. Löschen meldet nur ab: Sie können sich wieder anmelden."
 }

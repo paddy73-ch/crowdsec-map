@@ -24,7 +24,7 @@ CrowdSec Map is an unofficial, open-source Docker dashboard that turns CrowdSec 
 - Say **unofficial community project**. It is not affiliated with or endorsed by CrowdSec.
 - Say **self-hosted dashboard**, not SIEM or replacement for CrowdSec.
 - Do not promise that every alert has accurate geolocation; it depends on the source data and GeoIP fallback.
-- When comparing with other dashboards, state only what you have checked in their documentation, and name their strengths too (for example crowdsec-web-ui: OIDC, several instances, more languages).
+- When comparing with other dashboards, state only what you have checked in their documentation, and name their strengths too (for example crowdsec-web-ui: several instances, more languages).
 - Say that the project was built with AI assistance when asked; some communities require it.
 - Use a screenshot or recording with anonymized/public-safe data only.
 

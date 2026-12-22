@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import { authMiddleware, isAuthEnabled, isOpenRequest } from "./auth.js";
 import { authRouter } from "./authRoutes.js";
+import { oidcProblems, oidcRouter } from "./oidc.js";
 import { usersRouter } from "./usersRoutes.js";
 import { mcpRouter } from "./mcpRoutes.js";
 import { oauthRouter } from "./mcpOAuth.js";
@@ -49,6 +50,7 @@ app.set("trust proxy", config.trustProxy);
 app.disable("x-powered-by");
 app.use(authMiddleware());
 app.use(authRouter);
+app.use(oidcRouter);
 app.use(usersRouter);
 app.use(oauthRouter);
 app.use(mcpRouter);
@@ -600,6 +602,11 @@ app.listen(config.port, async () => {
   }
   if (config.authScope === "all" && (totpEnabled(BUILTIN_ID) || (await listUsers()).some((user) => user.totp))) {
     console.warn("Two-factor is on for an account, but AUTH_SCOPE=all asks for the login with the browser's password prompt, which cannot take a code. Set AUTH_SCOPE=actions, or switch two-factor off (docs/two-factor.md).");
+  }
+  if (config.oidcIssuer) {
+    const problems = oidcProblems();
+    if (problems.length) console.warn(`Single sign-on (OIDC_ISSUER is set) is off. Missing: ${problems.join("; ")}.`);
+    else console.log(`Single sign-on is on (${config.oidcIssuer}). Return address: ${config.oidcRedirectUrl || `${config.appUrl}/api/auth/oidc/callback`}`);
   }
   if ((config.authUser && !config.authPassword) || (!config.authUser && config.authPassword)) {
     console.warn("AUTH_USER and AUTH_PASSWORD must both be set for Basic Auth; it is disabled.");

@@ -3,6 +3,7 @@ import { isAuthEnabled } from "./auth.js";
 import { config } from "./config.js";
 import { listPasskeys, removePasskeysOf } from "./passkeys.js";
 import { BUILTIN_ID, MAX_USERS, MIN_PASSWORD_LENGTH, ROLES, createUser, findUserById, listUsers, removeUser, setTotpRecord, updateUser } from "./users.js";
+import { oidcEnabled } from "./oidc.js";
 import { removeTotp, totpEnabled } from "./totp.js";
 
 // Settings > Users (admins only, enforced in server/auth.js).
@@ -37,6 +38,7 @@ usersRouter.get("/api/users", route(async (_request, response) => {
     maxUsers: MAX_USERS,
     minPasswordLength: MIN_PASSWORD_LENGTH,
     scope: config.authScope,
+    sso: oidcEnabled(),
     // The login from the env file: always an admin, cannot be changed here.
     builtin: { id: BUILTIN_ID, name: config.authUser || "token", role: "admin", builtin: true, passkeys: await countFor(BUILTIN_ID), totp: totpEnabled(BUILTIN_ID), passwordLogin: Boolean(config.authUser && config.authPassword), tokenLogin: Boolean(config.authToken) },
     users: withCounts,

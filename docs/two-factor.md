@@ -54,4 +54,4 @@ With `AUTH_SCOPE=all` the browser's own password prompt appears before the page 
 
 - The secret and the hashes of the unused recovery codes live in `data/users.json` (`USERS_FILE`, file mode 600), next to the password hashes. Recovery codes are stored as SHA-256 hashes; the TOTP secret has to be readable by the app, so protect the file like the env file. It is **not** part of the [backup](backup.md).
 - Keep the server clock right (NTP), codes depend on it.
-- Planned next: sign-in through an identity provider (OIDC).
+- Accounts that sign in through an identity provider ([oidc.md](oidc.md)) use the provider's second step; this one is not offered to them.

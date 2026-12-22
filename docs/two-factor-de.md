@@ -54,4 +54,4 @@ Mit `AUTH_SCOPE=all` erscheint die Passwortabfrage des Browsers, bevor die Seite
 
 - Das Geheimnis und die Hashes der unbenutzten Wiederherstellungscodes liegen in `data/users.json` (`USERS_FILE`, Dateirechte 600), neben den Passwort-Hashes. Wiederherstellungscodes werden als SHA-256-Hash gespeichert; das TOTP-Geheimnis muss für die App lesbar sein, schütze die Datei also wie die Env-Datei. Sie ist **nicht** Teil des [Backups](backup-de.md).
 - Halte die Serveruhr richtig (NTP), die Codes hängen davon ab.
-- Als Nächstes geplant: Anmeldung über einen Identity Provider (OIDC).
+- Konten, die sich über einen Identity Provider anmelden ([oidc-de.md](oidc-de.md)), nutzen dessen zweiten Schritt; dieser hier wird ihnen nicht angeboten.

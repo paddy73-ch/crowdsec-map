@@ -51,7 +51,13 @@ export function App() {
   const [theme, setTheme] = useState(readStoredTheme);
   const [view, setView] = useState("live");
   const [hiddenMenuOpen, setHiddenMenuOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  // Return from single sign-on: /?sso=<result>. A failure opens Settings so the reason is visible.
+  const [ssoResult] = useState(() => {
+    const result = new URLSearchParams(window.location.search).get("sso") || "";
+    if (result) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    return result;
+  });
+  const [settingsOpen, setSettingsOpen] = useState(() => Boolean(ssoResult) && ssoResult !== "ok");
   const [settingsTab, setSettingsTab] = useState("settings");
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [updateStatus, setUpdateStatus] = useState(null);
@@ -247,7 +253,7 @@ export function App() {
         ) : (
           <DecisionsView canBan={Boolean(data?.actionsEnabled && data?.allowlistEnabled)} demoMode={Boolean(data?.demoMode)} onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
-        {settingsOpen && <LazyModal onClose={() => setSettingsOpen(false)}><SettingsModal auth={auth} onAuthChanged={refreshAuth} initialTab={settingsTab} updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></LazyModal>}
+        {settingsOpen && <LazyModal onClose={() => setSettingsOpen(false)}><SettingsModal ssoResult={ssoResult} auth={auth} onAuthChanged={refreshAuth} initialTab={settingsTab} updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></LazyModal>}
         {changelogOpen && <LazyModal onClose={() => setChangelogOpen(false)}><ChangelogModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onClose={() => setChangelogOpen(false)} /></LazyModal>}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>

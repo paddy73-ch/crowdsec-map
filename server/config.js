@@ -22,6 +22,19 @@ export const config = {
   webauthnRpId: process.env.WEBAUTHN_RP_ID || "",
   webauthnOrigin: process.env.WEBAUTHN_ORIGIN || "",
   authScope: process.env.AUTH_SCOPE === "actions" ? "actions" : "all",
+  // Single sign-on through an OpenID Connect provider (Authelia, Authentik, Keycloak ...), see server/oidc.js.
+  // Off unless issuer, client and at least one group list are set.
+  oidcIssuer: process.env.OIDC_ISSUER || "",
+  oidcClientId: process.env.OIDC_CLIENT_ID || "",
+  oidcClientSecret: process.env.OIDC_CLIENT_SECRET || "",
+  oidcRedirectUrl: process.env.OIDC_REDIRECT_URL || "",
+  oidcScopes: process.env.OIDC_SCOPES || "openid profile email groups",
+  oidcGroupsClaim: process.env.OIDC_GROUPS_CLAIM || "groups",
+  oidcAdminGroups: parseList(process.env.OIDC_ADMIN_GROUPS || ""),
+  oidcOperatorGroups: parseList(process.env.OIDC_OPERATOR_GROUPS || ""),
+  oidcViewerGroups: parseList(process.env.OIDC_VIEWER_GROUPS || ""),
+  oidcButtonLabel: (process.env.OIDC_BUTTON_LABEL || "").slice(0, 40),
+  oidcAllowHttp: parseBoolean(process.env.OIDC_ALLOW_HTTP, false),
   // MCP server for AI assistants (read-only), see server/mcp.js. Switched on in Settings > AI access (MCP).
   mcpFile: process.env.MCP_FILE || "data/mcp.json",
   // OAuth for the MCP endpoint (Claude app as connector). Extra allowed return addresses, comma separated.

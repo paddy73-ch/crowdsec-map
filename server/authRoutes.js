@@ -12,6 +12,7 @@ import {
   verifyRegistration
 } from "./passkeys.js";
 import { changeOwnPassword, getTotpRecord, roleRank, sessionVersionOf, setTotpRecord } from "./users.js";
+import { oidcEnabled, oidcLabel } from "./oidc.js";
 import { checkSecondFactor, confirmSetup, removeTotp, replaceRecoveryCodes, startSetup, totpEnabled, totpStatus } from "./totp.js";
 
 // Login status and passkey management. See server/passkeys.js.
@@ -37,6 +38,8 @@ function requireLoginEnabled() {
 // Two-factor needs a way to ask for the code: the login form. The browser's own password
 // prompt (AUTH_SCOPE=all, Basic Auth) cannot, so there it is not offered.
 function totpAvailable(user) {
+  // A single sign-on account has its second step at the provider.
+  if (user.sso) return false;
   if (config.authScope === "all") return false;
   if (user.builtin) return Boolean(config.authUser && config.authPassword);
   return true;
@@ -79,7 +82,7 @@ authRouter.get("/api/auth/status", route(async (request, response) => {
     scope: config.authScope,
     loggedIn: authorized,
     // Who is logged in. Without a login set up everyone counts as admin.
-    user: user ? { name: user.name, role: user.role, builtin: Boolean(user.builtin) } : null,
+    user: user ? { name: user.name, role: user.role, builtin: Boolean(user.builtin), sso: Boolean(user.sso) } : null,
     role: isAuthEnabled() ? user?.role || null : "admin",
     // Whether the app should offer ban/unban/allowlist buttons. Visitors who are not
     // logged in yet still see them (pressing one asks for the login).
@@ -87,6 +90,8 @@ authRouter.get("/api/auth/status", route(async (request, response) => {
     sessionLogin: user?.via === "session",
     // Two-factor (TOTP) of the signed-in account. `available` is false where it cannot work.
     totp: user && user.via !== "token" ? { ...totpStatus(user.id), available: totpAvailable(user) } : null,
+    // Single sign-on button of the login form (null when it is not set up).
+    sso: oidcEnabled() ? { label: oidcLabel() } : null,
     secureContext: request.secure,
     passkeyCount: (await listPasskeys()).length,
     // Own passkeys, only shown to someone who is logged in.
@@ -192,15 +197,22 @@ async function endOtherSessions(id) {
   await setTotpRecord(id, record, { endSessions: true });
 }
 
+// A passkey would let someone in after the provider took their group away, so SSO accounts get none.
+function refuseSso(request) {
+  if (request.user?.sso) throw Object.assign(new Error("Single sign-on accounts sign in through the provider and cannot add passkeys."), { status: 400 });
+}
+
 authRouter.post("/api/auth/passkey/register/options", json, route(async (request, response) => {
   requireActionHeader(request);
   requireLoginEnabled();
+  refuseSso(request);
   response.json(await registrationOptions(request, request.user?.name));
 }));
 
 authRouter.post("/api/auth/passkey/register/verify", json, route(async (request, response) => {
   requireActionHeader(request);
   requireLoginEnabled();
+  refuseSso(request);
   response.json({ ok: true, passkey: await verifyRegistration(request, request.body || {}, request.user?.id) });
 }));
 
