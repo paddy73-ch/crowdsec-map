@@ -28,7 +28,7 @@ Admins can change a role at any time (it applies at once), set a new password (t
 - **With `AUTH_SCOPE=all`** (default) the browser shows its password prompt before the page loads. Type any user name and password there, including those of the users you added, so `AUTH_USER` and `AUTH_PASSWORD` must be set. A browser cannot sign out of that prompt; use a private window to try another user.
 - **Passkeys** belong to the user who added them (`Settings > Settings > Passkeys`). They need HTTPS with a domain name, see the [README](../README.md#login).
 - **Scripts** keep using `AUTH_TOKEN` (always admin). A user can also be used with HTTP Basic Auth.
-- Too many wrong passwords from one address lock that address for five minutes.
+- Too many wrong passwords from one address lock that address for five minutes. Behind a reverse proxy set `TRUST_PROXY`, otherwise all visitors share the proxy address.
 
 ## Good to know
 

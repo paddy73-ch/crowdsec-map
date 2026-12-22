@@ -122,3 +122,13 @@ test("under AUTH_SCOPE=actions anonymous visitors still read and a login form ne
   assert.equal((await run(settings, { path: "/api/actions/ban", method: "POST" })).status, 401);
   assert.equal((await run(settings, { path: "/api/auth/login", method: "POST" })).passed, true);
 });
+
+test("unknown names go through the same password check as known ones", async () => {
+  resetFailuresForTests();
+  const all = { ...settings, authScope: "all" };
+  const ghost = await run(all, { headers: { authorization: basic("nobody", "whatever-password") } });
+  assert.equal(ghost.status, 401);
+  assert.match(ghost.headers["WWW-Authenticate"], /^Basic/);
+  const long = await run(all, { headers: { authorization: basic("lena", "x".repeat(5000)) } });
+  assert.equal(long.status, 401);
+});

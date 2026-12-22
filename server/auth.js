@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { config } from "./config.js";
 import { SESSION_COOKIE, hasPasskeysLoaded, readCookie, readSession } from "./passkeys.js";
-import { BUILTIN_ID, findUserById, findUserByName, roleRank, verifyPassword } from "./users.js";
+import { BUILTIN_ID, DUMMY_HASH, findUserById, findUserByName, roleRank, verifyPassword } from "./users.js";
 
 // Optional access protection for the whole app (pages and API).
 // Off by default. Ways to log in, any one is enough:
@@ -127,11 +127,18 @@ const managedUser = (user, via) => ({ id: user.id, name: user.name, role: user.r
 // Returns the user or null. Wrong attempts are counted per address and name.
 export async function checkLogin(name, password, address, settings = config) {
   if (isLocked(`ip:${address}`, `user:${String(name).toLowerCase()}`)) return null;
+  if (String(password).length > 200 || String(name).length > 100) {
+    recordFailure(address, String(name).slice(0, 100));
+    return null;
+  }
   if (settings.authUser && settings.authPassword && safeEqual(name, settings.authUser) && safeEqual(password, settings.authPassword)) {
     return builtinAdmin(settings, "password");
   }
   const user = findUserByName(name);
-  if (user && (cachedPassword(user, password) || await verifyPassword(password, user.passwordHash))) {
+  if (user && cachedPassword(user, password)) return managedUser(user, "password");
+  // An unknown name costs the same time as a wrong password, so names cannot be probed.
+  const ok = await verifyPassword(password, user ? user.passwordHash : DUMMY_HASH);
+  if (user && ok) {
     rememberPassword(user, password);
     return managedUser(user, "password");
   }
@@ -164,13 +171,10 @@ export function identify(request, settings = config) {
   if (settings.authUser && settings.authPassword && isAuthorized(authorization, "", { authUser: settings.authUser, authPassword: settings.authPassword })) {
     return { user: builtinAdmin(settings, "password") };
   }
-  const user = findUserByName(basic.name);
-  if (!user) {
-    recordFailure(request.ip || "", basic.name);
-    return {};
-  }
   if (isLocked(`ip:${request.ip || ""}`, `user:${basic.name.toLowerCase()}`)) return {};
-  if (cachedPassword(user, basic.password)) return { user: managedUser(user, "password") };
+  const user = findUserByName(basic.name);
+  if (user && cachedPassword(user, basic.password)) return { user: managedUser(user, "password") };
+  // Known or not, the password is checked (see checkLogin), so the answer takes equally long.
   return { pending: basic };
 }
 

@@ -20,6 +20,8 @@ const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
 const scryptAsync = promisify(scrypt);
 
 let state = null;
+// Set when the file exists but could not be read: saving then would overwrite users that are still in it.
+let loadFailed = "";
 let writeQueue = Promise.resolve();
 
 export function roleRank(role) {
@@ -37,17 +39,26 @@ export async function loadUsers(file = config.usersFile) {
     state = {
       users: (Array.isArray(parsed.users) ? parsed.users : []).filter((user) => user && typeof user.id === "string" && typeof user.name === "string" && typeof user.passwordHash === "string" && ROLES.includes(user.role))
     };
-  } catch {
+  } catch (error) {
     state = { users: [] };
+    if (error.code !== "ENOENT") {
+      loadFailed = error.message;
+      console.error(`Users file ${file} could not be read (${error.message}). Users cannot be changed until it is fixed; the built-in login still works.`);
+    }
   }
   return state;
 }
 
 export function resetUserState() {
   state = null;
+  loadFailed = "";
 }
 
+// A hash nobody knows the password of, checked for unknown user names so they take as long as known ones.
+export const DUMMY_HASH = `scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$${randomBytes(16).toString("base64url")}$${randomBytes(SCRYPT.keylen).toString("base64url")}`;
+
 function save(file = config.usersFile) {
+  if (loadFailed) return Promise.reject(userError("The users file could not be read at startup, so it is not overwritten. Fix or remove it and restart.", 500));
   writeQueue = writeQueue.then(async () => {
     await mkdir(path.dirname(file), { recursive: true });
     const temp = `${file}.tmp`;

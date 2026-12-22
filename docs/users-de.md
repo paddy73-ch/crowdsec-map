@@ -28,7 +28,7 @@ Admins können die Rolle jederzeit ändern (gilt sofort), ein neues Passwort set
 - **Mit `AUTH_SCOPE=all`** (Standard) zeigt der Browser seine Passwortabfrage, bevor die Seite lädt. Dort lassen sich beliebige Benutzernamen und Passwörter eingeben, auch die der angelegten Benutzer. Dafür müssen `AUTH_USER` und `AUTH_PASSWORD` gesetzt sein. Aus dieser Abfrage kann sich ein Browser nicht abmelden; für einen anderen Benutzer ein privates Fenster nutzen.
 - **Passkeys** gehören dem Benutzer, der sie hinzugefügt hat (`Einstellungen > Einstellungen > Passkeys`). Sie brauchen HTTPS mit Domainnamen, siehe [README](../README.md#login).
 - **Skripte** nutzen weiterhin `AUTH_TOKEN` (immer Admin). Ein Benutzer funktioniert auch mit HTTP Basic Auth.
-- Zu viele falsche Passwörter von einer Adresse sperren diese Adresse für fünf Minuten.
+- Zu viele falsche Passwörter von einer Adresse sperren diese Adresse für fünf Minuten. Hinter einem Reverse Proxy `TRUST_PROXY` setzen, sonst teilen alle Besucher die Adresse des Proxys.
 
 ## Gut zu wissen
 
