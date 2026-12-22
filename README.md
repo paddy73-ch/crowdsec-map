@@ -1,10 +1,24 @@
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Donate-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/paddy73.ch)
-
 # CrowdSec Map
 
-CrowdSec Map is a small Docker web app that visualizes CrowdSec alerts and decisions on a live world map. It shows attack origins, active bans, countries, source IPs, scenarios, and a compact timeline for recent activity.
+**A self-hosted dashboard for CrowdSec: a live attack map, your own honeypot, and an AI assistant you can ask about your bans.**
 
-> See where your CrowdSec detections come from, spot patterns at a glance, and investigate a suspicious IP without leaving your dashboard.
+CrowdSec Map visualizes CrowdSec alerts and decisions on a live world map. It shows attack origins, active bans, countries, source IPs, scenarios, and a compact timeline, and lets you investigate a suspicious IP without leaving the page. One Docker container, no extra database.
+
+[**Try the live demo**](https://crowdsec-map-demo.paddy73.ch) · [Run it in minutes](#run-it-in-minutes) · [Unraid](docs/unraid.md) · [Deutsch](docs/installation-de.md)
+
+![CrowdSec Map dashboard](docs/images/crowdsec-map-dashboard.png)
+
+## Why CrowdSec Map
+
+- **Live map and investigation:** alerts on a world map, filters, rankings, a timeline and an IP investigation against your own read-only logs.
+- **Honeypot view:** hits on your own honeypot get their own origin and colour, and a Honeypot tab lists the passwords and commands attackers tried (from a Cowrie log). See [docs/honeypot.md](docs/honeypot.md).
+- **Ask an AI about your bans (MCP):** optional, off by default and read-only until you allow more. Works with the Claude app through OAuth, with tokens, an audit log and per-function switches. See [AI access (MCP)](#ai-access-mcp).
+- **Decisions kept apart from alerts:** blocklist entries do not inflate the picture of real attacks. Bans are grouped per IP, with temporary allowlisting.
+- **Fits a homelab:** ban notifications (webhook, Gotify), Prometheus metrics with a ready Grafana dashboard, passkey login, backup, and a Diagnostics page that tells you what is misconfigured. Guides for Docker, Proxmox/LXC, Unraid and Home Assistant.
+
+### Other CrowdSec dashboards
+
+CrowdSec Map is one of several community dashboards. [crowdsec-web-ui](https://github.com/TheDuffman85/crowdsec-web-ui) is a larger project with OIDC single sign-on, support for several CrowdSec instances, more notification channels and more interface languages. Pick it if you need those. Pick CrowdSec Map if the live map, the honeypot view or the AI access matter to you.
 
 > **Security:** CrowdSec Map shows attacker IPs, your public IP and your hosts, and can delete decisions. Do not expose it to the internet as is. Run it only on a trusted LAN or behind a reverse proxy with authentication (for example Authelia), or enable the built-in login with `AUTH_USER` + `AUTH_PASSWORD` or `AUTH_TOKEN` (see [Login](#login)).
 
@@ -17,8 +31,6 @@ Try the [public CrowdSec Map demo](https://crowdsec-map-demo.paddy73.ch). It use
 This recording uses live CrowdSec alert data. The protected target IP is masked.
 
 - [60-second silent demo](docs/demo-assets/crowdsec-map-live-demo-masked.mov)
-
-![CrowdSec Map dashboard](docs/images/crowdsec-map-dashboard.png)
 
 ## Run it in minutes
 
@@ -425,6 +437,10 @@ http://localhost:8088/api/attacks
 ## Attribution
 
 IP geolocation data: [IP Geolocation by DB-IP](https://db-ip.com) (IP to City Lite, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+
+## Support the project
+
+CrowdSec Map is free and open source. If it saves you time, you can [buy me a coffee](https://www.buymeacoffee.com/paddy73.ch).
 
 ## License
 
