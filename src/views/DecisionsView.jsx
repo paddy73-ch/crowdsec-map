@@ -300,11 +300,11 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search, e.g. origin=capi or scenario=/http-.*/i" title="Field filters: value, scope, country, scenario, origin, duration, until. Regex: /pattern/i" />
           <button type="submit">Search</button>
         </form>
-        <div className="decisionsTools">
+        <div className={`decisionsTools${canBan ? " withBan" : ""}`}>
           <SavedSearchesMenu state={searches} update={updateSearches} current={{ query: appliedQuery, origin: originFilter }} onApply={applySavedSearch} />
-          <button type="button" className="exportToggle" title="Download all decisions of the current search as a JSON file" onClick={exportDecisions} disabled={!decisions}><Download size={16} /> Export JSON</button>
+          <button type="button" className="exportToggle" title="Download all decisions of the current search as a JSON file" onClick={exportDecisions} disabled={!decisions}><Download size={16} /> Export</button>
+          {canBan && <button type="button" className="banIpToggle" aria-expanded={banOpen} onClick={() => setBanOpen((value) => !value)}><ShieldBan size={16} /> Ban IP</button>}
         </div>
-        {canBan && <button type="button" className="banIpToggle" aria-expanded={banOpen} onClick={() => setBanOpen((value) => !value)}><ShieldBan size={16} /> Ban IP</button>}
       </div>
       {exportError && <div className="warning">export: {exportError}</div>}
       {canBan && banOpen && <BanIpForm demo={demoMode} onDone={() => loadDecisions(true)} />}

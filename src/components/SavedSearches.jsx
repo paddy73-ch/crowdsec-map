@@ -56,13 +56,13 @@ export function SavedSearchesMenu({ state, update, current, onApply }) {
   return (
     <div className="savedSearches" ref={rootRef}>
       <button type="button" className="savedSearchesToggle" aria-expanded={open} aria-haspopup="true" title="Saved searches" onClick={() => setOpen((value) => !value)}>
-        <Bookmark size={16} /> Saved{state.saved.length ? ` (${state.saved.length})` : ""}
+        <Bookmark size={16} /> Saved
       </button>
       {open && (
         <div className="savedSearchesMenu" role="dialog" aria-label="Saved searches">
           <form className="savedSearchesSave" onSubmit={save}>
-            <input value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder={isEmptySearch(current) ? "Search first, then save it" : "Name for the current search"} aria-label="Name for the current search" disabled={isEmptySearch(current)} />
-            <button type="submit" disabled={!name.trim() || isEmptySearch(current)}>Save</button>
+            <input value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder={isEmptySearch(current) ? "Search first, then save it" : "Name for this search"} aria-label="Name for the current search" disabled={isEmptySearch(current)} />
+            <button type="submit" disabled={!name.trim() || isEmptySearch(current)}>Save search</button>
           </form>
           <strong className="savedSearchesHeading">Saved</strong>
           {state.saved.length === 0 && <p className="savedSearchesEmpty">No saved searches yet.</p>}

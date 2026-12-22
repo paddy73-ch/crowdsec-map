@@ -4662,8 +4662,13 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
 .banIpPanel .whitelistAddForm input[aria-label="Ban reason"] { flex: 1 1 200px; }
 
 /* Saved searches and JSON export */
-.decisionsTools { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.savedSearches { position: relative; }
+.decisionsTools { position: relative; display: grid; grid-template-columns: repeat(2, 120px); gap: 8px; }
+.decisionsTools.withBan { grid-template-columns: repeat(3, 120px); }
+.decisionsControls .decisionsTools button,
+.decisionsControls .savedSearches > button { width: 100%; white-space: nowrap; }
+.decisionsControls .savedSearchesMenu button { width: auto; }
+.decisionsControls .savedSearchesMenu .savedSearchesItem { width: 100%; }
+.savedSearches { position: relative; min-width: 0; }
 .decisionsControls .savedSearchesToggle,
 .decisionsControls .exportToggle { white-space: nowrap; }
 .savedSearchesMenu {
@@ -4719,9 +4724,8 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
 .eventExport { margin-left: 12px; }
 .eventExport:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 620px) {
-  .decisionsTools { display: grid; grid-template-columns: 1fr 1fr; }
-  .decisionsControls .decisionsTools button { width: 100%; }
-  .decisionsControls .savedSearchesMenu button { width: auto; }
-  .decisionsControls .savedSearchesMenu .savedSearchesItem { width: 100%; }
+  .decisionsTools { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .decisionsTools.withBan { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .decisionsControls .decisionsTools button { padding: 0 8px; }
   .savedSearchesMenu { position: fixed; left: 14px; right: 14px; top: auto; width: auto; bottom: 70px; }
 }
