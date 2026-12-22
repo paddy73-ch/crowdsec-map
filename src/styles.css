@@ -8,8 +8,7 @@
 }
 
 /* Interactive live drill-downs */
-@media (min-width: 901px) {
-  .bouncerCard {
+.bouncerCard {
   border: 1px solid rgba(151, 181, 176, 0.15);
   border-radius: 8px;
   padding: 10px 12px;
@@ -33,6 +32,7 @@
 .themeLight .bouncerCard { background: rgba(255, 255, 255, 0.7); }
 .themeLight .bouncerCardWarn { background: rgba(255, 214, 216, 0.6); }
 
+@media (min-width: 901px) {
 .mapStage {
     grid-template-rows: auto auto auto auto auto auto;
     height: 100dvh;
