@@ -4660,3 +4660,62 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
 .decisionsControls .banIpToggle { white-space: nowrap; }
 .banIpPanel { display: grid; gap: 8px; }
 .banIpPanel .whitelistAddForm input[aria-label="Ban reason"] { flex: 1 1 200px; }
+
+/* Saved searches and JSON export */
+.decisionsTools { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.savedSearches { position: relative; }
+.decisionsControls .savedSearchesToggle,
+.decisionsControls .exportToggle { white-space: nowrap; }
+.savedSearchesMenu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(360px, calc(100vw - 28px));
+  max-height: 70vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 6px;
+  border: 1px solid rgba(151, 181, 176, 0.25);
+  border-radius: 8px;
+  padding: 10px;
+  color: #dceae7;
+  background: #0c181c;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+.savedSearchesMenu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.savedSearchesMenu li { display: flex; align-items: center; gap: 4px; }
+.savedSearchesSave { display: flex; gap: 6px; }
+.savedSearchesMenu .savedSearchesSave input { flex: 1; min-width: 0; min-height: 34px; border: 1px solid rgba(151, 181, 176, 0.18); border-radius: 7px; padding: 0 10px; color: #dceae7; background: #0a1417; font: inherit; font-size: 13px; }
+.savedSearchesHeading { margin-top: 4px; color: #78918d; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+.savedSearchesEmpty { margin: 0; color: #78918d; font-size: 12px; }
+.decisionsControls .savedSearchesMenu button { min-height: 32px; }
+.decisionsControls .savedSearchesMenu .savedSearchesItem {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-content: stretch;
+  justify-items: start;
+  gap: 1px;
+  padding: 4px 8px;
+  border-color: transparent;
+  color: #dceae7;
+  background: transparent;
+  font-weight: 700;
+  text-align: left;
+}
+.decisionsControls .savedSearchesMenu .savedSearchesItem:hover { border-color: rgba(104, 221, 198, 0.4); }
+.savedSearchesItem span,
+.savedSearchesItem small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.savedSearchesItem small { color: #8da39f; font-size: 11px; font-weight: 500; }
+.decisionsControls .savedSearchesMenu .savedSearchesRemove { min-height: 28px; width: 28px; padding: 0; color: #8da39f; border-color: transparent; background: transparent; }
+.decisionsControls .savedSearchesMenu .savedSearchesRemove:hover { color: #ff8f8f; }
+.themeLight .savedSearchesMenu { color: #122321; background: #fff; border-color: rgba(39, 87, 82, 0.2); }
+.themeLight .savedSearchesMenu .savedSearchesSave input { color: #122321; background: #f4f8f7; }
+.themeLight .decisionsControls .savedSearchesMenu .savedSearchesItem { color: #122321; }
+.eventExport { margin-left: 12px; }
+.eventExport:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 620px) {
+  .decisionsTools { display: grid; grid-template-columns: 1fr 1fr; }
+  .savedSearchesMenu { position: fixed; left: 14px; right: 14px; top: auto; width: auto; bottom: 70px; }
+}

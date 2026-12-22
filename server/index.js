@@ -29,7 +29,7 @@ import { groupCounts } from "./normalize.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { seedDemoData } from "./demoData.js";
 import { demoAllowlists, excludedDemoIps, readDemoState, simulateDemoAction } from "./demoState.js";
-import { readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
+import { readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview, readDecisionExport, readDemoDecisionExport } from "./sources.js";
 import { trackBans } from "./banTracker.js";
 import { notifyNewBans } from "./banNotify.js";
 import { startBanNotifyWatcher } from "./banNotifyWatcher.js";
@@ -316,6 +316,27 @@ function decisionRequestOptions(request) {
     limit: request.query.limit
   };
 }
+
+// JSON download of all decisions matching the search and origin filter (every decision, no paging).
+app.get("/api/export/decisions", async (request, response) => {
+  try {
+    const options = { search: request.query.search, origin: request.query.origin, sort: request.query.sort, direction: request.query.direction };
+    const result = config.demoMode
+      ? await readDemoDecisionExport({ ...options, excludeIps: excludedDemoIps(readDemoState(request)) })
+      : await readDecisionExport(options);
+    response.set("Content-Disposition", `attachment; filename="crowdsec-decisions-${new Date().toISOString().slice(0, 10)}.json"`);
+    response.json({
+      exportedAt: new Date().toISOString(),
+      cachedAt: result.cachedAt,
+      filter: { search: String(options.search || ""), origin: String(options.origin || "") },
+      total: result.total,
+      count: result.items.length,
+      decisions: result.items
+    });
+  } catch (error) {
+    response.status(error.name === "DecisionQueryError" ? 400 : 500).json({ error: error.message });
+  }
+});
 
 app.get("/api/honeypot", async (request, response) => {
   try {

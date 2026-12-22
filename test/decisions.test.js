@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildDecisionOverview, buildDecisionPredicates, filterDecisions } from "../server/sources.js";
+import { buildDecisionOverview, buildDecisionPredicates, filterDecisions, selectDecisions } from "../server/sources.js";
 
 const items = [
   { ip: "1.2.3.4", scope: "Ip", country: "DE", scenario: "crowdsecurity/ssh-bf", origin: "crowdsec", duration: "3h" },
@@ -208,4 +208,12 @@ test("DECISIONS_GROUPABLE_ORIGINS groups only the listed origins", async () => {
   } finally {
     config.decisionsGroupableOrigins = previous;
   }
+});
+
+test("selectDecisions returns every matching decision for the export, ungrouped and sorted", () => {
+  const all = [...items, { ip: "1.2.3.4", scope: "Ip", country: "DE", scenario: "http-probing", origin: "crowdsec", duration: "1h" }];
+  assert.equal(selectDecisions(all, {}).sorted.length, 3);
+  assert.equal(selectDecisions(all, { search: "country=DE" }).sorted.length, 2);
+  assert.equal(selectDecisions(all, { search: "country=DE", origin: "cscli" }).sorted.length, 0);
+  assert.deepEqual(selectDecisions(all, { sort: "scenario", direction: "desc" }).sorted.map((item) => item.scenario), ["http-probing", "http-probing", "crowdsecurity/ssh-bf"]);
 });
