@@ -68,12 +68,12 @@ export function DiagnosticsSettings() {
                   <span>
                     <strong>{check.label}</strong>
                     <small>{check.detail}</small>
+                    {check.action && confirm && <small>Removes permanently: {check.action.names.join(", ")}</small>}
                     {check.action && (
-                      <span className="diagnosticsActions">
+                      <span className="homeInputs diagnosticsActions">
                         {!confirm
                           ? <button type="button" disabled={busy || !check.action.enabled} title={check.action.hint} onClick={() => setState((current) => ({ ...current, confirm: true }))}>{check.action.label}</button>
                           : <>
-                              <small>Removes permanently: {check.action.names.join(", ")}</small>
                               <button type="button" disabled={busy} onClick={cleanup}>Yes, remove</button>
                               <button type="button" disabled={busy} onClick={() => setState((current) => ({ ...current, confirm: false }))}>Cancel</button>
                             </>}
