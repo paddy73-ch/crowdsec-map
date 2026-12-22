@@ -551,6 +551,12 @@ function toCountItems(counts) {
     .slice(0, 12);
 }
 
+// Every scenario name stored in the history (as long as it is kept, HISTORY_RETENTION_DAYS).
+export async function readHistoryScenarios() {
+  const database = await getHistoryDatabase();
+  return database.prepare("SELECT DISTINCT scenario FROM alerts").all().map((row) => row.scenario);
+}
+
 export function isIpAddress(value) {
   const parts = String(value || "").split(".");
   return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
