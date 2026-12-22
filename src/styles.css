@@ -4608,6 +4608,15 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
   .honeypotSummary {
     grid-template-columns: 1fr 1fr;
   }
+
+  /* "84 (13 ok)" is wider than the tile: label above, number below (as in the Decisions summary), so the label is not cut off. */
+  .honeypotSummary .metric {
+    grid-template-columns: 18px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+  }
+
+  .honeypotSummary .metric strong { grid-column: 1 / -1; }
 }
 
 .honeypotIp {
