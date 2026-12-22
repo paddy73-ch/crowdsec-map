@@ -1,5 +1,5 @@
 import { isInternalIp } from "../../server/internalIp.js";
-import { HIDE_INTERNAL_STORAGE_KEY, HOME_STORAGE_KEY, MAX_TIMELINE_ROWS, RANK_MODES, RANK_MODE_STORAGE_PREFIX, REFRESH_OPTIONS, REFRESH_STORAGE_KEY, THEME_STORAGE_KEY, TIMELINE_ROWS_STORAGE_KEY } from "./constants.js";
+import { HIDE_INTERNAL_STORAGE_KEY, HONEYPOT_MODE_STORAGE_KEY, HOME_STORAGE_KEY, MAX_TIMELINE_ROWS, RANK_MODES, RANK_MODE_STORAGE_PREFIX, REFRESH_OPTIONS, REFRESH_STORAGE_KEY, THEME_STORAGE_KEY, TIMELINE_ROWS_STORAGE_KEY } from "./constants.js";
 
 export function parseHomeInput(latValue, lonValue) {
   if (String(latValue).trim() === "" || String(lonValue).trim() === "") return null;
@@ -35,6 +35,15 @@ export function withoutInternalAlerts(data) {
       activeBans: (data.activeBans || []).filter((ban) => !isInternalIp(ban.ip)).length
     }
   };
+}
+
+export function readStoredHoneypotMode() {
+  try {
+    const stored = window.localStorage.getItem(HONEYPOT_MODE_STORAGE_KEY);
+    return stored === "list" || stored === "all" ? stored : "show";
+  } catch {
+    return "show";
+  }
 }
 
 export function readStoredHideInternal() {

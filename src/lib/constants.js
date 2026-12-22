@@ -35,6 +35,7 @@ export const THEME_STORAGE_KEY = "crowdsec-map-theme";
 
 export const HOME_STORAGE_KEY = "crowdsec-map-home-location";
 
+export const HONEYPOT_MODE_STORAGE_KEY = "crowdsec-map:honeypot-mode";
 export const HIDE_INTERNAL_STORAGE_KEY = "crowdsec-map-hide-internal-ips";
 
 export const HISTORY_GROUP_OPTIONS = [

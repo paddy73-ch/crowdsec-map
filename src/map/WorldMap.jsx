@@ -12,6 +12,11 @@ import { formatTime } from "../lib/format.js";
 
 const MAX_MAP_POINTS = 180;
 
+// Honeypot hits are always purple, whatever their age, so they stand out from real attacks.
+function pointClass(attack) {
+  return attack.origin === "honeypot" ? "originHoneypot" : getAgeClass(attack.createdAt);
+}
+
 const MAX_SIGNAL_PATHS = 30;
 
 export function WorldMap({ attacks, home, showPaths = true, initialLoading = false, expanded = false, onExpand, onSelectPoint }) {
@@ -47,13 +52,13 @@ export function WorldMap({ attacks, home, showPaths = true, initialLoading = fal
         ))}
         {activePaths.map((attack) => (
           <path
-            className={`arc ${getAgeClass(attack.createdAt)}`}
+            className={`arc ${pointClass(attack)}`}
             key={`${attack.id}-arc`}
             d={attack.arcPath}
           />
         ))}
         {activePaths.map((attack, index) => (
-          <circle className={`signalRunner ${getAgeClass(attack.createdAt)}`} r={Math.min(4.5, 2.4 + attack.count / 7)} key={`${attack.id}-runner`}>
+          <circle className={`signalRunner ${pointClass(attack)}`} r={Math.min(4.5, 2.4 + attack.count / 7)} key={`${attack.id}-runner`}>
             <animateMotion
               dur={`${getSignalDuration(attack.count, index)}s`}
               begin={`${(index % 7) * -0.55}s`}
@@ -67,7 +72,7 @@ export function WorldMap({ attacks, home, showPaths = true, initialLoading = fal
         {plotted.map((attack) => {
           const radii = getAttackMarkerRadii(attack.count);
           return (
-          <g className={`attackPoint ${getAgeClass(attack.createdAt)} ${expanded ? "interactive" : ""}`} key={attack.id} role={expanded ? "button" : undefined} tabIndex={expanded ? 0 : undefined} onClick={expanded ? (event) => { event.stopPropagation(); onSelectPoint?.(attack); } : undefined} onKeyDown={expanded ? (event) => (event.key === "Enter" || event.key === " ") && onSelectPoint?.(attack) : undefined}>
+          <g className={`attackPoint ${pointClass(attack)} ${expanded ? "interactive" : ""}`} key={attack.id} role={expanded ? "button" : undefined} tabIndex={expanded ? 0 : undefined} onClick={expanded ? (event) => { event.stopPropagation(); onSelectPoint?.(attack); } : undefined} onKeyDown={expanded ? (event) => (event.key === "Enter" || event.key === " ") && onSelectPoint?.(attack) : undefined}>
             <circle cx={attack.x} cy={attack.y} r={radii.glow} fill="url(#pulse)" />
             <circle cx={attack.x} cy={attack.y} r={radii.core} />
             <title>{`${attack.country} ${attack.sourceCount} source${attack.sourceCount === 1 ? "" : "s"} ${attack.scenario}`}</title>

@@ -1,14 +1,15 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_HOME, EMPTY_RANK_ITEMS, HIDE_INTERNAL_STORAGE_KEY, HOME_STORAGE_KEY, REFRESH_STORAGE_KEY, THEME_STORAGE_KEY } from "./lib/constants.js";
+import { DEFAULT_HOME, EMPTY_RANK_ITEMS, HIDE_INTERNAL_STORAGE_KEY, HONEYPOT_MODE_STORAGE_KEY, HOME_STORAGE_KEY, REFRESH_STORAGE_KEY, THEME_STORAGE_KEY } from "./lib/constants.js";
 import { Sidebar } from "./components/Sidebar.jsx";
 import { LiveFilterBar } from "./components/LiveFilterBar.jsx";
 import { ActivityTrend } from "./components/ActivityTrend.jsx";
 import { activeBansKnown, buildFilterOptions, filterAttacks } from "./lib/events.js";
+import { applyHoneypotMode, isHoneypotAlert, withoutHoneypotAlerts } from "./lib/honeypotMode.js";
 import { EventTable } from "./components/EventTable.jsx";
 import { EventCollectionDrawer, EventDetailDrawer } from "./components/EventDrawers.jsx";
 import { MetricDrilldownModal } from "./components/Metrics.jsx";
 import { DataSourceBanner, Toolbar } from "./components/Toolbar.jsx";
-import { readStoredHideInternal, readStoredHome, readStoredRefreshSeconds, readStoredTheme, withoutInternalAlerts } from "./lib/storage.js";
+import { readStoredHideInternal, readStoredHoneypotMode, readStoredHome, readStoredRefreshSeconds, readStoredTheme, withoutInternalAlerts } from "./lib/storage.js";
 import { HiddenMenuModal } from "./components/HiddenMenuModal.jsx";
 import { ProtectionView } from "./views/ProtectionView.jsx";
 import { BouncerBanner } from "./components/BouncerStatus.jsx";
@@ -93,6 +94,7 @@ export function App() {
     return () => window.clearInterval(timer);
   }, [updatePending]);
   const [hideInternal, setHideInternal] = useState(readStoredHideInternal);
+  const [honeypotMode, setHoneypotMode] = useState(readStoredHoneypotMode);
   const [homeOverride, setHomeOverride] = useState(readStoredHome);
   const [rawData, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -151,6 +153,10 @@ export function App() {
   }, [hideInternal]);
 
   useEffect(() => {
+    try { window.localStorage.setItem(HONEYPOT_MODE_STORAGE_KEY, honeypotMode); } catch { /* storage unavailable */ }
+  }, [honeypotMode]);
+
+  useEffect(() => {
     const interval = window.setInterval(loadData, refreshSeconds * 1000);
     return () => window.clearInterval(interval);
   }, [refreshSeconds, loadData]);
@@ -159,7 +165,10 @@ export function App() {
   const attacks = data?.alerts || EMPTY_RANK_ITEMS;
   const totals = data?.totals || {};
   const filterOptions = useMemo(() => buildFilterOptions(attacks), [attacks]);
-  const filteredAttacks = useMemo(() => filterAttacks(attacks, filters), [attacks, filters]);
+  const matchingAttacks = useMemo(() => filterAttacks(attacks, filters), [attacks, filters]);
+  const { listAttacks: filteredAttacks, mapAttacks: filteredMapAttacks } = useMemo(() => applyHoneypotMode(matchingAttacks, honeypotMode), [matchingAttacks, honeypotMode]);
+  const sidebarData = useMemo(() => (honeypotMode === "show" ? data : withoutHoneypotAlerts(data)), [data, honeypotMode]);
+  const hasHoneypot = useMemo(() => attacks.some(isHoneypotAlert), [attacks]);
 
   useEffect(() => {
     if (selectedEvent && !filteredAttacks.includes(selectedEvent)) setSelectedEvent(null);
@@ -175,7 +184,7 @@ export function App() {
 
   return (
     <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
-      <Sidebar data={data} totals={totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} bouncers={bouncers} />
+      <Sidebar data={sidebarData} totals={sidebarData?.totals || totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} bouncers={bouncers} />
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
           view={view}
@@ -198,16 +207,16 @@ export function App() {
           <>
             <DataSourceBanner error={error} sourceError={data?.sourceError} sampleFallback={data?.sampleFallback} warning={data?.warning} source={data?.source} />
             <BouncerBanner bouncers={bouncers} />
-            <LiveFilterBar filters={filters} setFilters={setFilters} options={filterOptions} resultCount={filteredAttacks.length} totalCount={attacks.length} />
+            <LiveFilterBar filters={filters} setFilters={setFilters} options={filterOptions} resultCount={filteredAttacks.length} totalCount={attacks.length} honeypotMode={honeypotMode} setHoneypotMode={setHoneypotMode} showHoneypot={hasHoneypot || honeypotMode !== "show"} />
             <div className="liveMapStack">
-              <Suspense fallback={<MapPlaceholder />}><WorldMap attacks={filteredAttacks} home={homeOverride || data?.home} initialLoading={loading && !data} onExpand={() => { setSelectedMapGroup(null); setMapExpanded(true); }} /></Suspense>
+              <Suspense fallback={<MapPlaceholder />}><WorldMap attacks={filteredMapAttacks} home={homeOverride || data?.home} initialLoading={loading && !data} onExpand={() => { setSelectedMapGroup(null); setMapExpanded(true); }} /></Suspense>
               <ActivityTrend attacks={filteredAttacks} onSelectBucket={(bucket) => setEventDrilldown({ title: `Attack activity · ${bucket.label}`, subtitle: `${bucket.count} attempts in this time segment`, attacks: bucket.attacks })} />
-              <AgeLegend />
+              <AgeLegend showHoneypot={hasHoneypot && honeypotMode !== "all"} />
             </div>
             <EventTable attacks={filteredAttacks} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} endedBans={data?.endedBans} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent} />
             {selectedEvent && <EventDetailDrawer event={selectedEvent} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} endedBans={data?.endedBans} actions={data?.actionsEnabled ? { allowlist: Boolean(data.allowlistEnabled), onDone: loadData } : null} onClose={() => setSelectedEvent(null)} onInvestigate={(ip) => { setSelectedEvent(null); setSelectedIp(ip); }} />}
             {eventDrilldown && <EventCollectionDrawer detail={eventDrilldown} activeBans={data?.activeBans || []} onClose={() => setEventDrilldown(null)} onInvestigate={(ip) => { setEventDrilldown(null); setSelectedIp(ip); }} />}
-            {mapExpanded && <Suspense fallback={null}><ExpandedMapModal attacks={filteredAttacks} home={homeOverride || data?.home} error={error || data?.warning} selectedGroup={selectedMapGroup} onSelectGroup={setSelectedMapGroup} onClose={() => { setMapExpanded(false); setSelectedMapGroup(null); }} onInspect={(detail) => { setMapExpanded(false); setSelectedMapGroup(null); setEventDrilldown(detail); }} onInvestigate={(ip) => { setMapExpanded(false); setSelectedMapGroup(null); setSelectedIp(ip); }} /></Suspense>}
+            {mapExpanded && <Suspense fallback={null}><ExpandedMapModal attacks={filteredMapAttacks} home={homeOverride || data?.home} error={error || data?.warning} selectedGroup={selectedMapGroup} onSelectGroup={setSelectedMapGroup} onClose={() => { setMapExpanded(false); setSelectedMapGroup(null); }} onInspect={(detail) => { setMapExpanded(false); setSelectedMapGroup(null); setEventDrilldown(detail); }} onInvestigate={(ip) => { setMapExpanded(false); setSelectedMapGroup(null); setSelectedIp(ip); }} /></Suspense>}
           </>
         ) : view === "history" ? (
           <HistoryView />

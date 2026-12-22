@@ -1210,6 +1210,11 @@ p {
   stroke: rgba(255, 207, 110, 0.42);
 }
 
+.arc.originHoneypot { stroke: rgba(192, 132, 252, 0.55); }
+.signalRunner.originHoneypot { fill: #c084fc; stroke: rgba(192, 132, 252, 0.5); }
+.attackPoint.originHoneypot circle:last-child { fill: #c084fc; }
+.ageDot.ageHoneypot { background: #c084fc; }
+
 .homeRing {
   fill: rgba(104, 221, 198, 0.2);
   stroke: #8cf3df;
@@ -3437,6 +3442,7 @@ p {
   background: rgba(9, 20, 25, 0.82);
 }
 
+.liveFilterBar:has(.honeypotLevelSelect) { grid-template-columns: minmax(200px, 1.4fr) repeat(5, minmax(110px, .7fr)) auto auto; }
 .liveFilterBar label { display: grid; gap: 5px; min-width: 0; color: #78918d; font-size: 10px; font-weight: 800; }
 .liveFilterBar input,
 .liveFilterBar select {
