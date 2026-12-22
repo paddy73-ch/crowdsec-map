@@ -100,6 +100,27 @@ export async function readDemoDecisionOverview(options = {}) {
   return buildDecisionOverview(decisions, options, snapshot.generatedAt || new Date().toISOString());
 }
 
+// Demo mode: the snapshot decisions as active bans. The snapshot is static, so
+// the times are made relative to now (each ban has 1 to 4 hours left).
+export async function readDemoActiveBans(now = Date.now()) {
+  const snapshot = await readDemoSnapshotFile();
+  return (snapshot.decisions || []).map((item, index) => {
+    const remainingMs = (1 + (index % 4)) * 60 * 60 * 1000;
+    const ip = item.ip || item.value;
+    return {
+      id: String(item.id || `demo-ban-${index}`),
+      ip,
+      country: item.country || decisionCountry("", ip),
+      scenario: String(item.scenario || "ban").replace(/^crowdsecurity\//, ""),
+      duration: "4h",
+      createdAt: new Date(now - (4 * 60 * 60 * 1000 - remainingMs)).toISOString(),
+      until: new Date(now + remainingMs).toISOString(),
+      origin: resolveOrigin("crowdsec", item.scenario),
+      scope: item.scope || "Ip"
+    };
+  }).filter((ban) => ban.ip);
+}
+
 async function readDemoSnapshotFile() {
   return JSON.parse(await readFile(config.demoSnapshotFile, "utf8"));
 }

@@ -28,7 +28,7 @@ import { groupCounts } from "./normalize.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { seedDemoData } from "./demoData.js";
 import { demoAllowlists, excludedDemoIps, readDemoState, simulateDemoAction } from "./demoState.js";
-import { readActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
+import { readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
 import { trackBans } from "./banTracker.js";
 import { notifyNewBans } from "./banNotify.js";
 import { startBanNotifyWatcher } from "./banNotifyWatcher.js";
@@ -129,7 +129,7 @@ async function readAttacksResponse(source) {
 
 async function buildAttacksResponse(source) {
   const activeBansRequest = config.demoMode
-    ? Promise.resolve({ activeBans: [], warning: "" })
+    ? readDemoActiveBans().then((activeBans) => ({ activeBans, warning: "" })).catch(() => ({ activeBans: [], warning: "" }))
     : readActiveBans()
       .then((activeBans) => ({ activeBans, warning: "" }))
       .catch((error) => ({ activeBans: [], warning: `active-bans: ${error.message}` }));

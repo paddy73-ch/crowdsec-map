@@ -9,6 +9,7 @@ import { EventTable } from "./components/EventTable.jsx";
 import { EventCollectionDrawer, EventDetailDrawer } from "./components/EventDrawers.jsx";
 import { MetricDrilldownModal } from "./components/Metrics.jsx";
 import { DataSourceBanner, Toolbar } from "./components/Toolbar.jsx";
+import { applyDemoState } from "./lib/demoState.js";
 import { readStoredHideInternal, readStoredHoneypotMode, readStoredHome, readStoredRefreshSeconds, readStoredTheme, withoutInternalAlerts } from "./lib/storage.js";
 import { HiddenMenuModal } from "./components/HiddenMenuModal.jsx";
 import { ProtectionView } from "./views/ProtectionView.jsx";
@@ -161,7 +162,7 @@ export function App() {
     return () => window.clearInterval(interval);
   }, [refreshSeconds, loadData]);
 
-  const data = useMemo(() => (hideInternal ? withoutInternalAlerts(rawData) : rawData), [rawData, hideInternal]);
+  const data = useMemo(() => applyDemoState(hideInternal ? withoutInternalAlerts(rawData) : rawData), [rawData, hideInternal]);
   const attacks = data?.alerts || EMPTY_RANK_ITEMS;
   const totals = data?.totals || {};
   const filterOptions = useMemo(() => buildFilterOptions(attacks), [attacks]);

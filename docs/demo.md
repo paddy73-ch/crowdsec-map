@@ -19,6 +19,9 @@ So that every page has something to show, demo mode generates invented data when
 
 - **History and Trends:** about 60 days of alerts in the demo's history database, with a slow upward trend, so the 30-day comparison works.
 - **Honeypot:** two weeks of invented Cowrie sessions (passwords, commands, a download) in the demo's honeypot database. The tab is visible without `HONEYPOT_LOG_DIR`.
+- **Protection:** seven days of invented proxy request counts for five example hostnames (`*.example.net`), including the client IPs behind blocked requests. The page shows no "no readable logs" warning in demo mode.
+- **Active bans:** the sidebar counter and the Bans list show the snapshot decisions with times relative to now. Your simulated deletions and allowlist entries remove them from the counter and the list in your browser.
+- **Notifications:** the page is shown as it would look, with a note; saving is off.
 - **Bouncers:** four example bouncers, one of them stale on purpose.
 - **Diagnostics:** an example result of a healthy setup; the lines say that they are examples.
 - **AI access (MCP):** two example tokens (one of them a connected app) and a short audit log. It is read-only: nothing can be switched on or created, and `/mcp` itself stays closed (HTTP 403).

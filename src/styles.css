@@ -3769,6 +3769,7 @@ p {
 
 .protectionView {
   display: grid;
+  align-content: start;
   gap: 16px;
   min-height: 0;
   padding: 10px 28px 28px;
@@ -4504,6 +4505,14 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
   .columnMenuMove,
   .columnMenuHint { display: none; }
   .columnMenuPopover { min-width: 190px; }
+}
+
+/* The Honeypot view has more blocks than .historyView has rows (summary, top lists, downloads, note, table): without this they were squeezed into three rows and overlapped. */
+.historyView.honeypotView {
+  grid-template-rows: none;
+  grid-auto-rows: max-content;
+  align-content: start;
+  overflow-y: auto;
 }
 
 .honeypotSummary {

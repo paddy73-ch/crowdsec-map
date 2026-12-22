@@ -12,9 +12,9 @@ export function activeBansKnown(data) {
 export function getEventStatus(item, banned, bansKnown, endedBans) {
   if (banned.has(item.ip)) return { key: "blocked", label: "Blocked" };
   if (item.decisionType !== "ban") return { key: "observed", label: "Observed" };
-  if (!bansKnown) return { key: "blocked", label: "Blocked" };
   // The server watches the active bans: "deleted" = removed with this app, "expired" = ran out, otherwise removed some other way or before the app saw it.
   const ended = endedBans?.[item.ip];
+  if (!bansKnown && !ended) return { key: "blocked", label: "Blocked" };
   if (ended === "deleted") return { key: "deleted", label: "Deleted" };
   if (ended === "expired") return { key: "expired", label: "Expired" };
   return { key: "expired", label: "Ended" };

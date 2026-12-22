@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildDemoHistory, buildDemoHoneypot, demoBouncerPayload, demoDiagnostics, demoMcpStatus } from "../server/demoData.js";
+import { buildDemoHistory, buildDemoProtection, buildDemoHoneypot, demoBouncerPayload, demoDiagnostics, demoMcpStatus } from "../server/demoData.js";
 import { normalizeBouncers } from "../server/bouncers.js";
 import { isInternalIp } from "../server/internalIp.js";
 
@@ -49,4 +49,13 @@ test("demo diagnostics and AI access are example data", () => {
   assert.equal(status.demoMode, true);
   assert.equal(status.write.enabled, false);
   assert.ok(status.tokens.every((token) => !("token" in token) && !("hash" in token)));
+});
+
+test("demo protection data has hourly counts for five example hostnames", () => {
+  const { hostRows, ipRows } = buildDemoProtection(NOW);
+  assert.equal(new Set(hostRows.map((row) => row.hostname)).size, 5);
+  assert.ok(hostRows.every((row) => row.hostname.endsWith(".example.net") && row.blocked <= row.processed && row.hourMs <= NOW));
+  assert.ok(ipRows.length > 0);
+  assert.ok(ipRows.every((row) => EXAMPLE_RANGES.some((range) => range.test(row.ip))));
+  assert.deepEqual(buildDemoProtection(NOW), { hostRows, ipRows });
 });

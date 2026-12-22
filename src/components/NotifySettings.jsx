@@ -59,7 +59,7 @@ export function NotifySettings({ onUnsaved }) {
   };
 
   useEffect(() => {
-    onUnsaved(Object.keys(changes).length ? { save: () => save(changes), canSave: !state.loginMissing } : null);
+    onUnsaved(Object.keys(changes).length ? { save: () => save(changes), canSave: !state.loginMissing && !state.demoMode } : null);
     return () => onUnsaved(null);
   });
 
@@ -112,8 +112,9 @@ export function NotifySettings({ onUnsaved }) {
     <div className="settingsGroup notifySettings">
       <strong>Notifications</strong>
       <small>Messages go to the webhook and Gotify set in the env file. What you change here applies at once and is kept in data/settings.json; it overrides the env file until you press "Use env file value". AI clients with the "Change settings" function change the same values.</small>
-      {state.loginMissing && <small className="passkeyNotice" role="note">Set AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN first: without a login anybody who reaches the app could switch the messages off, so saving is refused.</small>}
-      {!state.channelConfigured && <small className="passkeyNotice" role="note">No channel is set (BAN_NOTIFY_WEBHOOK_URL, or BAN_NOTIFY_GOTIFY_URL with BAN_NOTIFY_GOTIFY_TOKEN), so nothing is sent.</small>}
+      {state.demoMode && <small className="passkeyNotice" role="note">Demo: this page shows the settings as they would look. Nothing is sent and nothing can be saved here.</small>}
+      {!state.demoMode && state.loginMissing && <small className="passkeyNotice" role="note">Set AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN first: without a login anybody who reaches the app could switch the messages off, so saving is refused.</small>}
+      {!state.demoMode && !state.channelConfigured && <small className="passkeyNotice" role="note">No channel is set (BAN_NOTIFY_WEBHOOK_URL, or BAN_NOTIFY_GOTIFY_URL with BAN_NOTIFY_GOTIFY_TOKEN), so nothing is sent.</small>}
       {state.channelConfigured && (
         <div className="notifyActions">
           <button type="button" disabled={busy || state.loginMissing} onClick={sendTest}>Send test message</button>
@@ -170,7 +171,7 @@ export function NotifySettings({ onUnsaved }) {
       {listField("banNotifySuccessIgnoredScenarios", "Scenarios where 2xx is normal", "Never reported as possibly successful, for example crawling.")}
 
       <div className="notifyActions">
-        <button type="button" disabled={busy || !dirty || state.loginMissing} onClick={() => save(changes)}>Save</button>
+        <button type="button" disabled={busy || !dirty || state.loginMissing || state.demoMode} onClick={() => save(changes)}>Save</button>
         <button type="button" className="secondaryButton" disabled={busy || !dirty} onClick={() => apply(state)}>Discard changes</button>
         {message && <small className={message.ok ? "notifyOk" : "homeError"} role="status">{message.text}</small>}
       </div>
