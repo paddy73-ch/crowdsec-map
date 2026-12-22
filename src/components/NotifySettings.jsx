@@ -16,7 +16,7 @@ const normalize = (value) => String(value || "").trim().replace(/^crowdsecurity\
 
 // Settings > Notifications: ban messages, the messages for requests answered with 2xx and the
 // daily summary. Saved in data/settings.json (overrides the env file until reset).
-export function NotifySettings() {
+export function NotifySettings({ onUnsaved }) {
   const [state, setState] = useState(null);
   const [draft, setDraft] = useState({});
   const [busy, setBusy] = useState(false);
@@ -49,12 +49,19 @@ export function NotifySettings() {
     try {
       apply(await readJson(await actionFetch("/api/settings/notify", { body: { settings } })));
       setMessage({ ok: true, text: "Saved. It applies at once." });
+      return true;
     } catch (error) {
       setMessage({ ok: false, text: error.message });
+      return false;
     } finally {
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    onUnsaved(Object.keys(changes).length ? { save: () => save(changes), canSave: !state.loginMissing } : null);
+    return () => onUnsaved(null);
+  });
 
   // The checkbox adds or removes the exact name; a wildcard entry can only be edited in the text field.
   const toggleSilence = (scenario, silence) => {

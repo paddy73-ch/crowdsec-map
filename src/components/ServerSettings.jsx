@@ -24,7 +24,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // Settings > Settings: settings of the server that can change while it runs (data/settings.json).
 // The retention times are changed here only, never by an AI, and lowering one asks first.
-export function ServerSettings() {
+export function ServerSettings({ onUnsaved }) {
   const [state, setState] = useState(null);
   const [draft, setDraft] = useState({});
   const [busy, setBusy] = useState(false);
@@ -59,19 +59,26 @@ export function ServerSettings() {
         const names = result.payload.confirm.map((key) => FIELDS.find((field) => field.key === key)?.label || key).join(", ");
         if (!window.confirm(`Lowering "${names}" deletes the older data for good. Go on?`)) {
           setMessage({ ok: false, text: "Not saved." });
-          return;
+          return false;
         }
         result = await send("/api/settings/app", { settings, confirmDataLoss: true });
       }
       if (!result.ok) throw new Error(result.payload.error || `HTTP ${result.status}`);
       apply(result.payload);
       setMessage({ ok: true, text: "Saved. It applies at once." });
+      return true;
     } catch (error) {
       setMessage({ ok: false, text: error.message });
+      return false;
     } finally {
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    onUnsaved(Object.keys(changes).length ? { save: () => save(changes), canSave: !state.loginMissing } : null);
+    return () => onUnsaved(null);
+  });
 
   if (!state) return <div className="settingsGroup"><strong>Server settings</strong><small className={message ? "homeError" : ""}>{message ? message.text : "Loading…"}</small></div>;
   if (state.demoMode) return null;

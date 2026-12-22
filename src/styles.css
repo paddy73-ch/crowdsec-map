@@ -4631,3 +4631,9 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
 .notifyActions button { padding: 6px 12px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; font: inherit; }
 .notifyActions button:disabled { opacity: .4; cursor: default; }
 .notifyOk { color: #68ddc6; font-size: 12px; }
+.unsavedDialog { width: min(360px, calc(100vw - 32px)); padding: 18px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 8px; background: #0e1c20; color: #e6f2ef; }
+.unsavedDialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.unsavedDialog strong { display: block; font-size: 15px; }
+.unsavedDialog p { margin: 8px 0 0; color: #8da39f; font-size: 13px; }
+.themeLight .unsavedDialog { background: #eef7f5; color: #12302d; }
+.themeLight .unsavedDialog p { color: #4b6662; }
