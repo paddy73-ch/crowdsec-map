@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.22.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.22.0...v1.22.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* add switches for read functions and settings groups of AI access and show Settings in wide columns ([#240](https://github.com/paddy73-ch/crowdsec-map/issues/240)) ([818f365](https://github.com/paddy73-ch/crowdsec-map/commit/818f3659404255c953a4c72036813b6b783c46d9))
+* remove old crowdsec-map bouncer entries from Diagnostics after confirmation ([#238](https://github.com/paddy73-ch/crowdsec-map/issues/238)) ([3752061](https://github.com/paddy73-ch/crowdsec-map/commit/3752061374cc1ed27604437b31b14c21489dc2af))
+
 ## [1.22.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.21.3...v1.22.0) (2026-12-22)
 
 
