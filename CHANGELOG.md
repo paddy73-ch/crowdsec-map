@@ -5,6 +5,15 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.24.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.23.0...v1.24.0) (2026-12-22)
+
+
+### Features
+
+* add optional two-factor sign-in (TOTP) with recovery codes ([#249](https://github.com/paddy73-ch/crowdsec-map/issues/249)) ([2981405](https://github.com/paddy73-ch/crowdsec-map/commit/2981405428c6000d43a6efc7cb45720b7c8f7639))
+* add users with viewer, operator and admin roles ([#247](https://github.com/paddy73-ch/crowdsec-map/issues/247)) ([032b5dc](https://github.com/paddy73-ch/crowdsec-map/commit/032b5dc2f03941bee9c7b7bcbba6abc5427cbf5a))
+* sign in through an OpenID Connect provider (single sign-on) ([#250](https://github.com/paddy73-ch/crowdsec-map/issues/250)) ([06af605](https://github.com/paddy73-ch/crowdsec-map/commit/06af605bcb52eba418ebabba8a62911f8adfad74))
+
 ## [1.23.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.22.2...v1.23.0) (2026-12-22)
 
 
