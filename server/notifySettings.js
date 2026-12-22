@@ -18,6 +18,7 @@ export const NOTIFY_KEYS = [
   "banNotifyExcludedScenarios",
   "banNotifySuccess",
   "banNotifySuccessIgnoredScenarios",
+  "banNotifyOutage",
   "banNotifyDigest",
   "banNotifyDigestHour"
 ];

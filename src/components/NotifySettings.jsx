@@ -123,6 +123,7 @@ export function NotifySettings({ onUnsaved }) {
       )}
       {toggle("banNotifyEnabled", "Ban messages", "One message per new ban and IP.")}
       {toggle("banNotifySuccess", "Possibly successful requests (2xx)", "Own message when a request behind an alert was answered with 2xx. Also for scenarios silenced below.")}
+      {toggle("banNotifyOutage", "CrowdSec outage", "Message when CrowdSec does not answer or a bouncer stops pulling decisions, and another when it is back.")}
       <div className="settingsRow notifyDigest">
         <input type="checkbox" id="notify-digest" checked={Boolean(draft.banNotifyDigest)} disabled={busy} onChange={(event) => set("banNotifyDigest", event.target.checked)} />
         <span>

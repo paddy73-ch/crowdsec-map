@@ -155,6 +155,7 @@ The function `set_config` (switch "Change settings", off by default, same master
 | `banNotifyOrigins` | Origins that are announced |
 | `banNotifyScenarios`, `banNotifyExcludedScenarios` | Scenarios that are announced or never announced |
 | `banNotifySuccess`, `banNotifySuccessIgnoredScenarios` | Own message for requests answered with 2xx, and the scenarios where 2xx is normal |
+| `banNotifyOutage` | Message when CrowdSec does not answer or a bouncer stops pulling, on or off |
 | `banNotifyDigest`, `banNotifyDigestHour` | Daily summary on or off, and its hour (0 to 23, container time) |
 | `bouncerStaleMinutes` | Minutes without contact before a bouncer counts as stale (1 to 1440) |
 | `decisionsGroupable`, `decisionsGroupableOrigins` | Group decisions per IP |
