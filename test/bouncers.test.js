@@ -85,3 +85,13 @@ test("startBouncerCleanup runs at startup and again later", async () => {
   stop();
   assert.equal(runs, 1);
 });
+
+test("normalizeBouncers marks older own entries as old and keeps the newest pulling one", () => {
+  const now = Date.parse("2026-12-22T12:00:00Z");
+  const list = normalizeBouncers([
+    { name: "crowdsec-map@172.20.0.2", last_pull: "2026-12-22T09:00:00Z" },
+    { name: "crowdsec-map@172.20.0.5", last_pull: "2026-12-22T11:59:00Z" },
+    { name: "fw", last_pull: "2026-12-22T09:00:00Z" }
+  ], 10, now);
+  assert.deepEqual(list.map((item) => [item.name, item.old]), [["crowdsec-map@172.20.0.2", true], ["crowdsec-map@172.20.0.5", false], ["fw", false]]);
+});
