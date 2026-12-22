@@ -13,4 +13,14 @@ Der Server startet kein `cscli`, nutzt den Docker-Socket nicht und spricht keine
 
 Der Server speichert nichts, deshalb sehen Besucher die Änderungen der anderen nie, und ein Neustart ändert nichts. **Reset demo changes** auf der Seite Whitelists löscht den Zustand im Browser.
 
+## Beispieldaten
+
+Damit jede Seite etwas zeigt, erzeugt der Demo-Modus beim Start erfundene Daten. Der Generator ist vom Datum abhängig, ein Neustart liefert also dieselben Daten und doppelt nichts. Alle Adressen stammen aus reservierten Beispielbereichen (`198.18.0.0/15`, `198.51.100.0/24`, `203.0.113.0/24`, `192.0.2.0/24`), die Namen sind erfunden.
+
+- **Verlauf und Trends:** rund 60 Tage Alerts in der Verlaufsdatenbank der Demo mit leicht steigendem Trend, damit der Vergleich über 30 Tage funktioniert.
+- **Honeypot:** zwei Wochen erfundene Cowrie-Sitzungen (Passwörter, Befehle, ein Download) in der Honeypot-Datenbank der Demo. Der Tab ist auch ohne `HONEYPOT_LOG_DIR` sichtbar.
+- **Bouncer:** vier Beispiel-Bouncer, einer davon absichtlich veraltet.
+- **Diagnostics:** ein Beispielergebnis eines gesunden Setups; die Zeilen sagen, dass es Beispiele sind.
+- **AI access (MCP):** zwei Beispiel-Tokens (eines davon eine verbundene App) und ein kurzes Audit-Log. Alles ist nur lesbar: Es lässt sich nichts einschalten oder anlegen, und `/mcp` selbst bleibt zu (HTTP 403).
+
 Weiterhin gesperrt im Demo-Modus: Sicherung und Wiederherstellung, der Update-Knopf, Ban-Benachrichtigungen, die Schreibfunktionen von MCP und alles, was eine Anmeldung oder Zugangsdaten braucht.

@@ -3,6 +3,7 @@ import { isAuthEnabled } from "./auth.js";
 import { config } from "./config.js";
 import { MAX_TOKENS, WRITE_TOOLS, createToken, getWriteSettings, isMcpEnabled, listTokens, readAudit, revokeToken, setMcpEnabled, setWriteSettings } from "./mcpStore.js";
 import { mcpRoute } from "./mcp.js";
+import { demoMcpStatus } from "./demoData.js";
 import { listRuntimeSettings, resetRuntimeSettings } from "./runtimeSettings.js";
 
 // POST /mcp for AI clients, and the settings API behind Settings > AI access (MCP).
@@ -30,11 +31,22 @@ function route(handler) {
   };
 }
 
+// Demo mode: AI access shows example data only. No endpoint changes anything and /mcp stays closed.
+mcpRouter.use(["/mcp", "/api/mcp"], (request, response, next) => {
+  if (!config.demoMode) return next();
+  if (request.baseUrl === "/api/mcp" && request.method === "GET" && request.path === "/status") return next();
+  response.status(403).json({ error: "Not available in the demo. AI access shows example data only." });
+});
+
 mcpRouter.all("/mcp", json, (request, response, next) => {
   mcpRoute(request, response).catch(next);
 });
 
 mcpRouter.get("/api/mcp/status", route(async (_request, response) => {
+  if (config.demoMode) {
+    response.json(demoMcpStatus(WRITE_TOOLS));
+    return;
+  }
   response.json({
     enabled: await isMcpEnabled(),
     loginMissing: !isAuthEnabled(),

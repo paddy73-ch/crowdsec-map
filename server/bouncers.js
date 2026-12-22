@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { config } from "./config.js";
 import { lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey } from "./lapiCredentials.js";
+import { demoBouncerPayload } from "./demoData.js";
 import { DOCKER_HINT, SOCKET_SETUP_HINT, isDockerUnavailable, runCscli } from "./actions.js";
 
 // Bouncer status like `cscli bouncers list`: name, type, version, last API pull.
@@ -12,7 +13,11 @@ import { DOCKER_HINT, SOCKET_SETUP_HINT, isDockerUnavailable, runCscli } from ".
 
 export async function readBouncers(now = Date.now()) {
   const base = { generatedAt: new Date(now).toISOString(), staleMinutes: config.bouncerStaleMinutes, bouncers: [], available: false, problems: 0 };
-  if (config.demoMode) return { ...base, warning: "Not available in demo mode" };
+  if (config.demoMode) {
+    // Invented bouncers, one of them stale on purpose (see demoData.js).
+    const bouncers = normalizeBouncers(demoBouncerPayload(now), config.bouncerStaleMinutes, now);
+    return { ...base, bouncers, available: true, demoMode: true, problems: bouncers.filter((item) => item.status !== "ok" && item.status !== "idle").length };
+  }
   if (!config.crowdsecContainer) return { ...base, warning: `Bouncer status is not enabled. ${SOCKET_SETUP_HINT}` };
 
   let parsed;
