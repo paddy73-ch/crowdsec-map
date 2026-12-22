@@ -17,6 +17,7 @@ import { notifySettingsRouter } from "./notifySettings.js";
 import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readBouncers, startBouncerCleanup } from "./bouncers.js";
+import { startOutageWatcher } from "./outageNotify.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
@@ -541,6 +542,7 @@ app.listen(config.port, () => {
   startBanNotifyWatcher();
   startAlertSuccessWatcher();
   startDigestScheduler();
+  startOutageWatcher();
   startGeoDbUpdater();
   startHoneypotLogReader();
   if (config.demoMode) seedDemoData().catch((error) => console.error(`Could not create demo sample data: ${error.message}`));

@@ -20,6 +20,7 @@ export const SETTING_DEFS = {
   banNotifyExcludedScenarios: { type: "list", maxItems: SCENARIO_LIST_MAX_ITEMS, description: "These scenarios are never announced; wins over the list above" },
   banNotifySuccess: { type: "boolean", description: "Send an own message when a request behind an alert was answered with 2xx (not affected by the scenario lists)" },
   banNotifySuccessIgnoredScenarios: { type: "list", maxItems: SCENARIO_LIST_MAX_ITEMS, description: "Scenarios whose 2xx answers are normal and never reported as possibly successful (* as wildcard)" },
+  banNotifyOutage: { type: "boolean", description: "Send a message when CrowdSec (LAPI) does not answer or a bouncer stops pulling, and another when it is over (same channels as the ban messages)" },
   banNotifyDigest: { type: "boolean", description: "Send one summary of the last 24 hours per day (same channels as the ban messages)" },
   banNotifyDigestHour: { type: "number", min: 0, max: 23, description: "Hour of the daily summary, local time of the container" },
   bouncerStaleMinutes: { type: "number", min: 1, max: 1440, description: "Minutes without contact before a bouncer counts as stale" },

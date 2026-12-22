@@ -78,6 +78,9 @@ export const config = {
   banNotifyDigest: parseBoolean(process.env.BAN_NOTIFY_DIGEST, false),
   banNotifyDigestHour: clampHour(process.env.BAN_NOTIFY_DIGEST_HOUR, 7),
   digestFile: process.env.DIGEST_FILE || "data/digest.json",
+  // A message when the LAPI does not answer or a bouncer stops pulling (and another when it is over). Same channels as ban messages.
+  banNotifyOutage: parseBoolean(process.env.BAN_NOTIFY_OUTAGE, true),
+  outageStateFile: process.env.OUTAGE_STATE_FILE || "data/outage-state.json",
   // Origins whose new bans trigger a notification (default: crowdsec only).
   banNotifyOrigins: parseList(process.env.BAN_NOTIFY_ORIGINS || "crowdsec"),
   // Alerts and decisions of own honeypot scenarios (name contains one of these, case-insensitive) get the origin "honeypot".
