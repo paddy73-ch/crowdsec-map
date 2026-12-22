@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.20.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.20.2...v1.20.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* adjust favicon transparency ([#203](https://github.com/paddy73-ch/crowdsec-map/issues/203)) ([08ca293](https://github.com/paddy73-ch/crowdsec-map/commit/08ca29372776698465b3201419ff1083cf0ecaea))
+* choose where honeypot hits show on Live and colour them purple ([#201](https://github.com/paddy73-ch/crowdsec-map/issues/201)) ([249f38d](https://github.com/paddy73-ch/crowdsec-map/commit/249f38d86015addd74522371fbf8de97d87a608a))
+
 ## [1.20.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.20.1...v1.20.2) (2026-12-22)
 
 
