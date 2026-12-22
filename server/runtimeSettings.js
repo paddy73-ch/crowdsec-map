@@ -44,7 +44,13 @@ export const MCP_SETTING_KEYS = SETTING_KEYS.filter((key) => !SETTING_DEFS[key].
 // Values from the env file, taken before any override is applied.
 const envValues = Object.fromEntries(SETTING_KEYS.map((key) => [key, structuredClone(config[key])]));
 let overrides = {};
+// Env values at the last take-over, to notice when the env file was changed later.
+let envSnapshot = null;
+let syncedAt = "";
+let changeLog = [];
 let writeQueue = Promise.resolve();
+const LOG_MAX = 30;
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function fail(message) {
   return Object.assign(new Error(message), { status: 400 });
@@ -83,7 +89,7 @@ function save(file) {
   writeQueue = writeQueue.then(async () => {
     await mkdir(path.dirname(file), { recursive: true });
     const temp = `${file}.tmp`;
-    await writeFile(temp, JSON.stringify({ overrides }, null, 2));
+    await writeFile(temp, JSON.stringify({ overrides, envSnapshot, syncedAt, changes: changeLog }, null, 2));
     await rename(temp, file);
   });
   return writeQueue;
@@ -92,11 +98,17 @@ function save(file) {
 // Called once at startup. A broken file or a value that no longer validates is ignored.
 export async function loadRuntimeSettings(file = config.settingsFile) {
   overrides = {};
+  envSnapshot = null;
+  syncedAt = "";
+  changeLog = [];
   try {
     const parsed = JSON.parse(await readFile(file, "utf8"));
     for (const [key, value] of Object.entries(parsed?.overrides || {})) {
       try { overrides[key] = validateSetting(key, value); } catch { /* ignore */ }
     }
+    if (parsed?.envSnapshot && typeof parsed.envSnapshot === "object") envSnapshot = parsed.envSnapshot;
+    syncedAt = String(parsed?.syncedAt || "");
+    if (Array.isArray(parsed?.changes)) changeLog = parsed.changes.slice(-LOG_MAX);
   } catch { /* no file yet */ }
   apply();
   return listRuntimeSettings();
@@ -109,7 +121,8 @@ export function listRuntimeSettings() {
     description: SETTING_DEFS[key].description,
     value: structuredClone(config[key]),
     envValue: structuredClone(envValues[key]),
-    overridden: key in overrides
+    // A value taken over from the env file and not changed since is not "overridden".
+    overridden: key in overrides && !same(overrides[key], envValues[key])
   }));
 }
 
@@ -168,8 +181,71 @@ export async function importRuntimeOverrides(value, file = config.settingsFile) 
   return { restored: Object.keys(update).length, skipped };
 }
 
+function logChange(kind, key, from, to, at) {
+  changeLog.push({ at, kind, key, from: structuredClone(from), to: structuredClone(to) });
+  changeLog = changeLog.slice(-LOG_MAX);
+}
+
+// The env file and the app: the first start of this version takes every changeable value
+// over from the env file (data/settings.json then holds all of them). Afterwards the app
+// is the source, except when a value in the env file itself was changed since the last
+// take-over: that new value wins and is taken over again. Runs at startup and in Diagnostics.
+export async function syncEnvSettings(file = config.settingsFile, now = new Date()) {
+  const at = now.toISOString();
+  const first = !envSnapshot;
+  const adopted = [];
+  const snapshot = { ...(envSnapshot || {}) };
+  for (const key of SETTING_KEYS) {
+    let envValue;
+    try { envValue = validateSetting(key, envValues[key]); } catch { continue; }
+    if (!first && key in snapshot && same(snapshot[key], envValue)) continue;
+    const before = key in overrides ? overrides[key] : envValues[key];
+    if (first && key in overrides) {
+      // Already changed in the app before this version: keep it, remember the env value.
+      snapshot[key] = envValue;
+      continue;
+    }
+    overrides[key] = envValue;
+    snapshot[key] = envValue;
+    if (!first) {
+      adopted.push(key);
+      if (!same(before, envValue)) logChange("env", key, before, envValue, at);
+    }
+  }
+  envSnapshot = snapshot;
+  if (first) {
+    syncedAt = at;
+    logChange("takeover", "*", null, SETTING_KEYS.length, at);
+  }
+  if (first || adopted.length) {
+    apply();
+    await save(file);
+  }
+  return { first, adopted, syncedAt };
+}
+
+// Replaces list values without a confirmation and logs why (used by the automatic list fix).
+export async function correctRuntimeSettings(corrections, file = config.settingsFile, now = new Date()) {
+  const at = now.toISOString();
+  for (const { key, value, from } of corrections) {
+    overrides[key] = validateSetting(key, value);
+    logChange("corrected", key, from, overrides[key], at);
+  }
+  if (corrections.length) {
+    apply();
+    await save(file);
+  }
+}
+
+export function readSyncState() {
+  return { syncedAt, changes: structuredClone(changeLog) };
+}
+
 // Tests only: forget all overrides without touching a file.
 export function clearRuntimeSettings() {
   overrides = {};
+  envSnapshot = null;
+  syncedAt = "";
+  changeLog = [];
   apply();
 }
