@@ -37,10 +37,12 @@ export async function loadUsers(file = config.usersFile) {
   try {
     const parsed = JSON.parse(await readFile(file, "utf8"));
     state = {
+      // Two-factor data of the built-in login (the one from the env file); users carry theirs themselves.
+      builtin: parsed.builtin && typeof parsed.builtin === "object" ? parsed.builtin : {},
       users: (Array.isArray(parsed.users) ? parsed.users : []).filter((user) => user && typeof user.id === "string" && typeof user.name === "string" && typeof user.passwordHash === "string" && ROLES.includes(user.role))
     };
   } catch (error) {
-    state = { users: [] };
+    state = { users: [], builtin: {} };
     if (error.code !== "ENOENT") {
       loadFailed = error.message;
       console.error(`Users file ${file} could not be read (${error.message}). Users cannot be changed until it is fixed; the built-in login still works.`);
@@ -94,7 +96,7 @@ function checkName(name) {
   return clean;
 }
 
-const publicUser = (user) => ({ id: user.id, name: user.name, role: user.role, createdAt: user.createdAt });
+const publicUser = (user) => ({ id: user.id, name: user.name, role: user.role, createdAt: user.createdAt, totp: Boolean(user.totp?.secret) });
 
 export async function listUsers() {
   return (await loadUsers()).users.map(publicUser);
@@ -108,6 +110,35 @@ export function findUserById(id) {
 export function findUserByName(name) {
   const wanted = String(name || "").toLowerCase();
   return state?.users.find((user) => user.name.toLowerCase() === wanted) || null;
+}
+
+// Two-factor record (see server/totp.js) of a user or of the built-in login.
+export function getTotpRecord(id) {
+  if (!state) return null;
+  return (id === BUILTIN_ID ? state.builtin?.totp : findUserById(id)?.totp) || null;
+}
+
+// Saves (or, with null, removes) the two-factor record. A change ends every other
+// login session of a user, so a stolen session does not survive turning it on or off.
+export async function setTotpRecord(id, record, { endSessions = false } = {}) {
+  await loadUsers();
+  if (id === BUILTIN_ID) {
+    state.builtin ||= {};
+    if (record) state.builtin.totp = record;
+    else delete state.builtin.totp;
+    if (endSessions) state.builtin.tokenVersion = (state.builtin.tokenVersion || 0) + 1;
+  } else {
+    const user = findUserById(id);
+    if (!user) throw userError("User not found", 404);
+    if (record) user.totp = record;
+    else delete user.totp;
+    if (endSessions) user.tokenVersion = (user.tokenVersion || 0) + 1;
+  }
+  await save();
+}
+
+export function sessionVersionOf(id) {
+  return (id === BUILTIN_ID ? state?.builtin?.tokenVersion : findUserById(id)?.tokenVersion) || 0;
 }
 
 export function hasUsers() {

@@ -16,7 +16,8 @@ import { startAlertSuccessWatcher, successSummary } from "./alertSuccess.js";
 import { startDigestScheduler } from "./digest.js";
 import { notifySettingsRouter } from "./notifySettings.js";
 import { initPasskeys } from "./passkeys.js";
-import { loadUsers } from "./users.js";
+import { BUILTIN_ID, listUsers, loadUsers } from "./users.js";
+import { totpEnabled } from "./totp.js";
 import { actionError, allowlistIp, assertActionsAvailable, banIp, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readBouncers, runBouncerCleanup } from "./bouncers.js";
 import { startOutageWatcher } from "./outageNotify.js";
@@ -588,7 +589,7 @@ await runSettingsSync().then((result) => {
   for (const item of result.corrected) console.log(`Settings: ${item.key}: ${item.fixed.map((fix) => `${fix.entry} -> ${fix.suggestion}`).join(", ")}`);
 }).catch((error) => console.error(`Settings sync failed: ${error.message}`));
 
-app.listen(config.port, () => {
+app.listen(config.port, async () => {
   console.log(`CrowdSec Map listening on ${config.port}`);
   if (isAuthEnabled()) {
     console.log(config.authScope === "actions"
@@ -596,6 +597,9 @@ app.listen(config.port, () => {
       : "Login required (AUTH_TOKEN / AUTH_USER+AUTH_PASSWORD).");
   } else if (config.actionsEnabled) {
     console.warn("ACTIONS_ENABLED=true without AUTH_TOKEN or AUTH_USER/AUTH_PASSWORD: anyone who can reach this port can delete decisions. Set a login or put the app behind an authenticating proxy.");
+  }
+  if (config.authScope === "all" && (totpEnabled(BUILTIN_ID) || (await listUsers()).some((user) => user.totp))) {
+    console.warn("Two-factor is on for an account, but AUTH_SCOPE=all asks for the login with the browser's password prompt, which cannot take a code. Set AUTH_SCOPE=actions, or switch two-factor off (docs/two-factor.md).");
   }
   if ((config.authUser && !config.authPassword) || (!config.authUser && config.authPassword)) {
     console.warn("AUTH_USER and AUTH_PASSWORD must both be set for Basic Auth; it is disabled.");

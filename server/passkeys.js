@@ -8,7 +8,8 @@ import {
   verifyRegistrationResponse
 } from "@simplewebauthn/server";
 import { config } from "./config.js";
-import { findUserById } from "./users.js";
+import { sessionVersionOf } from "./users.js";
+import { totpEnabled } from "./totp.js";
 
 // Passkeys (WebAuthn) as an additional way to log in, next to the password.
 // Browsers only allow them on HTTPS (or localhost). A passkey is registered
@@ -250,10 +251,17 @@ export async function verifyAuthentication(request, { challengeId, response }) {
     error.status = 401;
     throw error;
   }
+  const owner = ownerOf(stored);
+  // An account with two-factor must not be opened by a passkey that only proves possession:
+  // the passkey has to confirm the person too (PIN, fingerprint, face), which counts as the second factor.
+  if (totpEnabled(owner) && !verification.authenticationInfo.userVerified) {
+    const error = new Error("This account uses two-factor. The passkey must be confirmed with your PIN or biometrics, or sign in with password and code.");
+    error.status = 401;
+    throw error;
+  }
   stored.counter = verification.authenticationInfo.newCounter;
   await save();
-  const owner = ownerOf(stored);
-  const version = owner === "env" ? 0 : findUserById(owner)?.tokenVersion || 0;
+  const version = sessionVersionOf(owner);
   return createSessionToken(Date.now(), { id: owner, version });
 }
 

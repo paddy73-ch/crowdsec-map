@@ -200,7 +200,7 @@ function fieldsOf(source) {
 function demandLogin(request, response) {
   if (loggedIn(request)) return false;
   if (config.authUser && config.authPassword) response.set("WWW-Authenticate", 'Basic realm="CrowdSec Map", charset="UTF-8"');
-  page(response, 401, "Log in", `<h1>Log in first</h1><p>Log in to CrowdSec Map as an admin to connect an app. If you use a passkey, log in in the app's main page, then reload this page.</p>`);
+  page(response, 401, "Log in", `<h1>Log in first</h1><p>Log in to CrowdSec Map as an admin to connect an app. If you use a passkey or two-factor sign-in, log in in the app's main page, then reload this page.</p>`);
   return true;
 }
 

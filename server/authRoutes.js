@@ -1,6 +1,6 @@
 import express from "express";
 import { config } from "./config.js";
-import { checkLogin, isAuthEnabled } from "./auth.js";
+import { checkLogin, isAuthEnabled, recordFailure } from "./auth.js";
 import {
   authenticationOptions,
   createSessionToken,
@@ -11,7 +11,8 @@ import {
   verifyAuthentication,
   verifyRegistration
 } from "./passkeys.js";
-import { changeOwnPassword, findUserById, roleRank } from "./users.js";
+import { changeOwnPassword, getTotpRecord, roleRank, sessionVersionOf, setTotpRecord } from "./users.js";
+import { checkSecondFactor, confirmSetup, removeTotp, replaceRecoveryCodes, startSetup, totpEnabled, totpStatus } from "./totp.js";
 
 // Login status and passkey management. See server/passkeys.js.
 export const authRouter = express.Router();
@@ -31,6 +32,31 @@ function requireLoginEnabled() {
     error.status = 400;
     throw error;
   }
+}
+
+// Two-factor needs a way to ask for the code: the login form. The browser's own password
+// prompt (AUTH_SCOPE=all, Basic Auth) cannot, so there it is not offered.
+function totpAvailable(user) {
+  if (config.authScope === "all") return false;
+  if (user.builtin) return Boolean(config.authUser && config.authPassword);
+  return true;
+}
+
+// Setting up or changing two-factor asks for the password again, so a stolen session alone cannot do it.
+async function confirmOwnPassword(request, password) {
+  const user = request.user;
+  if (!user || user.via === "token" || !totpAvailable(user)) {
+    throw Object.assign(new Error(config.authScope === "all" ? "Two-factor needs AUTH_SCOPE=actions: the browser's password prompt cannot ask for a code." : "Sign in with a user name and password to use two-factor."), { status: 400 });
+  }
+  const name = user.builtin ? config.authUser : user.name;
+  const checked = typeof password === "string" ? await checkLogin(name, password, request.ip || "", config, { forLoginForm: true }) : null;
+  if (!checked || checked.id !== user.id) throw Object.assign(new Error("The password is wrong"), { status: 403 });
+  return user;
+}
+
+async function reissueSession(request, response, user) {
+  const token = await createSessionToken(Date.now(), { id: user.id, version: sessionVersionOf(user.id) });
+  response.set("Set-Cookie", sessionCookieHeader(token.value, token.maxAgeSeconds, request.secure));
 }
 
 function route(handler) {
@@ -59,6 +85,8 @@ authRouter.get("/api/auth/status", route(async (request, response) => {
     // logged in yet still see them (pressing one asks for the login).
     canOperate: !isAuthEnabled() || !user || roleRank(user.role) >= roleRank("operator"),
     sessionLogin: user?.via === "session",
+    // Two-factor (TOTP) of the signed-in account. `available` is false where it cannot work.
+    totp: user && user.via !== "token" ? { ...totpStatus(user.id), available: totpAvailable(user) } : null,
     secureContext: request.secure,
     passkeyCount: (await listPasskeys()).length,
     // Own passkeys, only shown to someone who is logged in.
@@ -70,12 +98,31 @@ authRouter.get("/api/auth/status", route(async (request, response) => {
 authRouter.post("/api/auth/login", json, route(async (request, response) => {
   requireActionHeader(request);
   requireLoginEnabled();
-  const { username, password } = request.body || {};
-  const user = typeof username === "string" && typeof password === "string" ? await checkLogin(username, password, request.ip || "") : null;
+  const { username, password, code } = request.body || {};
+  const user = typeof username === "string" && typeof password === "string" ? await checkLogin(username, password, request.ip || "", config, { forLoginForm: true }) : null;
   if (!user) throw Object.assign(new Error("Wrong user name or password"), { status: 401 });
-  const token = await createSessionToken(Date.now(), { id: user.id, version: findUserById(user.id)?.tokenVersion || 0 });
-  response.set("Set-Cookie", sessionCookieHeader(token.value, token.maxAgeSeconds, request.secure));
-  response.json({ ok: true, user: { name: user.name, role: user.role } });
+  let recoveryLeft;
+  if (totpEnabled(user.id)) {
+    // The password was right; the second step is the code (or a recovery code).
+    if (typeof code !== "string" || !code.trim()) return response.status(401).json({ error: "Enter the code from your authenticator app.", totpRequired: true });
+    let result;
+    try {
+      result = await checkSecondFactor(user.id, code);
+    } catch (error) {
+      if (error.status === 429) return response.status(429).json({ error: error.message, totpRequired: true });
+      throw error;
+    }
+    if (!result.ok) {
+      recordFailure(request.ip || "", username);
+      return response.status(401).json({ error: "That code is not right.", totpRequired: true });
+    }
+    if (result.usedRecovery) {
+      recoveryLeft = result.recoveryLeft;
+      console.log(`Recovery code used to sign in as "${user.name}" (${recoveryLeft} left)`);
+    }
+  }
+  await reissueSession(request, response, user);
+  response.json({ ok: true, user: { name: user.name, role: user.role }, ...(recoveryLeft === undefined ? {} : { recoveryLeft }) });
 }));
 
 authRouter.post("/api/auth/password", json, route(async (request, response) => {
@@ -84,10 +131,66 @@ authRouter.post("/api/auth/password", json, route(async (request, response) => {
   if (!request.user || request.user.builtin) throw Object.assign(new Error("The built-in login changes its password in the env file"), { status: 400 });
   await changeOwnPassword(request.user.id, currentPassword, newPassword);
   // The change ended every session of this user: give this browser a new one.
-  const token = await createSessionToken(Date.now(), { id: request.user.id, version: findUserById(request.user.id)?.tokenVersion || 0 });
-  response.set("Set-Cookie", sessionCookieHeader(token.value, token.maxAgeSeconds, request.secure));
+  await reissueSession(request, response, request.user);
   response.json({ ok: true });
 }));
+
+// ---- two-factor (TOTP) -------------------------------------------------------
+// Turn on: setup (password) shows the secret as QR code, enable (code) confirms it and shows
+// ten recovery codes once. Turning off and new recovery codes need the password and a current code.
+
+authRouter.post("/api/auth/totp/setup", json, route(async (request, response) => {
+  requireActionHeader(request);
+  const user = await confirmOwnPassword(request, (request.body || {}).password);
+  response.set("Cache-Control", "no-store");
+  response.json({ ok: true, ...startSetup(user.id, user.name) });
+}));
+
+authRouter.post("/api/auth/totp/enable", json, route(async (request, response) => {
+  requireActionHeader(request);
+  if (!request.user || request.user.via === "token" || !totpAvailable(request.user)) throw Object.assign(new Error("Two-factor is not available for this login"), { status: 400 });
+  const { recoveryCodes } = await confirmSetup(request.user.id, (request.body || {}).code);
+  await endOtherSessions(request.user.id);
+  await reissueSession(request, response, request.user);
+  console.log(`Two-factor turned on for "${request.user.name}"`);
+  response.set("Cache-Control", "no-store");
+  response.json({ ok: true, recoveryCodes });
+}));
+
+authRouter.post("/api/auth/totp/disable", json, route(async (request, response) => {
+  requireActionHeader(request);
+  const user = await confirmOwnPassword(request, (request.body || {}).password);
+  if (!totpEnabled(user.id)) throw Object.assign(new Error("Two-factor is not on"), { status: 400 });
+  await requireCode(user, request.body?.code, request);
+  await removeTotp(user.id);
+  await endOtherSessions(user.id);
+  await reissueSession(request, response, user);
+  console.log(`Two-factor turned off for "${user.name}"`);
+  response.json({ ok: true });
+}));
+
+authRouter.post("/api/auth/totp/recovery", json, route(async (request, response) => {
+  requireActionHeader(request);
+  const user = await confirmOwnPassword(request, (request.body || {}).password);
+  if (!totpEnabled(user.id)) throw Object.assign(new Error("Two-factor is not on"), { status: 400 });
+  await requireCode(user, request.body?.code, request);
+  response.set("Cache-Control", "no-store");
+  response.json({ ok: true, ...(await replaceRecoveryCodes(user.id)) });
+}));
+
+async function requireCode(user, code, request) {
+  const result = typeof code === "string" && code.trim() ? await checkSecondFactor(user.id, code) : { ok: false };
+  if (!result.ok) {
+    recordFailure(request.ip || "", user.name);
+    throw Object.assign(new Error("That code is not right."), { status: 403 });
+  }
+}
+
+// A change to two-factor ends the other sessions of the account (this browser gets a new one).
+async function endOtherSessions(id) {
+  const record = getTotpRecord(id);
+  await setTotpRecord(id, record, { endSessions: true });
+}
 
 authRouter.post("/api/auth/passkey/register/options", json, route(async (request, response) => {
   requireActionHeader(request);

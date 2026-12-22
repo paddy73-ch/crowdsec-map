@@ -43,8 +43,17 @@ export async function actionFetch(url, { method = "POST", body } = {}) {
 }
 
 // Logs in with a user name and password; the server answers with a session cookie.
-export async function passwordLogin(username, password) {
-  const response = await postJson("/api/auth/login", { username, password });
+// With two-factor on, the first try answers "totpRequired": ask for the code and send it along.
+export async function passwordLogin(username, password, code) {
+  const response = await postJson("/api/auth/login", { username, password, ...(code ? { code } : {}) });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(payload.error || `HTTP ${response.status}`), { totpRequired: Boolean(payload.totpRequired) });
+  return payload;
+}
+
+// Two-factor (TOTP) of the signed-in account: set up, confirm, turn off, new recovery codes.
+export async function totpCall(step, body) {
+  const response = await actionFetch(`/api/auth/totp/${step}`, { body });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
   return payload;
