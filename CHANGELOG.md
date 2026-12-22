@@ -5,6 +5,16 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.22.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.21.3...v1.22.0) (2026-12-22)
+
+
+### Features
+
+* ban an IP by hand from the Decisions view ([#233](https://github.com/paddy73-ch/crowdsec-map/issues/233)) ([3ecfe51](https://github.com/paddy73-ch/crowdsec-map/commit/3ecfe51abf28117b563ac5f1ee92b3d3fb531833))
+* save Decisions searches and export decisions and alerts as JSON ([#236](https://github.com/paddy73-ch/crowdsec-map/issues/236)) ([1996f00](https://github.com/paddy73-ch/crowdsec-map/commit/1996f00f48bb030c89c2ab5138d3d63d9a747ad6))
+* send a message when CrowdSec or a bouncer stops working ([#234](https://github.com/paddy73-ch/crowdsec-map/issues/234)) ([833c929](https://github.com/paddy73-ch/crowdsec-map/commit/833c92930e898d84fb443fe9c8e2fe8bcbc2533d))
+* send messages to ntfy, Apprise, MQTT and email as well ([#237](https://github.com/paddy73-ch/crowdsec-map/issues/237)) ([78023e6](https://github.com/paddy73-ch/crowdsec-map/commit/78023e62c26c5a2b488d9031e7dbd9dd1d9e3713))
+
 ## [1.21.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.21.2...v1.21.3) (2026-12-22)
 
 
