@@ -114,7 +114,7 @@ async function touchOwnKey(apiKey) {
 }
 
 export async function cleanupOwnBouncers() {
-  if (!config.bouncerCleanup || config.demoMode || !config.crowdsecContainer) return { removed: [], reason: "disabled" };
+  if (!config.bouncerCleanup || config.demoMode || !config.crowdsecContainer) return { removed: [], stuck: [], reason: "disabled" };
   const apiKey = await getLapiApiKey();
   if (!apiKey) return { removed: [], reason: "no LAPI API key" };
   let payload = await listBouncers();
@@ -126,10 +126,34 @@ export async function cleanupOwnBouncers() {
   }
   if (!ours) return { removed: [], reason: "own bouncer entry not identified, nothing deleted" };
   const names = findOwnLeftovers(payload, ours);
-  const removed = [];
   for (const name of names) {
+    // Newer CrowdSec versions refuse to delete auto-created "<bouncer>@<ip>"
+    // entries (they only log a warning and exit 0), so check the result.
     await runCscli(["bouncers", "delete", name]);
-    removed.push(name);
   }
-  return { removed, reason: removed.length ? "" : "nothing to remove" };
+  if (!names.length) return { removed: [], stuck: [], reason: "nothing to remove" };
+  const after = new Set((await listBouncers()).map((item) => String(item?.name)));
+  const removed = names.filter((name) => !after.has(name));
+  const stuck = names.filter((name) => after.has(name));
+  return { removed, stuck, reason: stuck.length ? "CrowdSec refused to delete some entries" : "" };
+}
+
+// The old container often pulled seconds before it was replaced, so a cleanup
+// right at startup sees its entry as "live" and skips it. Run again shortly
+// after startup and then regularly, so such an entry goes at the next pass.
+export const CLEANUP_DELAYS_MS = [0, 2 * 60 * 1000];
+export const CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+export function startBouncerCleanup(run = cleanupOwnBouncers, log = console) {
+  const pass = () => run()
+    .then((result) => {
+      if (result.removed.length) log.log(`Removed ${result.removed.length} leftover bouncer entr${result.removed.length === 1 ? "y" : "ies"} of this app: ${result.removed.join(", ")}`);
+      if (result.stuck?.length) log.warn(`Bouncer cleanup: CrowdSec does not delete auto-created entries (${result.stuck.join(", ")}); see BOUNCER_CLEANUP in the docs for the manual command.`);
+      else if (result.reason && result.reason !== "disabled" && result.reason !== "nothing to remove") log.log(`Bouncer cleanup: ${result.reason}`);
+    })
+    .catch((error) => log.warn(`Bouncer cleanup skipped: ${error.message}`));
+  const timers = CLEANUP_DELAYS_MS.map((delay) => setTimeout(pass, delay));
+  timers.push(setInterval(pass, CLEANUP_INTERVAL_MS));
+  for (const timer of timers) timer.unref?.();
+  return () => timers.forEach((timer) => { clearTimeout(timer); clearInterval(timer); });
 }

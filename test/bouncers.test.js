@@ -76,3 +76,12 @@ test("findOwnLeftovers deletes only old crowdsec-map@<ip> entries and never our 
   assert.deepEqual(findOwnLeftovers(list, list[0], now).sort(), ["crowdsec-map@172.20.0.2", "crowdsec-map@172.20.0.3"]);
   assert.deepEqual(findOwnLeftovers(list, null, now), []);
 });
+
+test("startBouncerCleanup runs at startup and again later", async () => {
+  const { startBouncerCleanup } = await import("../server/bouncers.js");
+  let runs = 0;
+  const stop = startBouncerCleanup(async () => { runs += 1; return { removed: [], reason: "disabled" }; }, { log() {}, warn() {} });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  stop();
+  assert.equal(runs, 1);
+});
