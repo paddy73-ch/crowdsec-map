@@ -4720,5 +4720,8 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
 .eventExport:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 620px) {
   .decisionsTools { display: grid; grid-template-columns: 1fr 1fr; }
+  .decisionsControls .decisionsTools button { width: 100%; }
+  .decisionsControls .savedSearchesMenu button { width: auto; }
+  .decisionsControls .savedSearchesMenu .savedSearchesItem { width: 100%; }
   .savedSearchesMenu { position: fixed; left: 14px; right: 14px; top: auto; width: auto; bottom: 70px; }
 }
