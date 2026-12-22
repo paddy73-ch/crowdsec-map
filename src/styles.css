@@ -4701,13 +4701,16 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
   border-color: transparent;
   color: #dceae7;
   background: transparent;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
   text-align: left;
 }
 .decisionsControls .savedSearchesMenu .savedSearchesItem:hover { border-color: rgba(104, 221, 198, 0.4); }
 .savedSearchesItem span,
 .savedSearchesItem small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.savedSearchesItem small { color: #8da39f; font-size: 11px; font-weight: 500; }
+.savedSearchesItem span { font-weight: 600; }
+.savedSearchesItem small { color: #8da39f; font-size: 11px; font-weight: 400; }
+.decisionsControls .savedSearchesMenu .savedSearchesSave button { font-weight: 700; font-size: 13px; }
 .decisionsControls .savedSearchesMenu .savedSearchesRemove { min-height: 28px; width: 28px; padding: 0; color: #8da39f; border-color: transparent; background: transparent; }
 .decisionsControls .savedSearchesMenu .savedSearchesRemove:hover { color: #ff8f8f; }
 .themeLight .savedSearchesMenu { color: #122321; background: #fff; border-color: rgba(39, 87, 82, 0.2); }
