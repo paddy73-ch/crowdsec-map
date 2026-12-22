@@ -16,7 +16,7 @@ import { getLapiApiKey, getLapiCredentials } from "./lapiCredentials.js";
 import { banNotificationsConfigured, unmatchedScenarioEntries } from "./banNotify.js";
 import { readHistoryScenarios } from "./history.js";
 import { checkSettingsSync } from "./settingsSync.js";
-import { WRITE_TOOLS, getWriteSettings, isMcpEnabled, listTokens } from "./mcpStore.js";
+import { READ_TOOLS, WRITE_TOOLS, getReadSettings, getWriteSettings, isMcpEnabled, listTokens } from "./mcpStore.js";
 import { demoDiagnostics } from "./demoData.js";
 import { appVersion } from "./version.js";
 
@@ -283,6 +283,7 @@ export async function checkMcp(deps = {}, context = {}) {
   if (!enabled) return { status: "info", detail: "Off (switch it on in Settings > AI access)." };
   const tokens = await (deps.listTokens || listTokens)();
   const write = await (deps.getWriteSettings || getWriteSettings)();
+  const read = await (deps.getReadSettings || getReadSettings)();
   const actionsTokens = tokens.filter((token) => token.level === "actions").length;
   const summary = `On, ${tokens.length} token${tokens.length === 1 ? "" : "s"} (${tokens.length - actionsTokens} read only, ${actionsTokens} read + actions)`;
   const connectors = tokens.filter((token) => token.oauth).length;
@@ -294,6 +295,8 @@ export async function checkMcp(deps = {}, context = {}) {
   const problems = [];
   if (!(deps.isAuthEnabled || isAuthEnabled)()) problems.push("no login is set (AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN), so tokens cannot be created or changed");
   if (tokens.length === 0) problems.push("no token yet, so no AI client can connect");
+  const readOff = READ_TOOLS.filter((name) => read.tools[name] === false);
+  if (readOff.length > 0) setup += ` Read functions switched off: ${readOff.join(", ")}.`;
   const functions = WRITE_TOOLS.filter((name) => write.tools[name]);
   let actions = "actions off";
   if (write.enabled) {

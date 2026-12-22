@@ -8,6 +8,18 @@ async function readJson(response) {
   return payload;
 }
 
+const READ_LABELS = {
+  get_decisions: ["Read the decisions (bans)", "Active bans grouped per IP, with search and filters."],
+  get_alerts: ["Read the alerts", "Recent alerts, filtered by IP, scenario, country, provider, origin and age."],
+  get_stats: ["Read the statistics", "Totals and top countries, scenarios, providers and origins."],
+  get_ip_info: ["Look up one IP", "Alert history and active decisions of one address."],
+  get_history: ["Read the stored history", "Grouped by IP, /24, provider, country or scenario."],
+  get_bouncers: ["Read the bouncers", "Which bouncers are registered and when they last pulled."],
+  get_allowlists: ["Read the allowlists", "Allowlists and their entries, with expiry."],
+  run_diagnostics: ["Run the diagnostics", "The Diagnostics checks (no secrets)."],
+  get_config: ["Read the settings", "Non-secret settings of this instance and which switches are on."]
+};
+
 const WRITE_LABELS = {
   ban_ip: ["Ban an IP (15 min to 7 days)", "Never permanent. Refuses internal addresses, this server's own address, the AI client's address and anything on an allowlist. Needs the Docker socket."],
   delete_decisions: ["Remove the bans of an IP", "Deletes every decision of one address."],
@@ -72,6 +84,7 @@ export function McpSettings() {
 
   const locked = Boolean(status.demoMode);
   const url = `${window.location.origin}/mcp`;
+  const readCall = (tool, on) => run(async () => readJson(await actionFetch("/api/mcp/read", { body: { tools: { [tool]: on } } })));
   const writeCall = (body) => run(async () => readJson(await actionFetch("/api/mcp/write", { body })));
   return (
     <div className="settingsColumns mcpSettings">
@@ -90,6 +103,16 @@ export function McpSettings() {
       </div>
       {status.enabled && (
         <>
+          <div className="settingsGroup">
+            <strong>Allow actions (read only)</strong>
+            <small>What an AI may look at. All on by default. A function you switch off disappears for the AI and is refused. Nothing here changes anything.</small>
+            {(status.readTools || []).map((tool) => (
+              <label className="settingsRow" key={tool}>
+                <input type="checkbox" checked={status.read?.tools?.[tool] !== false} disabled={locked || busy} onChange={(event) => readCall(tool, event.target.checked)} />
+                <span><strong>{(READ_LABELS[tool] || [tool])[0]}</strong><small>{(READ_LABELS[tool] || ["", ""])[1]}</small></span>
+              </label>
+            ))}
+          </div>
           <div className="settingsGroup mcpWrite">
             <strong>Allow actions (dangerous)</strong>
             <small>An AI that may change things can lock you out or let attackers in. Every function has its own switch and everything is off until you turn it on. Each call is limited to 20 changes per hour per token and is written to the audit log.</small>

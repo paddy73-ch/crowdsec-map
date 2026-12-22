@@ -16,6 +16,13 @@ const LEVELS = ["read", "actions"];
 // Every write tool has its own switch; all are off until someone turns them on.
 export const WRITE_TOOLS = ["ban_ip", "delete_decisions", "allowlist_ip", "allowlist_permanent", "allowlist_remove", "set_config"];
 
+// The read tools. Each has its own switch; all are on by default (reading was always on), switching one off hides and refuses it.
+export const READ_TOOLS = ["get_decisions", "get_alerts", "get_stats", "get_ip_info", "get_history", "get_bouncers", "get_allowlists", "run_diagnostics", "get_config"];
+
+function normalizeRead(value) {
+  return { tools: Object.fromEntries(READ_TOOLS.map((name) => [name, value?.tools?.[name] !== false])) };
+}
+
 function defaultWrite() {
   return { enabled: false, tools: Object.fromEntries(WRITE_TOOLS.map((name) => [name, false])), settingGroups: Object.fromEntries(SETTING_GROUP_IDS.map((id) => [id, false])) };
 }
@@ -60,10 +67,11 @@ async function load(file = config.mcpFile) {
       enabled: parsed.enabled === true,
       tokens: Array.isArray(parsed.tokens) ? parsed.tokens.filter((item) => item && item.id && item.hash) : [],
       write: normalizeWrite(parsed.write),
+      read: normalizeRead(parsed.read),
       oauth: normalizeOAuth(parsed.oauth)
     };
   } catch {
-    state = { enabled: false, tokens: [], write: defaultWrite(), oauth: normalizeOAuth() };
+    state = { enabled: false, tokens: [], write: defaultWrite(), read: normalizeRead(), oauth: normalizeOAuth() };
   }
   return state;
 }
@@ -101,6 +109,22 @@ export async function getWriteSettings() {
   return { enabled: write.enabled, tools: { ...write.tools }, settingGroups: { ...write.settingGroups } };
 }
 
+export async function getReadSettings() {
+  const { read } = await load();
+  return { tools: { ...read.tools } };
+}
+
+// Partial update of the read switches. Unknown tool names are rejected.
+export async function setReadSettings(update) {
+  const current = await load();
+  for (const [name, value] of Object.entries(update?.tools || {})) {
+    if (!READ_TOOLS.includes(name)) throw Object.assign(new Error(`Unknown tool: ${name}`), { status: 400 });
+    current.read.tools[name] = value !== false;
+  }
+  await save();
+  return { tools: { ...current.read.tools } };
+}
+
 // Partial update: only the given keys change. Unknown tool names are rejected.
 export async function setWriteSettings(update) {
   const current = await load();
@@ -123,6 +147,7 @@ export async function exportMcpState() {
   return {
     enabled: current.enabled,
     write: { enabled: current.write.enabled, tools: { ...current.write.tools }, settingGroups: { ...current.write.settingGroups } },
+    read: { tools: { ...current.read.tools } },
     tokens: current.tokens.map((item) => ({ id: item.id, name: item.name, level: item.level, hash: item.hash, createdAt: item.createdAt }))
   };
 }
@@ -132,6 +157,7 @@ export async function importMcpState(data) {
   const current = await load();
   current.enabled = data?.enabled === true;
   current.write = normalizeWrite(data?.write);
+  current.read = normalizeRead(data?.read);
   if (!current.enabled) current.write.enabled = false;
   let added = 0;
   let skipped = 0;

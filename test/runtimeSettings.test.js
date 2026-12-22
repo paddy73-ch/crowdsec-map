@@ -176,3 +176,35 @@ test("an old settings file with 'Change settings' on keeps exactly what it allow
   assert.equal(write.settingGroups.features, false);
   await assert.rejects(() => setWriteSettings({ settingGroups: { passwords: true } }), /Unknown settings group/);
 });
+
+test("every read function has its own switch, on by default, and a switched-off one is hidden and refused", async () => {
+  await tempFile();
+  const { TOOLS } = await import("../server/mcp.js");
+  const { READ_TOOLS, getReadSettings, setReadSettings, exportMcpState } = await import("../server/mcpStore.js");
+  assert.deepEqual(TOOLS.map((tool) => tool.name), READ_TOOLS);
+  assert.ok(Object.values((await getReadSettings()).tools).every((on) => on === true));
+  await assert.rejects(() => setReadSettings({ tools: { format_disk: false } }), /Unknown tool/);
+  const token = { id: "t1", name: "Claude", level: "read" };
+  const list = async () => (await handleMessage({ jsonrpc: "2.0", id: 1, method: "tools/list" }, token)).result.tools.map((tool) => tool.name);
+  assert.ok((await list()).includes("get_stats"));
+  await setReadSettings({ tools: { get_stats: false } });
+  assert.ok(!(await list()).includes("get_stats"));
+  assert.ok((await list()).includes("get_alerts"));
+  const refused = await handleMessage({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "get_stats", arguments: {} } }, token);
+  assert.equal(refused.result.isError, true);
+  assert.match(refused.result.content[0].text, /get_stats is switched off in Settings > AI access/);
+  assert.equal((await exportMcpState()).read.tools.get_stats, false);
+  await setReadSettings({ tools: { get_stats: true } });
+  assert.ok((await list()).includes("get_stats"));
+});
+
+test("an old settings file without read switches keeps every read function on", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "mcp-readlegacy-"));
+  const file = path.join(dir, "mcp.json");
+  config.mcpFile = file;
+  const { writeFile } = await import("node:fs/promises");
+  await writeFile(file, JSON.stringify({ enabled: true, tokens: [], write: { enabled: false } }));
+  resetMcpState();
+  const { getReadSettings } = await import("../server/mcpStore.js");
+  assert.ok(Object.values((await getReadSettings()).tools).every((on) => on === true));
+});

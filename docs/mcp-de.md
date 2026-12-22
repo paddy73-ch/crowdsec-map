@@ -123,6 +123,8 @@ Die Bearer-Tokens von oben funktionieren weiterhin neben OAuth. Technisches: OAu
 | `run_diagnostics` | Die Checks aus der Diagnose (ohne Geheimnisse) |
 | `get_config` | Nicht geheime Einstellungen dieser Instanz |
 
+**Jede Lese-Funktion hat einen eigenen Schalter.** Einstellungen > AI access hat eine Gruppe «Allow actions (read only)» mit einem Schalter pro Funktion der Tabelle. Alle sind standardmässig an, wie das Lesen schon immer war. Eine ausgeschaltete Funktion wird der KI nicht mehr angeboten und mit einer Meldung abgelehnt, die den Schalter nennt. Ausschalten braucht keinen Login, wieder Einschalten schon. Diagnostics nennt die ausgeschalteten Lese-Funktionen. Die Gruppe «Allow actions (dangerous)» darunter ist nur für die Funktionen, die etwas ändern.
+
 ## Aktionen (gefährlich)
 
 Eine KI, die etwas ändern darf, kann dich aussperren oder Angreifer durchlassen. Darum hat jede Funktion einen eigenen Schalter, und alle sind aus, bis du sie unter Einstellungen > KI-Zugriff einschaltest:

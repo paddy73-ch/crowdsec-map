@@ -123,6 +123,8 @@ Bearer tokens from above keep working next to OAuth. Technical notes: OAuth 2.1 
 | `run_diagnostics` | The Diagnostics checks (no secrets) |
 | `get_config` | Non-secret settings of this instance |
 
+**Every read function has its own switch.** Settings > AI access has a group "Allow actions (read only)" with one switch per function above. They are all on by default, as reading always was. A function you switch off is no longer listed for the AI and is refused with a message that names the switch. Switching one off needs no login, switching it on again does. Diagnostics lists the read functions that are off. The group "Allow actions (dangerous)" below it is only for the functions that change something.
+
 ## Actions (dangerous)
 
 An AI that may change things can lock you out or let attackers in. That is why every function has its own switch, and all are off until you turn them on in Settings > AI access:

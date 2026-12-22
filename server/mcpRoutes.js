@@ -1,7 +1,7 @@
 import express from "express";
 import { isAuthEnabled } from "./auth.js";
 import { config } from "./config.js";
-import { MAX_TOKENS, WRITE_TOOLS, createToken, getWriteSettings, isMcpEnabled, listTokens, readAudit, revokeToken, setMcpEnabled, setWriteSettings } from "./mcpStore.js";
+import { MAX_TOKENS, READ_TOOLS, WRITE_TOOLS, createToken, getReadSettings, getWriteSettings, isMcpEnabled, listTokens, readAudit, revokeToken, setMcpEnabled, setReadSettings, setWriteSettings } from "./mcpStore.js";
 import { mcpRoute } from "./mcp.js";
 import { demoMcpStatus } from "./demoData.js";
 import { SETTING_GROUPS, SETTING_DEFS, listRuntimeSettings, resetRuntimeSettings } from "./runtimeSettings.js";
@@ -49,7 +49,7 @@ mcpRouter.all("/mcp", json, (request, response, next) => {
 
 mcpRouter.get("/api/mcp/status", route(async (_request, response) => {
   if (config.demoMode) {
-    response.json(demoMcpStatus(WRITE_TOOLS, settingGroupList()));
+    response.json(demoMcpStatus(WRITE_TOOLS, settingGroupList(), READ_TOOLS));
     return;
   }
   response.json({
@@ -59,6 +59,8 @@ mcpRouter.get("/api/mcp/status", route(async (_request, response) => {
     maxTokens: MAX_TOKENS,
     write: await getWriteSettings(),
     writeTools: WRITE_TOOLS,
+    read: await getReadSettings(),
+    readTools: READ_TOOLS,
     settingGroups: settingGroupList(),
     actionsEnabled: config.actionsEnabled && !config.demoMode,
     crowdsecContainer: Boolean(config.crowdsecContainer),
@@ -86,6 +88,14 @@ mcpRouter.post("/api/mcp/write", json, route(async (request, response) => {
 mcpRouter.post("/api/mcp/settings/reset", json, route(async (request, response) => {
   requireActionHeader(request);
   response.json({ ok: true, settings: await resetRuntimeSettings(request.body?.key) });
+}));
+
+// Switching a read function off needs no login, back on does (like every switch).
+mcpRouter.post("/api/mcp/read", json, route(async (request, response) => {
+  requireActionHeader(request);
+  const tools = request.body?.tools || {};
+  if (Object.values(tools).some((value) => value === true)) requireLogin();
+  response.json({ ok: true, read: await setReadSettings({ tools }) });
 }));
 
 mcpRouter.post("/api/mcp/tokens", json, route(async (request, response) => {
