@@ -1,8 +1,7 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import express from "express";
-import { isAuthEnabled, isAuthorized } from "./auth.js";
+import { isAuthEnabled } from "./auth.js";
 import { config } from "./config.js";
-import { SESSION_COOKIE, isValidSessionToken, readCookie } from "./passkeys.js";
 import { forgetGrantAccessTokens, getOAuthState, getWriteSettings, isMcpEnabled, rememberAccessToken, saveMcpState } from "./mcpStore.js";
 
 // OAuth 2.1 for the MCP endpoint, so that apps such as Claude on the phone or on
@@ -144,9 +143,9 @@ oauthRouter.post("/oauth/register", express.json({ limit: "10kb" }), async (requ
 
 // ---- authorization (login + consent) --------------------------------------
 
+// Connecting an app gives it access to the dashboard, so only admins may do it.
 function loggedIn(request) {
-  return isAuthorized(request.get("authorization"), request.get("x-auth-token"))
-    || isValidSessionToken(readCookie(request.get("cookie"), SESSION_COOKIE));
+  return request.user?.role === "admin";
 }
 
 function page(response, status, title, body) {
@@ -201,7 +200,7 @@ function fieldsOf(source) {
 function demandLogin(request, response) {
   if (loggedIn(request)) return false;
   if (config.authUser && config.authPassword) response.set("WWW-Authenticate", 'Basic realm="CrowdSec Map", charset="UTF-8"');
-  page(response, 401, "Log in", `<h1>Log in first</h1><p>Log in to CrowdSec Map to connect an app. If you use a passkey, log in in the app's main page, then reload this page.</p>`);
+  page(response, 401, "Log in", `<h1>Log in first</h1><p>Log in to CrowdSec Map as an admin to connect an app. If you use a passkey, log in in the app's main page, then reload this page.</p>`);
   return true;
 }
 

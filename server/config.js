@@ -18,6 +18,7 @@ export const config = {
   // Passkeys (WebAuthn) as a second way to log in, see server/passkeys.js.
   // RP ID and origin are taken from the request unless set here.
   passkeyFile: process.env.PASSKEY_FILE || "data/passkeys.json",
+  usersFile: process.env.USERS_FILE || "data/users.json",
   webauthnRpId: process.env.WEBAUTHN_RP_ID || "",
   webauthnOrigin: process.env.WEBAUTHN_ORIGIN || "",
   authScope: process.env.AUTH_SCOPE === "actions" ? "actions" : "all",

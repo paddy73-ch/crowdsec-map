@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Search, ShieldCheck } from "lucide-react";
 import { Metric } from "../components/Metrics.jsx";
 import { isIpv4 } from "../lib/format.js";
@@ -6,8 +6,10 @@ import { actionFetch } from "../lib/actionFetch.js";
 import { demoHeaders, hasDemoState, resetDemoState } from "../lib/demoState.js";
 import { activeLocale, t } from "../i18n/index.js";
 
-export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
-  const [data, setData] = useState(null);
+export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal, canOperate = true }) {
+  const [rawData, setData] = useState(null);
+  // Viewers (see Settings > Users) cannot change the list, so the buttons are hidden.
+  const data = useMemo(() => (rawData && !canOperate ? { ...rawData, actionsEnabled: false } : rawData), [rawData, canOperate]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 

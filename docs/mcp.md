@@ -191,7 +191,7 @@ Everything else cannot be changed through MCP: login, passwords, tokens, webhook
 - Creating or revoking tokens and switching MCP or any action on needs the login. Switching them off does not.
 - Every tool call is written to the audit log (`data/mcp-audit.jsonl`, the last 500 calls are kept) and shown in Settings > AI access: time, token name, tool and arguments.
 - The endpoint `POST /mcp` accepts only its own tokens. The app login (`AUTH_SCOPE`) does not apply to it, and the app tokens do not work there.
-- OAuth consent always needs the login, even with `AUTH_SCOPE=actions`. Approved apps get a token with the level you chose; "Read + actions" is offered only while actions are switched on.
+- OAuth consent always needs the login of an admin, even with `AUTH_SCOPE=actions`. Approved apps get a token with the level you chose; "Read + actions" is offered only while actions are switched on.
 - Answers contain IP addresses and attack data from your network. Whatever the AI service does with them is governed by that service's terms.
 
 Settings > Diagnostics has a line "AI access (MCP)": on/off, number of tokens by level, switched-on action functions, and warnings for things that would stop an action from running (missing `ACTIONS_ENABLED=true`, Docker socket, login or token). No token values appear there. It also shows how the clients are set up: ".json config / token" (a fixed token, also used by Claude Code) or "connector / OAuth" (a connected app), each with its number. When an AI runs `run_diagnostics`, the line also says which of the two ways this request used.

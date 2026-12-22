@@ -8,6 +8,7 @@ import {
   verifyRegistrationResponse
 } from "@simplewebauthn/server";
 import { config } from "./config.js";
+import { findUserById } from "./users.js";
 
 // Passkeys (WebAuthn) as an additional way to log in, next to the password.
 // Browsers only allow them on HTTPS (or localhost). A passkey is registered
@@ -59,8 +60,13 @@ export function resetPasskeyState() {
   challenges.clear();
 }
 
-export async function listPasskeys() {
-  return (await load()).credentials.map(({ id, name, createdAt }) => ({ id, name, createdAt }));
+// Passkeys without an owner (made before there were several users) belong to the built-in login.
+const ownerOf = (credential) => credential.userId || "env";
+
+export async function listPasskeys(userId) {
+  return (await load()).credentials
+    .filter((credential) => userId === undefined || ownerOf(credential) === userId)
+    .map(({ id, name, createdAt }) => ({ id, name, createdAt }));
 }
 
 export async function hasPasskeys() {
@@ -74,14 +80,17 @@ export function hasPasskeysLoaded() {
 
 // --- session cookie -------------------------------------------------------
 
-function sign(secret, expires) {
-  return createHmac("sha256", secret).update(String(expires)).digest("base64url");
+function sign(secret, text) {
+  return createHmac("sha256", secret).update(String(text)).digest("base64url");
 }
 
-export async function createSessionToken(now = Date.now()) {
+// The token carries who logged in: expires.userId.version.mac. Older tokens
+// (expires.mac) belong to the built-in login.
+export async function createSessionToken(now = Date.now(), identity = { id: "env", version: 0 }) {
   const { sessionSecret } = await load();
   const expires = now + SESSION_MS;
-  return { value: `${expires}.${sign(sessionSecret, expires)}`, maxAgeSeconds: Math.floor(SESSION_MS / 1000) };
+  const body = `${expires}.${identity.id}.${identity.version || 0}`;
+  return { value: `${body}.${sign(sessionSecret, body)}`, maxAgeSeconds: Math.floor(SESSION_MS / 1000) };
 }
 
 export function readCookie(header, name) {
@@ -94,14 +103,23 @@ export function readCookie(header, name) {
 
 // Synchronous on purpose (used by the auth middleware): returns false until the
 // passkey file has been loaded once, which happens on startup.
-export function isValidSessionToken(token, now = Date.now()) {
-  if (!state || !token) return false;
-  const [expiresText, mac] = String(token).split(".");
-  const expires = Number(expiresText);
-  if (!Number.isFinite(expires) || expires < now || !mac) return false;
-  const expected = Buffer.from(sign(state.sessionSecret, expires));
+// Returns { id, version } of the logged-in user, or null.
+export function readSession(token, now = Date.now()) {
+  if (!state || !token) return null;
+  const parts = String(token).split(".");
+  if (parts.length !== 2 && parts.length !== 4) return null;
+  const mac = parts[parts.length - 1];
+  const body = parts.slice(0, -1).join(".");
+  const expires = Number(parts[0]);
+  if (!Number.isFinite(expires) || expires < now || !mac) return null;
+  const expected = Buffer.from(sign(state.sessionSecret, parts.length === 2 ? expires : body));
   const given = Buffer.from(mac);
-  return expected.length === given.length && timingSafeEqual(expected, given);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  return parts.length === 2 ? { id: "env", version: 0 } : { id: parts[1], version: Number(parts[2]) || 0 };
+}
+
+export function isValidSessionToken(token, now = Date.now()) {
+  return readSession(token, now) !== null;
 }
 
 export function sessionCookieHeader(value, maxAgeSeconds, secure) {
@@ -159,7 +177,7 @@ export async function registrationOptions(request, userName = "CrowdSec Map") {
   return { options, challengeId: rememberChallenge(options.challenge, "register") };
 }
 
-export async function verifyRegistration(request, { challengeId, response, name }) {
+export async function verifyRegistration(request, { challengeId, response, name }, userId = "env") {
   const expectedChallenge = takeChallenge(challengeId, "register");
   const { origin, rpID } = relyingParty(request);
   const verification = await verifyRegistrationResponse({
@@ -186,6 +204,7 @@ export async function verifyRegistration(request, { challengeId, response, name 
     counter: credential.counter,
     transports: credential.transports || [],
     name: String(name || "Passkey").trim().slice(0, 60) || "Passkey",
+    userId,
     createdAt: new Date().toISOString()
   };
   current.credentials.push(entry);
@@ -233,17 +252,28 @@ export async function verifyAuthentication(request, { challengeId, response }) {
   }
   stored.counter = verification.authenticationInfo.newCounter;
   await save();
-  return createSessionToken();
+  const owner = ownerOf(stored);
+  const version = owner === "env" ? 0 : findUserById(owner)?.tokenVersion || 0;
+  return createSessionToken(Date.now(), { id: owner, version });
 }
 
-export async function removePasskey(id) {
+// A passkey can be removed by its owner, or by an admin (userId undefined).
+export async function removePasskey(id, userId) {
   const current = await load();
   const before = current.credentials.length;
-  current.credentials = current.credentials.filter((item) => item.id !== id);
+  current.credentials = current.credentials.filter((item) => item.id !== id || (userId !== undefined && ownerOf(item) !== userId));
   if (current.credentials.length === before) {
     const error = new Error("Passkey not found");
     error.status = 404;
     throw error;
   }
   await save();
+}
+
+// Used when a user is deleted: their passkeys go with them.
+export async function removePasskeysOf(userId) {
+  const current = await load();
+  const before = current.credentials.length;
+  current.credentials = current.credentials.filter((item) => ownerOf(item) !== userId);
+  if (current.credentials.length !== before) await save();
 }
