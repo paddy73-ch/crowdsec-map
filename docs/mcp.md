@@ -74,6 +74,7 @@ An AI that may change things can lock you out or let attackers in. That is why e
 | `allowlist_ip` | Allowlists one IP for 15m, 1h or 24h and unbans it | Expires by itself |
 | `allowlist_permanent` | Allowlists one IP without expiry | Separate switch because it is the most dangerous |
 | `allowlist_remove` | Removes one entry from an allowlist | |
+| `set_config` | Changes the settings listed [below](#changing-settings) | Own switch. Needs no `ACTIONS_ENABLED`. Never touches logins, tokens, URLs or secrets |
 
 A write tool runs only when all of this is true, otherwise the AI gets an error that says which switch is missing, and the tool is not even listed:
 
@@ -84,7 +85,25 @@ A write tool runs only when all of this is true, otherwise the AI gets an error 
 
 Turning on a switch needs the login, turning one off does not. At most 20 changes per hour per token are allowed. Every call, allowed or refused, is in the audit log. Banning, allowlisting and removing allowlist entries need `CROWDSEC_CONTAINER` and the Docker socket, like the buttons in the app.
 
-Changing the configuration (for example `BAN_NOTIFY_ORIGINS`) is not available through MCP.
+## Changing settings
+
+The function `set_config` (switch "Change settings", off by default, same master switch and "Read + actions" token as the other actions) lets an AI change a few settings while the app runs, without editing the env file:
+
+| Setting | Meaning |
+| --- | --- |
+| `banNotifyEnabled` | Ban messages on or off (a webhook or Gotify must be set in the env file) |
+| `banNotifyOrigins` | Origins that are announced |
+| `banNotifyScenarios`, `banNotifyExcludedScenarios` | Scenarios that are announced or never announced |
+| `bouncerStaleMinutes` | Minutes without contact before a bouncer counts as stale (1 to 1440) |
+| `decisionsGroupable`, `decisionsGroupableOrigins` | Group decisions per IP |
+| `attacksCacheSeconds` | Cache time of dashboard answers (0 to 3600) |
+
+Everything else cannot be changed through MCP: login, passwords, tokens, webhook and Gotify URLs and tokens, API keys, the MCP and OAuth switches, `ACTIONS_ENABLED`, paths and retention times. So an AI can never give itself more rights.
+
+- The changes take effect at once and are kept in `data/settings.json` (`SETTINGS_FILE`). They **override the env file**: while a setting is overridden, a later change in the env file has no effect. Settings > AI access lists every overridden setting with the env file value and a "Reset" button. `get_config` shows them too, and `set_config` with the value `null` returns a setting to the env file value.
+- Wrong values are refused, and one wrong value in a call changes nothing.
+- Switching the function on, and Reset, need the app login (password or passkey), also with `AUTH_SCOPE=actions`. An AI cannot do either.
+- The settings file is not part of the backup.
 
 ## Safety
 

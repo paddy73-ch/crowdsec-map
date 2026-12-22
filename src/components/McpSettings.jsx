@@ -13,8 +13,11 @@ const WRITE_LABELS = {
   delete_decisions: ["Remove the bans of an IP", "Deletes every decision of one address."],
   allowlist_ip: ["Allowlist an IP temporarily (15 min, 1 h, 24 h)", "Also unbans it. The entry expires by itself. Needs the Docker socket."],
   allowlist_permanent: ["Allowlist an IP permanently", "Most dangerous: an attacker stays unblocked until someone removes the entry. Needs the Docker socket."],
-  allowlist_remove: ["Remove an allowlist entry", "Removes one IP or range from an allowlist. Needs the Docker socket."]
+  allowlist_remove: ["Remove an allowlist entry", "Removes one IP or range from an allowlist. Needs the Docker socket."],
+  set_config: ["Change settings", "Ban messages (on/off, origins, scenarios), bouncer stale time, decision grouping and cache time. Never logins, tokens, URLs or secrets. Needs no Docker socket."]
 };
+
+const formatSetting = (value) => (Array.isArray(value) ? (value.length ? value.join(", ") : "(empty)") : String(value));
 
 function snippets(url, token) {
   const secret = token || "<TOKEN>";
@@ -95,6 +98,19 @@ export function McpSettings() {
                 <span><strong>{(WRITE_LABELS[tool] || [tool])[0]}</strong><small>{(WRITE_LABELS[tool] || ["", ""])[1]}</small></span>
               </label>
             ))}
+            {status.settings?.some((item) => item.overridden) && (
+              <div className="mcpOverrides">
+                <small>Changed by an AI (the env file value is ignored until you reset it):</small>
+                <ul className="passkeyList">
+                  {status.settings.filter((item) => item.overridden).map((item) => (
+                    <li key={item.key}>
+                      <span>{item.key}<small> · now {formatSetting(item.value)} · env file {formatSetting(item.envValue)}</small></span>
+                      <button type="button" className="secondaryButton" disabled={busy} onClick={() => run(async () => readJson(await actionFetch("/api/mcp/settings/reset", { body: { key: item.key } })))}>Reset</button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
           <ul className="passkeyList">
             {status.tokens.length === 0 && <li><small>No token or connected app yet.</small></li>}

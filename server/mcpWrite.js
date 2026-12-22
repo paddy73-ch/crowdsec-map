@@ -4,6 +4,7 @@ import { config } from "./config.js";
 import { isInternalIp } from "./internalIp.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { getWriteSettings } from "./mcpStore.js";
+import { SETTING_DEFS, updateRuntimeSettings } from "./runtimeSettings.js";
 
 // Write tools of the MCP server. Each one only runs when ALL of these hold:
 //   1. ACTIONS_ENABLED=true (the same switch as the buttons in the app) and not demo mode
@@ -109,13 +110,27 @@ export const WRITE_TOOL_DEFS = [
     description: "Remove one entry (IP or CIDR range) from an allowlist.",
     inputSchema: { type: "object", properties: { list: { type: "string", description: "Allowlist name" }, value: { type: "string", description: "IP or CIDR range" } }, required: ["list", "value"] },
     run: async (args) => removeFromAllowlist(args.list, args.value)
+  },
+  {
+    name: "set_config",
+    description: `Change settings of this instance while it runs. Only these can be changed: ${Object.keys(SETTING_DEFS).join(", ")}. Login, tokens, passwords, webhook and Gotify URLs, API keys and the MCP switches can never be changed here. A value of null goes back to the value of the env file. Call get_config first to see the current values.`,
+    inputSchema: {
+      type: "object",
+      properties: { settings: { type: "object", description: "Setting name to new value, for example {\"banNotifyOrigins\": [\"crowdsec\", \"CAPI\"]}", additionalProperties: true } },
+      required: ["settings"]
+    },
+    run: async (args) => {
+      if (!args.settings || typeof args.settings !== "object" || Array.isArray(args.settings)) throw actionError("settings must be an object");
+      return { settings: await updateRuntimeSettings(args.settings) };
+    }
   }
 ];
 
 // Why this write tool may not run right now (null = allowed).
 export async function writeBlockReason(name, token) {
   if (config.demoMode) return "Actions are disabled in demo mode.";
-  if (!config.actionsEnabled) return "Actions are off. Set ACTIONS_ENABLED=true on the server.";
+  // Changing settings does not touch CrowdSec, so it does not need ACTIONS_ENABLED.
+  if (name !== "set_config" && !config.actionsEnabled) return "Actions are off. Set ACTIONS_ENABLED=true on the server.";
   const write = await getWriteSettings();
   if (!write.enabled) return "Write access is switched off in Settings > AI access.";
   if (!write.tools[name]) return `The function ${name} is switched off in Settings > AI access.`;

@@ -1,3 +1,4 @@
+import { listRuntimeSettings } from "./runtimeSettings.js";
 import { config } from "./config.js";
 import { isIpAddress, readHistorySummary, readIpHistory } from "./history.js";
 import { readAllowlists } from "./actions.js";
@@ -181,7 +182,9 @@ function readPublicConfig() {
     asnLookup: config.asnLookupEnabled,
     geoipUpdate: config.geoipUpdate,
     historyRetentionDays: config.historyRetentionDays,
-    banNotify: { enabled: config.banNotifyEnabled, origins: config.banNotifyOrigins, scenarios: config.banNotifyScenarios }
+    banNotify: { enabled: config.banNotifyEnabled, origins: config.banNotifyOrigins, scenarios: config.banNotifyScenarios },
+    // The settings set_config may change, with the env value and whether they were overridden.
+    changeableSettings: listRuntimeSettings()
   };
 }
 

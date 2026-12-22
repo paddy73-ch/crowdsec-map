@@ -21,6 +21,7 @@ export const config = {
   // OAuth for the MCP endpoint (Claude app as connector). Extra allowed return addresses, comma separated.
   mcpOauth: parseBoolean(process.env.MCP_OAUTH, true),
   mcpOauthRedirects: process.env.MCP_OAUTH_REDIRECTS || "",
+  settingsFile: process.env.SETTINGS_FILE || "data/settings.json",
   mcpAuditFile: process.env.MCP_AUDIT_FILE || "data/mcp-audit.jsonl",
   // Optional Gotify message when a newer release appears (needs UPDATE_CHECK).
   gotifyUrl: trimTrailingSlash(process.env.GOTIFY_URL || ""),
