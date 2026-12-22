@@ -1,3 +1,8 @@
+function clampHour(value, fallback) {
+  const hour = Number.parseInt(String(value ?? ""), 10);
+  return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : fallback;
+}
+
 export const config = {
   port: Number(process.env.PORT || 8088),
   dataSource: process.env.DATA_SOURCE || "auto",
@@ -69,6 +74,10 @@ export const config = {
   banNotifySuccess: parseBoolean(process.env.BAN_NOTIFY_SUCCESS, true),
   banNotifySuccessIgnoredScenarios: parseList(process.env.BAN_NOTIFY_SUCCESS_IGNORED_SCENARIOS ?? "http-crawl-non_statics,http-bad-user-agent"),
   successNotifyFile: process.env.SUCCESS_NOTIFY_FILE || "data/success-notify.json",
+  // One summary message per day (last 24 h) at this hour, local time of the container (TZ).
+  banNotifyDigest: parseBoolean(process.env.BAN_NOTIFY_DIGEST, false),
+  banNotifyDigestHour: clampHour(process.env.BAN_NOTIFY_DIGEST_HOUR, 7),
+  digestFile: process.env.DIGEST_FILE || "data/digest.json",
   // Origins whose new bans trigger a notification (default: crowdsec only).
   banNotifyOrigins: parseList(process.env.BAN_NOTIFY_ORIGINS || "crowdsec"),
   // Alerts and decisions of own honeypot scenarios (name contains one of these, case-insensitive) get the origin "honeypot".

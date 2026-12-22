@@ -95,6 +95,7 @@ Die Funktion `set_config` (Schalter «Change settings», standardmässig aus, gl
 | `banNotifyOrigins` | Origins, die gemeldet werden |
 | `banNotifyScenarios`, `banNotifyExcludedScenarios` | Szenarien, die gemeldet oder nie gemeldet werden |
 | `banNotifySuccess`, `banNotifySuccessIgnoredScenarios` | Eigene Meldung für mit 2xx beantwortete Anfragen und die Szenarien, bei denen 2xx normal ist |
+| `banNotifyDigest`, `banNotifyDigestHour` | Tägliche Zusammenfassung an oder aus und ihre Stunde (0 bis 23, Zeit des Containers) |
 | `bouncerStaleMinutes` | Minuten ohne Kontakt, bis ein Bouncer als veraltet gilt (1 bis 1440) |
 | `decisionsGroupable`, `decisionsGroupableOrigins` | Decisions pro IP gruppieren |
 | `attacksCacheSeconds` | Cache-Zeit der Dashboard-Antworten (0 bis 3600) |
