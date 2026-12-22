@@ -10,6 +10,8 @@ Alltag, Beispielfragen und Tipps: [CrowdsecMap-de.md](CrowdsecMap-de.md).
 
 Du schreibst normale Sätze, die KI wählt die passende Abfrage selbst. Die Antworten unten sind Beispiele mit erfundenen Daten. Der Wortlaut ist in jedem Chat anders, die Fakten kommen aus deiner Map.
 
+Du musst nicht tippen. **Diktieren** (Mikrofon-Symbol im Chatfeld) ist ein ganz normaler Weg: Du sprichst, die App macht daraus eine Textnachricht, und alles auf dieser Seite geht genauso. Der Sprachmodus (Claude antwortet laut) ist ebenfalls möglich, ob ein eigener Connector wie dieser dort verfügbar ist, hängt aber von App und Version ab, und einige Nutzer melden, dass er im Sprachmodus fehlt, obwohl er im Textchat funktioniert. Fehlt er, nimm das Diktieren.
+
 **1. «Welche Angriffe treffen mich in den letzten 7 Tagen am häufigsten?»**
 
 > In den letzten 7 Tagen hat CrowdSec Map 412 Alerts gesehen. Die drei häufigsten Szenarien:
@@ -26,6 +28,31 @@ Du schreibst normale Sätze, die KI wählt die passende Abfrage selbst. Die Antw
 **3. «Ist alles in Ordnung? Erkläre mir Warnungen.»** (Diagnose)
 
 > 11 Prüfungen sind in Ordnung, eine Warnung: Der Bouncer «firewall-bouncer» hat sich vor 25 Minuten zuletzt bei CrowdSec gemeldet, die Grenze liegt bei 10 Minuten. Wahrscheinlich ist der Bouncer gestoppt oder erreicht CrowdSec nicht. Prüfe den Dienst auf diesem Rechner. Alles andere, auch der KI-Zugriff, ist in Ordnung.
+
+**4. «Zeig mir die tägliche Statistik von CrowdSec Map an. Trenne im Diagramm die Honeypot-Statistik und färbe Honeypot violett.»**
+
+> Hier sind die Alerts pro Tag der letzten 7 Tage. An den ersten drei Tagen 204, 112 und 36 Alerts, danach 295 und 213, am 21.12. 422. Am 22.12. sind es bisher 917: 482 normale Alerts und, in Violett, 435 vom Honeypot. Davor gab es vom Honeypot nichts, der Sprung kommt also vom Start des Honeypots und ist keine plötzliche Angriffswelle auf deine Dienste.
+
+![Balkendiagramm der Alerts pro Tag, der Honeypot-Anteil am 22.12. in Violett](images/mcp-daily-stats-de.svg)
+
+In der Claude-App kann die Antwort als Diagramm kommen, über das du mit der Maus fahren und das du filtern kannst. [daily-stats.html](examples/daily-stats.html) ist ein solches Diagramm als einzelne Datei ohne externe Skripte. GitHub zeigt davon nur den Quelltext. Lade die Datei darum herunter (Datei öffnen, dann «Download raw file») und öffne sie im Browser: Maus über einen Balken zeigt die Zahlen, ein Klick auf «Honeypot» in der Legende blendet ihn aus. Mit `?lang=de` hinten in der Adresse erscheint sie deutsch.
+
+**5. «Vergleiche die Angriffe der letzten 7 Tage nach Land und mach mir eine Statistik daraus.»**
+
+> In den letzten 7 Tagen gab es 412 Alerts. Nach Land:
+>
+> | Land | Alerts | Anteil |
+> | --- | --- | --- |
+> | Niederlande | 131 | 32 % |
+> | Russland | 96 | 23 % |
+> | China | 74 | 18 % |
+> | USA | 48 | 12 % |
+> | Deutschland | 27 | 7 % |
+> | Übrige | 36 | 9 % |
+>
+> Die Niederlande liegen vorne, meist von wenigen Hosting-Anbietern. Zusammen mit Russland und China sind es fast drei Viertel aller Alerts.
+
+![Balkendiagramm der Alerts nach Land, letzte 7 Tage](images/mcp-countries-de.svg)
 
 Wenn Aktionen eingeschaltet sind (siehe [Aktionen](#aktionen-gefährlich)), geht das gleiche auch für Änderungen:
 

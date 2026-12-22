@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320" role="img" aria-labelledby="t d" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<title id="t">CrowdSec alerts per day</title><desc id="d">Bar chart of alerts per day from Dec 16 to Dec 22. Other alerts: 204, 112, 36, 295, 213, 422, 482. Honeypot: 0 on every day except Dec 22 with 435.</desc>
+<rect width="640" height="320" fill="#ffffff"/>
+<text x="44" y="22" font-size="14" font-weight="600" fill="#222">CrowdSec alerts per day</text>
+<rect x="44" y="32" width="10" height="10" rx="2" fill="#257de0"/><text x="60" y="41" font-size="11" fill="#555">Other alerts</text>
+<rect x="154" y="32" width="10" height="10" rx="2" fill="#6a4ce2"/><text x="170" y="41" font-size="11" fill="#555">Honeypot</text>
+<line x1="44" y1="280.0" x2="624" y2="280.0" stroke="#e7e7e7"/><text x="38" y="283.0" font-size="10" text-anchor="end" fill="#666">0</text>
+<line x1="44" y1="224.0" x2="624" y2="224.0" stroke="#e7e7e7"/><text x="38" y="227.0" font-size="10" text-anchor="end" fill="#666">250</text>
+<line x1="44" y1="168.0" x2="624" y2="168.0" stroke="#e7e7e7"/><text x="38" y="171.0" font-size="10" text-anchor="end" fill="#666">500</text>
+<line x1="44" y1="112.0" x2="624" y2="112.0" stroke="#e7e7e7"/><text x="38" y="115.0" font-size="10" text-anchor="end" fill="#666">750</text>
+<line x1="44" y1="56.0" x2="624" y2="56.0" stroke="#e7e7e7"/><text x="38" y="59.0" font-size="10" text-anchor="end" fill="#666">1000</text>
+<rect x="71.4" y="234.3" width="28" height="45.7" fill="#257de0" rx="2"/>
+<text x="85.4" y="229.3" font-size="11" text-anchor="middle" fill="#555">204</text>
+<text x="85.4" y="302" font-size="11" text-anchor="middle" fill="#666">Dec 16</text>
+<rect x="154.3" y="254.9" width="28" height="25.1" fill="#257de0" rx="2"/>
+<text x="168.3" y="249.9" font-size="11" text-anchor="middle" fill="#555">112</text>
+<text x="168.3" y="302" font-size="11" text-anchor="middle" fill="#666">Dec 17</text>
+<rect x="237.1" y="271.9" width="28" height="8.1" fill="#257de0" rx="2"/>
+<text x="251.1" y="266.9" font-size="11" text-anchor="middle" fill="#555">36</text>
+<text x="251.1" y="302" font-size="11" text-anchor="middle" fill="#666">Dec 18</text>
+<rect x="320.0" y="213.9" width="28" height="66.1" fill="#257de0" rx="2"/>
+<text x="334.0" y="208.9" font-size="11" text-anchor="middle" fill="#555">295</text>
+<text x="334.0" y="302" font-size="11" text-anchor="middle" fill="#666">Dec 19</text>
+<rect x="402.9" y="232.3" width="28" height="47.7" fill="#257de0" rx="2"/>
+<text x="416.9" y="227.3" font-size="11" text-anchor="middle" fill="#555">213</text>
+<text x="416.9" y="302" font-size="11" text-anchor="middle" fill="#666">Dec 20</text>
+<rect x="485.7" y="185.5" width="28" height="94.5" fill="#257de0" rx="2"/>
+<text x="499.7" y="180.5" font-size="11" text-anchor="middle" fill="#555">422</text>
+<text x="499.7" y="302" font-size="11" text-anchor="middle" fill="#666">Dec 21</text>
+<rect x="568.6" y="172.0" width="28" height="108.0" fill="#257de0" rx="2"/>
+<rect x="568.6" y="74.6" width="28" height="97.4" fill="#6a4ce2" rx="2"/>
+<text x="582.6" y="69.6" font-size="11" text-anchor="middle" fill="#555">917</text>
+<text x="582.6" y="302" font-size="11" text-anchor="middle" fill="#666">Dec 22</text>
+</svg>
