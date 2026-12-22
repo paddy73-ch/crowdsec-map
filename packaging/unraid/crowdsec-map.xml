@@ -7,7 +7,7 @@
   <MyIP/>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
-  <Support>https://github.com/paddy73-ch/crowdsec-map/issues</Support>
+  <Support>https://forums.unraid.net/topic/201694-support-crowdsec-map-live-attack-map-honeypot-view-and-ai-access-for-crowdsec/</Support>
   <Project>https://github.com/paddy73-ch/crowdsec-map</Project>
   <Overview>CrowdSec attack map dashboard with active bans, countries, IPs, scenarios, and timeline views.</Overview>
   <Category>Security: Network: Tools:</Category>
