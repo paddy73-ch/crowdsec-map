@@ -6,6 +6,39 @@ By default it is **read only** and **off**. Actions (ban, delete, allowlist) exi
 
 Daily use, example questions and tips: [CrowdsecMap.md](CrowdsecMap.md).
 
+## Examples
+
+You write normal sentences, the AI picks the right query by itself. The answers below are examples with made-up data; the wording differs from chat to chat, the facts come from your map.
+
+**1. "Which attacks hit me most in the last 7 days?"**
+
+> In the last 7 days CrowdSec Map saw 412 alerts. The top three scenarios:
+> 1. `ssh-bf` (188 alerts), mostly from the Netherlands and Russia
+> 2. `http-probing` (121 alerts)
+> 3. `http-bad-user-agent` (54 alerts)
+>
+> The most active provider is "Example Hosting Ltd" with 63 alerts from 9 different addresses.
+
+**2. "Why is 203.0.113.7 banned?"**
+
+> 203.0.113.7 (Example Hosting Ltd, Netherlands) has an active ban for 3 h 41 min more. Reason: scenario `ssh-bf`, 6 failed logins within a minute, origin `crowdsec`. It was seen 14 times in the last 7 days, always on SSH. Nothing suggests a false alarm.
+
+**3. "Is everything healthy? Explain any warnings."** (diagnostics)
+
+> 11 checks passed and one warning: the bouncer "firewall-bouncer" last contacted CrowdSec 25 minutes ago, the limit is 10 minutes. Probably the bouncer is stopped or cannot reach CrowdSec. Check the service on that host. Everything else, including AI access, is fine.
+
+With actions switched on (see [Actions](#actions-dangerous)) the same way works for changes:
+
+**"Ban 203.0.113.7 for 24 hours because of the SSH attack."**
+
+> Done: 203.0.113.7 is banned for 24 hours (reason "MCP: SSH attack"). It is not on an allowlist and is not one of your own addresses.
+
+**"Only announce bans from origin crowdsec."** (needs "Change settings", see [Changing settings](#changing-settings))
+
+> Changed `banNotifyOrigins` from `crowdsec, CAPI` to `crowdsec`. The setting overrides the env file until you press Reset in Settings > AI access.
+
+More sentences to copy: [CrowdsecMap.md](CrowdsecMap.md).
+
 ## Which way: token or connector?
 
 | | Token (Claude Code, `claude_desktop_config.json`) | Connector (OAuth, Claude app) |
