@@ -54,7 +54,7 @@ Bearer tokens from above keep working next to OAuth. Technical notes: OAuth 2.1 
 | Tool | Answers |
 | --- | --- |
 | `get_decisions` | Active decisions grouped per IP, with search, origin filter, sorting and paging |
-| `get_alerts` | Recent alerts, filtered by IP, scenario, country, AS name, origin, age and the requested host, path or HTTP status. Each alert lists up to 10 of its HTTP requests (time, method, host, path, status) as CrowdSec sent them with the alert; `requestsKnown: false` means CrowdSec sent none, for example for SSH or honeypot alerts |
+| `get_alerts` | Recent alerts, filtered by IP, scenario, country, AS name, origin, age and the requested host, path or HTTP status. Each alert lists up to 10 of its HTTP requests (time, method, host, path, status) as CrowdSec sent them with the alert; `requestsKnown: false` means CrowdSec sent none, for example for SSH or honeypot alerts; `possiblySucceeded: true` marks a request answered with 2xx where that is not normal (filter with `possiblySucceeded`) |
 | `get_stats` | Totals and top countries, scenarios, AS names and origins |
 | `get_ip_info` | Alert history and active decisions of one IP |
 | `get_history` | Stored history grouped by IP, /24, ASN, country or scenario |
@@ -94,6 +94,7 @@ The function `set_config` (switch "Change settings", off by default, same master
 | `banNotifyEnabled` | Ban messages on or off (a webhook or Gotify must be set in the env file) |
 | `banNotifyOrigins` | Origins that are announced |
 | `banNotifyScenarios`, `banNotifyExcludedScenarios` | Scenarios that are announced or never announced |
+| `banNotifySuccess`, `banNotifySuccessIgnoredScenarios` | Own message for requests answered with 2xx, and the scenarios where 2xx is normal |
 | `bouncerStaleMinutes` | Minutes without contact before a bouncer counts as stale (1 to 1440) |
 | `decisionsGroupable`, `decisionsGroupableOrigins` | Group decisions per IP |
 | `attacksCacheSeconds` | Cache time of dashboard answers (0 to 3600) |

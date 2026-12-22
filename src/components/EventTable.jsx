@@ -24,7 +24,7 @@ const EVENT_CELLS = {
   asn: (item) => <td>{item.asn || item.asName || "—"}</td>,
   origin: (item) => <td>{alertOrigin(item) === "honeypot" ? <span className="originChip honeypot">honeypot</span> : alertOrigin(item)}</td>,
   count: (item) => <td>{item.count || 1}</td>,
-  status: (item, status) => <td><span className={`eventStatus ${status.key}`}>{status.label}</span></td>,
+  status: (item, status) => <td><span className={`eventStatus ${status.key}`}>{status.label}</span>{item.succeededCount > 0 && <span className="eventStatus succeeded" title={`${item.succeededCount} request${item.succeededCount === 1 ? "" : "s"} answered with 2xx`}>2xx</span>}</td>,
 };
 
 export function EventTable({ attacks, activeBans, bansKnown, endedBans, selectedEvent, onSelectEvent }) {

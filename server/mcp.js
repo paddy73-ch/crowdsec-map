@@ -11,6 +11,7 @@ import { appVersion } from "./version.js";
 import { oauthAvailable, resourceMetadataUrl } from "./mcpOAuth.js";
 import { isMcpEnabled, recordAudit, verifyToken } from "./mcpStore.js";
 import { WRITE_TOOL_DEFS, runWriteTool, writeBlockReason } from "./mcpWrite.js";
+import { successfulRequests } from "./alertSuccess.js";
 
 // MCP (Model Context Protocol) server: lets an AI assistant such as Claude
 // Desktop ask this app questions. The read tools change nothing; write tools exist only when switched on in Settings > AI access.
@@ -42,7 +43,7 @@ export const TOOLS = [
   },
   {
     name: "get_alerts",
-    description: "Recent CrowdSec alerts/events (attacks seen by this machine), newest first, with optional filters. Each alert lists up to 10 of its HTTP requests (time, method, host, path, status) when CrowdSec sent them with the alert; requestsKnown is false when it did not.",
+    description: "Recent CrowdSec alerts/events (attacks seen by this machine), newest first, with optional filters. Each alert lists up to 10 of its HTTP requests (time, method, host, path, status) when CrowdSec sent them with the alert; requestsKnown is false when it did not. possiblySucceeded is true when a request was answered with 2xx in a scenario where that is not normal (crawling and bad user agents are ignored).",
     inputSchema: {
       type: "object",
       properties: {
@@ -54,6 +55,7 @@ export const TOOLS = [
         host: { type: "string", description: "Part of the requested host name (from the alert's HTTP requests)" },
         path: { type: "string", description: "Part of the requested path, e.g. ../ or .env" },
         status: { type: "string", description: "HTTP status of at least one request: a code like 200 or a class like 2xx" },
+        possiblySucceeded: { type: "boolean", description: "true: only alerts with a request answered with 2xx where that is not normal" },
         hours: { type: "number", minimum: 1, maximum: 4320, description: "Only alerts of the last N hours" },
         limit: { type: "integer", minimum: 1, maximum: 200, description: "Default 50" }
       }
@@ -117,7 +119,8 @@ function slimAlert(alert) {
     id: alert.id, ip: alert.ip, country: alert.country, city: alert.city, scenario: alert.scenario, decisionType: alert.decisionType,
     createdAt: alert.createdAt, count: alert.count, asName: alert.asName, asn: alert.asn, origin: alert.origin, scope: alert.scope,
     duration: alert.duration, until: alert.until,
-    requestsKnown: Array.isArray(alert.requests) && alert.requests.length > 0, requests: alert.requests || []
+    requestsKnown: Array.isArray(alert.requests) && alert.requests.length > 0, requests: alert.requests || [],
+    possiblySucceeded: successfulRequests(alert).length > 0
   };
 }
 
@@ -150,6 +153,7 @@ export async function readAlerts(args, loader = readAlertData) {
     if (args.host && !requests.some((request) => lower(request.host).includes(lower(args.host)))) return false;
     if (args.path && !requests.some((request) => lower(request.path).includes(lower(args.path)))) return false;
     if (status && !requests.some((request) => status(request.status))) return false;
+    if (args.possiblySucceeded === true && successfulRequests(alert).length === 0) return false;
     return true;
   });
   matches.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
