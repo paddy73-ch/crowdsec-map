@@ -10,7 +10,7 @@ function toReport(result) {
 
 // Settings > Diagnostics: green/red checks of the connection to CrowdSec and the setup.
 export function DiagnosticsSettings() {
-  const [state, setState] = useState({ busy: false, result: null, error: "", copied: false });
+  const [state, setState] = useState({ busy: false, result: null, error: "", copied: false, confirm: false });
 
   async function run() {
     setState((current) => ({ ...current, busy: true, error: "", copied: false }));
@@ -32,7 +32,21 @@ export function DiagnosticsSettings() {
     }
   }
 
-  const { busy, result, error, copied } = state;
+  async function cleanup() {
+    setState((current) => ({ ...current, busy: true, error: "", confirm: false }));
+    try {
+      const response = await fetch("/api/actions/bouncer-cleanup", { method: "POST", headers: { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" }, body: "{}" });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      if (payload.stuck?.length) throw new Error(`CrowdSec still lists: ${payload.stuck.join(", ")}`);
+    } catch (error) {
+      setState((current) => ({ ...current, busy: false, error: error.message }));
+      return;
+    }
+    await run();
+  }
+
+  const { busy, result, error, copied, confirm } = state;
   return (
     <div className="settingsGroup diagnostics">
       <strong>Diagnostics</strong>
@@ -51,7 +65,22 @@ export function DiagnosticsSettings() {
               return (
                 <li key={check.id} className={`diagnostic ${check.status}`}>
                   <Icon size={16} aria-label={check.status} />
-                  <span><strong>{check.label}</strong><small>{check.detail}</small></span>
+                  <span>
+                    <strong>{check.label}</strong>
+                    <small>{check.detail}</small>
+                    {check.action && (
+                      <span className="diagnosticsActions">
+                        {!confirm
+                          ? <button type="button" disabled={busy || !check.action.enabled} title={check.action.hint} onClick={() => setState((current) => ({ ...current, confirm: true }))}>{check.action.label}</button>
+                          : <>
+                              <small>Removes permanently: {check.action.names.join(", ")}</small>
+                              <button type="button" disabled={busy} onClick={cleanup}>Yes, remove</button>
+                              <button type="button" disabled={busy} onClick={() => setState((current) => ({ ...current, confirm: false }))}>Cancel</button>
+                            </>}
+                        {check.action.hint && <small>{check.action.hint}</small>}
+                      </span>
+                    )}
+                  </span>
                 </li>
               );
             })}

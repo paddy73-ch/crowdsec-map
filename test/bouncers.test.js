@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findOwnLeftovers, normalizeBouncers } from "../server/bouncers.js";
+import { normalizeBouncers, planPrune } from "../server/bouncers.js";
 
 const now = Date.parse("2026-12-17T12:00:00Z");
 
@@ -62,19 +62,19 @@ test("findOwnEntry finds our entry by key hash or by a fresh pull, otherwise non
   assert.equal(findOwnEntry(byPull, "", now), null);
 });
 
-test("findOwnLeftovers deletes only old crowdsec-map@<ip> entries and never our own", () => {
-  const list = [
-    { name: "crowdsec-map@172.20.0.5", last_pull: "2026-12-17T11:59:40Z" },
-    { name: "crowdsec-map@172.20.0.2", last_pull: "2026-12-10T00:00:00Z" },
-    { name: "crowdsec-map@172.20.0.3", last_pull: null },
-    { name: "crowdsec-map@172.20.0.4", last_pull: "2026-12-17T11:59:00Z" },
-    { name: "crowdsec-map", last_pull: "2026-12-10T00:00:00Z" },
-    { name: "crowdsec-map-other@1.2.3.4", last_pull: null },
-    { name: "firewall", last_pull: "2026-12-10T00:00:00Z" },
-    { name: "crowdsec-map@1.1.1.1;rm", last_pull: null }
-  ];
-  assert.deepEqual(findOwnLeftovers(list, list[0], now).sort(), ["crowdsec-map@172.20.0.2", "crowdsec-map@172.20.0.3"]);
-  assert.deepEqual(findOwnLeftovers(list, null, now), []);
+test("planPrune is safe only when nothing but own leftovers would be pruned", () => {
+  const now = Date.parse("2026-12-22T12:00:00Z");
+  const ago = (seconds) => new Date(now - seconds * 1000).toISOString();
+  const ours = { name: "crowdsec-map@172.20.0.5", last_pull: ago(10) };
+  const old = { name: "crowdsec-map@172.20.0.2", last_pull: ago(9000) };
+  const fw = { name: "fw", last_pull: ago(5) };
+  assert.deepEqual(planPrune([old, ours, fw], ours, now), { leftovers: ["crowdsec-map@172.20.0.2"], blockers: [], safe: true });
+  const slow = { name: "ha", last_pull: ago(100) };
+  assert.equal(planPrune([old, ours, fw, slow], ours, now).safe, false);
+  assert.deepEqual(planPrune([old, ours, slow], ours, now).blockers, ["ha"]);
+  assert.equal(planPrune([old, ours, { name: "x", last_pull: "0001-01-01T00:00:00Z" }], ours, now).safe, false);
+  assert.equal(planPrune([ours, fw], ours, now).safe, false); // nothing to remove
+  assert.equal(planPrune([old], null, now).safe, false);
 });
 
 test("startBouncerCleanup runs at startup and again later", async () => {
@@ -86,12 +86,3 @@ test("startBouncerCleanup runs at startup and again later", async () => {
   assert.equal(runs, 1);
 });
 
-test("normalizeBouncers marks older own entries as old and keeps the newest pulling one", () => {
-  const now = Date.parse("2026-12-22T12:00:00Z");
-  const list = normalizeBouncers([
-    { name: "crowdsec-map@172.20.0.2", last_pull: "2026-12-22T09:00:00Z" },
-    { name: "crowdsec-map@172.20.0.5", last_pull: "2026-12-22T11:59:00Z" },
-    { name: "fw", last_pull: "2026-12-22T09:00:00Z" }
-  ], 10, now);
-  assert.deepEqual(list.map((item) => [item.name, item.old]), [["crowdsec-map@172.20.0.2", true], ["crowdsec-map@172.20.0.5", false], ["fw", false]]);
-});

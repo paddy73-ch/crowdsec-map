@@ -16,7 +16,7 @@ import { startDigestScheduler } from "./digest.js";
 import { notifySettingsRouter } from "./notifySettings.js";
 import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, banIp, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
-import { readBouncers, startBouncerCleanup } from "./bouncers.js";
+import { readBouncers, runBouncerCleanup, startBouncerCleanup } from "./bouncers.js";
 import { startOutageWatcher } from "./outageNotify.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
@@ -515,6 +515,22 @@ app.get("/api/protection/ips", async (request, response) => {
     response.json(await readProtectionIps({ days: request.query.days, hostname: request.query.hostname, kind: request.query.kind, hideInternal: request.query.hideInternal }));
   } catch (error) {
     response.status(500).json({ error: error.message });
+  }
+});
+
+// Diagnostics button: removes the app's own old bouncer entries (same safety check as the startup clean-up).
+app.post("/api/actions/bouncer-cleanup", express.json({ limit: "1kb" }), async (request, response) => {
+  try {
+    assertActionsAvailable();
+    if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
+    if (!config.crowdsecContainer) throw actionError("Needs CROWDSEC_CONTAINER and the Docker socket.", 400);
+    const result = await runBouncerCleanup();
+    readCache.clear();
+    attacksCache.clear();
+    if (result.blockers?.length) throw actionError(`Not removed: ${result.blockers.join(", ")} would be removed as well (no pull for over 90 seconds).`, 409);
+    response.json({ ok: true, ...result });
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
   }
 });
 

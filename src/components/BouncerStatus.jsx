@@ -34,9 +34,7 @@ export function BouncerBanner({ bouncers }) {
 // Compact list like `cscli bouncers list`. Renders nothing while the status is unknown or unavailable.
 export function BouncerCard({ bouncers }) {
   if (!bouncers?.available) return null;
-  const all = bouncers.bouncers;
-  const items = all.filter((item) => !item.old);
-  const hidden = all.length - items.length;
+  const items = bouncers.bouncers;
   const problems = items.filter((item) => item.status === "stale" || item.status === "never").length;
   return (
     <div className={`bouncerCard${problems ? " bouncerCardWarn" : ""}`}>
@@ -56,11 +54,6 @@ export function BouncerCard({ bouncers }) {
           </li>
         ))}
       </ul>
-      {hidden > 0 && (
-        <p className="bouncerEmpty" title="Earlier containers of this app left these entries behind. CrowdSec cannot delete them one by one; `cscli bouncers prune` removes them.">
-          +{hidden} old crowdsec-map {hidden === 1 ? "entry" : "entries"} hidden
-        </p>
-      )}
     </div>
   );
 }
