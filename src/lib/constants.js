@@ -49,3 +49,6 @@ export const HISTORY_GROUP_OPTIONS = [
 export const DECISIONS_FILTER_STORAGE_KEY = "crowdsec-map-decisions-filter";
 export const DECISIONS_LIMIT_STORAGE_KEY = "crowdsec-map-decisions-limit";
 export const DECISIONS_LIMIT_OPTIONS = [25, 50, 100, 200];
+
+// Saved and recent Decisions searches (part of the browser settings in the backup).
+export const SAVED_SEARCHES_STORAGE_KEY = "crowdsec-map-saved-searches";

@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, Crosshair, Globe2, Search, ShieldAlert, ShieldBan } from "lucide-react";
+import { ChevronDown, ChevronRight, Crosshair, Download, Globe2, Search, ShieldAlert, ShieldBan } from "lucide-react";
 import { ScenarioLink } from "../components/ScenarioLink.jsx";
 import { Metric } from "../components/Metrics.jsx";
 import { demoHeaders } from "../lib/demoState.js";
@@ -8,6 +8,9 @@ import { SortButton } from "../lib/tableSort.jsx";
 import { DECISIONS_FILTER_STORAGE_KEY, DECISIONS_LIMIT_OPTIONS, DECISIONS_LIMIT_STORAGE_KEY } from "../lib/constants.js";
 import { ColumnMenu, useColumnDrag, useTableColumns } from "../lib/tableColumns.jsx";
 import { formatRelativeTime, isIpv4 } from "../lib/format.js";
+import { SavedSearchesMenu, useSavedSearches } from "../components/SavedSearches.jsx";
+import { addRecentSearch } from "../lib/savedSearches.js";
+import { saveBlob, todayStamp } from "../lib/download.js";
 
 // CrowdSec reports the scope as "Ip"; show it as "IP". Other scopes (Range, Country, ...) stay as reported.
 function formatScope(scope) {
@@ -115,6 +118,8 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
   const [expanded, setExpanded] = useState({});
   // Page size: chosen by hand in the dropdown and remembered across tab switches and reloads.
   const [limit, setLimit] = useState(readStoredDecisionsLimit);
+  const [searches, updateSearches] = useSavedSearches();
+  const [exportError, setExportError] = useState("");
 
   useEffect(() => {
     try {
@@ -123,6 +128,8 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
     } catch {
       // storage unavailable: the filter just won't survive a reload
     }
+    updateSearches((value) => addRecentSearch(value, { query: appliedQuery, origin: originFilter }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- updateSearches is recreated on every render
   }, [appliedQuery, originFilter]);
 
   useEffect(() => {
@@ -171,6 +178,32 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
     event.preventDefault();
     setOffset(0);
     setAppliedQuery(query.trim());
+  };
+
+  const applySavedSearch = (search) => {
+    setOffset(0);
+    setQuery(search.query);
+    setAppliedQuery(search.query);
+    setOriginFilter(search.origin);
+  };
+
+  // All decisions of the current search and origin filter as a JSON file (every decision, not only this page).
+  const exportDecisions = async () => {
+    setExportError("");
+    try {
+      const params = new URLSearchParams();
+      if (appliedQuery) params.set("search", appliedQuery);
+      if (originFilter) params.set("origin", originFilter);
+      if (sort) {
+        params.set("sort", sort);
+        params.set("direction", direction);
+      }
+      const response = await fetch(`/api/export/decisions?${params}`, { headers: demoHeaders() });
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `HTTP ${response.status}`);
+      saveBlob(await response.blob(), `crowdsec-decisions-${todayStamp()}.json`);
+    } catch (failure) {
+      setExportError(failure.message);
+    }
   };
 
   const toggleOrigin = (key) => {
@@ -267,8 +300,13 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search, e.g. origin=capi or scenario=/http-.*/i" title="Field filters: value, scope, country, scenario, origin, duration, until. Regex: /pattern/i" />
           <button type="submit">Search</button>
         </form>
-        {canBan && <button type="button" className="banIpToggle" aria-expanded={banOpen} onClick={() => setBanOpen((value) => !value)}><ShieldBan size={16} /> Ban IP</button>}
+        <div className={`decisionsTools${canBan ? " withBan" : ""}`}>
+          <SavedSearchesMenu state={searches} update={updateSearches} current={{ query: appliedQuery, origin: originFilter }} onApply={applySavedSearch} />
+          <button type="button" className="exportToggle" title="Download all decisions of the current search as a JSON file" onClick={exportDecisions} disabled={!decisions}><Download size={16} /> Export</button>
+          {canBan && <button type="button" className="banIpToggle" aria-expanded={banOpen} onClick={() => setBanOpen((value) => !value)}><ShieldBan size={16} /> Ban IP</button>}
+        </div>
       </div>
+      {exportError && <div className="warning">export: {exportError}</div>}
       {canBan && banOpen && <BanIpForm demo={demoMode} onDone={() => loadDecisions(true)} />}
       </div>
 

@@ -1,4 +1,6 @@
 import { Fragment, useMemo } from "react";
+import { Download } from "lucide-react";
+import { downloadJson, todayStamp } from "../lib/download.js";
 import { ScenarioLink } from "./ScenarioLink.jsx";
 import { alertOrigin, getEventStatus, readableScenario } from "../lib/events.js";
 import { SortableHeader, sortTableItems, useTableSort } from "../lib/tableSort.jsx";
@@ -38,7 +40,7 @@ export function EventTable({ attacks, activeBans, bansKnown, endedBans, selected
   const rows = useMemo(() => sortTableItems(attacks, sort, columns).slice(0, 12), [attacks, sort, columns]);
   return (
     <section className="eventTablePanel">
-      <header><div><h3>Recent security events</h3><p>Click an event to investigate its source IP.</p></div><span>{attacks.length} matching</span><ColumnMenu columns={EVENT_SORT_COLUMNS} state={layout} /></header>
+      <header><div><h3>Recent security events</h3><p>Click an event to investigate its source IP.</p></div><span>{attacks.length} matching</span><button type="button" className="columnMenuButton eventExport" disabled={!attacks.length} onClick={() => downloadJson(`crowdsec-alerts-${todayStamp()}.json`, { exportedAt: new Date().toISOString(), count: attacks.length, alerts: attacks })} title="Download the matching events as a JSON file"><Download size={15} /><span>Export JSON</span></button><ColumnMenu columns={EVENT_SORT_COLUMNS} state={layout} /></header>
       <div className="eventTableScroll"><table className="eventTable"><thead><tr>{layout.visible.map((column) => <SortableHeader key={column.key} column={column} sort={sort} onSort={toggleSort} headerProps={headerProps(column.key)} />)}</tr></thead><tbody>
         {rows.map((item, index) => { const status = getEventStatus(item, banned, bansKnown, endedBans); const selected = selectedEvent === item; return <tr className={selected ? "selected" : ""} aria-selected={selected} key={`${item.id || item.ip}-${index}`} onClick={() => item.ip && onSelectEvent(item)} tabIndex={0} onKeyDown={(event) => event.key === "Enter" && item.ip && onSelectEvent(item)}>{layout.visible.map((column) => <Fragment key={column.key}>{EVENT_CELLS[column.key](item, status)}</Fragment>)}</tr>; })}
         {!rows.length && <tr><td colSpan={layout.visible.length} className="eventTableEmpty">No events match the current filters.</td></tr>}

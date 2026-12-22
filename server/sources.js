@@ -240,10 +240,9 @@ async function fillCountriesFromAlerts(decisions) {
   }
 }
 
-export function buildDecisionOverview(decisions, options, cachedAt) {
+// Search, origin filter and sorting shared by the Decisions table and the JSON export.
+export function selectDecisions(decisions, options = {}) {
   const query = String(options.search || "").trim();
-  const limit = clampNumber(options.limit, 50, 1, 200);
-  const offset = clampNumber(options.offset, 0, 0, Number.MAX_SAFE_INTEGER);
   const predicates = buildDecisionPredicates(query);
   const searched = filterDecisions(decisions, predicates);
   // The origin tiles of the Decisions tab act as a filter. The per-origin counts stay based on the search alone,
@@ -255,6 +254,28 @@ export function buildDecisionOverview(decisions, options, cachedAt) {
   const sort = Object.hasOwn(DECISION_FIELDS, options.sort) ? options.sort : "";
   const direction = options.direction === "desc" ? "desc" : "asc";
   const sorted = sort ? sortDecisions(filtered, sort, direction) : filtered;
+  return { query, searched, originFilter, filtered, sort, direction, sorted };
+}
+
+// All decisions matching the search and origin filter, one entry per decision (not grouped, no paging).
+export async function readDecisionExport(options = {}) {
+  const now = Date.now();
+  if (!decisionCache || decisionCache.expiresAt <= now) await readLapiDecisionOverview({ limit: 1, refresh: true });
+  const { sorted } = selectDecisions(decisionCache.items, options);
+  return { cachedAt: decisionCache.cachedAt, total: decisionCache.items.length, items: sorted };
+}
+
+export async function readDemoDecisionExport(options = {}) {
+  const snapshot = await readDemoSnapshotFile();
+  const decisions = (snapshot.decisions || []).filter((item) => !options.excludeIps?.has(item.ip || item.value));
+  const { sorted } = selectDecisions(decisions, options);
+  return { cachedAt: snapshot.generatedAt || new Date().toISOString(), total: decisions.length, items: sorted };
+}
+
+export function buildDecisionOverview(decisions, options, cachedAt) {
+  const limit = clampNumber(options.limit, 50, 1, 200);
+  const offset = clampNumber(options.offset, 0, 0, Number.MAX_SAFE_INTEGER);
+  const { query, searched, originFilter, filtered, sort, direction, sorted } = selectDecisions(decisions, options);
   // One row per IP (or range): the decisions of the same address are folded into one group, so the table
   // and its pagination count addresses. Sorting orders the groups by their best-ranked decision.
   // With decisionsGroupable disabled, every decision is its own row (pre-grouping behavior).
