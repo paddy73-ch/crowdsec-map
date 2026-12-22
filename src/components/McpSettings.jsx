@@ -32,16 +32,29 @@ const WRITE_LABELS = {
 
 const formatSetting = (value) => (Array.isArray(value) ? (value.length ? value.join(", ") : "(empty)") : String(value));
 
-function snippets(url, token) {
+const CLIENTS = [
+  { id: "code", label: "Claude Code" },
+  { id: "desktop", label: "Claude Desktop (claude_desktop_config.json)" }
+];
+
+function snippet(client, url, token) {
   const secret = token || "<TOKEN>";
-  return [
-    { id: "code", label: "Claude Code", text: `claude mcp add --transport http crowdsec-map ${url} --header "Authorization: Bearer ${secret}"` },
-    {
-      id: "desktop",
-      label: "Claude Desktop (claude_desktop_config.json)",
-      text: JSON.stringify({ mcpServers: { "crowdsec-map": { command: "npx", args: ["-y", "mcp-remote", url, "--header", `Authorization: Bearer ${secret}`] } } }, null, 2)
-    }
-  ];
+  if (client === "code") return `claude mcp add --transport http crowdsec-map ${url} --header "Authorization: Bearer ${secret}"`;
+  return JSON.stringify({ mcpServers: { "crowdsec-map": { command: "npx", args: ["-y", "mcp-remote", url, "--header", `Authorization: Bearer ${secret}`] } } }, null, 2);
+}
+
+// A connector from the Claude cloud needs a public https address, not localhost or a LAN address.
+function isPublicHttps(address) {
+  try {
+    const url = new URL(address);
+    const host = url.hostname;
+    if (url.protocol !== "https:") return false;
+    if (host === "localhost" || host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".internal") || !host.includes(".")) return false;
+    if (/^(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return false;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // Settings > AI access (MCP): switch the read-only MCP server on, create and revoke tokens, see what an AI did.
@@ -53,6 +66,9 @@ export function McpSettings() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
   const [copied, setCopied] = useState("");
+  const [way, setWay] = useState("");
+  const [client, setClient] = useState("code");
+  const [urlDraft, setUrlDraft] = useState(null);
 
   const refresh = useCallback(() => fetch("/api/mcp/status").then(readJson).then(setStatus).catch((error) => setMessage({ ok: false, text: error.message })), []);
   useEffect(() => { refresh(); }, [refresh]);
@@ -84,11 +100,121 @@ export function McpSettings() {
   }
 
   const locked = Boolean(status.demoMode);
-  const url = `${window.location.origin}/mcp`;
+  const appUrlItem = (status.settings || []).find((item) => item.key === "appUrl");
+  const appUrl = appUrlItem ? appUrlItem.value : "";
+  const baseAddress = appUrl || window.location.origin;
+  const url = `${baseAddress}/mcp`;
+  const urlText = urlDraft ?? appUrl;
+  const saveAppUrl = (value) => run(async () => {
+    const result = await actionFetch("/api/settings/app", { body: { settings: { appUrl: value } } });
+    await readJson(result);
+    setUrlDraft(null);
+  });
+  const createToken = (tokenName, tokenLevel) => run(async () => {
+    const result = await readJson(await actionFetch("/api/mcp/tokens", { body: { name: tokenName, level: tokenLevel } }));
+    setCreated(result.token);
+    return result;
+  });
   const readCall = (tool, on) => run(async () => readJson(await actionFetch("/api/mcp/read", { body: { tools: { [tool]: on } } })));
   const writeCall = (body) => run(async () => readJson(await actionFetch("/api/mcp/write", { body })));
   return (
     <div className="settingsColumns mcpSettings">
+      {status.enabled && (
+        <>
+          <div className="settingsGroup">
+            <strong>{t("Tokens and connected apps")}</strong>
+            <ul className="passkeyList">
+              {status.tokens.length === 0 && <li><small>{t("No token or connected app yet.")}</small></li>}
+              {status.tokens.map((token) => (
+                <li key={token.id}>
+                  <span>{token.name}<small> · {token.oauth ? `${t("connected app")} · ` : ""}{token.level === "actions" ? t("read + actions") : t("read only")} · {t("created {date}", { date: new Date(token.createdAt).toLocaleDateString(activeLocale()) })} · {token.lastUsedAt ? t("used {value}", { value: new Date(token.lastUsedAt).toLocaleString(activeLocale()) }) : t("never used")}</small></span>
+                  <button type="button" disabled={locked || busy} onClick={() => run(async () => readJson(await actionFetch(`/api/mcp/tokens/${encodeURIComponent(token.id)}`, { method: "DELETE" })))}>{t("Revoke")}</button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="settingsGroup">
+            <strong>{t("App address (APP_URL)")}</strong>
+            <small>{t("The public address of this app, for example https://map.example.com. Used for the Claude connector, single sign-on and the links in messages. Leave it empty to use the address of this browser tab.")}</small>
+            <label className="notifyField">
+              <span><strong>{t("Address")}</strong>{appUrlItem?.overridden && <button type="button" className="secondaryButton notifyReset" disabled={locked || busy} title={t("Env file: {value}", { value: appUrlItem.envValue || "(empty)" })} onClick={() => saveAppUrl(null)}>{t("Use env file value")}</button>}</span>
+              <input type="url" value={urlText} placeholder="https://map.example.com" disabled={locked || busy} onChange={(event) => setUrlDraft(event.target.value)} />
+            </label>
+            <div className="notifyActions">
+              <button type="button" disabled={locked || busy || urlDraft === null || urlDraft === appUrl} onClick={() => saveAppUrl(urlDraft)}>{t("Save")}</button>
+              {urlDraft !== null && <button type="button" className="secondaryButton" disabled={busy} onClick={() => setUrlDraft(null)}>{t("Discard changes")}</button>}
+            </div>
+            {message && <small className={message.ok ? "" : "homeError"}>{message.text}</small>}
+            {appUrl && !isPublicHttps(appUrl) && <small className="passkeyNotice" role="note">{t("This is not a public https address. Fine for tokens on your own network, but the Claude app cannot reach it.")}</small>}
+          </div>
+          <div className="settingsGroup mcpAssistant">
+            <strong>{t("Connect an AI assistant")}</strong>
+            <small>{t("Pick the way that fits. This guide checks what is needed and shows the exact steps. Details: docs/mcp.md.")}</small>
+            <div className="mcpWays" role="radiogroup" aria-label={t("Way to connect")}>
+              <label className="settingsRow">
+                <input type="radio" name="mcp-way" checked={way === "connector"} onChange={() => setWay("connector")} />
+                <span><strong>{t("Claude app on phone or web")}</strong><small>{t("Connector with sign-in (OAuth). Needs a public https address.")}</small></span>
+              </label>
+              <label className="settingsRow">
+                <input type="radio" name="mcp-way" checked={way === "token"} onChange={() => setWay("token")} />
+                <span><strong>{t("Claude Desktop or Claude Code")}</strong><small>{t("Token on your own computer. Works on your own network too.")}</small></span>
+              </label>
+            </div>
+            {message && <small className={message.ok ? "" : "homeError"}>{message.text}</small>}
+            {way === "connector" && (() => {
+              const checks = [
+                { ok: !status.loginMissing, text: t("A login is set (AUTH_USER and AUTH_PASSWORD)."), fix: t("Set AUTH_USER and AUTH_PASSWORD in the env file and restart.") },
+                { ok: Boolean(status.oauthEnabled), text: t("Sign-in for connectors is on (MCP_OAUTH)."), fix: t("Set MCP_OAUTH=true in the env file and restart.") },
+                { ok: isPublicHttps(baseAddress), text: t("The app address is a public https address."), fix: t("Enter your public https address in the field above and save it.") }
+              ];
+              const ready = checks.every((check) => check.ok);
+              return (
+                <ol className="mcpSteps">
+                  <li><strong>{t("Check")}</strong>
+                    <ul>{checks.map((check) => <li key={check.text} className={check.ok ? "" : "homeError"}>{check.ok ? "✓ " : "✗ "}{check.text}{check.ok ? "" : ` ${check.fix}`}</li>)}</ul>
+                  </li>
+                  {ready && (
+                    <>
+                      <li><strong>{t("Let the Claude cloud through")}</strong> <small>{t("The Claude cloud connects to your app, not your phone. If your proxy has an IP or country allowlist, allow 160.79.104.0/21 (see docs/mcp.md).")}</small></li>
+                      <li><strong>{t("Add the connector in Claude")}</strong> <small>{t("Settings > Connectors > Add custom connector. Paste this address and leave client ID and secret empty.")}</small>
+                        <div className="mcpSnippet"><pre>{url}</pre><button type="button" onClick={() => copy("connector", url)}><Copy size={13} /> {copied === "connector" ? t("Copied") : t("Copy")}</button></div>
+                      </li>
+                      <li><strong>{t("Approve")}</strong> <small>{t("Claude opens a page of this app. Sign in and approve. The connector then shows up under Tokens and connected apps.")}</small></li>
+                    </>
+                  )}
+                </ol>
+              );
+            })()}
+            {way === "token" && (
+              <ol className="mcpSteps">
+                <li><strong>{t("Which client?")}</strong>
+                  <select value={client} onChange={(event) => setClient(event.target.value)}>
+                    {CLIENTS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                  </select>
+                  {client === "desktop" && <small>{t("Needs Node.js on that computer (for mcp-remote).")}</small>}
+                </li>
+                <li><strong>{t("Create a token")}</strong>
+                  <div className="homeInputs passkeyForm">
+                    <label><span>{t("Name")}</span><input type="text" value={name} maxLength={60} placeholder={t("e.g. Claude Desktop")} onChange={(event) => setName(event.target.value)} /></label>
+                    <label><span>{t("Access")}</span>
+                      <select value={level} onChange={(event) => setLevel(event.target.value)}>
+                        <option value="read">{t("Read only")}</option>
+                        <option value="actions">{t("Read + actions")}</option>
+                      </select>
+                    </label>
+                    <button type="button" disabled={locked || busy || status.tokens.length >= status.maxTokens} onClick={() => createToken(name || CLIENTS.find((item) => item.id === client).label.split(" (")[0], level).then(() => setName(""))}>{t("Create token")}</button>
+                  </div>
+                  {status.loginMissing && <small className="passkeyNotice" role="note">{t("Set AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN first. AI access needs a login so that only you can create tokens.")}</small>}
+                </li>
+                <li><strong>{client === "code" ? t("Run this command") : t("Put this into claude_desktop_config.json")}</strong>{" "}
+                  <small>{created ? t("The token is filled in. It is shown only once, so copy it now.") : t("Replace <TOKEN> with your token, or create one in the step above.")}</small>
+                  <div className="mcpSnippet"><pre>{snippet(client, url, created)}</pre><button type="button" onClick={() => copy(client, snippet(client, url, created))}><Copy size={13} /> {copied === client ? t("Copied") : t("Copy")}</button></div>
+                </li>
+              </ol>
+            )}
+          </div>
+        </>
+      )}
       <div className="settingsGroup">
         <strong>{t("AI access (MCP)")}</strong>
         <small>{t("Lets an AI assistant such as Claude read decisions, alerts, IP history, bouncers, allowlists and diagnostics. By default it can only read. Actions (ban, delete, allowlist) and changing settings exist only when you switch them on, one by one. Off by default, needs a login and a token.")}</small>
@@ -98,7 +224,7 @@ export function McpSettings() {
           <input type="checkbox" checked={status.enabled} disabled={locked || busy} onChange={(event) => run(async () => readJson(await actionFetch("/api/mcp/enabled", { body: { enabled: event.target.checked } })))} />
           <span><strong>{t("Enable MCP server")}</strong><small>{t("Endpoint: {url}", { url })}</small></span>
         </label>
-        {message && <small className={message.ok ? "" : "homeError"}>{message.text}</small>}
+        {!status.enabled && message && <small className="homeError">{message.text}</small>}
       </div>
       {status.enabled && (
         <>
@@ -147,50 +273,6 @@ export function McpSettings() {
                 </ul>
               </div>
             )}
-          </div>
-          <div className="settingsGroup">
-            <strong>{t("Tokens and connected apps")}</strong>
-            <ul className="passkeyList">
-              {status.tokens.length === 0 && <li><small>{t("No token or connected app yet.")}</small></li>}
-              {status.tokens.map((token) => (
-                <li key={token.id}>
-                  <span>{token.name}<small> · {token.oauth ? `${t("connected app")} · ` : ""}{token.level === "actions" ? t("read + actions") : t("read only")} · {t("created {date}", { date: new Date(token.createdAt).toLocaleDateString(activeLocale()) })} · {token.lastUsedAt ? t("used {value}", { value: new Date(token.lastUsedAt).toLocaleString(activeLocale()) }) : t("never used")}</small></span>
-                  <button type="button" disabled={locked || busy} onClick={() => run(async () => readJson(await actionFetch(`/api/mcp/tokens/${encodeURIComponent(token.id)}`, { method: "DELETE" })))}>{t("Revoke")}</button>
-                </li>
-              ))}
-            </ul>
-            <div className="homeInputs passkeyForm">
-              <label><span>{t("Name")}</span><input type="text" value={name} maxLength={60} placeholder={t("e.g. Claude Desktop")} onChange={(event) => setName(event.target.value)} /></label>
-              <label><span>{t("Access")}</span>
-                <select value={level} onChange={(event) => setLevel(event.target.value)}>
-                  <option value="read">{t("Read only")}</option>
-                  <option value="actions">{t("Read + actions")}</option>
-                </select>
-              </label>
-              <button type="button" disabled={locked || busy || status.tokens.length >= status.maxTokens} onClick={() => run(async () => {
-                const result = await readJson(await actionFetch("/api/mcp/tokens", { body: { name, level } }));
-                setCreated(result.token);
-                setName("");
-              })}>{t("Create token")}</button>
-            </div>
-            {created && (
-              <div className="mcpToken">
-                <small>{t("Copy the token now. It is shown only once.")}</small>
-                <code>{created}</code>
-                <button type="button" onClick={() => copy("token", created)}><Copy size={13} /> {copied === "token" ? t("Copied") : t("Copy token")}</button>
-              </div>
-            )}
-          </div>
-          <div className="settingsGroup">
-            <strong>{t("Connect a client")}</strong>
-            <small>{t("Claude app (phone, web): add a custom connector with {url} and choose dynamic client registration (DCR). Needs a public https address. Only on your own computer or network? The token snippets below are enough. Details: docs/mcp.md.", { url })}</small>
-            {snippets(url, created).map((snippet) => (
-              <div className="mcpSnippet" key={snippet.id}>
-                <small>{snippet.label}{created ? "" : ` ${t("(replace <TOKEN> with your token)")}`}</small>
-                <pre>{snippet.text}</pre>
-                <button type="button" onClick={() => copy(snippet.id, snippet.text)}><Copy size={13} /> {copied === snippet.id ? t("Copied") : t("Copy")}</button>
-              </div>
-            ))}
           </div>
           <div className="settingsGroup">
             <strong>{t("Audit log")}</strong>

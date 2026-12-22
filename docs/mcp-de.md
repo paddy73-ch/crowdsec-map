@@ -77,12 +77,18 @@ Weitere Sätze zum Kopieren: [CrowdsecMap-de.md](CrowdsecMap-de.md).
 
 Nimm den Token-Weg, wenn die Map nur in deinem Netz erreichbar ist und du am Rechner arbeitest. Nimm den Connector, wenn du sie am Handy oder im Browser willst oder kein langlebiges Token auf dem Rechner haben möchtest. Beides gleichzeitig geht; ein Connector im Claude-Konto erscheint auch in Claude Desktop, der Eintrag in `claude_desktop_config.json` ist dann überflüssig.
 
+## Geführte Einrichtung in der App
+
+Einstellungen > KI-Zugriff beginnt mit **Tokens und verbundene Apps**, danach folgt das Feld **App-Adresse (APP_URL)** und darunter **KI-Assistent verbinden**. Der Assistent fragt, welchen Weg du willst (Claude-App am Handy oder im Web, oder Claude Desktop / Claude Code), prüft, was fehlt (Login, `MCP_OAUTH`, öffentliche `https://`-Adresse) und zeigt die einzelnen Schritte. Beim Token-Weg erstellt er das Token und setzt es direkt in den Befehl oder den Eintrag für `claude_desktop_config.json` ein.
+
+Das Feld App-Adresse ändert `APP_URL`, während die App läuft (gespeichert in `data/settings.json`, Teil des Backups). Es überschreibt die Env-Datei bis du «Use env file value» drückst, braucht den Login und lässt sich nur in der App ändern, nie durch eine KI.
+
 ## Einschalten
 
 1. Login einrichten (`AUTH_USER` + `AUTH_PASSWORD` oder `AUTH_TOKEN`). Ohne Login lässt sich der KI-Zugriff nicht einschalten, weil Tokens Lesezugriff auf das ganze Dashboard geben.
 2. Einstellungen > KI-Zugriff («AI access») öffnen und «Enable MCP server» anhaken.
-3. Einen Namen eingeben (z. B. «Claude Desktop») und «Create token» drücken. Das Token wird **nur einmal** angezeigt, also kopieren. In `data/mcp.json` wird nur ein Hash gespeichert.
-4. Das passende Snippet auf derselben Seite kopieren.
+3. «KI-Assistent verbinden» öffnen, «Claude Desktop oder Claude Code» wählen, einen Namen eingeben (z. B. «Claude Desktop») und «Token erstellen» drücken. Das Token wird **nur einmal** angezeigt, also kopieren. In `data/mcp.json` wird nur ein Hash gespeichert.
+4. Das darunter erscheinende Snippet kopieren, das Token ist schon eingesetzt.
 
 Claude Code:
 
@@ -102,7 +108,7 @@ Verwende eine `https://`-Adresse, sobald die Map von ausserhalb deines LANs erre
 
 Claude am Handy und auf claude.ai fügt MCP-Server als eigenen Connector hinzu und meldet sich per OAuth an, ohne eingefügtes Token. Das klappt ohne weitere Einstellung, sobald MCP an und ein Login gesetzt ist:
 
-1. Die Map muss aus dem Internet per `https://` erreichbar sein (Reverse Proxy; die Claude-Cloud verbindet sich, nicht dein Handy). Setze `APP_URL` auf diese öffentliche Adresse (z. B. `APP_URL=https://map.example.com`). Steht in `APP_URL` noch eine LAN-Adresse (für Links in Meldungen), nennen die Anmeldedaten diese Adresse, und Claude kann sich nicht verbinden. Hat der Proxy eine IP- oder Länder-Freigabe, lass die Claude-Cloud durch: Die ausgehenden Adressen von Anthropic stehen in deren Dokumentation (`160.79.104.0/21`, Stand heute). Besser nur für `/mcp`, `/oauth/*` und `/.well-known/*`, falls dein Proxy das pro Pfad kann.
+1. Die Map muss aus dem Internet per `https://` erreichbar sein (Reverse Proxy; die Claude-Cloud verbindet sich, nicht dein Handy). Setze `APP_URL` auf diese öffentliche Adresse (z. B. `APP_URL=https://map.example.com`, oder trage sie im Feld App-Adresse unter Einstellungen > KI-Zugriff ein). Steht in `APP_URL` noch eine LAN-Adresse (für Links in Meldungen), nennen die Anmeldedaten diese Adresse, und Claude kann sich nicht verbinden. Hat der Proxy eine IP- oder Länder-Freigabe, lass die Claude-Cloud durch: Die ausgehenden Adressen von Anthropic stehen in deren Dokumentation (`160.79.104.0/21`, Stand heute). Besser nur für `/mcp`, `/oauth/*` und `/.well-known/*`, falls dein Proxy das pro Pfad kann.
 2. In Claude: Einstellungen > Connectors > Eigenen Connector hinzufügen, URL `https://map.example.com/mcp`. Unter den erweiterten OAuth-Einstellungen die dynamische Client-Registrierung (DCR) wählen. Client-ID-Metadaten-Dokumente (CIMD) und eine eigene Client-ID werden nicht unterstützt, und es braucht weder Client-ID noch Secret.
 3. Claude öffnet die Zustimmungsseite der Map in deinem Browser. Lässt dein Proxy nur LAN oder VPN zur Map, mache diesen Schritt von dort. Einloggen (Passwort oder ein Passkey, den du in der App schon benutzt hast), «Read only» oder «Read + actions» wählen (Letzteres nur, wenn Aktionen eingeschaltet sind) und «Allow» drücken.
 4. Die verbundene App erscheint unter Einstellungen > KI-Zugriff mit dem Hinweis «connected app» und lässt sich dort sofort widerrufen.

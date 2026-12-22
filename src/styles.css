@@ -4324,6 +4324,12 @@ button:not(:disabled):active,
 .mcpToken, .mcpSnippet { display: grid; gap: 6px; margin-top: 10px; }
 .mcpToken code, .mcpSnippet pre { margin: 0; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.25); font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
 .mcpToken button, .mcpSnippet button { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
+.mcpSteps { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 12px; font-size: 13px; }
+.mcpSteps strong { font-size: 13px; }
+.mcpSteps small { display: block; margin-top: 2px; }
+.mcpSteps ul { margin: 4px 0 0; padding-left: 4px; list-style: none; display: grid; gap: 4px; }
+.mcpSteps select { display: block; width: 100%; max-width: 100%; margin-top: 6px; box-sizing: border-box; }
+.mcpWays { display: grid; gap: 6px; margin-top: 6px; }
 .mcpAuditTitle { display: block; margin-top: 14px; font-size: 13px; }
 .mcpAudit { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; max-height: 220px; overflow-y: auto; font-size: 12px; color: #8da39f; }
 .mcpAudit li { word-break: break-word; }

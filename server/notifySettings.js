@@ -26,6 +26,7 @@ export const NOTIFY_KEYS = [
 // Settings > Settings, "Server settings": the other runtime settings, including the
 // retention times that an AI may not change (appOnly).
 export const APP_KEYS = [
+  "appUrl",
   "updateCheckEnabled",
   "asnLookupEnabled",
   "geoipUpdate",

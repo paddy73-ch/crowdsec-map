@@ -63,6 +63,7 @@ mcpRouter.get("/api/mcp/status", route(async (_request, response) => {
     readTools: READ_TOOLS,
     settingGroups: settingGroupList(),
     actionsEnabled: config.actionsEnabled && !config.demoMode,
+    oauthEnabled: config.mcpOauth && isAuthEnabled(),
     crowdsecContainer: Boolean(config.crowdsecContainer),
     settings: listRuntimeSettings(),
     tokens: await listTokens(),
