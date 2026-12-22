@@ -4,7 +4,8 @@ import { config } from "./config.js";
 import { isInternalIp } from "./internalIp.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { getWriteSettings } from "./mcpStore.js";
-import { MCP_SETTING_KEYS, updateRuntimeSettings } from "./runtimeSettings.js";
+import { MCP_SETTING_KEYS, listRuntimeSettings, updateRuntimeSettings } from "./runtimeSettings.js";
+import { correctScenarioLists } from "./settingsSync.js";
 
 // Write tools of the MCP server. Each one only runs when ALL of these hold:
 //   1. ACTIONS_ENABLED=true (the same switch as the buttons in the app) and not demo mode
@@ -121,7 +122,9 @@ export const WRITE_TOOL_DEFS = [
     },
     run: async (args) => {
       if (!args.settings || typeof args.settings !== "object" || Array.isArray(args.settings)) throw actionError("settings must be an object");
-      return { settings: await updateRuntimeSettings(args.settings, undefined, { mcp: true }) };
+      await updateRuntimeSettings(args.settings, undefined, { mcp: true });
+      const corrected = await correctScenarioLists();
+      return { settings: listRuntimeSettings(), ...(corrected.length ? { corrected: corrected.map((item) => ({ key: item.key, fixed: item.fixed })) } : {}) };
     }
   }
 ];

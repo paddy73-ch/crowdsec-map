@@ -10,6 +10,7 @@ import { oauthRouter } from "./mcpOAuth.js";
 import { backupRouter } from "./backupRoutes.js";
 import { onMcpWrite } from "./mcpWrite.js";
 import { loadRuntimeSettings } from "./runtimeSettings.js";
+import { runSettingsSync } from "./settingsSync.js";
 import { startAlertSuccessWatcher, successSummary } from "./alertSuccess.js";
 import { startDigestScheduler } from "./digest.js";
 import { notifySettingsRouter } from "./notifySettings.js";
@@ -496,6 +497,12 @@ app.get("/{*splat}", (_request, response) => {
 
 await initPasskeys();
 await loadRuntimeSettings();
+// Take changed env values over and fix partial scenario names; never stops the start.
+await runSettingsSync().then((result) => {
+  if (result.first) console.log("Settings: taken over from the env file into data/settings.json");
+  if (result.adopted.length) console.log(`Settings: taken over again from the env file: ${result.adopted.join(", ")}`);
+  for (const item of result.corrected) console.log(`Settings: ${item.key}: ${item.fixed.map((fix) => `${fix.entry} -> ${fix.suggestion}`).join(", ")}`);
+}).catch((error) => console.error(`Settings sync failed: ${error.message}`));
 
 app.listen(config.port, () => {
   console.log(`CrowdSec Map listening on ${config.port}`);

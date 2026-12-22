@@ -14,6 +14,7 @@ import { getWatcherToken, lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey, getLapiCredentials } from "./lapiCredentials.js";
 import { banNotificationsConfigured, unmatchedScenarioEntries } from "./banNotify.js";
 import { readHistoryScenarios } from "./history.js";
+import { checkSettingsSync } from "./settingsSync.js";
 import { WRITE_TOOLS, getWriteSettings, isMcpEnabled, listTokens } from "./mcpStore.js";
 import { appVersion } from "./version.js";
 
@@ -38,6 +39,7 @@ export const CHECKS = [
   { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
   { id: "data", label: "Data folder writable", run: checkDataFolder },
   { id: "auth", label: "Login and actions", run: checkAuth },
+  { id: "settings", label: "App settings (env file)", run: () => checkSettingsSync() },
   { id: "banNotify", label: "Ban notifications", run: checkBanNotify },
   { id: "mcp", label: "AI access (MCP)", run: checkMcp },
   { id: "asn", label: "ASN lookup (DNS)", run: checkAsn, timeoutMs: SLOW_CHECK_TIMEOUT_MS }

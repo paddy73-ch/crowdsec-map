@@ -4,6 +4,7 @@ import { config } from "./config.js";
 import { scenarioMatches, unmatchedScenarioEntries } from "./banNotify.js";
 import { readHistorySummary } from "./history.js";
 import { listRuntimeSettings, updateRuntimeSettings } from "./runtimeSettings.js";
+import { correctScenarioLists } from "./settingsSync.js";
 
 // Settings > Notifications: the ban message settings that can change while the app runs
 // (the same ones MCP set_config may change), with the scenarios of the last days.
@@ -97,6 +98,7 @@ function saveRoute(keys, label, read) {
       const foreign = Object.keys(update).filter((key) => !keys.includes(key));
       if (foreign.length) throw Object.assign(new Error(`Not a ${label} setting: ${foreign.join(", ")}`), { status: 400 });
       await updateRuntimeSettings(update, undefined, { confirmDataLoss: request.body?.confirmDataLoss === true });
+      await correctScenarioLists();
       response.json({ ok: true, ...(await read()) });
     } catch (error) {
       response.status(error.status || 500).json({ error: error.message, ...(error.confirm ? { confirm: error.confirm } : {}) });
