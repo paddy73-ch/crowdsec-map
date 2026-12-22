@@ -12,7 +12,8 @@ import { checkHoneypotAgent } from "./honeypotAgent.js";
 import { readInvestigationLogSources } from "./investigation.js";
 import { getWatcherToken, lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey, getLapiCredentials } from "./lapiCredentials.js";
-import { banNotificationsConfigured } from "./banNotify.js";
+import { banNotificationsConfigured, unmatchedScenarioEntries } from "./banNotify.js";
+import { readHistoryScenarios } from "./history.js";
 import { WRITE_TOOLS, getWriteSettings, isMcpEnabled, listTokens } from "./mcpStore.js";
 import { appVersion } from "./version.js";
 
@@ -224,7 +225,7 @@ async function checkAuth() {
   return { status: "info", detail: "No login set. Actions are disabled, so the app is read-only." };
 }
 
-async function checkBanNotify() {
+export async function checkBanNotify(deps = {}) {
   if (config.demoMode) return { status: "info", detail: "Demo mode: ban notifications are off." };
   if (!config.banNotifyEnabled) return { status: "info", detail: "Disabled (set BAN_NOTIFY_ENABLED=true)." };
   if (!banNotificationsConfigured()) {
@@ -241,7 +242,20 @@ async function checkBanNotify() {
     return { status: "warn", detail: `Configured channel${channels.length > 1 ? "s" : ""} not reachable: ${channels.filter((channel) => !channel.ok).map((channel) => channel.name).join(", ")}. Fix BAN_NOTIFY_WEBHOOK_URL or BAN_NOTIFY_GOTIFY_URL.` };
   }
   const details = channels.map((channel) => `${channel.name}: ${channel.detail}`).join("; ");
-  return { status: "ok", detail: `Enabled: origins [${origins}], scenarios [${scenarios}]${excluded}. ${details}.` };
+  const summary = `Enabled: origins [${origins}], scenarios [${scenarios}]${excluded}. ${details}.`;
+  // List entries that never matched a scenario of the stored history are often typos or partial names.
+  let seen = null;
+  try {
+    seen = await (deps.readHistoryScenarios || readHistoryScenarios)();
+  } catch { /* history not readable: skip this part */ }
+  if (!seen) return { status: "ok", detail: summary };
+  const unmatched = unmatchedScenarioEntries([...config.banNotifyScenarios, ...excludedList], seen);
+  const partial = unmatched.filter((item) => item.suggestion);
+  const unseen = unmatched.filter((item) => !item.suggestion);
+  const notes = [];
+  if (partial.length) notes.push(`Only part of a scenario name, so it matches nothing: ${partial.map((item) => `${item.entry} (did you mean ${item.suggestion}?)`).join(", ")}. Use * as wildcard.`);
+  if (unseen.length) notes.push(`Not seen in the stored history yet: ${unseen.map((item) => item.entry).join(", ")}.`);
+  return { status: partial.length ? "warn" : "ok", detail: [summary, ...notes].join(" ") };
 }
 
 // AI access (MCP): state of the switch, tokens and write functions. No token values, only counts and names of functions.

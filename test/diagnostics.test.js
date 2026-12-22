@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CHECKS, displayHost, runDiagnostics, safeMessage, summarize } from "../server/diagnostics.js";
 import { config } from "../server/config.js";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+// The ban notification check reads the scenario names of the history: keep that out of data/.
+const historyDir = mkdtempSync(path.join(tmpdir(), "diag-history-"));
+config.historyDatabaseFile = path.join(historyDir, "history.sqlite");
+config.historyFile = path.join(historyDir, "history.jsonl");
 
 const fetchCalls = [];
 
@@ -179,5 +187,34 @@ test("mcp diagnostic reports off, missing login, missing token and write problem
     config.actionsEnabled = savedActions;
     config.crowdsecContainer = savedContainer;
     config.demoMode = savedDemo;
+  }
+});
+
+test("banNotify diagnostic points out list entries that match no stored scenario", async () => {
+  const { checkBanNotify } = await import("../server/diagnostics.js");
+  const saved = { ...config };
+  config.demoMode = false;
+  config.banNotifyEnabled = true;
+  config.banNotifyWebhookUrl = "http://webhook.example/hook";
+  config.banNotifyGotifyUrl = "";
+  config.banNotifyScenarios = [];
+  config.banNotifyExcludedScenarios = ["honeypot", "paddy73/*", "http-probing", "port-scan"];
+  const restoreFetch = installFetchMock(async () => ({ ok: true, status: 404 }));
+  try {
+    const seen = async () => ["paddy73/honeypot-ssh", "http-probing", "PumbaLP/cowrie-precision"];
+    let outcome = await checkBanNotify({ readHistoryScenarios: seen });
+    assert.equal(outcome.status, "warn");
+    assert.match(outcome.detail, /honeypot \(did you mean \*honeypot\*\?\)/);
+    assert.match(outcome.detail, /Not seen in the stored history yet: port-scan\./);
+    assert.doesNotMatch(outcome.detail, /paddy73\/\* \(/);
+    config.banNotifyExcludedScenarios = ["*honeypot*", "http-probing"];
+    outcome = await checkBanNotify({ readHistoryScenarios: seen });
+    assert.equal(outcome.status, "ok");
+    assert.doesNotMatch(outcome.detail, /did you mean|Not seen/);
+    outcome = await checkBanNotify({ readHistoryScenarios: async () => { throw new Error("no db"); } });
+    assert.equal(outcome.status, "ok");
+  } finally {
+    restoreFetch();
+    Object.assign(config, saved);
   }
 });
