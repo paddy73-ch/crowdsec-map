@@ -10,6 +10,8 @@ Alltag, Beispielfragen und Tipps: [CrowdsecMap-de.md](CrowdsecMap-de.md).
 
 Du schreibst normale Sätze, die KI wählt die passende Abfrage selbst. Die Antworten unten sind Beispiele mit erfundenen Daten. Der Wortlaut ist in jedem Chat anders, die Fakten kommen aus deiner Map.
 
+Du kannst auch per Sprache fragen. Der Sprachmodus der Claude-App (Claude spricht) ist für verbundene Tools vorgesehen, ob ein eigener Connector wie dieser dort verfügbar ist, hängt aber von App und Version ab, und einige Nutzer melden, dass eigene Connectors im Sprachmodus fehlen, obwohl sie im Textchat funktionieren. Fehlt der Connector dort, nimm das Diktat (Mikrofon-Symbol) im normalen Chat: Es macht aus deiner Sprache eine Textnachricht, damit geht alles auf dieser Seite genauso.
+
 **1. «Welche Angriffe treffen mich in den letzten 7 Tagen am häufigsten?»**
 
 > In den letzten 7 Tagen hat CrowdSec Map 412 Alerts gesehen. Die drei häufigsten Szenarien:

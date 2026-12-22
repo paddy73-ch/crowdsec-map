@@ -10,6 +10,8 @@ Daily use, example questions and tips: [CrowdsecMap.md](CrowdsecMap.md).
 
 You write normal sentences, the AI picks the right query by itself. The answers below are examples with made-up data; the wording differs from chat to chat, the facts come from your map.
 
+You can also ask by voice. Voice mode in the Claude app (Claude speaks) is announced for tools you have connected, but whether a custom connector like this one is available there varies by app and version, and some users report that custom connectors are missing in voice mode although they work in text chat. If the connector is missing there, use dictation (microphone icon) in the normal chat: it turns your speech into a text message, so everything on this page works the same way.
+
 **1. "Which attacks hit me most in the last 7 days?"**
 
 > In the last 7 days CrowdSec Map saw 412 alerts. The top three scenarios:
