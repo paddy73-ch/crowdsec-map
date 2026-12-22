@@ -1,7 +1,35 @@
 import { config } from "./config.js";
 
 function normalizeScenario(value) {
-  return String(value || "").replace(/^crowdsecurity\//, "").trim().toLowerCase();
+  return String(value || "").trim().replace(/^crowdsecurity\//i, "").toLowerCase();
+}
+
+// A list entry is a scenario name or a pattern with * as wildcard ("*honeypot*", "paddy73/*").
+// Without * it has to match the whole name. The crowdsecurity/ prefix and case never count.
+export function scenarioMatches(entry, scenario) {
+  const pattern = normalizeScenario(entry);
+  const name = normalizeScenario(scenario);
+  if (!pattern) return false;
+  if (!pattern.includes("*")) return pattern === name;
+  const regex = new RegExp(`^${pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`);
+  return regex.test(name);
+}
+
+function matchesAny(entries, scenario) {
+  return (entries || []).some((entry) => scenarioMatches(entry, scenario));
+}
+
+// Entries that match none of the given scenario names. "suggestion" is set when the entry is
+// part of a seen name, so a wildcard was probably meant (honeypot -> *honeypot*).
+export function unmatchedScenarioEntries(entries, seenScenarios) {
+  const seen = [...new Set((seenScenarios || []).map(normalizeScenario).filter(Boolean))];
+  return (entries || [])
+    .filter((entry) => normalizeScenario(entry) && !seen.some((name) => scenarioMatches(entry, name)))
+    .map((entry) => {
+      const pattern = normalizeScenario(entry);
+      const partOf = !pattern.includes("*") && seen.some((name) => name.includes(pattern));
+      return { entry, suggestion: partOf ? `*${pattern}*` : "" };
+    });
 }
 
 export function banNotificationsEnabled() {
@@ -17,12 +45,10 @@ export function banNotificationsConfigured() {
 }
 
 function scenarioAllowed(scenario) {
-  const name = normalizeScenario(scenario);
-  const excluded = new Set((config.banNotifyExcludedScenarios || []).map((s) => normalizeScenario(s)));
-  if (excluded.has(name)) return false;
-  const filter = new Set(config.banNotifyScenarios.map((s) => normalizeScenario(s)));
-  if (filter.size === 0) return true;
-  return filter.has(name);
+  if (matchesAny(config.banNotifyExcludedScenarios, scenario)) return false;
+  const filter = (config.banNotifyScenarios || []).filter((entry) => normalizeScenario(entry));
+  if (filter.length === 0) return true;
+  return matchesAny(filter, scenario);
 }
 
 export function originIsAllowed(ban) {

@@ -327,3 +327,35 @@ test("notifyNewBans skips BAN_NOTIFY_EXCLUDED_SCENARIOS and reports all others",
     restore();
   }
 });
+
+test("scenario lists accept * as wildcard and ignore prefix and case", async () => {
+  const { scenarioMatches, unmatchedScenarioEntries } = await import("../server/banNotify.js");
+  assert.equal(scenarioMatches("*honeypot*", "paddy73/honeypot-ssh"), true);
+  assert.equal(scenarioMatches("paddy73/*", "paddy73/honeypot-telnet"), true);
+  assert.equal(scenarioMatches("paddy73/*", "PumbaLP/cowrie-precision"), false);
+  assert.equal(scenarioMatches("http-crawl*", "crowdsecurity/http-crawl-non_statics"), true);
+  assert.equal(scenarioMatches("CrowdSecurity/HTTP-Probing", "http-probing"), true);
+  assert.equal(scenarioMatches("honeypot", "paddy73/honeypot-ssh"), false);
+  assert.equal(scenarioMatches("http.probing", "http-probing"), false);
+  assert.equal(scenarioMatches("CVE-*", "crowdsecurity/CVE-2022-41082"), true);
+  assert.deepEqual(unmatchedScenarioEntries(["cowrie", "port-scan", "*cowrie*", ""], ["PumbaLP/cowrie-precision"]), [
+    { entry: "cowrie", suggestion: "*cowrie*" },
+    { entry: "port-scan", suggestion: "" }
+  ]);
+});
+
+test("notifyNewBans skips excluded scenarios given as wildcard", async () => {
+  const saved = { ...config };
+  Object.assign(config, { banNotifyEnabled: true, demoMode: false, banNotifyWebhookUrl: "http://hook.example/x", banNotifyGotifyUrl: "", banNotifyGotifyToken: "", banNotifyOrigins: ["crowdsec"], banNotifyScenarios: [], banNotifyExcludedScenarios: ["*honeypot*"] });
+  const restore = installFetchMock(async () => okResponse());
+  try {
+    await notifyNewBans([
+      { ip: "1.1.1.1", origin: "crowdsec", scenario: "paddy73/honeypot-ssh" },
+      { ip: "2.2.2.2", origin: "crowdsec", scenario: "crowdsecurity/http-path-traversal-probing" }
+    ], "lapi-alerts");
+    assert.deepEqual(fetchCalls.map((call) => JSON.parse(call.init.body).ip), ["2.2.2.2"]);
+  } finally {
+    restore();
+    Object.assign(config, saved);
+  }
+});
