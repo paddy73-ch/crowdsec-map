@@ -7,6 +7,7 @@ import { APP_VERSION } from "../lib/constants.js";
 import { parseHomeInput } from "../lib/storage.js";
 import { PasskeySettings } from "./PasskeySettings.jsx";
 import { AccountSettings } from "./AccountSettings.jsx";
+import { TotpSettings } from "./TotpSettings.jsx";
 import { UsersSettings } from "./UsersSettings.jsx";
 import { DiagnosticsSettings } from "./DiagnosticsSettings.jsx";
 import { McpSettings } from "./McpSettings.jsx";
@@ -75,6 +76,7 @@ export function SettingsModal({ auth, onAuthChanged, initialTab = "settings", up
                 </span>
               </label>
               <AccountSettings auth={auth} onAuthChanged={onAuthChanged} />
+              <TotpSettings auth={auth} onAuthChanged={onAuthChanged} />
               <PasskeySettings />
               <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />
               <ServerSettings onUnsaved={onUnsaved} />

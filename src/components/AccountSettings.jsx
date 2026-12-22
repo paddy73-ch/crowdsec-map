@@ -8,6 +8,8 @@ const roleLabel = (role) => ({ viewer: t("Viewer"), operator: t("Operator"), adm
 export function AccountSettings({ auth, onAuthChanged }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,7 +34,13 @@ export function AccountSettings({ auth, onAuthChanged }) {
   const signIn = (event) => {
     event.preventDefault();
     run(async () => {
-      await passwordLogin(username.trim(), password);
+      try {
+        await passwordLogin(username.trim(), password, needsCode ? code : undefined);
+      } catch (error) {
+        // The password was right and the account asks for a code: show the field.
+        if (error.totpRequired) setNeedsCode(true);
+        throw error;
+      }
       window.location.reload();
     }, t("Signed in."));
   };
@@ -64,7 +72,8 @@ export function AccountSettings({ auth, onAuthChanged }) {
         <form className="homeInputs accountForm" onSubmit={signIn}>
           <label><span>{t("User name")}</span><input type="text" value={username} autoComplete="username" maxLength={60} onChange={(event) => setUsername(event.target.value)} /></label>
           <label><span>{t("Password")}</span><input type="password" value={password} autoComplete="current-password" maxLength={200} onChange={(event) => setPassword(event.target.value)} /></label>
-          <button type="submit" disabled={busy || !username.trim() || !password}>{t("Sign in")}</button>
+          {needsCode && <label className="accountCode"><span>{t("Code from your authenticator app (or a recovery code)")}</span><input type="text" value={code} autoComplete="one-time-code" maxLength={12} autoFocus onChange={(event) => setCode(event.target.value)} /></label>}
+          <button type="submit" disabled={busy || !username.trim() || !password || (needsCode && !code.trim())}>{t("Sign in")}</button>
         </form>
       )}
       {user && !user.builtin && (

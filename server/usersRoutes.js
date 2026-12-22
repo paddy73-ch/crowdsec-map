@@ -2,7 +2,8 @@ import express from "express";
 import { isAuthEnabled } from "./auth.js";
 import { config } from "./config.js";
 import { listPasskeys, removePasskeysOf } from "./passkeys.js";
-import { BUILTIN_ID, MAX_USERS, MIN_PASSWORD_LENGTH, ROLES, createUser, listUsers, removeUser, updateUser } from "./users.js";
+import { BUILTIN_ID, MAX_USERS, MIN_PASSWORD_LENGTH, ROLES, createUser, findUserById, listUsers, removeUser, setTotpRecord, updateUser } from "./users.js";
+import { removeTotp, totpEnabled } from "./totp.js";
 
 // Settings > Users (admins only, enforced in server/auth.js).
 export const usersRouter = express.Router();
@@ -37,7 +38,7 @@ usersRouter.get("/api/users", route(async (_request, response) => {
     minPasswordLength: MIN_PASSWORD_LENGTH,
     scope: config.authScope,
     // The login from the env file: always an admin, cannot be changed here.
-    builtin: { id: BUILTIN_ID, name: config.authUser || "token", role: "admin", builtin: true, passkeys: await countFor(BUILTIN_ID), passwordLogin: Boolean(config.authUser && config.authPassword), tokenLogin: Boolean(config.authToken) },
+    builtin: { id: BUILTIN_ID, name: config.authUser || "token", role: "admin", builtin: true, passkeys: await countFor(BUILTIN_ID), totp: totpEnabled(BUILTIN_ID), passwordLogin: Boolean(config.authUser && config.authPassword), tokenLogin: Boolean(config.authToken) },
     users: withCounts,
     totalPasskeys: passkeys.length
   });
@@ -56,6 +57,17 @@ usersRouter.post("/api/users/:id", json, route(async (request, response) => {
   const user = await updateUser(request.params.id, { role: body.role, password: body.password });
   console.log(`User "${user.name}" changed by ${request.user?.name || "admin"}${body.role ? ` (role ${user.role})` : ""}${body.password ? " (new password)" : ""}`);
   response.json({ ok: true, user });
+}));
+
+// An admin switches off two-factor of an account whose phone and recovery codes are lost.
+usersRouter.delete("/api/users/:id/totp", route(async (request, response) => {
+  guard(request);
+  const { id } = request.params;
+  if (id !== BUILTIN_ID && !findUserById(id)) throw Object.assign(new Error("User not found"), { status: 404 });
+  await removeTotp(id);
+  await setTotpRecord(id, null, { endSessions: true });
+  console.log(`Two-factor of ${id === BUILTIN_ID ? "the built-in login" : `user ${id}`} reset by ${request.user?.name || "admin"}`);
+  response.json({ ok: true });
 }));
 
 usersRouter.delete("/api/users/:id", route(async (request, response) => {

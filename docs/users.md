@@ -35,4 +35,5 @@ Admins can change a role at any time (it applies at once), set a new password (t
 - Passwords are stored as scrypt hashes in `data/users.json` (change with `USERS_FILE`). The file is **not** part of the [backup](backup.md); keep it on the data volume or add the users again after a restore.
 - Connecting an app through OAuth (Claude app, see [mcp.md](mcp.md)) and managing tokens need an admin.
 - Settings changed by an AI client (`set_config`) and the MCP tokens do not depend on the user list; they follow the switches in `Settings > AI access`.
-- Planned next: two-factor codes (TOTP) and sign-in through an identity provider (OIDC).
+- Each account can add a second step with an authenticator app, see [two-factor.md](two-factor.md).
+- Planned next: sign-in through an identity provider (OIDC).

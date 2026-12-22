@@ -1,7 +1,8 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { config } from "./config.js";
 import { SESSION_COOKIE, hasPasskeysLoaded, readCookie, readSession } from "./passkeys.js";
-import { BUILTIN_ID, DUMMY_HASH, findUserById, findUserByName, roleRank, verifyPassword } from "./users.js";
+import { BUILTIN_ID, DUMMY_HASH, findUserById, findUserByName, roleRank, sessionVersionOf, verifyPassword } from "./users.js";
+import { totpEnabled } from "./totp.js";
 
 // Optional access protection for the whole app (pages and API).
 // Off by default. Ways to log in, any one is enough:
@@ -125,22 +126,24 @@ const managedUser = (user, via) => ({ id: user.id, name: user.name, role: user.r
 
 // Checks a user name and password against the built-in login and the user list.
 // Returns the user or null. Wrong attempts are counted per address and name.
-export async function checkLogin(name, password, address, settings = config) {
+// With `forLoginForm` an account with two-factor passes this step (the form asks for the code next);
+// everywhere else (Basic Auth) such an account is refused, since there is no place for a code.
+export async function checkLogin(name, password, address, settings = config, { forLoginForm = false } = {}) {
   if (isLocked(`ip:${address}`, `user:${String(name).toLowerCase()}`)) return null;
   if (String(password).length > 200 || String(name).length > 100) {
     recordFailure(address, String(name).slice(0, 100));
     return null;
   }
   if (settings.authUser && settings.authPassword && safeEqual(name, settings.authUser) && safeEqual(password, settings.authPassword)) {
-    return builtinAdmin(settings, "password");
+    return !forLoginForm && totpEnabled(BUILTIN_ID) ? null : builtinAdmin(settings, "password");
   }
   const user = findUserByName(name);
-  if (user && cachedPassword(user, password)) return managedUser(user, "password");
+  if (user && cachedPassword(user, password)) return !forLoginForm && totpEnabled(user.id) ? null : managedUser(user, "password");
   // An unknown name costs the same time as a wrong password, so names cannot be probed.
   const ok = await verifyPassword(password, user ? user.passwordHash : DUMMY_HASH);
   if (user && ok) {
     rememberPassword(user, password);
-    return managedUser(user, "password");
+    return !forLoginForm && totpEnabled(user.id) ? null : managedUser(user, "password");
   }
   recordFailure(address, name);
   return null;
@@ -149,7 +152,7 @@ export async function checkLogin(name, password, address, settings = config) {
 export function userFromSession(token, settings = config) {
   const session = readSession(token);
   if (!session) return null;
-  if (session.id === BUILTIN_ID) return isAuthEnabled(settings) ? builtinAdmin(settings, "session") : null;
+  if (session.id === BUILTIN_ID) return isAuthEnabled(settings) && session.version === sessionVersionOf(BUILTIN_ID) ? builtinAdmin(settings, "session") : null;
   const user = findUserById(session.id);
   // A new password or a deleted user ends the old sessions.
   if (!user || (user.tokenVersion || 0) !== session.version) return null;
@@ -169,10 +172,12 @@ export function identify(request, settings = config) {
   const basic = parseBasic(authorization);
   if (!basic) return {};
   if (settings.authUser && settings.authPassword && isAuthorized(authorization, "", { authUser: settings.authUser, authPassword: settings.authPassword })) {
-    return { user: builtinAdmin(settings, "password") };
+    // With two-factor on, the browser's password prompt is not enough: the code is asked by the login form.
+    return totpEnabled(BUILTIN_ID) ? {} : { user: builtinAdmin(settings, "password") };
   }
   if (isLocked(`ip:${request.ip || ""}`, `user:${basic.name.toLowerCase()}`)) return {};
   const user = findUserByName(basic.name);
+  if (user && totpEnabled(user.id)) return {};
   if (user && cachedPassword(user, basic.password)) return { user: managedUser(user, "password") };
   // Known or not, the password is checked (see checkLogin), so the answer takes equally long.
   return { pending: basic };
@@ -183,7 +188,7 @@ export function identify(request, settings = config) {
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const OPERATOR_POSTS = new Set(["/api/actions/delete-decision", "/api/actions/allowlist", "/api/actions/ban", "/api/actions/allowlist-remove"]);
 // Everyone who is logged in manages their own passkeys and password.
-const OWN_ACCOUNT = /^\/api\/auth\/(passkey\/|password$)/;
+const OWN_ACCOUNT = /^\/api\/auth\/(passkey\/|password$|totp\/)/;
 
 // The role a request needs. Everything not listed here needs an admin.
 export function requiredRole(method, requestPath) {

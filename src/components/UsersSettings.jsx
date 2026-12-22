@@ -14,6 +14,7 @@ export function UsersSettings({ auth }) {
   const [resetting, setResetting] = useState(null);
   const [newPassword, setNewPassword] = useState("");
   const [deleting, setDeleting] = useState(null);
+  const [resettingTotp, setResettingTotp] = useState(null);
 
   const refresh = useCallback(() => loadUsers().then((next) => { setData(next); setError(""); }).catch((loadError) => setError(loadError.message)), []);
   useEffect(() => { refresh(); }, [refresh]);
@@ -60,16 +61,30 @@ export function UsersSettings({ auth }) {
         <strong>{t("Users")}</strong>
         <ul className="passkeyList usersTable">
           <li>
-            <span>{data.builtin.name}<small> · {t("Admin")} · {t("login from the env file")}</small></span>
+            <span>{data.builtin.name}<small> · {t("Admin")} · {t("login from the env file")}{data.builtin.totp ? ` · ${t("2FA")}` : ""}</small></span>
+            {data.builtin.totp && (
+              <span className="userActions">
+                {resettingTotp === data.builtin.id ? (
+                  <button type="button" className="danger" disabled={busy} onClick={() => run(async () => { await usersCall(`/api/users/${encodeURIComponent(data.builtin.id)}/totp`, { method: "DELETE" }); setResettingTotp(null); }, t("Two-factor is off."))}>{t("Turn off 2FA?")}</button>
+                ) : (
+                  <button type="button" disabled={busy} onClick={() => setResettingTotp(data.builtin.id)}>{t("Reset 2FA")}</button>
+                )}
+              </span>
+            )}
           </li>
           {data.users.map((user) => (
             <li key={user.id} className="userRow">
-              <span>{user.name}<small> · {new Date(user.createdAt).toLocaleDateString(activeLocale())}{user.passkeys ? ` · ${tp("{count} passkey", "{count} passkeys", user.passkeys)}` : ""}</small></span>
+              <span>{user.name}<small> · {new Date(user.createdAt).toLocaleDateString(activeLocale())}{user.passkeys ? ` · ${tp("{count} passkey", "{count} passkeys", user.passkeys)}` : ""}{user.totp ? ` · ${t("2FA")}` : ""}</small></span>
               <span className="userActions">
                 <select value={user.role} disabled={busy} aria-label={t("Role of {name}", { name: user.name })} onChange={(event) => run(() => usersCall(`/api/users/${encodeURIComponent(user.id)}`, { body: { role: event.target.value } }), t("Role changed."))}>
                   {data.roles.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
                 </select>
                 <button type="button" disabled={busy} onClick={() => { setResetting(resetting === user.id ? null : user.id); setNewPassword(""); setDeleting(null); }}>{t("New password")}</button>
+                {user.totp && (resettingTotp === user.id ? (
+                  <button type="button" className="danger" disabled={busy} onClick={() => run(async () => { await usersCall(`/api/users/${encodeURIComponent(user.id)}/totp`, { method: "DELETE" }); setResettingTotp(null); }, t("Two-factor is off."))}>{t("Turn off 2FA?")}</button>
+                ) : (
+                  <button type="button" disabled={busy} onClick={() => setResettingTotp(user.id)}>{t("Reset 2FA")}</button>
+                ))}
                 {deleting === user.id ? (
                   <button type="button" className="danger" disabled={busy} onClick={() => run(async () => { await usersCall(`/api/users/${encodeURIComponent(user.id)}`, { method: "DELETE" }); setDeleting(null); }, t("User deleted."))}>{t("Delete?")}</button>
                 ) : (
