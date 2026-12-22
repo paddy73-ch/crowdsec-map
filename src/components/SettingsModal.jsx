@@ -19,7 +19,7 @@ import { UnsavedDialog } from "./UnsavedDialog.jsx";
 import { LANGUAGES, readStoredLanguage, setLanguage, t } from "../i18n/index.js";
 
 // Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
-export function SettingsModal({ auth, onAuthChanged, initialTab = "settings", updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
+export function SettingsModal({ ssoResult, auth, onAuthChanged, initialTab = "settings", updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
   const [tab, setTab] = useState(initialTab);
   // Unsaved changes of the open tab, reported by the forms that have a Save button.
   const unsaved = useRef(null);
@@ -75,7 +75,7 @@ export function SettingsModal({ auth, onAuthChanged, initialTab = "settings", up
                   <small>{t("Excludes traffic from private and local addresses (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, IPv6 ::1, fc00::/7, fe80::/10) from Protection statistics and Live attacks.")}</small>
                 </span>
               </label>
-              <AccountSettings auth={auth} onAuthChanged={onAuthChanged} />
+              <AccountSettings auth={auth} onAuthChanged={onAuthChanged} ssoResult={ssoResult} />
               <TotpSettings auth={auth} onAuthChanged={onAuthChanged} />
               <PasskeySettings />
               <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />

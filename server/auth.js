@@ -87,6 +87,10 @@ function isLocked(...keys) {
   return keys.some((key) => (failures.get(key)?.lockedUntil || 0) > Date.now());
 }
 
+export function isAddressLocked(address) {
+  return isLocked(`ip:${address}`);
+}
+
 export function recordFailure(address, name) {
   for (const [key, limit] of [[`ip:${address}`, 10], [`user:${String(name).toLowerCase()}`, 40]]) {
     const entry = failureEntry(key);
@@ -122,7 +126,7 @@ function rememberPassword(user, password) {
   passwordCache.set(cacheKeyFor(user, password), Date.now() + CACHE_MS);
 }
 
-const managedUser = (user, via) => ({ id: user.id, name: user.name, role: user.role, builtin: false, via });
+const managedUser = (user, via) => ({ id: user.id, name: user.name, role: user.role, builtin: false, sso: Boolean(user.oidc), via });
 
 // Checks a user name and password against the built-in login and the user list.
 // Returns the user or null. Wrong attempts are counted per address and name.
@@ -205,6 +209,8 @@ export function isOpenRequest(method, settings = config) {
 }
 
 // Passkey login, the login form and logout must work before there is a login.
+// Single sign-on: the login button and the provider's return address (server/oidc.js checks them itself).
+const OPEN_GETS = new Set(["/api/auth/oidc/login", "/api/auth/oidc/callback"]);
 const OPEN_POSTS = new Set(["/api/auth/passkey/login/options", "/api/auth/passkey/login/verify", "/api/auth/login", "/api/auth/logout"]);
 
 export function authMiddleware(settings = config) {
@@ -218,6 +224,7 @@ export function authMiddleware(settings = config) {
     // the consent page (/oauth/authorize) checks the login itself.
     if (request.path.startsWith("/.well-known/oauth-") || request.path === "/.well-known/openid-configuration" || request.path.startsWith("/oauth/")) return next();
     if (request.method === "POST" && OPEN_POSTS.has(request.path)) return next();
+    if (request.method === "GET" && OPEN_GETS.has(request.path)) return next();
     const needed = requiredRole(request.method, request.path);
     if (user) {
       if (roleRank(user.role) >= roleRank(needed)) return next();

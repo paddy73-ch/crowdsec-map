@@ -55,6 +55,7 @@ export function UsersSettings({ auth }) {
         <small><b>{t("Operator")}</b>: {t("also bans and unbans IPs and edits the allowlist.")}</small>
         <small><b>{t("Admin")}</b>: {t("also changes settings, AI access, backups and users, and updates the app.")}</small>
         <small>{t("The login from the env file is always an admin and cannot be removed here. Passkeys belong to the user who added them.")}</small>
+        {data.sso && <small>{t("Single sign-on is on. Accounts that signed in through the provider appear here; their role comes from the provider's groups at every sign-in. Deleting one only signs them out: they can sign in again.")}</small>}
         {data.scope === "actions" && <small>{t("With AUTH_SCOPE=actions anyone can still look without logging in. Roles apply to the changes.")}</small>}
       </div>
       <div className="settingsGroup usersList">
@@ -74,12 +75,12 @@ export function UsersSettings({ auth }) {
           </li>
           {data.users.map((user) => (
             <li key={user.id} className="userRow">
-              <span>{user.name}<small> · {new Date(user.createdAt).toLocaleDateString(activeLocale())}{user.passkeys ? ` · ${tp("{count} passkey", "{count} passkeys", user.passkeys)}` : ""}{user.totp ? ` · ${t("2FA")}` : ""}</small></span>
+              <span>{user.name}<small> · {user.sso ? `${t("Single sign-on")} · ${roleLabel(user.role)} · ` : ""}{new Date(user.createdAt).toLocaleDateString(activeLocale())}{user.passkeys ? ` · ${tp("{count} passkey", "{count} passkeys", user.passkeys)}` : ""}{user.totp ? ` · ${t("2FA")}` : ""}</small></span>
               <span className="userActions">
-                <select value={user.role} disabled={busy} aria-label={t("Role of {name}", { name: user.name })} onChange={(event) => run(() => usersCall(`/api/users/${encodeURIComponent(user.id)}`, { body: { role: event.target.value } }), t("Role changed."))}>
+                {!user.sso && <select value={user.role} disabled={busy} aria-label={t("Role of {name}", { name: user.name })} onChange={(event) => run(() => usersCall(`/api/users/${encodeURIComponent(user.id)}`, { body: { role: event.target.value } }), t("Role changed."))}>
                   {data.roles.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
-                </select>
-                <button type="button" disabled={busy} onClick={() => { setResetting(resetting === user.id ? null : user.id); setNewPassword(""); setDeleting(null); }}>{t("New password")}</button>
+                </select>}
+                {!user.sso && <button type="button" disabled={busy} onClick={() => { setResetting(resetting === user.id ? null : user.id); setNewPassword(""); setDeleting(null); }}>{t("New password")}</button>}
                 {user.totp && (resettingTotp === user.id ? (
                   <button type="button" className="danger" disabled={busy} onClick={() => run(async () => { await usersCall(`/api/users/${encodeURIComponent(user.id)}/totp`, { method: "DELETE" }); setResettingTotp(null); }, t("Two-factor is off."))}>{t("Turn off 2FA?")}</button>
                 ) : (

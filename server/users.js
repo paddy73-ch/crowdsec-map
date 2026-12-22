@@ -96,7 +96,7 @@ function checkName(name) {
   return clean;
 }
 
-const publicUser = (user) => ({ id: user.id, name: user.name, role: user.role, createdAt: user.createdAt, totp: Boolean(user.totp?.secret) });
+const publicUser = (user) => ({ id: user.id, name: user.name, role: user.role, createdAt: user.createdAt, totp: Boolean(user.totp?.secret), sso: Boolean(user.oidc) });
 
 export async function listUsers() {
   return (await loadUsers()).users.map(publicUser);
@@ -107,9 +107,60 @@ export function findUserById(id) {
   return state?.users.find((user) => user.id === id) || null;
 }
 
+// Password logins only ever match local users: a single sign-on account has no password.
 export function findUserByName(name) {
   const wanted = String(name || "").toLowerCase();
-  return state?.users.find((user) => user.name.toLowerCase() === wanted) || null;
+  return state?.users.find((user) => !user.oidc && user.name.toLowerCase() === wanted) || null;
+}
+
+// ---- single sign-on accounts (see server/oidc.js) ----------------------------
+// They are found by issuer + subject only, never by name or e-mail, so an account at the
+// identity provider cannot take over a local user or the built-in login with the same name.
+// The role comes from the provider's groups at every sign-in; the password hash is a marker nobody can match.
+
+export function findOidcUser(issuer, subject) {
+  return state?.users.find((user) => user.oidc && user.oidc.issuer === issuer && user.oidc.subject === subject) || null;
+}
+
+function freeSsoName(wanted, ownId, settings) {
+  const base = String(wanted || "").replace(/\p{Cc}/gu, " ").replace(/\s+/g, " ").trim().slice(0, 40) || "sso-user";
+  const taken = (name) => (settings.authUser && settings.authUser.toLowerCase() === name.toLowerCase())
+    || state.users.some((user) => user.id !== ownId && user.name.toLowerCase() === name.toLowerCase());
+  if (!taken(base)) return base;
+  for (let n = 0; n < 100; n += 1) {
+    const candidate = `${base.slice(0, 32)} (SSO${n ? ` ${n + 1}` : ""})`;
+    if (!taken(candidate)) return candidate;
+  }
+  return `${base.slice(0, 20)} (SSO ${randomBytes(3).toString("hex")})`;
+}
+
+// Creates or updates the account of a signed-in provider user. A changed role ends the
+// sessions that are still open, so a demotion applies at once.
+export async function upsertOidcUser({ issuer, subject, name, role }, settings = config) {
+  const current = await loadUsers();
+  if (!ROLES.includes(role)) throw userError("Unknown role");
+  let user = findOidcUser(issuer, subject);
+  if (!user) {
+    if (current.users.length >= MAX_USERS) throw userError(`At most ${MAX_USERS} users`);
+    user = { id: randomBytes(9).toString("base64url"), name: freeSsoName(name, "", settings), role, passwordHash: "!", tokenVersion: 0, createdAt: new Date().toISOString(), oidc: { issuer, subject } };
+    current.users.push(user);
+  } else {
+    if (user.role !== role) user.tokenVersion = (user.tokenVersion || 0) + 1;
+    user.role = role;
+    user.name = freeSsoName(name, user.id, settings);
+  }
+  user.lastLoginAt = new Date().toISOString();
+  await save();
+  return user;
+}
+
+// The provider no longer lets this person in (no group): end their open sessions.
+export async function endOidcSessions(issuer, subject) {
+  await loadUsers();
+  const user = findOidcUser(issuer, subject);
+  if (!user) return;
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
+  await save();
 }
 
 // Two-factor record (see server/totp.js) of a user or of the built-in login.
@@ -164,6 +215,7 @@ export async function updateUser(id, { role, password }) {
   const current = await loadUsers();
   const user = current.users.find((item) => item.id === id);
   if (!user) throw userError("User not found", 404);
+  if (user.oidc) throw userError("Single sign-on accounts get their role from the provider's groups and have no password here.");
   if (role !== undefined) {
     if (!ROLES.includes(role)) throw userError("Unknown role");
     user.role = role;
@@ -189,6 +241,7 @@ export async function removeUser(id) {
 export async function changeOwnPassword(id, currentPassword, newPassword) {
   const user = findUserById(id);
   if (!user) throw userError("The built-in login changes its password in the env file", 400);
+  if (user.oidc) throw userError("A single sign-on account has no password here.", 400);
   if (!(await verifyPassword(currentPassword, user.passwordHash))) throw userError("The current password is wrong", 403);
   return updateUser(id, { password: newPassword });
 }

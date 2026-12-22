@@ -36,4 +36,4 @@ Admins can change a role at any time (it applies at once), set a new password (t
 - Connecting an app through OAuth (Claude app, see [mcp.md](mcp.md)) and managing tokens need an admin.
 - Settings changed by an AI client (`set_config`) and the MCP tokens do not depend on the user list; they follow the switches in `Settings > AI access`.
 - Each account can add a second step with an authenticator app, see [two-factor.md](two-factor.md).
-- Planned next: sign-in through an identity provider (OIDC).
+- Sign-in through an identity provider (Pocket ID, Authentik, Authelia ...) with roles from its groups: see [oidc.md](oidc.md).

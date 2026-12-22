@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { config } from "./config.js";
 import { CHANNEL_HELP, checkChannels } from "./notifyChannels.js";
 import { isAuthEnabled } from "./auth.js";
+import { checkOidc } from "./oidc.js";
 import { getServers } from "node:dns";
 import { asnCacheStats, lookupAsn } from "./asnLookup.js";
 import { isDockerUnavailable } from "./actions.js";
@@ -41,6 +42,7 @@ export const CHECKS = [
   { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
   { id: "data", label: "Data folder writable", run: checkDataFolder },
   { id: "auth", label: "Login and actions", run: checkAuth },
+  { id: "sso", label: "Single sign-on (OIDC)", run: () => checkOidc() },
   { id: "settings", label: "App settings (env file)", run: () => checkSettingsSync() },
   { id: "asn", label: "ASN lookup (DNS)", run: checkAsn, timeoutMs: SLOW_CHECK_TIMEOUT_MS },
   { id: "mcp", label: "AI access (MCP)", run: checkMcp },
