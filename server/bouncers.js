@@ -39,9 +39,7 @@ const OWN_BOUNCER = /^crowdsec-map(@.+)?$/;
 // Never passes api keys on: only the fields shown in the UI.
 export function normalizeBouncers(payload, staleMinutes, now = Date.now()) {
   const items = Array.isArray(payload) ? payload : [];
-  const list = items.filter((item) => item && item.name);
-  const list = items.filter((item) => item && item.name);
-  return list.map((item) => {
+  return items.filter((item) => item && item.name).map((item) => {
     const lastPullTime = Date.parse(item.last_pull || "");
     const lastPull = Number.isFinite(lastPullTime) && lastPullTime > 0 && !String(item.last_pull).startsWith("0001") ? lastPullTime : null;
     const ageSeconds = lastPull === null ? null : Math.max(0, Math.round((now - lastPull) / 1000));
