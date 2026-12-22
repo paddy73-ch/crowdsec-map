@@ -52,6 +52,7 @@ Bannen, Löschen und Allowlist gibt es nur mit `ACTIONS_ENABLED=true`, dem Haupt
 | Zeitweise erlauben | «Setze [IP] für 1h auf die Allowlist.» (15m, 1h oder 24h, läuft von selbst ab) |
 | Dauerhaft erlauben | «Setze [IP] dauerhaft auf die Allowlist.» (eigener Schalter) |
 | Eintrag entfernen | «Entferne [IP] von der Allowlist [Name].» |
+| Einstellung ändern | «Melde nur Bans vom Origin crowdsec und CAPI.» oder «Setze die Bouncer-Stale-Zeit auf 20 Minuten.» (eigener Schalter «Change settings», siehe [Einstellungen ändern](mcp-de.md#einstellungen-ändern)) |
 
 Gute Gewohnheiten:
 
@@ -60,6 +61,7 @@ Gute Gewohnheiten:
 - Lass deine normalen Tokens auf «Read only» und mach einen eigenen Token «Read + actions» nur für Sitzungen, in denen du etwas ändern willst.
 - Schalte die Funktionen danach wieder aus. Ausschalten braucht keinen Login.
 - Grenze: 20 Änderungen pro Stunde und Token.
+- Geänderte Einstellungen überlagern die env-Datei. Einstellungen > AI access listet sie mit einem Reset-Knopf, oder sag «setze die Einstellung auf den Wert der env-Datei zurück».
 
 ## Tipps
 

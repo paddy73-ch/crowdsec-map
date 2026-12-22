@@ -9,6 +9,7 @@ import { mcpRouter } from "./mcpRoutes.js";
 import { oauthRouter } from "./mcpOAuth.js";
 import { backupRouter } from "./backupRoutes.js";
 import { onMcpWrite } from "./mcpWrite.js";
+import { loadRuntimeSettings } from "./runtimeSettings.js";
 import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readBouncers, startBouncerCleanup } from "./bouncers.js";
@@ -487,6 +488,7 @@ app.get("/{*splat}", (_request, response) => {
 });
 
 await initPasskeys();
+await loadRuntimeSettings();
 
 app.listen(config.port, () => {
   console.log(`CrowdSec Map listening on ${config.port}`);

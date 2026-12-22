@@ -13,7 +13,7 @@ const AUDIT_KEEP_LINES = 500;
 // "read": query tools only. "actions": may also use the write tools that are switched on.
 const LEVELS = ["read", "actions"];
 // Every write tool has its own switch; all are off until someone turns them on.
-export const WRITE_TOOLS = ["ban_ip", "delete_decisions", "allowlist_ip", "allowlist_permanent", "allowlist_remove"];
+export const WRITE_TOOLS = ["ban_ip", "delete_decisions", "allowlist_ip", "allowlist_permanent", "allowlist_remove", "set_config"];
 
 function defaultWrite() {
   return { enabled: false, tools: Object.fromEntries(WRITE_TOOLS.map((name) => [name, false])) };

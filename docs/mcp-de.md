@@ -74,6 +74,7 @@ Eine KI, die etwas ändern darf, kann dich aussperren oder Angreifer durchlassen
 | `allowlist_ip` | Setzt eine IP für 15m, 1h oder 24h auf die Allowlist und hebt den Bann auf | Läuft von selbst ab |
 | `allowlist_permanent` | Setzt eine IP ohne Ablauf auf die Allowlist | Eigener Schalter, weil am gefährlichsten |
 | `allowlist_remove` | Entfernt einen Eintrag aus einer Allowlist | |
+| `set_config` | Ändert die [unten](#einstellungen-ändern) genannten Einstellungen | Eigener Schalter. Braucht kein `ACTIONS_ENABLED`. Fasst nie Logins, Tokens, URLs oder Geheimnisse an |
 
 Ein Schreib-Tool läuft nur, wenn alles zutrifft. Sonst bekommt die KI einen Fehler, der sagt, welcher Schalter fehlt, und das Tool wird gar nicht erst aufgelistet:
 
@@ -84,7 +85,25 @@ Ein Schreib-Tool läuft nur, wenn alles zutrifft. Sonst bekommt die KI einen Feh
 
 Einen Schalter einschalten braucht das Login, ausschalten nicht. Pro Token sind höchstens 20 Änderungen pro Stunde erlaubt. Jeder Aufruf, erlaubt oder abgelehnt, steht im Audit-Log. Bannen, Allowlist-Einträge setzen und entfernen brauchen `CROWDSEC_CONTAINER` und den Docker-Socket, wie die Buttons in der App.
 
-Die Konfiguration ändern (z. B. `BAN_NOTIFY_ORIGINS`) ist über MCP nicht möglich.
+## Einstellungen ändern
+
+Die Funktion `set_config` (Schalter «Change settings», standardmässig aus, gleicher Hauptschalter und gleiches «Read + actions»-Token wie die anderen Aktionen) lässt eine KI einige Einstellungen ändern, während die App läuft, ohne die env-Datei zu bearbeiten:
+
+| Einstellung | Bedeutung |
+| --- | --- |
+| `banNotifyEnabled` | Ban-Meldungen an oder aus (Webhook oder Gotify muss in der env-Datei stehen) |
+| `banNotifyOrigins` | Origins, die gemeldet werden |
+| `banNotifyScenarios`, `banNotifyExcludedScenarios` | Szenarien, die gemeldet oder nie gemeldet werden |
+| `bouncerStaleMinutes` | Minuten ohne Kontakt, bis ein Bouncer als veraltet gilt (1 bis 1440) |
+| `decisionsGroupable`, `decisionsGroupableOrigins` | Decisions pro IP gruppieren |
+| `attacksCacheSeconds` | Cache-Zeit der Dashboard-Antworten (0 bis 3600) |
+
+Alles andere lässt sich über MCP nicht ändern: Login, Passwörter, Tokens, Webhook- und Gotify-URLs und -Tokens, API-Keys, die MCP- und OAuth-Schalter, `ACTIONS_ENABLED`, Pfade und Aufbewahrungszeiten. So kann sich eine KI nie selbst mehr Rechte geben.
+
+- Die Änderungen wirken sofort und liegen in `data/settings.json` (`SETTINGS_FILE`). Sie **überlagern die env-Datei**: Solange eine Einstellung überlagert ist, wirkt eine spätere Änderung in der env-Datei nicht. Unter Einstellungen > AI access steht jede überlagerte Einstellung mit dem Wert der env-Datei und einem Knopf «Reset». `get_config` zeigt sie ebenfalls, und `set_config` mit dem Wert `null` stellt den Wert der env-Datei wieder her.
+- Falsche Werte werden abgelehnt, und ein falscher Wert in einem Aufruf ändert nichts.
+- Den Schalter einschalten und «Reset» brauchen den App-Login (Passwort oder Passkey), auch bei `AUTH_SCOPE=actions`. Eine KI kann beides nicht.
+- Die Einstellungsdatei gehört nicht zum Backup.
 
 ## Sicherheit
 

@@ -3,6 +3,7 @@ import { isAuthEnabled } from "./auth.js";
 import { config } from "./config.js";
 import { MAX_TOKENS, WRITE_TOOLS, createToken, getWriteSettings, isMcpEnabled, listTokens, readAudit, revokeToken, setMcpEnabled, setWriteSettings } from "./mcpStore.js";
 import { mcpRoute } from "./mcp.js";
+import { listRuntimeSettings, resetRuntimeSettings } from "./runtimeSettings.js";
 
 // POST /mcp for AI clients, and the settings API behind Settings > AI access (MCP).
 export const mcpRouter = express.Router();
@@ -43,6 +44,7 @@ mcpRouter.get("/api/mcp/status", route(async (_request, response) => {
     writeTools: WRITE_TOOLS,
     actionsEnabled: config.actionsEnabled && !config.demoMode,
     crowdsecContainer: Boolean(config.crowdsecContainer),
+    settings: listRuntimeSettings(),
     tokens: await listTokens(),
     audit: await readAudit(50)
   });
@@ -60,6 +62,12 @@ mcpRouter.post("/api/mcp/write", json, route(async (request, response) => {
   const body = request.body || {};
   if (body.enabled === true || Object.values(body.tools || {}).some((value) => value === true)) requireLogin();
   response.json({ ok: true, write: await setWriteSettings({ enabled: body.enabled, tools: body.tools }) });
+}));
+
+// Back to the env value. Only removes what an AI changed.
+mcpRouter.post("/api/mcp/settings/reset", json, route(async (request, response) => {
+  requireActionHeader(request);
+  response.json({ ok: true, settings: await resetRuntimeSettings(request.body?.key) });
 }));
 
 mcpRouter.post("/api/mcp/tokens", json, route(async (request, response) => {

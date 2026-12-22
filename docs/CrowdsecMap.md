@@ -52,6 +52,7 @@ Banning, deleting and allowlisting exist only with `ACTIONS_ENABLED=true`, the m
 | Allowlist for a while | "Allowlist [IP] for 1h." (15m, 1h or 24h, expires by itself) |
 | Allowlist for good | "Allowlist [IP] permanently." (own switch) |
 | Remove entry | "Remove [IP] from the allowlist [name]." |
+| Change a setting | "Only announce bans from origin crowdsec and CAPI." or "Set the bouncer stale time to 20 minutes." (own switch "Change settings", see [Changing settings](mcp.md#changing-settings)) |
 
 Good habits:
 
@@ -60,6 +61,7 @@ Good habits:
 - Keep your own tokens on "Read only" and make a separate "Read + actions" token only for sessions where you want to change things.
 - Switch the functions off again when you are done. Switching off needs no login.
 - Limit: 20 changes per hour per token.
+- Changed settings override the env file. Settings > AI access lists them with a Reset button; or say "reset the setting to the env file value".
 
 ## Tips
 

@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { authMiddleware } from "../server/auth.js";
+import { config } from "../server/config.js";
+import { handleMessage } from "../server/mcp.js";
+import { createToken, resetMcpState, setMcpEnabled, setWriteSettings } from "../server/mcpStore.js";
+import { resetWriteLimits, writeBlockReason } from "../server/mcpWrite.js";
+import { SETTING_KEYS, clearRuntimeSettings, listRuntimeSettings, loadRuntimeSettings, resetRuntimeSettings, updateRuntimeSettings, validateSetting } from "../server/runtimeSettings.js";
+
+async function tempFile() {
+  const dir = await mkdtemp(path.join(tmpdir(), "settings-"));
+  config.mcpFile = path.join(dir, "mcp.json");
+  config.mcpAuditFile = path.join(dir, "audit.jsonl");
+  resetMcpState();
+  clearRuntimeSettings();
+  return path.join(dir, "settings.json");
+}
+
+test("only harmless settings can be changed, secrets and access settings never", () => {
+  for (const forbidden of ["authPassword", "authToken", "gotifyToken", "banNotifyWebhookUrl", "banNotifyGotifyToken", "actionsEnabled", "mcpFile", "lapiPassword", "historyRetentionDays"]) {
+    assert.ok(!SETTING_KEYS.includes(forbidden), forbidden);
+    assert.throws(() => validateSetting(forbidden, "x"), /Unknown or protected/);
+  }
+});
+
+test("values are checked: type, range and list size", () => {
+  assert.equal(validateSetting("banNotifyEnabled", true), true);
+  assert.throws(() => validateSetting("banNotifyEnabled", "yes"), /true or false/);
+  assert.equal(validateSetting("bouncerStaleMinutes", "15"), 15);
+  assert.throws(() => validateSetting("bouncerStaleMinutes", 0), /from 1 to 1440/);
+  assert.throws(() => validateSetting("attacksCacheSeconds", -1), /from 0 to 3600/);
+  assert.throws(() => validateSetting("attacksCacheSeconds", true), /number/);
+  assert.deepEqual(validateSetting("banNotifyOrigins", " crowdsec, CAPI ;; "), ["crowdsec", "CAPI"]);
+  assert.throws(() => validateSetting("banNotifyOrigins", Array(31).fill("a")), /at most/);
+});
+
+test("an override changes config, is saved, shows the env value and can be reset", async () => {
+  const file = await tempFile();
+  const before = config.bouncerStaleMinutes;
+  const list = await updateRuntimeSettings({ bouncerStaleMinutes: 42, banNotifyOrigins: ["crowdsec", "CAPI"] }, file);
+  assert.equal(config.bouncerStaleMinutes, 42);
+  assert.deepEqual(config.banNotifyOrigins, ["crowdsec", "CAPI"]);
+  const item = list.find((entry) => entry.key === "bouncerStaleMinutes");
+  assert.equal(item.overridden, true);
+  assert.equal(item.envValue, before);
+  assert.deepEqual(Object.keys(JSON.parse(await readFile(file, "utf8")).overrides).sort(), ["banNotifyOrigins", "bouncerStaleMinutes"]);
+  await resetRuntimeSettings("bouncerStaleMinutes", file);
+  assert.equal(config.bouncerStaleMinutes, before);
+  assert.equal(listRuntimeSettings().find((entry) => entry.key === "banNotifyOrigins").overridden, true);
+  await updateRuntimeSettings({ banNotifyOrigins: null }, file);
+  assert.ok(listRuntimeSettings().every((entry) => !entry.overridden));
+});
+
+test("one wrong value changes nothing", async () => {
+  const file = await tempFile();
+  const before = config.bouncerStaleMinutes;
+  await assert.rejects(() => updateRuntimeSettings({ bouncerStaleMinutes: 5, authPassword: "x" }, file), /protected/);
+  assert.equal(config.bouncerStaleMinutes, before);
+});
+
+test("overrides are loaded at startup, broken entries are ignored", async () => {
+  const file = await tempFile();
+  await updateRuntimeSettings({ attacksCacheSeconds: 7 }, file);
+  clearRuntimeSettings();
+  assert.notEqual(config.attacksCacheSeconds, 7);
+  await loadRuntimeSettings(file);
+  assert.equal(config.attacksCacheSeconds, 7);
+  await resetRuntimeSettings(undefined, file);
+});
+
+test("set_config has its own switch, needs no ACTIONS_ENABLED and is hidden when off", async () => {
+  const file = await tempFile();
+  config.settingsFile = file;
+  const saved = { actions: config.actionsEnabled, demo: config.demoMode };
+  try {
+    config.actionsEnabled = false;
+    config.demoMode = false;
+    resetWriteLimits();
+    await setMcpEnabled(true);
+    const { token: secret } = await createToken("Claude", "actions").then((created) => (typeof created === "string" ? { token: created } : created));
+    const token = { id: "t1", name: "Claude", level: "actions" };
+    assert.match(await writeBlockReason("set_config", token), /switched off/);
+    await setWriteSettings({ enabled: true, tools: { set_config: true } });
+    assert.equal(await writeBlockReason("set_config", token), null);
+    assert.match(await writeBlockReason("ban_ip", token), /ACTIONS_ENABLED/);
+    const reply = await handleMessage({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "set_config", arguments: { settings: { bouncerStaleMinutes: 33 } } } }, token);
+    assert.equal(reply.result.isError, undefined);
+    assert.equal(config.bouncerStaleMinutes, 33);
+    const bad = await handleMessage({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "set_config", arguments: { settings: { authPassword: "x" } } } }, token);
+    assert.equal(bad.result.isError, true);
+    assert.ok(secret);
+  } finally {
+    config.actionsEnabled = saved.actions;
+    config.demoMode = saved.demo;
+    clearRuntimeSettings();
+  }
+});
+
+test("switching on the settings function needs the app login, also with AUTH_SCOPE=actions", () => {
+  const settings = { authToken: "", authUser: "patrick", authPassword: "pw", authScope: "actions" };
+  const run = (method, path) => {
+    let passed = false;
+    let status = 0;
+    const response = { set: () => response, status: (code) => { status = code; return response; }, json: () => {} };
+    authMiddleware(settings)({ path, method, get: () => "" }, response, () => { passed = true; });
+    return { passed, status };
+  };
+  assert.deepEqual(run("POST", "/api/mcp/write"), { passed: false, status: 401 });
+  assert.deepEqual(run("POST", "/api/mcp/settings/reset"), { passed: false, status: 401 });
+});
