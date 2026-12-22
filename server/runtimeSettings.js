@@ -25,10 +25,21 @@ export const SETTING_DEFS = {
   bouncerStaleMinutes: { type: "number", min: 1, max: 1440, description: "Minutes without contact before a bouncer counts as stale" },
   decisionsGroupable: { type: "boolean", description: "Group decisions per IP in the Decisions view" },
   decisionsGroupableOrigins: { type: "list", description: "Origins whose decisions are grouped; empty means all" },
-  attacksCacheSeconds: { type: "number", min: 0, max: 3600, description: "How long dashboard answers are cached, in seconds" }
+  attacksCacheSeconds: { type: "number", min: 0, max: 3600, description: "How long dashboard answers are cached, in seconds" },
+  updateCheckEnabled: { type: "boolean", description: "Look for new releases on GitHub (badge and Gotify message)" },
+  asnLookupEnabled: { type: "boolean", description: "Look up the provider (ASN) of addresses CrowdSec gave none, through DNS" },
+  geoipUpdate: { type: "boolean", description: "Download the DB-IP Lite GeoIP database once a month" },
+  honeypotScenarios: { type: "list", description: "Alerts whose scenario contains one of these words get the origin honeypot" },
+  honeypotStaleMinutes: { type: "number", min: 1, max: 1440, description: "Minutes without a report before the honeypot agent counts as stale" },
+  // Lower values delete stored data, so these are changed in the app only (with a confirmation), never by an AI.
+  historyRetentionDays: { type: "number", min: 1, max: 180, appOnly: true, shrinkDeletes: true, description: "Days of alert history to keep" },
+  protectionRetentionDays: { type: "number", min: 1, max: 180, appOnly: true, shrinkDeletes: true, description: "Days of Protection statistics to keep" },
+  honeypotRetentionDays: { type: "number", min: 1, max: 365, appOnly: true, shrinkDeletes: true, description: "Days of honeypot events to keep" }
 };
 
 export const SETTING_KEYS = Object.keys(SETTING_DEFS);
+// The settings an AI may change through set_config.
+export const MCP_SETTING_KEYS = SETTING_KEYS.filter((key) => !SETTING_DEFS[key].appOnly);
 
 // Values from the env file, taken before any override is applied.
 const envValues = Object.fromEntries(SETTING_KEYS.map((key) => [key, structuredClone(config[key])]));
@@ -104,10 +115,24 @@ export function listRuntimeSettings() {
 
 // update: { key: value } sets an override, { key: null } goes back to the env value.
 // Everything is checked first, so one wrong value changes nothing.
-export async function updateRuntimeSettings(update, file = config.settingsFile) {
+// options.mcp: the call comes from an AI (set_config), which may not touch appOnly settings.
+// options.confirmDataLoss: needed to lower a setting that deletes stored data when it shrinks.
+export async function updateRuntimeSettings(update, file = config.settingsFile, options = {}) {
   const entries = Object.entries(update || {});
   if (!entries.length) throw fail("No settings given");
+  if (options.mcp) {
+    const blocked = entries.map(([key]) => key).filter((key) => SETTING_DEFS[key]?.appOnly);
+    if (blocked.length) throw fail(`Only changeable in the app (Settings): ${blocked.join(", ")}`);
+  }
   const checked = entries.map(([key, value]) => [key, value === null ? null : validateSetting(key, value)]);
+  const shrinking = checked.filter(([key, value]) => {
+    if (!SETTING_DEFS[key]?.shrinkDeletes) return false;
+    const next = value === null ? envValues[key] : value;
+    return next < config[key];
+  }).map(([key]) => key);
+  if (shrinking.length && !options.confirmDataLoss) {
+    throw Object.assign(fail(`Lowering ${shrinking.join(", ")} deletes older data. Confirm to go on.`), { status: 409, confirm: shrinking });
+  }
   for (const [key, value] of checked) {
     if (value === null) delete overrides[key];
     else overrides[key] = value;
@@ -138,7 +163,8 @@ export async function importRuntimeOverrides(value, file = config.settingsFile) 
   for (const [key, item] of Object.entries(value && typeof value === "object" ? value : {})) {
     try { update[key] = validateSetting(key, item); } catch { skipped += 1; }
   }
-  if (Object.keys(update).length) await updateRuntimeSettings(update, file);
+  // A restore is an explicit choice, so lower retention values from the file are accepted.
+  if (Object.keys(update).length) await updateRuntimeSettings(update, file, { confirmDataLoss: true });
   return { restored: Object.keys(update).length, skipped };
 }
 

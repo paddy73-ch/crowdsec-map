@@ -8,7 +8,7 @@ import { config } from "../server/config.js";
 import { handleMessage } from "../server/mcp.js";
 import { createToken, resetMcpState, setMcpEnabled, setWriteSettings } from "../server/mcpStore.js";
 import { resetWriteLimits, writeBlockReason } from "../server/mcpWrite.js";
-import { SETTING_KEYS, clearRuntimeSettings, listRuntimeSettings, loadRuntimeSettings, resetRuntimeSettings, updateRuntimeSettings, validateSetting } from "../server/runtimeSettings.js";
+import { MCP_SETTING_KEYS, SETTING_KEYS, clearRuntimeSettings, listRuntimeSettings, loadRuntimeSettings, resetRuntimeSettings, updateRuntimeSettings, validateSetting } from "../server/runtimeSettings.js";
 
 async function tempFile() {
   const dir = await mkdtemp(path.join(tmpdir(), "settings-"));
@@ -20,7 +20,9 @@ async function tempFile() {
 }
 
 test("only harmless settings can be changed, secrets and access settings never", () => {
-  for (const forbidden of ["authPassword", "authToken", "gotifyToken", "banNotifyWebhookUrl", "banNotifyGotifyToken", "actionsEnabled", "mcpFile", "lapiPassword", "historyRetentionDays"]) {
+  // Retention times delete data when lowered: changeable in the app with a confirmation, never through MCP.
+  for (const key of ["historyRetentionDays", "protectionRetentionDays", "honeypotRetentionDays"]) assert.ok(!MCP_SETTING_KEYS.includes(key), key);
+  for (const forbidden of ["authPassword", "authToken", "gotifyToken", "banNotifyWebhookUrl", "banNotifyGotifyToken", "actionsEnabled", "mcpFile", "lapiPassword"]) {
     assert.ok(!SETTING_KEYS.includes(forbidden), forbidden);
     assert.throws(() => validateSetting(forbidden, "x"), /Unknown or protected/);
   }

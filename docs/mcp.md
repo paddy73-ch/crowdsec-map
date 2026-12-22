@@ -99,6 +99,10 @@ The function `set_config` (switch "Change settings", off by default, same master
 | `bouncerStaleMinutes` | Minutes without contact before a bouncer counts as stale (1 to 1440) |
 | `decisionsGroupable`, `decisionsGroupableOrigins` | Group decisions per IP |
 | `attacksCacheSeconds` | Cache time of dashboard answers (0 to 3600) |
+| `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` | Release check, provider (ASN) lookup and monthly GeoIP download on or off |
+| `honeypotScenarios`, `honeypotStaleMinutes` | Words that mark honeypot scenarios, and minutes before the honeypot agent counts as stale (1 to 1440) |
+
+The retention times (`historyRetentionDays`, `protectionRetentionDays`, `honeypotRetentionDays`) delete data when lowered. They can be changed only by hand in Settings > Settings ("Server settings"), with a confirmation, never through `set_config`.
 
 Everything else cannot be changed through MCP: login, passwords, tokens, webhook and Gotify URLs and tokens, API keys, the MCP and OAuth switches, `ACTIONS_ENABLED`, paths and retention times. So an AI can never give itself more rights.
 

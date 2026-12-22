@@ -99,6 +99,10 @@ Die Funktion `set_config` (Schalter «Change settings», standardmässig aus, gl
 | `bouncerStaleMinutes` | Minuten ohne Kontakt, bis ein Bouncer als veraltet gilt (1 bis 1440) |
 | `decisionsGroupable`, `decisionsGroupableOrigins` | Decisions pro IP gruppieren |
 | `attacksCacheSeconds` | Cache-Zeit der Dashboard-Antworten (0 bis 3600) |
+| `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` | Release-Prüfung, Anbieter-Abfrage (ASN) und monatlicher GeoIP-Download an oder aus |
+| `honeypotScenarios`, `honeypotStaleMinutes` | Wörter, die Honeypot-Szenarien kennzeichnen, und Minuten, bis der Honeypot-Agent als veraltet gilt (1 bis 1440) |
+
+Die Aufbewahrungszeiten (`historyRetentionDays`, `protectionRetentionDays`, `honeypotRetentionDays`) löschen Daten, wenn sie gesenkt werden. Sie lassen sich nur von Hand unter Einstellungen > Settings («Server settings») mit Rückfrage ändern, nie über `set_config`.
 
 Alles andere lässt sich über MCP nicht ändern: Login, Passwörter, Tokens, Webhook- und Gotify-URLs und -Tokens, API-Keys, die MCP- und OAuth-Schalter, `ACTIONS_ENABLED`, Pfade und Aufbewahrungszeiten. So kann sich eine KI nie selbst mehr Rechte geben.
 
