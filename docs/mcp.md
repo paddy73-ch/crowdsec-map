@@ -37,6 +37,23 @@ You do not have to type. **Dictation** (microphone icon in the chat field) is a 
 
 In the Claude app the answer can come as a chart you can hover and filter. [daily-stats.html](examples/daily-stats.html) is such a chart as a single file without external scripts. GitHub only shows its source, so download it (open the file, then "Download raw file") and open it in your browser: hover a bar for the numbers, click "Honeypot" in the legend to hide it. Add `?lang=de` to the address for German.
 
+**5. "Compare the attacks of the last 7 days by country and make a statistic out of it."**
+
+> In the last 7 days there were 412 alerts. By country:
+>
+> | Country | Alerts | Share |
+> | --- | --- | --- |
+> | Netherlands | 131 | 32 % |
+> | Russia | 96 | 23 % |
+> | China | 74 | 18 % |
+> | United States | 48 | 12 % |
+> | Germany | 27 | 7 % |
+> | Other | 36 | 9 % |
+>
+> The Netherlands lead, mostly from a few hosting providers. Together with Russia and China they make up almost three quarters of all alerts.
+
+![Bar chart of alerts by country, last 7 days](images/mcp-countries.svg)
+
 With actions switched on (see [Actions](#actions-dangerous)) the same way works for changes:
 
 **"Ban 203.0.113.7 for 24 hours because of the SSH attack."**

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 264" width="640" height="264" role="img" aria-labelledby="t d" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<title id="t">Alerts nach Land, letzte 7 Tage (Beispiel)</title><desc id="d">Balkendiagramm von 412 Alerts nach Land: Niederlande 131, Russland 96, China 74, USA 48, Deutschland 27, übrige 36.</desc>
+<rect width="640" height="264" fill="#ffffff"/>
+<text x="16" y="24" font-size="14" font-weight="600" fill="#222">Alerts nach Land, letzte 7 Tage (Beispiel)</text>
+<text x="112" y="60" font-size="12" text-anchor="end" fill="#555">Niederlande</text>
+<rect x="120" y="48" width="460.0" height="18" rx="3" fill="#257de0"/>
+<text x="586.0" y="61" font-size="12" fill="#555">131</text>
+<text x="112" y="94" font-size="12" text-anchor="end" fill="#555">Russland</text>
+<rect x="120" y="82" width="337.1" height="18" rx="3" fill="#257de0"/>
+<text x="463.1" y="95" font-size="12" fill="#555">96</text>
+<text x="112" y="128" font-size="12" text-anchor="end" fill="#555">China</text>
+<rect x="120" y="116" width="259.8" height="18" rx="3" fill="#257de0"/>
+<text x="385.8" y="129" font-size="12" fill="#555">74</text>
+<text x="112" y="162" font-size="12" text-anchor="end" fill="#555">USA</text>
+<rect x="120" y="150" width="168.5" height="18" rx="3" fill="#257de0"/>
+<text x="294.5" y="163" font-size="12" fill="#555">48</text>
+<text x="112" y="196" font-size="12" text-anchor="end" fill="#555">Deutschland</text>
+<rect x="120" y="184" width="94.8" height="18" rx="3" fill="#257de0"/>
+<text x="220.8" y="197" font-size="12" fill="#555">27</text>
+<text x="112" y="230" font-size="12" text-anchor="end" fill="#555">Übrige</text>
+<rect x="120" y="218" width="126.4" height="18" rx="3" fill="#257de0"/>
+<text x="252.4" y="231" font-size="12" fill="#555">36</text>
+</svg>
