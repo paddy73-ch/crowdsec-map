@@ -1,0 +1,70 @@
+# Notification channels
+
+CrowdSec Map can send its messages to six channels. You can use several at once: every message goes to all configured channels.
+
+| Channel | Needs | Good for |
+| --- | --- | --- |
+| Webhook | `BAN_NOTIFY_WEBHOOK_URL` | Home Assistant, n8n, own scripts (JSON POST) |
+| Gotify | `BAN_NOTIFY_GOTIFY_URL` + `BAN_NOTIFY_GOTIFY_TOKEN` | Self-hosted push |
+| ntfy | `BAN_NOTIFY_NTFY_URL` (+ `BAN_NOTIFY_NTFY_TOKEN`) | Push to phone via ntfy.sh or your own server |
+| Apprise | `BAN_NOTIFY_APPRISE_URL` (+ `BAN_NOTIFY_APPRISE_TAG`) | Telegram, Discord, Matrix, Slack and 100 more through [Apprise API](https://github.com/caronc/apprise-api) |
+| MQTT | `BAN_NOTIFY_MQTT_URL` (+ `_USER`, `_PASSWORD`, `_TOPIC`) | Home Assistant, Node-RED, any broker |
+| Email | `BAN_NOTIFY_SMTP_HOST` + `BAN_NOTIFY_EMAIL_TO` | Plain email through your SMTP server |
+
+Messages are sent when `BAN_NOTIFY_ENABLED=true` and at least one channel is set. The message types are the same for every channel: new bans, possibly successful requests (2xx), the daily summary, outage messages (CrowdSec not reachable, bouncer stopped) and the test message. What is reported (origins, scenarios, summary hour, outage on or off) is set as before with the `BAN_NOTIFY_*` settings and in Settings > Notifications.
+
+Channel settings (URLs, tokens, passwords) live only in the env file. They cannot be changed in the app or through AI access (MCP). `BAN_NOTIFY_*_TOKEN` and password values are never shown.
+
+## ntfy
+
+```
+BAN_NOTIFY_NTFY_URL=https://ntfy.sh/my-secret-topic
+BAN_NOTIFY_NTFY_TOKEN=            # only for a protected topic on your own server
+```
+
+The URL ends with the topic. Pick a topic name that is hard to guess when you use the public ntfy.sh. Bans and outages arrive with higher priority than the daily summary, and a tap opens CrowdSec Map when `APP_URL` is set.
+
+## Apprise
+
+Run [Apprise API](https://github.com/caronc/apprise-api), save a configuration there (for example under the key `crowdsec`) and point the app at its notify endpoint:
+
+```
+BAN_NOTIFY_APPRISE_URL=http://apprise:8000/notify/crowdsec
+BAN_NOTIFY_APPRISE_TAG=           # optional: only the targets with this tag
+```
+
+Where the message goes (Telegram, Discord, ...) is set up in Apprise, not here.
+
+## MQTT
+
+```
+BAN_NOTIFY_MQTT_URL=mqtt://broker:1883     # mqtts://broker:8883 for TLS
+BAN_NOTIFY_MQTT_USER=
+BAN_NOTIFY_MQTT_PASSWORD=
+BAN_NOTIFY_MQTT_TOPIC=crowdsec-map/events
+```
+
+Every message is published once (QoS 1, not retained) as JSON, the same payload as the webhook: `event` is `ban`, `possible_success`, `digest`, `outage` or `test`, plus the fields of that event. In Home Assistant, an MQTT trigger on the topic with `{{ trigger.payload_json.event }}` picks them apart.
+
+## Email
+
+```
+BAN_NOTIFY_SMTP_HOST=smtp.example.org
+BAN_NOTIFY_SMTP_PORT=587                   # 465: TLS from the start; 587/25: STARTTLS when offered
+BAN_NOTIFY_SMTP_SECURE=                    # optional true/false, overrides the port rule
+BAN_NOTIFY_SMTP_USER=
+BAN_NOTIFY_SMTP_PASSWORD=
+BAN_NOTIFY_EMAIL_FROM=crowdsec-map@example.org
+BAN_NOTIFY_EMAIL_TO=me@example.org, other@example.org
+```
+
+The subject is the title of the message, the body the text with the link to the app. Without `BAN_NOTIFY_EMAIL_FROM` the SMTP user is used as sender.
+
+## Check it works
+
+- Settings > Notifications > "Send test message" sends one test message to every configured channel and shows how each answered. It needs a login, like every change.
+- Settings > Diagnostics > "Ban notifications" checks each channel without sending a message: HTTP channels must answer, MQTT must accept the login, the SMTP server must accept the login.
+
+If one channel fails, the others still get the message. A message that no channel took (daily summary, outage, possible success) is tried again later.
+
+Not verified against every service: the channels are tested against mocked servers, not against ntfy.sh, a real Apprise API, an MQTT broker or an SMTP server. Use the test message after the setup.

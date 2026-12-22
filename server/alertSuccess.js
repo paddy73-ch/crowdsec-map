@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { config } from "./config.js";
+import { deliver } from "./notifyChannels.js";
 import { banNotificationsConfigured, scenarioMatches } from "./banNotify.js";
 import { readRecentLapiAlerts } from "./sources.js";
 
@@ -111,38 +112,19 @@ async function sendSuccessNotification(alert, requests) {
     requests,
     ...(link ? { url: link } : {})
   };
-  if (config.banNotifyWebhookUrl) {
-    const response = await fetch(config.banNotifyWebhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!response.ok) throw new Error(`webhook returned HTTP ${response.status}`);
-  }
-  if (config.banNotifyGotifyUrl && config.banNotifyGotifyToken) {
-    const clickUrl = link ? `${link}/#/ban/${alert.ip}` : undefined;
-    const response = await fetch(`${config.banNotifyGotifyUrl}/message`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Gotify-Key": config.banNotifyGotifyToken },
-      body: JSON.stringify({
-        title: `Possible successful request: ${alert.ip}`,
-        message: [
-          `Scenario: ${alert.scenario}`,
-          "Answered with 2xx:",
-          ...requests.slice(0, 5).map((request) => `  ${describe(request)}`),
-          requests.length > 5 ? `  … and ${requests.length - 5} more` : null,
-          `IP: ${alert.ip}${alert.country ? ` (${alert.country})` : ""}`,
-          "Check whether the target answered with real content."
-        ].filter(Boolean).join("\n"),
-        priority: 8,
-        extras: {
-          "client::display": { contentType: "text/plain" },
-          ...(clickUrl ? { "client::notification": { click: { url: clickUrl } } } : {})
-        }
-      }),
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!response.ok) throw new Error(`gotify returned HTTP ${response.status}`);
-  }
+  await deliver({
+    event: "possible_success",
+    payload,
+    title: `Possible successful request: ${alert.ip}`,
+    message: [
+      `Scenario: ${alert.scenario}`,
+      "Answered with 2xx:",
+      ...requests.slice(0, 5).map((request) => `  ${describe(request)}`),
+      requests.length > 5 ? `  … and ${requests.length - 5} more` : null,
+      `IP: ${alert.ip}${alert.country ? ` (${alert.country})` : ""}`,
+      "Check whether the target answered with real content."
+    ].filter(Boolean).join("\n"),
+    priority: 8,
+    click: link ? `${link}/#/ban/${alert.ip}` : undefined
+  });
 }

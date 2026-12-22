@@ -24,6 +24,7 @@
     "geoip-lite": "^2.0.3",
     "lucide-react": "^1.91.0",
     "maxmind": "^5.1.1",
+    "nodemailer": "^10.6.10",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "topojson-client": "^3.1.0",

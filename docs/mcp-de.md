@@ -151,7 +151,7 @@ Die Funktion `set_config` (Schalter «Change settings», standardmässig aus, gl
 
 | Einstellung | Bedeutung |
 | --- | --- |
-| `banNotifyEnabled` | Ban-Meldungen an oder aus (Webhook oder Gotify muss in der env-Datei stehen) |
+| `banNotifyEnabled` | Ban-Meldungen an oder aus (mindestens ein Kanal muss in der env-Datei stehen) |
 | `banNotifyOrigins` | Origins, die gemeldet werden |
 | `banNotifyScenarios`, `banNotifyExcludedScenarios` | Szenarien, die gemeldet oder nie gemeldet werden |
 | `banNotifySuccess`, `banNotifySuccessIgnoredScenarios` | Eigene Meldung für mit 2xx beantwortete Anfragen und die Szenarien, bei denen 2xx normal ist |
@@ -165,7 +165,7 @@ Die Funktion `set_config` (Schalter «Change settings», standardmässig aus, gl
 
 Die Aufbewahrungszeiten (`historyRetentionDays`, `protectionRetentionDays`, `honeypotRetentionDays`) löschen Daten, wenn sie gesenkt werden. Sie lassen sich nur von Hand unter Einstellungen > Settings («Server settings») mit Rückfrage ändern, nie über `set_config`.
 
-Alles andere lässt sich über MCP nicht ändern: Login, Passwörter, Tokens, Webhook- und Gotify-URLs und -Tokens, API-Keys, die MCP- und OAuth-Schalter, `ACTIONS_ENABLED`, Pfade und Aufbewahrungszeiten. So kann sich eine KI nie selbst mehr Rechte geben.
+Alles andere lässt sich über MCP nicht ändern: Login, Passwörter, Tokens, die Einstellungen für Webhook, Gotify, ntfy, Apprise, MQTT und E-Mail (URLs, Passwörter, Tokens), API-Keys, die MCP- und OAuth-Schalter, `ACTIONS_ENABLED`, Pfade und Aufbewahrungszeiten. So kann sich eine KI nie selbst mehr Rechte geben.
 
 - Die Änderungen wirken sofort und liegen in `data/settings.json` (`SETTINGS_FILE`). Beim ersten Start hat die App alle Werte aus der env-Datei übernommen; danach gilt die App. Ein Wert, der **in der env-Datei selbst geändert** wurde, wird beim nächsten Start oder Diagnose-Lauf erneut übernommen und gilt dann statt des App-Werts. Teilnamen von Szenarien, die `set_config` schreibt, werden zu Platzhaltern korrigiert (`honeypot` → `*honeypot*`); die Antwort nennt sie unter `corrected`. Unter Einstellungen > AI access steht jede überlagerte Einstellung mit dem Wert der env-Datei und einem Knopf «Reset». Die Benachrichtigungen lassen sich auch von Hand unter Einstellungen > Notifications ändern (gleiche Datei). `get_config` zeigt sie ebenfalls, und `set_config` mit dem Wert `null` stellt den Wert der env-Datei wieder her.
 - Falsche Werte werden abgelehnt, und ein falscher Wert in einem Aufruf ändert nichts.

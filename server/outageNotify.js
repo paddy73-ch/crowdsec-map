@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { config } from "./config.js";
+import { deliver } from "./notifyChannels.js";
 import { banNotificationsConfigured } from "./banNotify.js";
 import { lapiHeaders } from "./lapiAuth.js";
 import { readBouncers } from "./bouncers.js";
@@ -111,47 +112,20 @@ function bouncerPulls(name, all) {
   return Boolean(item) && (item.status === "ok" || item.status === "idle");
 }
 
-async function sendWebhook(item, link) {
-  if (!config.banNotifyWebhookUrl) return;
-  const response = await fetch(config.banNotifyWebhookUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      event: "outage", kind: item.kind, state: item.state, title: item.title, message: item.message,
-      ...(item.names ? { bouncers: item.names } : {}), notifiedAt: new Date().toISOString(), ...(link ? { url: link } : {})
-    }),
-    signal: AbortSignal.timeout(8000)
-  });
-  if (!response.ok) throw new Error(`webhook returned HTTP ${response.status}`);
-}
-
-async function sendGotify(item, link) {
-  if (!config.banNotifyGotifyUrl || !config.banNotifyGotifyToken) return;
-  const response = await fetch(`${config.banNotifyGotifyUrl}/message`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Gotify-Key": config.banNotifyGotifyToken },
-    body: JSON.stringify({
-      title: `CrowdSec Map: ${item.title}`,
-      message: item.message,
-      priority: item.down ? 8 : 4,
-      extras: {
-        "client::display": { contentType: "text/plain" },
-        ...(link ? { "client::notification": { click: { url: link } } } : {})
-      }
-    }),
-    signal: AbortSignal.timeout(8000)
-  });
-  if (!response.ok) throw new Error(`gotify returned HTTP ${response.status}`);
-}
-
 // Throws when no configured channel took the message, so it is tried again at the next check.
 export async function sendOutageMessage(item) {
   const link = config.appUrl || "";
-  const results = await Promise.allSettled([sendWebhook(item, link), sendGotify(item, link)]);
-  const errors = results.filter((result) => result.status === "rejected").map((result) => result.reason.message);
-  const channels = [config.banNotifyWebhookUrl, config.banNotifyGotifyUrl && config.banNotifyGotifyToken].filter(Boolean).length;
-  if (errors.length && errors.length >= channels) throw new Error(errors.join("; "));
-  if (errors.length) console.error(`Outage message only partly delivered: ${errors.join("; ")}`);
+  await deliver({
+    event: "outage",
+    payload: {
+      event: "outage", kind: item.kind, state: item.state, title: item.title, message: item.message,
+      ...(item.names ? { bouncers: item.names } : {}), notifiedAt: new Date().toISOString(), ...(link ? { url: link } : {})
+    },
+    title: `CrowdSec Map: ${item.title}`,
+    message: item.message,
+    priority: item.down ? 8 : 4,
+    click: link || undefined
+  });
 }
 
 let failures = 0;
