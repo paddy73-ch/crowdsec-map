@@ -4735,3 +4735,12 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
 .decisionsControls .decisionsTools > button,
 .decisionsControls .savedSearches > button { min-height: 32px; height: 32px; font-size: 13px; font-weight: 700; }
 .decisionsControls form > button { margin-right: 4px; }
+
+/* Same side margin as the toolbar, so Ban IP lines up with the theme button; the saved searches menu ends at the same edge */
+.decisionsView { padding-inline: 24px; }
+.savedSearches { position: static; }
+.savedSearchesMenu { left: auto; right: 0; }
+@media (max-width: 620px) {
+  .decisionsView { padding-inline: 14px; }
+  .savedSearchesMenu { left: 14px; right: 14px; }
+}
