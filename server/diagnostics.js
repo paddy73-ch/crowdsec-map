@@ -16,6 +16,7 @@ import { banNotificationsConfigured, unmatchedScenarioEntries } from "./banNotif
 import { readHistoryScenarios } from "./history.js";
 import { checkSettingsSync } from "./settingsSync.js";
 import { WRITE_TOOLS, getWriteSettings, isMcpEnabled, listTokens } from "./mcpStore.js";
+import { demoDiagnostics } from "./demoData.js";
 import { appVersion } from "./version.js";
 
 const execFileAsync = promisify(execFile);
@@ -47,6 +48,8 @@ export const CHECKS = [
 
 // context.mcpClient is the token entry of the calling AI client when the checks run through the MCP tool.
 export async function runDiagnostics(checks = CHECKS, context = {}) {
+  // The public demo shows example results instead of a list of "Demo mode." lines.
+  if (config.demoMode && checks === CHECKS) return demoDiagnostics(appVersion);
   const results = (await Promise.all(checks.map(async (check) => {
     try {
       const outcome = await withTimeout(check.run({}, context), check.timeoutMs || CHECK_TIMEOUT_MS);

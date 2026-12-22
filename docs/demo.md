@@ -13,4 +13,14 @@ The server does not run `cscli`, does not use the Docker socket and does not con
 
 Because the server keeps no state, visitors never see each other's changes and a restart changes nothing. **Reset demo changes** on the Whitelists page clears the browser state.
 
+## Sample data
+
+So that every page has something to show, demo mode generates invented data when it starts. The generator is seeded by the date, so a restart gives the same data and never duplicates it. All addresses come from reserved example ranges (`198.18.0.0/15`, `198.51.100.0/24`, `203.0.113.0/24`, `192.0.2.0/24`), names are made up.
+
+- **History and Trends:** about 60 days of alerts in the demo's history database, with a slow upward trend, so the 30-day comparison works.
+- **Honeypot:** two weeks of invented Cowrie sessions (passwords, commands, a download) in the demo's honeypot database. The tab is visible without `HONEYPOT_LOG_DIR`.
+- **Bouncers:** four example bouncers, one of them stale on purpose.
+- **Diagnostics:** an example result of a healthy setup; the lines say that they are examples.
+- **AI access (MCP):** two example tokens (one of them a connected app) and a short audit log. It is read-only: nothing can be switched on or created, and `/mcp` itself stays closed (HTTP 403).
+
 Still disabled in demo mode: backup and restore, the update button, ban notifications, MCP write tools and everything that needs a login or credentials.

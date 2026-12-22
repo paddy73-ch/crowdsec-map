@@ -26,6 +26,7 @@ import { readInvestigationLogLines, readInvestigationLogSources, readIpInvestiga
 import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCredentials.js";
 import { groupCounts } from "./normalize.js";
 import { readPublicTargetIp } from "./publicIp.js";
+import { seedDemoData } from "./demoData.js";
 import { demoAllowlists, excludedDemoIps, readDemoState, simulateDemoAction } from "./demoState.js";
 import { readActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
 import { trackBans } from "./banTracker.js";
@@ -542,6 +543,7 @@ app.listen(config.port, () => {
   startDigestScheduler();
   startGeoDbUpdater();
   startHoneypotLogReader();
+  if (config.demoMode) seedDemoData().catch((error) => console.error(`Could not create demo sample data: ${error.message}`));
   autoConfigureLapiCredentials()
     .then((result) => result.configured && console.log(`LAPI automatic setup completed (alerts: ${result.alerts}, decisions: ${result.decisions})`))
     .catch((error) => console.error(`LAPI automatic setup failed: ${error.message}`));

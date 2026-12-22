@@ -70,6 +70,7 @@ export function McpSettings() {
     return <div className="settingsGroup"><strong>AI access (MCP)</strong><small className={message ? "homeError" : ""}>{message ? message.text : "Loading…"}</small></div>;
   }
 
+  const locked = Boolean(status.demoMode);
   const url = `${window.location.origin}/mcp`;
   return (
     <div className="settingsGroup mcpSettings">
@@ -77,9 +78,10 @@ export function McpSettings() {
       <small>
         Lets an AI assistant such as Claude read decisions, alerts, IP history, bouncers, allowlists and diagnostics. By default it can only read. Actions (ban, delete, allowlist) exist only when you switch them on below, one by one. Off by default, needs a login and a token.
       </small>
+      {locked && <small className="passkeyNotice" role="note">Demo: the tokens and the audit log below are examples. Nothing is connected and nothing can be changed here.</small>}
       {status.loginMissing && <small className="passkeyNotice" role="note">Set AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN first. AI access needs a login so that only you can create tokens.</small>}
       <label className="settingsRow">
-        <input type="checkbox" checked={status.enabled} disabled={busy} onChange={(event) => run(async () => readJson(await actionFetch("/api/mcp/enabled", { body: { enabled: event.target.checked } })))} />
+        <input type="checkbox" checked={status.enabled} disabled={locked || busy} onChange={(event) => run(async () => readJson(await actionFetch("/api/mcp/enabled", { body: { enabled: event.target.checked } })))} />
         <span><strong>Enable MCP server</strong><small>Endpoint: {url}</small></span>
       </label>
       {status.enabled && (
@@ -89,12 +91,12 @@ export function McpSettings() {
             <small>An AI that may change things can lock you out or let attackers in. Every function has its own switch and everything is off until you turn it on. Each call is limited to 20 changes per hour per token and is written to the audit log.</small>
             {!status.actionsEnabled && <small className="passkeyNotice" role="note">ACTIONS_ENABLED=true is not set on the server, so no action can run even if you switch it on here.</small>}
             <label className="settingsRow">
-              <input type="checkbox" checked={status.write.enabled} disabled={busy} onChange={(event) => run(async () => readJson(await actionFetch("/api/mcp/write", { body: { enabled: event.target.checked } })))} />
+              <input type="checkbox" checked={status.write.enabled} disabled={locked || busy} onChange={(event) => run(async () => readJson(await actionFetch("/api/mcp/write", { body: { enabled: event.target.checked } })))} />
               <span><strong>Allow actions (master switch)</strong><small>Off: only the read tools work, whatever the switches below say.</small></span>
             </label>
             {status.writeTools.map((tool) => (
               <label className="settingsRow" key={tool}>
-                <input type="checkbox" checked={Boolean(status.write.tools[tool])} disabled={busy || !status.write.enabled} onChange={(event) => run(async () => readJson(await actionFetch("/api/mcp/write", { body: { tools: { [tool]: event.target.checked } } })))} />
+                <input type="checkbox" checked={Boolean(status.write.tools[tool])} disabled={locked || busy || !status.write.enabled} onChange={(event) => run(async () => readJson(await actionFetch("/api/mcp/write", { body: { tools: { [tool]: event.target.checked } } })))} />
                 <span><strong>{(WRITE_LABELS[tool] || [tool])[0]}</strong><small>{(WRITE_LABELS[tool] || ["", ""])[1]}</small></span>
               </label>
             ))}
@@ -105,7 +107,7 @@ export function McpSettings() {
                   {status.settings.filter((item) => item.overridden).map((item) => (
                     <li key={item.key}>
                       <span>{item.key}<small> · now {formatSetting(item.value)} · env file {formatSetting(item.envValue)}</small></span>
-                      <button type="button" className="secondaryButton" disabled={busy} onClick={() => run(async () => readJson(await actionFetch("/api/mcp/settings/reset", { body: { key: item.key } })))}>Reset</button>
+                      <button type="button" className="secondaryButton" disabled={locked || busy} onClick={() => run(async () => readJson(await actionFetch("/api/mcp/settings/reset", { body: { key: item.key } })))}>Reset</button>
                     </li>
                   ))}
                 </ul>
@@ -117,7 +119,7 @@ export function McpSettings() {
             {status.tokens.map((token) => (
               <li key={token.id}>
                 <span>{token.name}<small> · {token.oauth ? "connected app · " : ""}{token.level === "actions" ? "read + actions" : "read only"} · created {new Date(token.createdAt).toLocaleDateString()} · {token.lastUsedAt ? `used ${new Date(token.lastUsedAt).toLocaleString()}` : "never used"}</small></span>
-                <button type="button" disabled={busy} onClick={() => run(async () => readJson(await actionFetch(`/api/mcp/tokens/${encodeURIComponent(token.id)}`, { method: "DELETE" })))}>Revoke</button>
+                <button type="button" disabled={locked || busy} onClick={() => run(async () => readJson(await actionFetch(`/api/mcp/tokens/${encodeURIComponent(token.id)}`, { method: "DELETE" })))}>Revoke</button>
               </li>
             ))}
           </ul>
@@ -129,7 +131,7 @@ export function McpSettings() {
                 <option value="actions">Read + actions</option>
               </select>
             </label>
-            <button type="button" disabled={busy || status.tokens.length >= status.maxTokens} onClick={() => run(async () => {
+            <button type="button" disabled={locked || busy || status.tokens.length >= status.maxTokens} onClick={() => run(async () => {
               const result = await readJson(await actionFetch("/api/mcp/tokens", { body: { name, level } }));
               setCreated(result.token);
               setName("");
