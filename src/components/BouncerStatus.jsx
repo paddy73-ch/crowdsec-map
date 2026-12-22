@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 
 export function formatPullAge(seconds) {
@@ -31,8 +32,23 @@ export function BouncerBanner({ bouncers }) {
   );
 }
 
+// "On demand" label with a short explanation. Opens on hover, keyboard focus and tap
+// (the button toggles it), stays open while the link inside is reached, Escape closes it.
+function OnDemandTip({ onOpenDiagnostics }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className={`onDemand${open ? " onDemandOpen" : ""}`} onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
+      <button type="button" className="onDemandLabel" aria-expanded={open} aria-describedby="onDemandTip" onClick={() => setOpen((value) => !value)}>On demand</button>
+      <span id="onDemandTip" role="tooltip" className="onDemandTip">
+        crowdsec-map only asks CrowdSec for decisions when you open the Decisions view, so a pause is normal for its current entry. Older crowdsec-map@&lt;ip&gt; entries are leftovers of earlier containers and can be removed in Diagnostics.
+        {onOpenDiagnostics && <button type="button" className="onDemandLink" onClick={() => { setOpen(false); onOpenDiagnostics(); }}>Open Diagnostics</button>}
+      </span>
+    </span>
+  );
+}
+
 // Compact list like `cscli bouncers list`. Renders nothing while the status is unknown or unavailable.
-export function BouncerCard({ bouncers }) {
+export function BouncerCard({ bouncers, onOpenDiagnostics }) {
   if (!bouncers?.available) return null;
   const items = bouncers.bouncers;
   const problems = items.filter((item) => item.status === "stale" || item.status === "never").length;
@@ -50,7 +66,7 @@ export function BouncerCard({ bouncers }) {
             <span className="bouncerDot" aria-hidden="true" />
             <span className="bouncerName">{item.name}</span>
             <span className="bouncerMeta">{[item.type.replace(/^crowdsec-/, ""), item.version].filter(Boolean).join(" ")}</span>
-            <span className="bouncerPull">{STATUS_LABEL[item.status] === "OK" ? formatPullAge(item.ageSeconds) : `${STATUS_LABEL[item.status]}${item.status === "stale" ? ` · ${formatPullAge(item.ageSeconds)}` : ""}`}</span>
+            <span className="bouncerPull">{item.status === "idle" ? <OnDemandTip onOpenDiagnostics={onOpenDiagnostics} /> : STATUS_LABEL[item.status] === "OK" ? formatPullAge(item.ageSeconds) : `${STATUS_LABEL[item.status]}${item.status === "stale" ? ` · ${formatPullAge(item.ageSeconds)}` : ""}`}</span>
           </li>
         ))}
       </ul>

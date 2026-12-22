@@ -15,8 +15,8 @@ import { UpdateBadge } from "./UpdateBadge.jsx";
 import { UnsavedDialog } from "./UnsavedDialog.jsx";
 
 // Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
-export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
-  const [tab, setTab] = useState("settings");
+export function SettingsModal({ initialTab = "settings", updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
+  const [tab, setTab] = useState(initialTab);
   // Unsaved changes of the open tab, reported by the forms that have a Save button.
   const unsaved = useRef(null);
   const [leaving, setLeaving] = useState(null);
