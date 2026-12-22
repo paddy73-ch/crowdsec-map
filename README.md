@@ -95,6 +95,8 @@ The maintainer's setup on `.101` uses separate host ports:
 | Production | image `ghcr.io/paddy73-ch/crowdsec-map:latest` (built from `main`) | `http://192.168.xxx.xxx:8088` |
 | Demo | `docker-compose.demo.yml` | `http://192.168.xxx.xxx:8090` |
 
+The demo container runs as the unprivileged `node` user (uid 1000), so `demo-snapshot.json` must be readable by it (`chmod 644`). A root-owned file with mode `0600` fails with `EACCES: permission denied`.
+
 Production pulls the published image; it is not built on the host. To update it:
 
 ```bash
