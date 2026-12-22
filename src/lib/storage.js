@@ -1,4 +1,5 @@
 import { isInternalIp } from "../../server/internalIp.js";
+import { HONEYPOT_MODES } from "./honeypotMode.js";
 import { HIDE_INTERNAL_STORAGE_KEY, HONEYPOT_MODE_STORAGE_KEY, HOME_STORAGE_KEY, MAX_TIMELINE_ROWS, RANK_MODES, RANK_MODE_STORAGE_PREFIX, REFRESH_OPTIONS, REFRESH_STORAGE_KEY, THEME_STORAGE_KEY, TIMELINE_ROWS_STORAGE_KEY } from "./constants.js";
 
 export function parseHomeInput(latValue, lonValue) {
@@ -40,7 +41,7 @@ export function withoutInternalAlerts(data) {
 export function readStoredHoneypotMode() {
   try {
     const stored = window.localStorage.getItem(HONEYPOT_MODE_STORAGE_KEY);
-    return stored === "list" || stored === "all" ? stored : "show";
+    return HONEYPOT_MODES.includes(stored) ? stored : "show";
   } catch {
     return "show";
   }

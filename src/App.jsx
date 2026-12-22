@@ -4,7 +4,7 @@ import { Sidebar } from "./components/Sidebar.jsx";
 import { LiveFilterBar } from "./components/LiveFilterBar.jsx";
 import { ActivityTrend } from "./components/ActivityTrend.jsx";
 import { activeBansKnown, buildFilterOptions, filterAttacks } from "./lib/events.js";
-import { applyHoneypotMode, isHoneypotAlert, withoutHoneypotAlerts } from "./lib/honeypotMode.js";
+import { applyHoneypotMode, honeypotHiddenInList, honeypotHiddenOnMap, isHoneypotAlert, withoutHoneypotAlerts } from "./lib/honeypotMode.js";
 import { EventTable } from "./components/EventTable.jsx";
 import { EventCollectionDrawer, EventDetailDrawer } from "./components/EventDrawers.jsx";
 import { MetricDrilldownModal } from "./components/Metrics.jsx";
@@ -167,7 +167,7 @@ export function App() {
   const filterOptions = useMemo(() => buildFilterOptions(attacks), [attacks]);
   const matchingAttacks = useMemo(() => filterAttacks(attacks, filters), [attacks, filters]);
   const { listAttacks: filteredAttacks, mapAttacks: filteredMapAttacks } = useMemo(() => applyHoneypotMode(matchingAttacks, honeypotMode), [matchingAttacks, honeypotMode]);
-  const sidebarData = useMemo(() => (honeypotMode === "show" ? data : withoutHoneypotAlerts(data)), [data, honeypotMode]);
+  const sidebarData = useMemo(() => (honeypotHiddenInList(honeypotMode) ? withoutHoneypotAlerts(data) : data), [data, honeypotMode]);
   const hasHoneypot = useMemo(() => attacks.some(isHoneypotAlert), [attacks]);
 
   useEffect(() => {
@@ -211,7 +211,7 @@ export function App() {
             <div className="liveMapStack">
               <Suspense fallback={<MapPlaceholder />}><WorldMap attacks={filteredMapAttacks} home={homeOverride || data?.home} initialLoading={loading && !data} onExpand={() => { setSelectedMapGroup(null); setMapExpanded(true); }} /></Suspense>
               <ActivityTrend attacks={filteredAttacks} onSelectBucket={(bucket) => setEventDrilldown({ title: `Attack activity · ${bucket.label}`, subtitle: `${bucket.count} attempts in this time segment`, attacks: bucket.attacks })} />
-              <AgeLegend showHoneypot={hasHoneypot && honeypotMode !== "all"} />
+              <AgeLegend showHoneypot={hasHoneypot && !honeypotHiddenOnMap(honeypotMode)} />
             </div>
             <EventTable attacks={filteredAttacks} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} endedBans={data?.endedBans} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent} />
             {selectedEvent && <EventDetailDrawer event={selectedEvent} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} endedBans={data?.endedBans} actions={data?.actionsEnabled ? { allowlist: Boolean(data.allowlistEnabled), onDone: loadData } : null} onClose={() => setSelectedEvent(null)} onInvestigate={(ip) => { setSelectedEvent(null); setSelectedIp(ip); }} />}
