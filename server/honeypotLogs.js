@@ -125,9 +125,14 @@ export function closeHoneypotDatabase() {
   databasePromise = null;
 }
 
+// cowrie.json plus rotated copies: numbered (cowrie.json.1) or dated (cowrie.json.2026-12-21). Compressed files are skipped.
+export function isCowrieLogName(name) {
+  return /^cowrie\.json(\.(?!gz$)[A-Za-z0-9_-]+)?$/.test(name);
+}
+
 async function listLogFiles(dir) {
   const names = await readdir(dir);
-  return names.filter((name) => /^cowrie\.json(\.\d+)?$/.test(name)).sort();
+  return names.filter((name) => isCowrieLogName(name)).sort();
 }
 
 // Reads the new bytes of one file. A shorter file than before means it was rotated or truncated: start again.

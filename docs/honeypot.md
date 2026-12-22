@@ -32,7 +32,7 @@ With `HONEYPOT_MACHINE` set, Settings > Diagnostics shows "Honeypot agent report
 
 The **Honeypot** tab shows what attackers typed into a Cowrie decoy: top passwords, usernames and commands, SSH clients, and the latest sessions (IP, country, logins, commands, duration). Click a session to see its logins and commands.
 
-The map reads Cowrie's JSON log (`cowrie.json`, also the rotated `cowrie.json.N`) and keeps the events in its own SQLite database, `data/honeypot.sqlite`, so passwords and commands stay after the log is rotated. Retention is 90 days. The feature is off until you set `HONEYPOT_LOG_DIR`.
+The map reads Cowrie's JSON log (`cowrie.json`, also rotated copies such as `cowrie.json.1` or the dated `cowrie.json.2026-12-21`; compressed `.gz` files are skipped) and keeps the events in its own SQLite database, `data/honeypot.sqlite`, so passwords and commands stay after the log is rotated. Retention is 90 days. The feature is off until you set `HONEYPOT_LOG_DIR`.
 
 1. Make the Cowrie log folder readable inside the map container, **read-only**. The decoy needs no network access to the map: with the honeypot in a Proxmox LXC, bind-mount the folder from the Proxmox host into the map's container (`pct set <map-ctid> -mp0 /path/on/host,mp=/honeypot-logs,ro=1`), then mount it into the map container (`/honeypot-logs:/honeypot-logs:ro`). Do not open the decoy's firewall for this.
 2. Set `HONEYPOT_LOG_DIR=/honeypot-logs`. The files must be readable for the user of the map container (uid 1000 unless `RUN_AS_ROOT=true`).

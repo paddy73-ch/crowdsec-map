@@ -7,7 +7,7 @@ import { test } from "node:test";
 const dir = await mkdtemp(path.join(os.tmpdir(), "honeypot-test-"));
 process.env.HONEYPOT_LOG_DIR = dir;
 process.env.HONEYPOT_DATABASE_FILE = path.join(dir, "db", "honeypot.sqlite");
-const { parseCowrieLine, ingestHoneypotLogs, readHoneypotSessions, closeHoneypotDatabase } = await import("../server/honeypotLogs.js");
+const { parseCowrieLine, isCowrieLogName, ingestHoneypotLogs, readHoneypotSessions, closeHoneypotDatabase } = await import("../server/honeypotLogs.js");
 
 const line = (data) => JSON.stringify({ src_ip: "203.0.113.9", session: "s1", timestamp: "2026-12-21T10:00:00.000000Z", ...data });
 const recent = (offsetMs, data) => line({ timestamp: new Date(Date.now() - offsetMs).toISOString(), ...data });
@@ -24,6 +24,11 @@ test("parseCowrieLine keeps credentials, commands and ignores other events", () 
   assert.equal(parseCowrieLine(line({ eventid: "cowrie.log.open" })), null);
   assert.equal(parseCowrieLine("not json"), null);
   assert.equal(parseCowrieLine(line({ eventid: "cowrie.command.input", input: "x", timestamp: "bad" })), null);
+});
+
+test("isCowrieLogName accepts numbered and dated rotations but not compressed or other files", () => {
+  for (const name of ["cowrie.json", "cowrie.json.1", "cowrie.json.2026-12-21"]) assert.equal(isCowrieLogName(name), true, name);
+  for (const name of ["cowrie.json.gz", "cowrie.json.2026-12-21.gz", "cowrie.log", "xcowrie.json"]) assert.equal(isCowrieLogName(name), false, name);
 });
 
 test("parseCowrieLine strips control characters and truncates long input", () => {
