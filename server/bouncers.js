@@ -133,3 +133,22 @@ export async function cleanupOwnBouncers() {
   }
   return { removed, reason: removed.length ? "" : "nothing to remove" };
 }
+
+// The old container often pulled seconds before it was replaced, so a cleanup
+// right at startup sees its entry as "live" and skips it. Run again shortly
+// after startup and then regularly, so such an entry goes at the next pass.
+export const CLEANUP_DELAYS_MS = [0, 2 * 60 * 1000];
+export const CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+export function startBouncerCleanup(run = cleanupOwnBouncers, log = console) {
+  const pass = () => run()
+    .then((result) => {
+      if (result.removed.length) log.log(`Removed ${result.removed.length} leftover bouncer entr${result.removed.length === 1 ? "y" : "ies"} of this app: ${result.removed.join(", ")}`);
+      else if (result.reason && result.reason !== "disabled" && result.reason !== "nothing to remove") log.log(`Bouncer cleanup: ${result.reason}`);
+    })
+    .catch((error) => log.warn(`Bouncer cleanup skipped: ${error.message}`));
+  const timers = CLEANUP_DELAYS_MS.map((delay) => setTimeout(pass, delay));
+  timers.push(setInterval(pass, CLEANUP_INTERVAL_MS));
+  for (const timer of timers) timer.unref?.();
+  return () => timers.forEach((timer) => { clearTimeout(timer); clearInterval(timer); });
+}
