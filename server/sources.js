@@ -95,7 +95,9 @@ async function readDemoSnapshot() {
 
 export async function readDemoDecisionOverview(options = {}) {
   const snapshot = await readDemoSnapshotFile();
-  return buildDecisionOverview(snapshot.decisions || [], options, snapshot.generatedAt || new Date().toISOString());
+  // excludeIps: IPs this visitor deleted or allowlisted in the simulated demo.
+  const decisions = (snapshot.decisions || []).filter((item) => !options.excludeIps?.has(item.ip || item.value));
+  return buildDecisionOverview(decisions, options, snapshot.generatedAt || new Date().toISOString());
 }
 
 async function readDemoSnapshotFile() {
