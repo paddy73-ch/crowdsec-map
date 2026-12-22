@@ -176,7 +176,7 @@ export function McpSettings() {
                   {ready && (
                     <>
                       <li><strong>{t("Let the Claude cloud through")}</strong> <small>{t("The Claude cloud connects to your app, not your phone. If your proxy has an IP or country allowlist, allow 160.79.104.0/21 (see docs/mcp.md).")}</small></li>
-                      <li><strong>{t("Add the connector in Claude")}</strong> <small>{t("Settings > Connectors > Add custom connector. Paste this address and leave client ID and secret empty.")}</small>
+                      <li><strong>{t("Add the connector in Claude")}</strong> <small>{t("Settings > Connectors > Add custom connector. Paste this address. Under the advanced settings choose sign-in method “OAuth” and OAuth client “Automatic registration (DCR)”. Leave client ID and secret empty.")}</small>
                         <div className="mcpSnippet"><pre>{url}</pre><button type="button" onClick={() => copy("connector", url)}><Copy size={13} /> {copied === "connector" ? t("Copied") : t("Copy")}</button></div>
                       </li>
                       <li><strong>{t("Approve")}</strong> <small>{t("Claude opens a page of this app. Sign in and approve. The connector then shows up under Tokens and connected apps.")}</small></li>

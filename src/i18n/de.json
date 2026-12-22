@@ -833,7 +833,6 @@
  "Let the Claude cloud through": "Claude-Cloud durchlassen",
  "The Claude cloud connects to your app, not your phone. If your proxy has an IP or country allowlist, allow 160.79.104.0/21 (see docs/mcp.md).": "Die Claude-Cloud verbindet sich mit deiner App, nicht dein Handy. Hat dein Proxy eine IP- oder Länderfreigabe, lass 160.79.104.0/21 durch (siehe docs/mcp-de.md).",
  "Add the connector in Claude": "Connector in Claude hinzufügen",
- "Settings > Connectors > Add custom connector. Paste this address and leave client ID and secret empty.": "Einstellungen > Connectors > Eigenen Connector hinzufügen. Füge diese Adresse ein und lass Client-ID und Secret leer.",
  "Approve": "Freigeben",
  "Claude opens a page of this app. Sign in and approve. The connector then shows up under Tokens and connected apps.": "Claude öffnet eine Seite dieser App. Melde dich an und gib frei. Danach erscheint der Connector unter Token und verbundene Apps.",
  "Which client?": "Welcher Client?",
@@ -842,5 +841,6 @@
  "Run this command": "Diesen Befehl ausführen",
  "Put this into claude_desktop_config.json": "Das in claude_desktop_config.json eintragen",
  "The token is filled in. It is shown only once, so copy it now.": "Der Token ist eingesetzt. Er wird nur einmal angezeigt, also jetzt kopieren.",
- "Replace <TOKEN> with your token, or create one in the step above.": "Ersetze <TOKEN> durch deinen Token oder erstelle oben einen."
+ "Replace <TOKEN> with your token, or create one in the step above.": "Ersetze <TOKEN> durch deinen Token oder erstelle oben einen.",
+ "Settings > Connectors > Add custom connector. Paste this address. Under the advanced settings choose sign-in method “OAuth” and OAuth client “Automatic registration (DCR)”. Leave client ID and secret empty.": "Einstellungen > Connectors > Eigenen Connector hinzufügen. Füge diese Adresse ein. Wähle unter den erweiterten Einstellungen als Anmeldemethode «OAuth» und als OAuth-Client «Automatische Registrierung (DCR)». Client-ID und Secret bleiben leer."
 }
