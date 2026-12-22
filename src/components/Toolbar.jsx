@@ -20,7 +20,7 @@ export function DataSourceBanner({ error, sourceError, sampleFallback, warning, 
   return null;
 }
 
-export function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSeconds, setRefreshSeconds, data, loading, onRefresh, onOpenHiddenMenu, onOpenSettings, onOpenChangelog, updateStatus }) {
+export function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSeconds, setRefreshSeconds, data, loading, onRefresh, onOpenHiddenMenu, onOpenSettings, onOpenChangelog, updateStatus, showHoneypotTab = true }) {
   const [sourceOpen, setSourceOpen] = useState(false);
   const [intervalOpen, setIntervalOpen] = useState(false);
   const hiddenMenuPressTimer = useRef(null);
@@ -171,14 +171,14 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
           >
             <ShieldAlert size={15} /> Decisions
           </button>
-          <button
+          {showHoneypotTab && <button
             type="button"
             className={view === "honeypot" ? "active" : ""}
             onClick={() => setView("honeypot")}
             title="Honeypot sessions"
           >
             <Bug size={15} /> Honeypot
-          </button>
+          </button>}
           <button
             type="button"
             className={view === "whitelists" ? "active" : ""}

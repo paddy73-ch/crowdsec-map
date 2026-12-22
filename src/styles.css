@@ -3442,7 +3442,10 @@ p {
   background: rgba(9, 20, 25, 0.82);
 }
 
-.liveFilterBar:has(.honeypotLevelSelect) { grid-template-columns: minmax(200px, 1.4fr) repeat(5, minmax(110px, .7fr)) auto auto; }
+/* Only on wide screens: as an unscoped rule its higher specificity beat the narrow layouts below and put every filter in one overflowing row on phones. */
+@media (min-width: 1181px) {
+  .liveFilterBar:has(.honeypotLevelSelect) { grid-template-columns: minmax(200px, 1.4fr) repeat(5, minmax(110px, .7fr)) auto auto; }
+}
 .liveFilterBar label { display: grid; gap: 5px; min-width: 0; color: #78918d; font-size: 10px; font-weight: 800; }
 .liveFilterBar input,
 .liveFilterBar select {
@@ -4191,10 +4194,13 @@ button:not(:disabled):active,
     right: 0;
     bottom: 0;
     left: 0;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    /* One row for any number of tabs (6 with Honeypot). */
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 0;
     width: 100%;
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
     border: 0;
     border-top: 1px solid rgba(151, 181, 176, 0.18);
     border-radius: 0;
@@ -4204,8 +4210,12 @@ button:not(:disabled):active,
     flex-direction: column;
     gap: 3px;
     min-height: 48px;
-    padding: 4px 2px;
+    padding: 4px 1px;
+    overflow: hidden;
     font-size: 10px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   .themeLight .toolbarControls .viewSwitch { background: rgba(242, 250, 248, 0.98); }
 }

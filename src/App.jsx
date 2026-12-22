@@ -187,6 +187,8 @@ export function App() {
       <Sidebar data={sidebarData} totals={sidebarData?.totals || totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} bouncers={bouncers} />
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
+          // Until the first answer arrives the tab stays, so it does not blink away and back.
+          showHoneypotTab={!data || Boolean(data.honeypotLogs) || hasHoneypot || view === "honeypot"}
           view={view}
           setView={setView}
           theme={theme}

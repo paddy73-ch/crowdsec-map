@@ -20,7 +20,7 @@ import { readBouncers, startBouncerCleanup } from "./bouncers.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
-import { readHoneypotSessions, startHoneypotLogReader } from "./honeypotLogs.js";
+import { honeypotLogsEnabled, readHoneypotSessions, startHoneypotLogReader } from "./honeypotLogs.js";
 import { isIpAddress, readGroupIps, readHistorySummary, readHistoryTrends, readIpHistory, recordHistory } from "./history.js";
 import { readInvestigationLogLines, readInvestigationLogSources, readIpInvestigation, readProtectionIps, readProtectionSummary } from "./investigation.js";
 import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCredentials.js";
@@ -168,6 +168,8 @@ async function buildAttacksResponse(source) {
     demoMode: config.demoMode,
     actionsEnabled: config.actionsEnabled && !config.demoMode,
     allowlistEnabled: Boolean(config.crowdsecContainer),
+    // The Honeypot tab is shown when Cowrie logs are set up (or honeypot alerts arrive).
+    honeypotLogs: honeypotLogsEnabled(),
     home: config.home,
     warning: [data.warning, bans.warning, publicTargetIp.warning && `public-ip: ${publicTargetIp.warning}`].filter(Boolean).join(" | "),
     totals: {
