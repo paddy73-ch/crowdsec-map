@@ -43,3 +43,10 @@ test("simulateDemoAction validates input and executes nothing", () => {
   assert.throws(() => simulateDemoAction("delete-decision", { ip: "--help" }), (error) => error.status === 400);
   assert.throws(() => simulateDemoAction("allowlist", { ip: "203.0.113.5", duration: "9y" }), (error) => error.status === 400);
 });
+
+test("simulateDemoAction validates a simulated ban", async () => {
+  const { simulateDemoAction } = await import("../server/demoState.js");
+  assert.deepEqual(simulateDemoAction("ban", { ip: "203.0.113.7", duration: "1h" }), { ip: "203.0.113.7", duration: "1h", message: "" });
+  assert.throws(() => simulateDemoAction("ban", { ip: "203.0.113.7", duration: "forever" }), (error) => error.status === 400);
+  assert.throws(() => simulateDemoAction("ban", { ip: "nope", duration: "1h" }), (error) => error.status === 400);
+});

@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { actionError, parseAllowlistDuration, validateAllowlistValue, validateIp } from "./actions.js";
+import { BAN_DURATIONS, actionError, parseAllowlistDuration, validateAllowlistValue, validateIp } from "./actions.js";
 
 // Demo mode simulates write actions. Nothing is executed and the server keeps
 // no state: each visitor's browser stores its own simulated changes and sends
@@ -77,6 +77,11 @@ export function simulateDemoAction(kind, body) {
   if (kind === "allowlist") {
     const ip = validateIp(body?.ip);
     return { ip, allowlist: ALLOWLIST_NAME, expiration: parseAllowlistDuration(body?.duration) || "", decisionsMessage: "" };
+  }
+  if (kind === "ban") {
+    const ip = validateIp(body?.ip);
+    if (!BAN_DURATIONS.includes(String(body?.duration || ""))) throw actionError(`Duration must be one of ${BAN_DURATIONS.join(", ")}`);
+    return { ip, duration: body.duration, message: "" };
   }
   if (kind === "allowlist-remove") return { allowlist: ALLOWLIST_NAME, value: validateAllowlistValue(body?.value), message: "" };
   throw actionError("Unknown action", 404);
