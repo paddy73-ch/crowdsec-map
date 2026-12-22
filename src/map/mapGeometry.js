@@ -44,7 +44,8 @@ export function compactMapAttacks(attacks) {
       attack.country || "??",
       latitude.toFixed(1),
       longitude.toFixed(1),
-      attack.scenario || "unknown"
+      attack.scenario || "unknown",
+      attack.origin === "honeypot" ? "honeypot" : ""
     ].join("|");
     const existing = groups.get(key);
 
