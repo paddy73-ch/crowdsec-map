@@ -4744,3 +4744,7 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
   .decisionsView { padding-inline: 14px; }
   .savedSearchesMenu { left: 14px; right: 14px; }
 }
+@media (max-width: 620px) {
+  /* Search button ends flush with the form edge, in line with Ban IP below */
+  .decisionsControls form > button { margin-right: -1px; }
+}
