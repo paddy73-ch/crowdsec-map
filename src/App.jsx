@@ -50,6 +50,7 @@ export function App() {
   const [view, setView] = useState("live");
   const [hiddenMenuOpen, setHiddenMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState("settings");
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [updateStatus, setUpdateStatus] = useState(null);
   const [updateChecking, setUpdateChecking] = useState(false);
@@ -185,7 +186,7 @@ export function App() {
 
   return (
     <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
-      <Sidebar data={sidebarData} totals={sidebarData?.totals || totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} bouncers={bouncers} />
+      <Sidebar data={sidebarData} totals={sidebarData?.totals || totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => { setSettingsTab("settings"); setSettingsOpen(true); }} onOpenDiagnostics={() => { setSettingsTab("diagnostics"); setSettingsOpen(true); }} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} bouncers={bouncers} />
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
           // Until the first answer arrives the tab stays, so it does not blink away and back.
@@ -232,7 +233,7 @@ export function App() {
         ) : (
           <DecisionsView canBan={Boolean(data?.actionsEnabled && data?.allowlistEnabled)} demoMode={Boolean(data?.demoMode)} onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
-        {settingsOpen && <LazyModal onClose={() => setSettingsOpen(false)}><SettingsModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></LazyModal>}
+        {settingsOpen && <LazyModal onClose={() => setSettingsOpen(false)}><SettingsModal initialTab={settingsTab} updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></LazyModal>}
         {changelogOpen && <LazyModal onClose={() => setChangelogOpen(false)}><ChangelogModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onClose={() => setChangelogOpen(false)} /></LazyModal>}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>

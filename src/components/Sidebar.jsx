@@ -6,7 +6,7 @@ import { BouncerCard } from "./BouncerStatus.jsx";
 import { Metric, Panel } from "./Metrics.jsx";
 import { UpdateBadge } from "./UpdateBadge.jsx";
 
-export function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenChangelog, updateStatus, bouncers }) {
+export function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenDiagnostics, onOpenChangelog, updateStatus, bouncers }) {
   const rankings = useMemo(() => buildRankings(data?.alerts || [], data?.activeBans || []), [data?.alerts, data?.activeBans]);
   const uniqueAttackers = useMemo(() => new Set((data?.alerts || []).map((item) => item.ip).filter(Boolean)).size, [data?.alerts]);
   const anomaly = useMemo(() => buildAnomaly(attacks), [attacks]);
@@ -37,7 +37,7 @@ export function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, o
         <div><strong>{anomaly ? "Activity concentration" : "No anomaly detected"}</strong><p>{anomaly || "Attack distribution is currently stable."}</p></div>
       </div>
 
-      <BouncerCard bouncers={bouncers} />
+      <BouncerCard bouncers={bouncers} onOpenDiagnostics={onOpenDiagnostics} />
     </aside>
   );
 }
