@@ -3866,8 +3866,32 @@ p {
 .diagnostic.fail { border-color: rgba(255, 107, 107, 0.4); }
 .diagnostic.info svg { color: #8da39f; }
 
+/* Wide dialog: the groups of a tab flow into as many columns as fit (about 340 px each), one column on a phone.
+   A group is never split between two columns. */
 .settingsModal {
-  width: min(520px, 100%);
+  width: min(1180px, 100%);
+}
+
+.settingsColumns {
+  column-width: 340px;
+  column-gap: 16px;
+}
+
+.settingsColumns > * {
+  break-inside: avoid;
+  margin: 0 0 12px;
+}
+
+.settingsColumns > .settingsActionsBar {
+  column-span: all;
+}
+
+.settingsNarrow {
+  max-width: 760px;
+}
+
+.mcpSubSwitch {
+  margin-left: 18px;
 }
 
 .settingsTabs {
@@ -4748,3 +4772,5 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
   /* Search button ends flush with the form edge, in line with Ban IP below */
   .decisionsControls form > button { margin-right: -1px; }
 }
+
+.settingsColumns > .settingsGroup > .settingsRow { margin-top: 8px; }

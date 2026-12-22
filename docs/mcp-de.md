@@ -163,6 +163,17 @@ Die Funktion `set_config` (Schalter «Change settings», standardmässig aus, gl
 | `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` | Release-Prüfung, Anbieter-Abfrage (ASN) und monatlicher GeoIP-Download an oder aus |
 | `honeypotScenarios`, `honeypotStaleMinutes` | Wörter, die Honeypot-Szenarien kennzeichnen, und Minuten, bis der Honeypot-Agent als veraltet gilt (1 bis 1440) |
 
+**Jede Gruppe hat einen eigenen Schalter.** «Change settings» allein genügt nicht: Darunter hat Einstellungen > AI access pro Gruppe von Einstellungen einen weiteren Schalter, alle standardmässig aus. Eine Einstellung einer ausgeschalteten Gruppe wird abgelehnt, mit einer Meldung, die den Schalter nennt. Wird in einem Aufruf eine Einstellung abgelehnt, ändert sich gar nichts (auch `null` zum Zurücksetzen).
+
+| Schalter | Einstellungen |
+| --- | --- |
+| Notifications | `banNotify*` (Meldungen, Filter, Ausfall-Meldung, Tageszusammenfassung) |
+| Honeypot | `honeypotScenarios`, `honeypotStaleMinutes` |
+| Display and cache | `decisionsGroupable`, `decisionsGroupableOrigins`, `attacksCacheSeconds` |
+| Features | `bouncerStaleMinutes`, `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` |
+
+Beim Update von einer Version ohne Gruppenschalter bleibt genau erhalten, was vorher erlaubt war: War «Change settings» an, werden einmalig alle vier Gruppen eingeschaltet (nicht mehr als vorher), war es aus, bleiben alle aus. Eine Gruppe einzuschalten braucht den App-Login, wie die anderen Schalter. `get_config` nennt die eingeschalteten Gruppen (`switchedOnSettingGroups`) und die Gruppe jeder Einstellung.
+
 Die Aufbewahrungszeiten (`historyRetentionDays`, `protectionRetentionDays`, `honeypotRetentionDays`) löschen Daten, wenn sie gesenkt werden. Sie lassen sich nur von Hand unter Einstellungen > Settings («Server settings») mit Rückfrage ändern, nie über `set_config`.
 
 Alles andere lässt sich über MCP nicht ändern: Login, Passwörter, Tokens, die Einstellungen für Webhook, Gotify, ntfy, Apprise, MQTT und E-Mail (URLs, Passwörter, Tokens), API-Keys, die MCP- und OAuth-Schalter, `ACTIONS_ENABLED`, Pfade und Aufbewahrungszeiten. So kann sich eine KI nie selbst mehr Rechte geben.

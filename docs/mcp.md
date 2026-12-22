@@ -163,6 +163,17 @@ The function `set_config` (switch "Change settings", off by default, same master
 | `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` | Release check, provider (ASN) lookup and monthly GeoIP download on or off |
 | `honeypotScenarios`, `honeypotStaleMinutes` | Words that mark honeypot scenarios, and minutes before the honeypot agent counts as stale (1 to 1440) |
 
+**Every group has its own switch.** "Change settings" alone is not enough: under it, Settings > AI access has one more switch per group of settings, all off by default. A setting of a switched-off group is refused with a message that names the switch, and one refused setting in a call changes nothing (this includes `null` to reset).
+
+| Switch | Settings |
+| --- | --- |
+| Notifications | `banNotify*` (messages, filters, outage message, daily summary) |
+| Honeypot | `honeypotScenarios`, `honeypotStaleMinutes` |
+| Display and cache | `decisionsGroupable`, `decisionsGroupableOrigins`, `attacksCacheSeconds` |
+| Features | `bouncerStaleMinutes`, `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` |
+
+Updating from a version without the group switches keeps exactly what was allowed before: if "Change settings" was on, all four groups are switched on once (nothing more than before); if it was off, all stay off. Switching a group on needs the app login, like the other switches. `get_config` lists the groups that are on (`switchedOnSettingGroups`) and the group of each setting.
+
 The retention times (`historyRetentionDays`, `protectionRetentionDays`, `honeypotRetentionDays`) delete data when lowered. They can be changed only by hand in Settings > Settings ("Server settings"), with a confirmation, never through `set_config`.
 
 Everything else cannot be changed through MCP: login, passwords, tokens, webhook, Gotify, ntfy, Apprise, MQTT and email settings (URLs, passwords, tokens), API keys, the MCP and OAuth switches, `ACTIONS_ENABLED`, paths and retention times. So an AI can never give itself more rights.

@@ -9,7 +9,7 @@ import { readActiveBansForIp, readCrowdSecData, readDemoDecisionOverview, readLa
 import { enrichAsn } from "./asnLookup.js";
 import { appVersion } from "./version.js";
 import { oauthAvailable, resourceMetadataUrl } from "./mcpOAuth.js";
-import { isMcpEnabled, recordAudit, verifyToken } from "./mcpStore.js";
+import { getWriteSettings, isMcpEnabled, recordAudit, verifyToken } from "./mcpStore.js";
 import { WRITE_TOOL_DEFS, runWriteTool, writeBlockReason } from "./mcpWrite.js";
 import { successfulRequests } from "./alertSuccess.js";
 
@@ -105,7 +105,7 @@ export const TOOLS = [
     name: "get_config",
     description: "Non-secret settings of this CrowdSec Map instance (data source, refresh, notification origins, features).",
     inputSchema: { type: "object", properties: {} },
-    run: () => readPublicConfig()
+    run: async () => ({ ...readPublicConfig(), switchedOnSettingGroups: Object.entries((await getWriteSettings()).settingGroups).filter(([, on]) => on).map(([id]) => id) })
   }
 ];
 

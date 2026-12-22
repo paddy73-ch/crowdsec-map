@@ -109,7 +109,8 @@ export function NotifySettings({ onUnsaved }) {
   };
 
   return (
-    <div className="settingsGroup notifySettings">
+    <div className="settingsColumns notifySettings">
+     <div className="settingsGroup">
       <strong>Notifications</strong>
       <small>Messages go to the channels set in the env file (webhook, Gotify, ntfy, Apprise, MQTT, email).{state.channels?.length ? ` Active now: ${state.channels.join(", ")}.` : ""} What you change here applies at once and is kept in data/settings.json; it overrides the env file until you press "Use env file value". AI clients with the "Change settings" function change the same values.</small>
       {state.demoMode && <small className="passkeyNotice" role="note">Demo: this page shows the settings as they would look. Nothing is sent and nothing can be saved here.</small>}
@@ -134,7 +135,9 @@ export function NotifySettings({ onUnsaved }) {
           </select>
         </span>
       </div>
+     </div>
 
+     <div className="settingsGroup">
       <div className="notifyScenarios">
         <strong>Scenarios of the last {state.scenarioDays} days</strong>
         <small>Tick to silence the ban messages of a scenario. Bans keep working and the alerts stay on the map. A request answered with 2xx is still reported.</small>
@@ -160,7 +163,10 @@ export function NotifySettings({ onUnsaved }) {
           </table>
         )}
       </div>
+     </div>
 
+     <div className="settingsGroup">
+      <strong>Filters</strong>
       {listField("banNotifyExcludedScenarios", "Silenced scenarios", "Comma separated. * is a wildcard: *honeypot*, paddy73/*, CVE-*. Without * the whole name has to match.")}
       {state.unmatched.length > 0 && (
         <small className="passkeyNotice" role="note">
@@ -171,7 +177,9 @@ export function NotifySettings({ onUnsaved }) {
       {listField("banNotifyOrigins", "Origins", "For example crowdsec, cscli, home-assistant, CAPI, lists.")}
       {listField("banNotifySuccessIgnoredScenarios", "Scenarios where 2xx is normal", "Never reported as possibly successful, for example crawling.")}
 
-      <div className="notifyActions">
+     </div>
+
+      <div className="notifyActions settingsActionsBar">
         <button type="button" disabled={busy || !dirty || state.loginMissing || state.demoMode} onClick={() => save(changes)}>Save</button>
         <button type="button" className="secondaryButton" disabled={busy || !dirty} onClick={() => apply(state)}>Discard changes</button>
         {message && <small className={message.ok ? "notifyOk" : "homeError"} role="status">{message.text}</small>}

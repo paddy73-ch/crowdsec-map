@@ -4,7 +4,12 @@ import { config } from "./config.js";
 import { MAX_TOKENS, WRITE_TOOLS, createToken, getWriteSettings, isMcpEnabled, listTokens, readAudit, revokeToken, setMcpEnabled, setWriteSettings } from "./mcpStore.js";
 import { mcpRoute } from "./mcp.js";
 import { demoMcpStatus } from "./demoData.js";
-import { listRuntimeSettings, resetRuntimeSettings } from "./runtimeSettings.js";
+import { SETTING_GROUPS, SETTING_DEFS, listRuntimeSettings, resetRuntimeSettings } from "./runtimeSettings.js";
+
+// The groups of settings with their own switch, and which setting belongs to which.
+function settingGroupList() {
+  return Object.entries(SETTING_GROUPS).map(([id, group]) => ({ id, ...group, keys: Object.keys(SETTING_DEFS).filter((key) => SETTING_DEFS[key].group === id) }));
+}
 
 // POST /mcp for AI clients, and the settings API behind Settings > AI access (MCP).
 export const mcpRouter = express.Router();
@@ -44,7 +49,7 @@ mcpRouter.all("/mcp", json, (request, response, next) => {
 
 mcpRouter.get("/api/mcp/status", route(async (_request, response) => {
   if (config.demoMode) {
-    response.json(demoMcpStatus(WRITE_TOOLS));
+    response.json(demoMcpStatus(WRITE_TOOLS, settingGroupList()));
     return;
   }
   response.json({
@@ -54,6 +59,7 @@ mcpRouter.get("/api/mcp/status", route(async (_request, response) => {
     maxTokens: MAX_TOKENS,
     write: await getWriteSettings(),
     writeTools: WRITE_TOOLS,
+    settingGroups: settingGroupList(),
     actionsEnabled: config.actionsEnabled && !config.demoMode,
     crowdsecContainer: Boolean(config.crowdsecContainer),
     settings: listRuntimeSettings(),
@@ -72,8 +78,8 @@ mcpRouter.post("/api/mcp/enabled", json, route(async (request, response) => {
 mcpRouter.post("/api/mcp/write", json, route(async (request, response) => {
   requireActionHeader(request);
   const body = request.body || {};
-  if (body.enabled === true || Object.values(body.tools || {}).some((value) => value === true)) requireLogin();
-  response.json({ ok: true, write: await setWriteSettings({ enabled: body.enabled, tools: body.tools }) });
+  if (body.enabled === true || [...Object.values(body.tools || {}), ...Object.values(body.settingGroups || {})].some((value) => value === true)) requireLogin();
+  response.json({ ok: true, write: await setWriteSettings({ enabled: body.enabled, tools: body.tools, settingGroups: body.settingGroups }) });
 }));
 
 // Back to the env value. Only removes what an AI changed.

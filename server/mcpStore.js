@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { appendFile, chmod, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { config } from "./config.js";
+import { SETTING_GROUP_IDS } from "./runtimeSettings.js";
 
 // Settings, access tokens and audit log of the MCP server (server/mcp.js).
 // Everything is off until someone switches it on in Settings > AI access (MCP).
@@ -16,13 +17,16 @@ const LEVELS = ["read", "actions"];
 export const WRITE_TOOLS = ["ban_ip", "delete_decisions", "allowlist_ip", "allowlist_permanent", "allowlist_remove", "set_config"];
 
 function defaultWrite() {
-  return { enabled: false, tools: Object.fromEntries(WRITE_TOOLS.map((name) => [name, false])) };
+  return { enabled: false, tools: Object.fromEntries(WRITE_TOOLS.map((name) => [name, false])), settingGroups: Object.fromEntries(SETTING_GROUP_IDS.map((id) => [id, false])) };
 }
 
 function normalizeWrite(value) {
   const base = defaultWrite();
   base.enabled = value?.enabled === true;
   for (const name of WRITE_TOOLS) base.tools[name] = value?.tools?.[name] === true;
+  // Before the groups existed, "Change settings" allowed every setting: keep exactly that for an old file, never more.
+  const legacy = value && value.settingGroups === undefined && value.tools?.set_config === true;
+  for (const id of SETTING_GROUP_IDS) base.settingGroups[id] = legacy || value?.settingGroups?.[id] === true;
   return base;
 }
 
@@ -94,7 +98,7 @@ export async function setMcpEnabled(enabled) {
 
 export async function getWriteSettings() {
   const { write } = await load();
-  return { enabled: write.enabled, tools: { ...write.tools } };
+  return { enabled: write.enabled, tools: { ...write.tools }, settingGroups: { ...write.settingGroups } };
 }
 
 // Partial update: only the given keys change. Unknown tool names are rejected.
@@ -105,8 +109,12 @@ export async function setWriteSettings(update) {
     if (!WRITE_TOOLS.includes(name)) throw Object.assign(new Error(`Unknown tool: ${name}`), { status: 400 });
     current.write.tools[name] = value === true;
   }
+  for (const [id, value] of Object.entries(update?.settingGroups || {})) {
+    if (!SETTING_GROUP_IDS.includes(id)) throw Object.assign(new Error(`Unknown settings group: ${id}`), { status: 400 });
+    current.write.settingGroups[id] = value === true;
+  }
   await save();
-  return { enabled: current.write.enabled, tools: { ...current.write.tools } };
+  return { enabled: current.write.enabled, tools: { ...current.write.tools }, settingGroups: { ...current.write.settingGroups } };
 }
 
 // Backup: all settings and the token hashes (never a usable token).
@@ -114,7 +122,7 @@ export async function exportMcpState() {
   const current = await load();
   return {
     enabled: current.enabled,
-    write: { enabled: current.write.enabled, tools: { ...current.write.tools } },
+    write: { enabled: current.write.enabled, tools: { ...current.write.tools }, settingGroups: { ...current.write.settingGroups } },
     tokens: current.tokens.map((item) => ({ id: item.id, name: item.name, level: item.level, hash: item.hash, createdAt: item.createdAt }))
   };
 }
