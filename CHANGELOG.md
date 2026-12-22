@@ -5,6 +5,19 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.23.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.22.2...v1.23.0) (2026-12-22)
+
+
+### Features
+
+* add German interface language ([#246](https://github.com/paddy73-ch/crowdsec-map/issues/246)) ([806be0b](https://github.com/paddy73-ch/crowdsec-map/commit/806be0bcabea52c094b365f2e799966eff8b42d1))
+
+
+### Bug Fixes
+
+* explain "On demand" bouncers with a tooltip that links to Diagnostics ([#243](https://github.com/paddy73-ch/crowdsec-map/issues/243)) ([51f8fd6](https://github.com/paddy73-ch/crowdsec-map/commit/51f8fd674471798a14ad05488248b52e25c9e5ec))
+* style the sidebar bouncer list between 621 and 900 px ([#244](https://github.com/paddy73-ch/crowdsec-map/issues/244)) ([b50e849](https://github.com/paddy73-ch/crowdsec-map/commit/b50e84911cc8b0f2331b3cc4f9b4755849740ee0))
+
 ## [1.22.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.22.1...v1.22.2) (2026-12-22)
 
 
