@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.20.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.20.0...v1.20.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* read dated Cowrie log rotations in the Honeypot tab ([#196](https://github.com/paddy73-ch/crowdsec-map/issues/196)) ([9c6d7cd](https://github.com/paddy73-ch/crowdsec-map/commit/9c6d7cdbdd32ff3c650d887b32fa30d0ad5cd9d1))
+
 ## [1.20.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.19.0...v1.20.0) (2026-12-21)
 
 
