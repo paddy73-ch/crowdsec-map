@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.21.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.21.1...v1.21.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* fill the public demo with sample data for honeypot, bouncers, trends, diagnostics and AI access ([#229](https://github.com/paddy73-ch/crowdsec-map/issues/229)) ([baee575](https://github.com/paddy73-ch/crowdsec-map/commit/baee575ea909e8fb7ed7a70f64a21f006724c766))
+* let demo visitors try deleting decisions and the allowlist as a simulation ([#227](https://github.com/paddy73-ch/crowdsec-map/issues/227)) ([b08f11d](https://github.com/paddy73-ch/crowdsec-map/commit/b08f11d2e7c6fdcfb2149ba8c9327b53a31190ef))
+
 ## [1.21.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.21.0...v1.21.1) (2026-12-22)
 
 
