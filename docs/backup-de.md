@@ -7,7 +7,7 @@ Unter Einstellungen > Backup speichert CrowdSec Map die Einrichtung in einer JSO
 | Teil | Inhalt |
 | --- | --- |
 | Browser-Einstellungen | Alles, was CrowdSec Map im Browser merkt: Design, Aktualisierungsintervall, Heimat-Pin, interne IPs ausblenden, Filter, gespeicherte Suchen, Sortierung der Tabellen, Reihenfolge und Sichtbarkeit der Tabellenspalten, Zeitleisten-Zeilen |
-| KI-Zugang (MCP) | Ein/Aus-Schalter, Schalter für Aktionen und die Tokens (Name, Zugriffsstufe, Erstelldatum, SHA-256-Hash) |. Über OAuth verbundene Apps sind nicht enthalten; nach einer Wiederherstellung neu verbinden
+| KI-Zugang (MCP) | Ein/Aus-Schalter, Schalter für Aktionen und die Tokens (Name, Zugriffsstufe, Erstelldatum, SHA-256-Hash) |. Über OAuth verbundene Apps sind nicht enthalten; nach einer Wiederherstellung neu verbinden. Benutzer, Passwörter und Passkeys (`data/users.json`, `data/passkeys.json`) sind ebenfalls nicht enthalten
 | App-Einstellungen | Die unter Einstellungen > Notifications oder von einer KI per `set_config` geänderten Einstellungen (`data/settings.json`), nicht die Werte der env-Datei |
 | Allowlists | Jede CrowdSec-Allowlist mit Einträgen, Notizen (Beschreibungen) und Ablaufzeiten. Nur enthalten, wenn der Docker-Socket eingerichtet ist |
 

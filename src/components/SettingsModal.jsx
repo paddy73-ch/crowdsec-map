@@ -6,6 +6,8 @@ import { countries } from "../map/countries.js";
 import { APP_VERSION } from "../lib/constants.js";
 import { parseHomeInput } from "../lib/storage.js";
 import { PasskeySettings } from "./PasskeySettings.jsx";
+import { AccountSettings } from "./AccountSettings.jsx";
+import { UsersSettings } from "./UsersSettings.jsx";
 import { DiagnosticsSettings } from "./DiagnosticsSettings.jsx";
 import { McpSettings } from "./McpSettings.jsx";
 import { BackupSettings } from "./BackupSettings.jsx";
@@ -16,7 +18,7 @@ import { UnsavedDialog } from "./UnsavedDialog.jsx";
 import { LANGUAGES, readStoredLanguage, setLanguage, t } from "../i18n/index.js";
 
 // Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
-export function SettingsModal({ initialTab = "settings", updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
+export function SettingsModal({ auth, onAuthChanged, initialTab = "settings", updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
   const [tab, setTab] = useState(initialTab);
   // Unsaved changes of the open tab, reported by the forms that have a Save button.
   const unsaved = useRef(null);
@@ -52,6 +54,7 @@ export function SettingsModal({ initialTab = "settings", updateStatus, updateChe
             <button type="button" role="tab" aria-selected={tab === "diagnostics"} className={tab === "diagnostics" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => openTab("diagnostics")}>{t("Diagnostics")}</button>
             <button type="button" role="tab" aria-selected={tab === "notify"} className={tab === "notify" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => openTab("notify")}>{t("Notifications")}</button>
             <button type="button" role="tab" aria-selected={tab === "mcp"} className={tab === "mcp" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => openTab("mcp")}>{t("AI access")}</button>
+            {auth?.authEnabled && auth.role === "admin" && <button type="button" role="tab" aria-selected={tab === "users"} className={tab === "users" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => openTab("users")}>{t("Users")}</button>}
             <button type="button" role="tab" aria-selected={tab === "backup"} className={tab === "backup" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => openTab("backup")}>{t("Backup")}</button>
           </div>
           {tab === "settings" ? (
@@ -71,6 +74,7 @@ export function SettingsModal({ initialTab = "settings", updateStatus, updateChe
                   <small>{t("Excludes traffic from private and local addresses (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, IPv6 ::1, fc00::/7, fe80::/10) from Protection statistics and Live attacks.")}</small>
                 </span>
               </label>
+              <AccountSettings auth={auth} onAuthChanged={onAuthChanged} />
               <PasskeySettings />
               <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />
               <ServerSettings onUnsaved={onUnsaved} />
@@ -79,6 +83,8 @@ export function SettingsModal({ initialTab = "settings", updateStatus, updateChe
             <NotifySettings onUnsaved={onUnsaved} />
           ) : tab === "mcp" ? (
             <McpSettings />
+          ) : tab === "users" ? (
+            <UsersSettings auth={auth} />
           ) : tab === "backup" ? (
             <div className="settingsColumns"><BackupSettings /></div>
           ) : (

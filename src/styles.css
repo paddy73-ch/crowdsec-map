@@ -4792,3 +4792,26 @@ html:lang(de) .homeLocationInputs { grid-template-columns: minmax(0, 1fr) minmax
 .decisionsPagerLimit { display: inline-flex; align-items: center; gap: 8px; }
 html:lang(de) .homeInputs.passkeyForm { grid-template-columns: minmax(0, 1fr); }
 html:lang(de) .homeInputs.passkeyForm button { justify-self: start; }
+
+/* Account and users (Settings) */
+.accountForm { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.accountForm button { grid-column: 1 / -1; justify-self: start; }
+.accountSignOut { grid-template-columns: auto; justify-content: start; }
+.usersColumns > .usersMessage { margin-top: 12px; display: block; }
+.usersRoles > small { display: block; margin-top: 4px; }
+.usersTable { gap: 0; }
+.usersTable li { flex-wrap: wrap; padding: 8px 0; border-top: 1px solid rgba(151, 181, 176, 0.12); }
+.usersTable li:first-child { border-top: 0; padding-top: 0; }
+.usersTable .userActions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.usersTable .userActions button,
+.usersTable .userActions select,
+.userForm button,
+.userResetForm button { min-height: 34px; padding: 4px 10px; font-size: 13px; font-weight: 600; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; font-family: inherit; box-sizing: border-box; }
+.usersTable .userActions select { font-weight: 400; }
+.usersTable .userActions button.danger { border-color: #ff6b6b; color: #ff9a9a; }
+.userResetForm { flex-basis: 100%; grid-template-columns: minmax(0, 1fr) auto; margin-top: 4px; }
+.userForm { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.userForm select, .userForm input { min-height: 34px; font-size: 14px; }
+@media (max-width: 720px) {
+  .usersTable li { align-items: flex-start; }
+}

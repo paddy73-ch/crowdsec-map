@@ -1,18 +1,17 @@
 import express from "express";
 import { config } from "./config.js";
-import { isAuthEnabled, isAuthorized } from "./auth.js";
+import { checkLogin, isAuthEnabled } from "./auth.js";
 import {
-  SESSION_COOKIE,
   authenticationOptions,
-  isValidSessionToken,
+  createSessionToken,
   listPasskeys,
-  readCookie,
   registrationOptions,
   removePasskey,
   sessionCookieHeader,
   verifyAuthentication,
   verifyRegistration
 } from "./passkeys.js";
+import { changeOwnPassword, findUserById, roleRank } from "./users.js";
 
 // Login status and passkey management. See server/passkeys.js.
 export const authRouter = express.Router();
@@ -46,36 +45,60 @@ function route(handler) {
   };
 }
 
-function loggedIn(request) {
-  return !isAuthEnabled()
-    || isAuthorized(request.get("authorization"), request.get("x-auth-token"))
-    || isValidSessionToken(readCookie(request.get("cookie"), SESSION_COOKIE));
-}
-
 authRouter.get("/api/auth/status", route(async (request, response) => {
-  const authorized = loggedIn(request);
-  const passkeys = await listPasskeys();
+  const user = request.user || null;
+  const authorized = !isAuthEnabled() || Boolean(user);
   response.json({
     authEnabled: isAuthEnabled(),
     scope: config.authScope,
     loggedIn: authorized,
+    // Who is logged in. Without a login set up everyone counts as admin.
+    user: user ? { name: user.name, role: user.role, builtin: Boolean(user.builtin) } : null,
+    role: isAuthEnabled() ? user?.role || null : "admin",
+    // Whether the app should offer ban/unban/allowlist buttons. Visitors who are not
+    // logged in yet still see them (pressing one asks for the login).
+    canOperate: !isAuthEnabled() || !user || roleRank(user.role) >= roleRank("operator"),
+    sessionLogin: user?.via === "session",
     secureContext: request.secure,
-    passkeyCount: passkeys.length,
-    // Names are only shown to someone who is logged in.
-    passkeys: authorized ? passkeys : []
+    passkeyCount: (await listPasskeys()).length,
+    // Own passkeys, only shown to someone who is logged in.
+    passkeys: user ? await listPasskeys(user.id) : []
   });
+}));
+
+// Login form: user name + password, answered with a session cookie (12 hours).
+authRouter.post("/api/auth/login", json, route(async (request, response) => {
+  requireActionHeader(request);
+  requireLoginEnabled();
+  const { username, password } = request.body || {};
+  const user = typeof username === "string" && typeof password === "string" ? await checkLogin(username, password, request.ip || "") : null;
+  if (!user) throw Object.assign(new Error("Wrong user name or password"), { status: 401 });
+  const token = await createSessionToken(Date.now(), { id: user.id, version: findUserById(user.id)?.tokenVersion || 0 });
+  response.set("Set-Cookie", sessionCookieHeader(token.value, token.maxAgeSeconds, request.secure));
+  response.json({ ok: true, user: { name: user.name, role: user.role } });
+}));
+
+authRouter.post("/api/auth/password", json, route(async (request, response) => {
+  requireActionHeader(request);
+  const { currentPassword, newPassword } = request.body || {};
+  if (!request.user || request.user.builtin) throw Object.assign(new Error("The built-in login changes its password in the env file"), { status: 400 });
+  await changeOwnPassword(request.user.id, currentPassword, newPassword);
+  // The change ended every session of this user: give this browser a new one.
+  const token = await createSessionToken(Date.now(), { id: request.user.id, version: findUserById(request.user.id)?.tokenVersion || 0 });
+  response.set("Set-Cookie", sessionCookieHeader(token.value, token.maxAgeSeconds, request.secure));
+  response.json({ ok: true });
 }));
 
 authRouter.post("/api/auth/passkey/register/options", json, route(async (request, response) => {
   requireActionHeader(request);
   requireLoginEnabled();
-  response.json(await registrationOptions(request));
+  response.json(await registrationOptions(request, request.user?.name));
 }));
 
 authRouter.post("/api/auth/passkey/register/verify", json, route(async (request, response) => {
   requireActionHeader(request);
   requireLoginEnabled();
-  response.json({ ok: true, passkey: await verifyRegistration(request, request.body || {}) });
+  response.json({ ok: true, passkey: await verifyRegistration(request, request.body || {}, request.user?.id) });
 }));
 
 authRouter.post("/api/auth/passkey/login/options", json, route(async (request, response) => {
@@ -101,6 +124,6 @@ authRouter.post("/api/auth/logout", route(async (request, response) => {
 authRouter.delete("/api/auth/passkey/:id", route(async (request, response) => {
   requireActionHeader(request);
   requireLoginEnabled();
-  await removePasskey(request.params.id);
+  await removePasskey(request.params.id, request.user?.id);
   response.json({ ok: true });
 }));

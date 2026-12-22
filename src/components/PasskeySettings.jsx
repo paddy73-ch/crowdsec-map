@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { loadAuthStatus, logoutSession, registerPasskey, removePasskey } from "../lib/actionFetch.js";
+import { loadAuthStatus, registerPasskey, removePasskey } from "../lib/actionFetch.js";
 import { activeLocale, t } from "../i18n/index.js";
 
 // Why passkeys cannot be used on this address (null when they can).
@@ -66,7 +66,6 @@ export function PasskeySettings() {
         <div className="homeInputs passkeyForm">
           <label><span>{t("Name")}</span><input type="text" value={name} maxLength={60} placeholder={t("e.g. MacBook")} onChange={(event) => setName(event.target.value)} /></label>
           <button type="button" disabled={busy} onClick={() => run(() => registerPasskey(name || t("Passkey")).then(() => setName("")), t("Passkey added."))}>{t("Add passkey")}</button>
-          {status.passkeyCount > 0 && <button type="button" disabled={busy} onClick={() => run(logoutSession, t("Signed out in this browser."))}>{t("Sign out")}</button>}
         </div>
       )}
       {message && <small className={message.ok ? "" : "homeError"}>{message.text}</small>}

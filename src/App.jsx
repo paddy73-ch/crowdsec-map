@@ -23,6 +23,7 @@ import { IpDetailModal } from "./components/IpDetailModal.jsx";
 import { LazyModal } from "./components/ModalBoundary.jsx";
 import { MapPlaceholder } from "./map/MapPlaceholder.jsx";
 import { AgeLegend } from "./components/AgeLegend.jsx";
+import { loadAuthStatus } from "./lib/authStatus.js";
 import { t } from "./i18n/index.js";
 
 // Heavy or rarely opened parts load on demand: the world map (d3 + country shapes),
@@ -164,7 +165,19 @@ export function App() {
     return () => window.clearInterval(interval);
   }, [refreshSeconds, loadData]);
 
-  const data = useMemo(() => applyDemoState(hideInternal ? withoutInternalAlerts(rawData) : rawData), [rawData, hideInternal]);
+  const [auth, setAuth] = useState(null);
+  const refreshAuth = useCallback(() => { loadAuthStatus().then(setAuth).catch(() => {}); }, []);
+  useEffect(() => {
+    refreshAuth();
+    window.addEventListener("csm-auth-changed", refreshAuth);
+    return () => window.removeEventListener("csm-auth-changed", refreshAuth);
+  }, [refreshAuth]);
+  // Viewers (see Settings > Users) cannot ban or change allowlists, so those buttons are hidden for them.
+  const canOperate = auth ? auth.canOperate : true;
+  const data = useMemo(() => {
+    const base = applyDemoState(hideInternal ? withoutInternalAlerts(rawData) : rawData);
+    return base && !canOperate ? { ...base, actionsEnabled: false } : base;
+  }, [rawData, hideInternal, canOperate]);
   const attacks = data?.alerts || EMPTY_RANK_ITEMS;
   const totals = data?.totals || {};
   const filterOptions = useMemo(() => buildFilterOptions(attacks), [attacks]);
@@ -230,11 +243,11 @@ export function App() {
         ) : view === "honeypot" ? (
           <HoneypotView refreshSignal={viewRefreshSignals.honeypot} onSelectIp={setSelectedIp} />
         ) : view === "whitelists" ? (
-          <WhitelistsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.whitelists} />
+          <WhitelistsView canOperate={canOperate} onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.whitelists} />
         ) : (
           <DecisionsView canBan={Boolean(data?.actionsEnabled && data?.allowlistEnabled)} demoMode={Boolean(data?.demoMode)} onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
-        {settingsOpen && <LazyModal onClose={() => setSettingsOpen(false)}><SettingsModal initialTab={settingsTab} updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></LazyModal>}
+        {settingsOpen && <LazyModal onClose={() => setSettingsOpen(false)}><SettingsModal auth={auth} onAuthChanged={refreshAuth} initialTab={settingsTab} updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></LazyModal>}
         {changelogOpen && <LazyModal onClose={() => setChangelogOpen(false)}><ChangelogModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onClose={() => setChangelogOpen(false)} /></LazyModal>}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>

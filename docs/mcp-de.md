@@ -191,7 +191,7 @@ Alles andere lässt sich über MCP nicht ändern: Login, Passwörter, Tokens, di
 - Token erstellen, widerrufen sowie MCP oder eine Aktion einschalten braucht das Login. Ausschalten nicht.
 - Jeder Tool-Aufruf landet im Audit-Log (`data/mcp-audit.jsonl`, die letzten 500 Aufrufe) und wird unter Einstellungen > KI-Zugriff angezeigt: Zeit, Token-Name, Tool und Argumente.
 - `POST /mcp` akzeptiert nur eigene MCP-Tokens. Das App-Login (`AUTH_SCOPE`) gilt dort nicht, und die App-Tokens funktionieren dort nicht.
-- Die Zustimmung bei OAuth braucht immer das Login, auch mit `AUTH_SCOPE=actions`. Freigegebene Apps bekommen die gewählte Stufe; «Read + actions» wird nur angeboten, solange Aktionen eingeschaltet sind.
+- Die Zustimmung bei OAuth braucht immer das Login eines Admins, auch mit `AUTH_SCOPE=actions`. Freigegebene Apps bekommen die gewählte Stufe; «Read + actions» wird nur angeboten, solange Aktionen eingeschaltet sind.
 - Die Antworten enthalten IP-Adressen und Angriffsdaten aus deinem Netz. Was der KI-Dienst damit macht, regeln dessen Bedingungen.
 
 Unter Einstellungen > Diagnostics gibt es die Zeile «AI access (MCP)»: an/aus, Anzahl Tokens nach Stufe, eingeschaltete Aktions-Funktionen und Warnungen bei allem, was eine Aktion verhindern würde (fehlendes `ACTIONS_ENABLED=true`, Docker-Socket, Login oder Token). Token-Werte erscheinen dort nicht. Ausserdem zeigt sie, wie die Clients eingerichtet sind: «.json config / token» (festes Token, auch für Claude Code) oder «connector / OAuth» (verbundene App), jeweils mit Anzahl. Ruft eine KI `run_diagnostics` auf, steht dort auch, über welchen der beiden Wege diese Anfrage kam.

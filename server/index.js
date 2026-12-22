@@ -3,8 +3,9 @@ import { cacheKey, createReadCache } from "./readCache.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
-import { authMiddleware, isAuthEnabled, isAuthorized, isOpenRequest } from "./auth.js";
+import { authMiddleware, isAuthEnabled, isOpenRequest } from "./auth.js";
 import { authRouter } from "./authRoutes.js";
+import { usersRouter } from "./usersRoutes.js";
 import { mcpRouter } from "./mcpRoutes.js";
 import { oauthRouter } from "./mcpOAuth.js";
 import { backupRouter } from "./backupRoutes.js";
@@ -15,6 +16,7 @@ import { startAlertSuccessWatcher, successSummary } from "./alertSuccess.js";
 import { startDigestScheduler } from "./digest.js";
 import { notifySettingsRouter } from "./notifySettings.js";
 import { initPasskeys } from "./passkeys.js";
+import { loadUsers } from "./users.js";
 import { actionError, allowlistIp, assertActionsAvailable, banIp, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readBouncers, runBouncerCleanup } from "./bouncers.js";
 import { startOutageWatcher } from "./outageNotify.js";
@@ -46,6 +48,7 @@ app.set("trust proxy", config.trustProxy);
 app.disable("x-powered-by");
 app.use(authMiddleware());
 app.use(authRouter);
+app.use(usersRouter);
 app.use(oauthRouter);
 app.use(mcpRouter);
 app.use(backupRouter);
@@ -58,7 +61,7 @@ const attacksCache = new Map();
 
 app.get("/api/health", async (request, response) => {
   // Without a valid login only the liveness answer is given.
-  if (isAuthEnabled() && !isOpenRequest(request.method) && !isAuthorized(request.get("authorization"), request.get("x-auth-token"))) {
+  if (isAuthEnabled() && !isOpenRequest(request.method) && !request.user) {
     response.json({ ok: true });
     return;
   }
@@ -576,6 +579,7 @@ app.get("/{*splat}", (_request, response) => {
 });
 
 await initPasskeys();
+await loadUsers();
 await loadRuntimeSettings();
 // Take changed env values over and fix partial scenario names; never stops the start.
 await runSettingsSync().then((result) => {
