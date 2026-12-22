@@ -5,6 +5,25 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.21.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.20.5...v1.21.0) (2026-12-22)
+
+
+### Features
+
+* accept * as wildcard in the ban notification scenario lists ([#212](https://github.com/paddy73-ch/crowdsec-map/issues/212)) ([c4c40b2](https://github.com/paddy73-ch/crowdsec-map/commit/c4c40b2859b629dca90517d9003a3734be2464ca))
+* change more server settings in the app and send a test notification ([#216](https://github.com/paddy73-ch/crowdsec-map/issues/216)) ([f9e2275](https://github.com/paddy73-ch/crowdsec-map/commit/f9e227554bcb4b1b1d80985797aa92f8e3b86ecd))
+* change notification settings and silence scenarios in Settings &gt; Notifications ([#215](https://github.com/paddy73-ch/crowdsec-map/issues/215)) ([8f36b48](https://github.com/paddy73-ch/crowdsec-map/commit/8f36b484b5f49252d54def325a560b6a606f0650))
+* let an AI change selected settings through MCP with its own switch ([#209](https://github.com/paddy73-ch/crowdsec-map/issues/209)) ([397c0f5](https://github.com/paddy73-ch/crowdsec-map/commit/397c0f59bd3e335ed3f1294a1ecffe510044f5b1))
+* report and mark alerts whose requests were answered with 2xx ([#213](https://github.com/paddy73-ch/crowdsec-map/issues/213)) ([dcaf775](https://github.com/paddy73-ch/crowdsec-map/commit/dcaf7751e05033de0a59d0f248b3962c873a856b))
+* send an optional daily summary of all alerts per scenario ([#214](https://github.com/paddy73-ch/crowdsec-map/issues/214)) ([359286a](https://github.com/paddy73-ch/crowdsec-map/commit/359286afc69892b1f8741312e43d166fc020e4c1))
+* show the HTTP requests behind each alert in MCP and filter by host, path and status ([#211](https://github.com/paddy73-ch/crowdsec-map/issues/211)) ([689916f](https://github.com/paddy73-ch/crowdsec-map/commit/689916f5a30964e33c457e0f129330fe31d92f5d))
+* take env settings over into the app and correct partial scenario names by themselves ([#217](https://github.com/paddy73-ch/crowdsec-map/issues/217)) ([058273a](https://github.com/paddy73-ch/crowdsec-map/commit/058273a9b37987fb4115f1ac080e4d3c9a4450ff))
+
+
+### Bug Fixes
+
+* fit the Live filters and all view tabs on phones ([#218](https://github.com/paddy73-ch/crowdsec-map/issues/218)) ([ad37d0c](https://github.com/paddy73-ch/crowdsec-map/commit/ad37d0cb0976ae5be6cdd09a03b61b4332efa798))
+
 ## [1.20.5](https://github.com/paddy73-ch/crowdsec-map/compare/v1.20.4...v1.20.5) (2026-12-22)
 
 
