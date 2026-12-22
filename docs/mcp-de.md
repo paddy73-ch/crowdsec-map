@@ -123,6 +123,8 @@ Die Bearer-Tokens von oben funktionieren weiterhin neben OAuth. Technisches: OAu
 | `run_diagnostics` | Die Checks aus der Diagnose (ohne Geheimnisse) |
 | `get_config` | Nicht geheime Einstellungen dieser Instanz |
 
+**Jede Lese-Funktion hat einen eigenen Schalter.** Einstellungen > AI access hat eine Gruppe «Allow actions (read only)» mit einem Schalter pro Funktion der Tabelle. Alle sind standardmässig an, wie das Lesen schon immer war. Eine ausgeschaltete Funktion wird der KI nicht mehr angeboten und mit einer Meldung abgelehnt, die den Schalter nennt. Ausschalten braucht keinen Login, wieder Einschalten schon. Diagnostics nennt die ausgeschalteten Lese-Funktionen. Die Gruppe «Allow actions (dangerous)» darunter ist nur für die Funktionen, die etwas ändern.
+
 ## Aktionen (gefährlich)
 
 Eine KI, die etwas ändern darf, kann dich aussperren oder Angreifer durchlassen. Darum hat jede Funktion einen eigenen Schalter, und alle sind aus, bis du sie unter Einstellungen > KI-Zugriff einschaltest:
@@ -162,6 +164,17 @@ Die Funktion `set_config` (Schalter «Change settings», standardmässig aus, gl
 | `attacksCacheSeconds` | Cache-Zeit der Dashboard-Antworten (0 bis 3600) |
 | `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` | Release-Prüfung, Anbieter-Abfrage (ASN) und monatlicher GeoIP-Download an oder aus |
 | `honeypotScenarios`, `honeypotStaleMinutes` | Wörter, die Honeypot-Szenarien kennzeichnen, und Minuten, bis der Honeypot-Agent als veraltet gilt (1 bis 1440) |
+
+**Jede Gruppe hat einen eigenen Schalter.** «Change settings» allein genügt nicht: Darunter hat Einstellungen > AI access pro Gruppe von Einstellungen einen weiteren Schalter, alle standardmässig aus. Eine Einstellung einer ausgeschalteten Gruppe wird abgelehnt, mit einer Meldung, die den Schalter nennt. Wird in einem Aufruf eine Einstellung abgelehnt, ändert sich gar nichts (auch `null` zum Zurücksetzen).
+
+| Schalter | Einstellungen |
+| --- | --- |
+| Notifications | `banNotify*` (Meldungen, Filter, Ausfall-Meldung, Tageszusammenfassung) |
+| Honeypot | `honeypotScenarios`, `honeypotStaleMinutes` |
+| Display and cache | `decisionsGroupable`, `decisionsGroupableOrigins`, `attacksCacheSeconds` |
+| Features | `bouncerStaleMinutes`, `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` |
+
+Beim Update von einer Version ohne Gruppenschalter bleibt genau erhalten, was vorher erlaubt war: War «Change settings» an, werden einmalig alle vier Gruppen eingeschaltet (nicht mehr als vorher), war es aus, bleiben alle aus. Eine Gruppe einzuschalten braucht den App-Login, wie die anderen Schalter. `get_config` nennt die eingeschalteten Gruppen (`switchedOnSettingGroups`) und die Gruppe jeder Einstellung.
 
 Die Aufbewahrungszeiten (`historyRetentionDays`, `protectionRetentionDays`, `honeypotRetentionDays`) löschen Daten, wenn sie gesenkt werden. Sie lassen sich nur von Hand unter Einstellungen > Settings («Server settings») mit Rückfrage ändern, nie über `set_config`.
 

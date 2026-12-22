@@ -1,10 +1,15 @@
 import express from "express";
 import { isAuthEnabled } from "./auth.js";
 import { config } from "./config.js";
-import { MAX_TOKENS, WRITE_TOOLS, createToken, getWriteSettings, isMcpEnabled, listTokens, readAudit, revokeToken, setMcpEnabled, setWriteSettings } from "./mcpStore.js";
+import { MAX_TOKENS, READ_TOOLS, WRITE_TOOLS, createToken, getReadSettings, getWriteSettings, isMcpEnabled, listTokens, readAudit, revokeToken, setMcpEnabled, setReadSettings, setWriteSettings } from "./mcpStore.js";
 import { mcpRoute } from "./mcp.js";
 import { demoMcpStatus } from "./demoData.js";
-import { listRuntimeSettings, resetRuntimeSettings } from "./runtimeSettings.js";
+import { SETTING_GROUPS, SETTING_DEFS, listRuntimeSettings, resetRuntimeSettings } from "./runtimeSettings.js";
+
+// The groups of settings with their own switch, and which setting belongs to which.
+function settingGroupList() {
+  return Object.entries(SETTING_GROUPS).map(([id, group]) => ({ id, ...group, keys: Object.keys(SETTING_DEFS).filter((key) => SETTING_DEFS[key].group === id) }));
+}
 
 // POST /mcp for AI clients, and the settings API behind Settings > AI access (MCP).
 export const mcpRouter = express.Router();
@@ -44,7 +49,7 @@ mcpRouter.all("/mcp", json, (request, response, next) => {
 
 mcpRouter.get("/api/mcp/status", route(async (_request, response) => {
   if (config.demoMode) {
-    response.json(demoMcpStatus(WRITE_TOOLS));
+    response.json(demoMcpStatus(WRITE_TOOLS, settingGroupList(), READ_TOOLS));
     return;
   }
   response.json({
@@ -54,6 +59,9 @@ mcpRouter.get("/api/mcp/status", route(async (_request, response) => {
     maxTokens: MAX_TOKENS,
     write: await getWriteSettings(),
     writeTools: WRITE_TOOLS,
+    read: await getReadSettings(),
+    readTools: READ_TOOLS,
+    settingGroups: settingGroupList(),
     actionsEnabled: config.actionsEnabled && !config.demoMode,
     crowdsecContainer: Boolean(config.crowdsecContainer),
     settings: listRuntimeSettings(),
@@ -72,14 +80,22 @@ mcpRouter.post("/api/mcp/enabled", json, route(async (request, response) => {
 mcpRouter.post("/api/mcp/write", json, route(async (request, response) => {
   requireActionHeader(request);
   const body = request.body || {};
-  if (body.enabled === true || Object.values(body.tools || {}).some((value) => value === true)) requireLogin();
-  response.json({ ok: true, write: await setWriteSettings({ enabled: body.enabled, tools: body.tools }) });
+  if (body.enabled === true || [...Object.values(body.tools || {}), ...Object.values(body.settingGroups || {})].some((value) => value === true)) requireLogin();
+  response.json({ ok: true, write: await setWriteSettings({ enabled: body.enabled, tools: body.tools, settingGroups: body.settingGroups }) });
 }));
 
 // Back to the env value. Only removes what an AI changed.
 mcpRouter.post("/api/mcp/settings/reset", json, route(async (request, response) => {
   requireActionHeader(request);
   response.json({ ok: true, settings: await resetRuntimeSettings(request.body?.key) });
+}));
+
+// Switching a read function off needs no login, back on does (like every switch).
+mcpRouter.post("/api/mcp/read", json, route(async (request, response) => {
+  requireActionHeader(request);
+  const tools = request.body?.tools || {};
+  if (Object.values(tools).some((value) => value === true)) requireLogin();
+  response.json({ ok: true, read: await setReadSettings({ tools }) });
 }));
 
 mcpRouter.post("/api/mcp/tokens", json, route(async (request, response) => {

@@ -123,6 +123,8 @@ Bearer tokens from above keep working next to OAuth. Technical notes: OAuth 2.1 
 | `run_diagnostics` | The Diagnostics checks (no secrets) |
 | `get_config` | Non-secret settings of this instance |
 
+**Every read function has its own switch.** Settings > AI access has a group "Allow actions (read only)" with one switch per function above. They are all on by default, as reading always was. A function you switch off is no longer listed for the AI and is refused with a message that names the switch. Switching one off needs no login, switching it on again does. Diagnostics lists the read functions that are off. The group "Allow actions (dangerous)" below it is only for the functions that change something.
+
 ## Actions (dangerous)
 
 An AI that may change things can lock you out or let attackers in. That is why every function has its own switch, and all are off until you turn them on in Settings > AI access:
@@ -162,6 +164,17 @@ The function `set_config` (switch "Change settings", off by default, same master
 | `attacksCacheSeconds` | Cache time of dashboard answers (0 to 3600) |
 | `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` | Release check, provider (ASN) lookup and monthly GeoIP download on or off |
 | `honeypotScenarios`, `honeypotStaleMinutes` | Words that mark honeypot scenarios, and minutes before the honeypot agent counts as stale (1 to 1440) |
+
+**Every group has its own switch.** "Change settings" alone is not enough: under it, Settings > AI access has one more switch per group of settings, all off by default. A setting of a switched-off group is refused with a message that names the switch, and one refused setting in a call changes nothing (this includes `null` to reset).
+
+| Switch | Settings |
+| --- | --- |
+| Notifications | `banNotify*` (messages, filters, outage message, daily summary) |
+| Honeypot | `honeypotScenarios`, `honeypotStaleMinutes` |
+| Display and cache | `decisionsGroupable`, `decisionsGroupableOrigins`, `attacksCacheSeconds` |
+| Features | `bouncerStaleMinutes`, `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` |
+
+Updating from a version without the group switches keeps exactly what was allowed before: if "Change settings" was on, all four groups are switched on once (nothing more than before); if it was off, all stay off. Switching a group on needs the app login, like the other switches. `get_config` lists the groups that are on (`switchedOnSettingGroups`) and the group of each setting.
 
 The retention times (`historyRetentionDays`, `protectionRetentionDays`, `honeypotRetentionDays`) delete data when lowered. They can be changed only by hand in Settings > Settings ("Server settings"), with a confirmation, never through `set_config`.
 

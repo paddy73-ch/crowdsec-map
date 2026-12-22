@@ -54,7 +54,7 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
             <button type="button" role="tab" aria-selected={tab === "backup"} className={tab === "backup" ? "settingsTab settingsTabActive" : "settingsTab"} onClick={() => openTab("backup")}>Backup</button>
           </div>
           {tab === "settings" ? (
-            <>
+            <div className="settingsColumns">
               <div className="settingsRow settingsVersion">
                 <span>Version <button type="button" className="versionLink" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button></span>
                 <UpdateBadge updateStatus={updateStatus} onClick={onOpenChangelog} size={14} showVersion />
@@ -72,13 +72,13 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
               <PasskeySettings />
               <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />
               <ServerSettings onUnsaved={onUnsaved} />
-            </>
+            </div>
           ) : tab === "notify" ? (
             <NotifySettings onUnsaved={onUnsaved} />
           ) : tab === "mcp" ? (
             <McpSettings />
           ) : tab === "backup" ? (
-            <BackupSettings />
+            <div className="settingsColumns"><BackupSettings /></div>
           ) : (
             <DiagnosticsSettings />
           )}

@@ -184,15 +184,18 @@ export function demoDiagnostics(version = "") {
 }
 
 // Sample state of Settings > AI access. Read-only: tokens and switches do nothing in the demo.
-export function demoMcpStatus(writeTools = [], now = Date.now()) {
+export function demoMcpStatus(writeTools = [], settingGroups = [], readTools = [], now = Date.now()) {
   const ago = (hours) => new Date(now - hours * 60 * 60 * 1000).toISOString();
   return {
     enabled: true,
     loginMissing: false,
     demoMode: true,
     maxTokens: 10,
-    write: { enabled: false, tools: Object.fromEntries(writeTools.map((tool) => [tool, false])) },
+    write: { enabled: false, tools: Object.fromEntries(writeTools.map((tool) => [tool, false])), settingGroups: Object.fromEntries(settingGroups.map((group) => [group.id, false])) },
     writeTools,
+    read: { tools: Object.fromEntries(readTools.map((tool) => [tool, true])) },
+    readTools,
+    settingGroups,
     actionsEnabled: true,
     crowdsecContainer: true,
     settings: [],

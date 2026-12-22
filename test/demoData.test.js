@@ -45,7 +45,7 @@ test("demo diagnostics and AI access are example data", () => {
   const diagnostics = demoDiagnostics("1.2.3");
   assert.equal(diagnostics.checks.length, 14);
   assert.equal(diagnostics.summary.fail, 0);
-  const status = demoMcpStatus(["ban_ip"], NOW);
+  const status = demoMcpStatus(["ban_ip"], [{ id: "honeypot" }], ["get_stats"], NOW);
   assert.equal(status.demoMode, true);
   assert.equal(status.write.enabled, false);
   assert.ok(status.tokens.every((token) => !("token" in token) && !("hash" in token)));
