@@ -173,17 +173,14 @@ async function checkBouncers() {
   }
   const real = info.bouncers.filter((item) => !item.own).length;
   const preview = await previewBouncerCleanup().catch(() => null);
-  const leftovers = preview?.leftovers || [];
+  const own = (preview?.entries || []).filter((entry) => entry.own);
+  const foreign = (preview?.entries || []).filter((entry) => !entry.own);
   let note = "";
   let action;
-  if (leftovers.length) {
-    const what = `${leftovers.length} old "crowdsec-map@…" entr${leftovers.length === 1 ? "y is a leftover" : "ies are leftovers"} from container recreates (${leftovers.join(", ")}). crowdsec-map asks for decisions on demand, so its own entries are not flagged.`;
-    if (preview.safe) {
-      note = ` ${what} Clean up removes exactly these with cscli bouncers prune -d 2m; no other bouncer is affected.`;
-      action = { id: "bouncer-cleanup", label: "Remove old entries", names: leftovers, enabled: config.actionsEnabled, hint: config.actionsEnabled ? "" : "Needs ACTIONS_ENABLED=true." };
-    } else {
-      note = ` ${what} They are not removed automatically because prune would also remove ${(preview.blockers || []).join(", ") || "another entry"} (no pull for over 90 seconds); once that bouncer pulls again, the clean-up works.`;
-    }
+  if (own.length) {
+    note = ` ${own.length} old "crowdsec-map@…" entr${own.length === 1 ? "y is a leftover" : "ies are leftovers"} from container recreates (${own.map((entry) => entry.name).join(", ")}). crowdsec-map asks for decisions on demand, so its own entries are not flagged. CrowdSec cannot delete them one by one; Clean up runs cscli bouncers prune -d 2m after you have confirmed the list.`;
+    action = { id: "bouncer-cleanup", label: "Remove old entries", entries: preview.entries, enabled: config.actionsEnabled, hint: config.actionsEnabled ? "" : "Needs ACTIONS_ENABLED=true." };
+    if (foreign.length) note += ` Careful: prune would also remove ${foreign.map((entry) => entry.name).join(", ")} (not from this app).`;
   }
   if (real === 0) return { status: "warn", detail: `Only crowdsec-map itself is registered, so nothing enforces the decisions. Add a bouncer (cscli bouncers add).${note}`, action };
   return { status: "ok", detail: `${real} bouncer${real === 1 ? "" : "s"} pulling.${note}`, action };

@@ -108,86 +108,54 @@ async function touchOwnKey(apiKey) {
 }
 
 // CrowdSec refuses to delete auto-created "<bouncer>@<ip>" entries one by one,
-// so the only way is `cscli bouncers prune -d 2m`, which removes EVERY bouncer
-// that has not pulled for 2 minutes. That is only done when the entries it
-// would remove are exactly the app's own leftovers: every other entry must have
-// pulled within PRUNE_SAFE_SECONDS (a margin below the 2 minutes), the app's
-// own current entry included, and an entry that never pulled blocks it too.
+// so the only way is `cscli bouncers prune -d 2m`. It removes EVERY bouncer that
+// has not pulled for 2 minutes, so the app only runs it after the user has seen
+// and confirmed the exact list (Settings > Diagnostics), and refuses if the
+// list has changed since then.
 export const PRUNE_MINUTES = 2;
-export const PRUNE_SAFE_SECONDS = 90;
-
-export function planPrune(payload, ours, now = Date.now()) {
-  const items = (Array.isArray(payload) ? payload : []).filter((item) => item && item.name);
-  const leftovers = ours ? findOwnLeftovers(items, ours) : [];
-  const keep = items.filter((item) => !leftovers.includes(String(item.name)));
-  const blockers = keep.filter((item) => {
-    const time = pullTime(item);
-    return time === null || now - time > PRUNE_SAFE_SECONDS * 1000;
-  }).map((item) => String(item.name));
-  return { leftovers, blockers, safe: Boolean(ours) && leftovers.length > 0 && blockers.length === 0 };
-}
 
 // A leftover is any crowdsec-map@<ip> entry that is not the app's current one.
-function findOwnLeftovers(items, ours) {
-  return items
-    .filter((item) => item.name !== ours.name && LEFTOVER_NAME.test(String(item.name)))
-    .map((item) => String(item.name));
+export function planPrune(payload, ours, now = Date.now()) {
+  const items = (Array.isArray(payload) ? payload : []).filter((item) => item && item.name);
+  const affected = items.filter((item) => {
+    const time = pullTime(item);
+    return time === null || now - time > PRUNE_MINUTES * 60 * 1000;
+  }).map((item) => {
+    const name = String(item.name);
+    return { name, own: Boolean(ours) && name !== ours.name && LEFTOVER_NAME.test(name), type: String(item.type || ""), lastPull: pullTime(item) === null ? "" : new Date(pullTime(item)).toISOString() };
+  });
+  return { entries: affected, hasOwn: affected.some((entry) => entry.own) };
 }
 
 async function currentPlan(now = Date.now()) {
   const apiKey = await getLapiApiKey();
   if (!apiKey) return { error: "no LAPI API key" };
-  // Use the app's own key first so its entry counts as fresh.
+  // Use the app's own key first so its current entry counts as fresh and is not listed.
   await touchOwnKey(apiKey).catch(() => {});
   const payload = await listBouncers();
   const ours = findOwnEntry(payload, apiKey, now);
-  if (!ours) return { error: "own bouncer entry not identified, nothing deleted" };
-  return { ours, plan: planPrune(payload, ours, now) };
+  if (!ours) return { error: "own bouncer entry not identified, nothing will be removed" };
+  return { plan: planPrune(payload, ours, now) };
 }
 
-// What a clean-up would remove right now, without changing anything.
+// What a prune would remove right now, without changing anything.
 export async function previewBouncerCleanup() {
-  if (config.demoMode || !config.crowdsecContainer) return { available: false, leftovers: [], blockers: [], safe: false };
+  if (config.demoMode || !config.crowdsecContainer) return { available: false, entries: [], hasOwn: false };
   const result = await currentPlan();
-  if (result.error) return { available: true, leftovers: [], blockers: [], safe: false, reason: result.error };
+  if (result.error) return { available: true, entries: [], hasOwn: false, reason: result.error };
   return { available: true, ...result.plan };
 }
 
-export async function cleanupOwnBouncers() {
-  if (!config.bouncerCleanup || config.demoMode || !config.crowdsecContainer) return { removed: [], stuck: [], reason: "disabled" };
-  return await runBouncerCleanup();
-}
-
-// Runs the prune when it is safe (see above). Used at startup and by the Diagnostics button.
-export async function runBouncerCleanup() {
+// Runs the prune for the entries the user confirmed. Refuses if prune would hit anything else.
+export async function runBouncerCleanup(confirmedNames) {
+  const confirmed = new Set((Array.isArray(confirmedNames) ? confirmedNames : []).map(String));
   const result = await currentPlan();
-  if (result.error) return { removed: [], stuck: [], reason: result.error };
-  const { leftovers, blockers, safe } = result.plan;
-  if (!leftovers.length) return { removed: [], stuck: [], reason: "nothing to remove" };
-  if (!safe) return { removed: [], stuck: [], blockers, reason: `not removed: ${blockers.join(", ")} would be removed as well` };
+  if (result.error) return { error: result.error, status: 400 };
+  const names = result.plan.entries.map((entry) => entry.name);
+  if (!names.length) return { removed: [], stuck: [], reason: "nothing to remove" };
+  const extra = names.filter((name) => !confirmed.has(name));
+  if (extra.length) return { error: `The list changed: ${extra.join(", ")} would be removed as well. Open Diagnostics again and check the list.`, status: 409 };
   await runCscli(["bouncers", "prune", "-d", `${PRUNE_MINUTES}m`, "--force"]);
   const after = new Set((await listBouncers()).map((item) => String(item?.name)));
-  const removed = leftovers.filter((name) => !after.has(name));
-  const stuck = leftovers.filter((name) => after.has(name));
-  return { removed, stuck, reason: stuck.length ? "CrowdSec did not remove some entries" : "" };
-}
-
-// The old container often pulled seconds before it was replaced, so a cleanup
-// right at startup sees its entry as "live" and skips it. Run again shortly
-// after startup and then regularly, so such an entry goes at the next pass.
-export const CLEANUP_DELAYS_MS = [0, 2 * 60 * 1000];
-export const CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
-
-export function startBouncerCleanup(run = cleanupOwnBouncers, log = console) {
-  const pass = () => run()
-    .then((result) => {
-      if (result.removed.length) log.log(`Removed ${result.removed.length} leftover bouncer entr${result.removed.length === 1 ? "y" : "ies"} of this app: ${result.removed.join(", ")}`);
-      if (result.stuck?.length) log.warn(`Bouncer cleanup: ${result.stuck.join(", ")} still listed after prune.`);
-      else if (result.reason && result.reason !== "disabled" && result.reason !== "nothing to remove") log.log(`Bouncer cleanup: ${result.reason}`);
-    })
-    .catch((error) => log.warn(`Bouncer cleanup skipped: ${error.message}`));
-  const timers = CLEANUP_DELAYS_MS.map((delay) => setTimeout(pass, delay));
-  timers.push(setInterval(pass, CLEANUP_INTERVAL_MS));
-  for (const timer of timers) timer.unref?.();
-  return () => timers.forEach((timer) => { clearTimeout(timer); clearInterval(timer); });
+  return { removed: names.filter((name) => !after.has(name)), stuck: names.filter((name) => after.has(name)) };
 }

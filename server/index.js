@@ -16,7 +16,7 @@ import { startDigestScheduler } from "./digest.js";
 import { notifySettingsRouter } from "./notifySettings.js";
 import { initPasskeys } from "./passkeys.js";
 import { actionError, allowlistIp, assertActionsAvailable, banIp, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
-import { readBouncers, runBouncerCleanup, startBouncerCleanup } from "./bouncers.js";
+import { readBouncers, runBouncerCleanup } from "./bouncers.js";
 import { startOutageWatcher } from "./outageNotify.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
@@ -518,16 +518,16 @@ app.get("/api/protection/ips", async (request, response) => {
   }
 });
 
-// Diagnostics button: removes the app's own old bouncer entries (same safety check as the startup clean-up).
-app.post("/api/actions/bouncer-cleanup", express.json({ limit: "1kb" }), async (request, response) => {
+// Diagnostics button: cscli bouncers prune for exactly the list the user confirmed.
+app.post("/api/actions/bouncer-cleanup", express.json({ limit: "8kb" }), async (request, response) => {
   try {
     assertActionsAvailable();
     if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
     if (!config.crowdsecContainer) throw actionError("Needs CROWDSEC_CONTAINER and the Docker socket.", 400);
-    const result = await runBouncerCleanup();
+    const result = await runBouncerCleanup(request.body?.names);
     readCache.clear();
     attacksCache.clear();
-    if (result.blockers?.length) throw actionError(`Not removed: ${result.blockers.join(", ")} would be removed as well (no pull for over 90 seconds).`, 409);
+    if (result.error) throw actionError(result.error, result.status);
     response.json({ ok: true, ...result });
   } catch (error) {
     response.status(error.status || 500).json({ error: error.message });
@@ -607,6 +607,4 @@ app.listen(config.port, () => {
   autoConfigureLapiCredentials()
     .then((result) => result.configured && console.log(`LAPI automatic setup completed (alerts: ${result.alerts}, decisions: ${result.decisions})`))
     .catch((error) => console.error(`LAPI automatic setup failed: ${error.message}`));
-  // Old "crowdsec-map@<ip>" entries pile up with every container recreate.
-  startBouncerCleanup();
 });

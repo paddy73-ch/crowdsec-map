@@ -32,10 +32,10 @@ export function DiagnosticsSettings() {
     }
   }
 
-  async function cleanup() {
+  async function cleanup(names) {
     setState((current) => ({ ...current, busy: true, error: "", confirm: false }));
     try {
-      const response = await fetch("/api/actions/bouncer-cleanup", { method: "POST", headers: { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" }, body: "{}" });
+      const response = await fetch("/api/actions/bouncer-cleanup", { method: "POST", headers: { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" }, body: JSON.stringify({ names: names }) });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       if (payload.stuck?.length) throw new Error(`CrowdSec still lists: ${payload.stuck.join(", ")}`);
@@ -68,13 +68,17 @@ export function DiagnosticsSettings() {
                   <span>
                     <strong>{check.label}</strong>
                     <small>{check.detail}</small>
-                    {check.action && confirm && <small>Removes permanently: {check.action.names.join(", ")}</small>}
+                    {check.action && confirm && (
+                      <small>
+                        cscli bouncers prune removes permanently: {check.action.entries.map((entry) => `${entry.name}${entry.own ? "" : " (NOT from this app)"}`).join(", ")}
+                      </small>
+                    )}
                     {check.action && (
                       <span className="homeInputs diagnosticsActions">
                         {!confirm
                           ? <button type="button" disabled={busy || !check.action.enabled} title={check.action.hint} onClick={() => setState((current) => ({ ...current, confirm: true }))}>{check.action.label}</button>
                           : <>
-                              <button type="button" disabled={busy} onClick={cleanup}>Yes, remove</button>
+                              <button type="button" disabled={busy} onClick={() => cleanup(check.action.entries.map((entry) => entry.name))}>Yes, remove</button>
                               <button type="button" disabled={busy} onClick={() => setState((current) => ({ ...current, confirm: false }))}>Cancel</button>
                             </>}
                         {check.action.hint && <small>{check.action.hint}</small>}

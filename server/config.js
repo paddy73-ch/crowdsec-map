@@ -38,7 +38,6 @@ export const config = {
   // Warn when a bouncer has not pulled from the LAPI for this many minutes (0 = no warning).
   bouncerStaleMinutes: parseMinutes(process.env.BOUNCER_STALE_MINUTES, 10),
   // Removes leftover "crowdsec-map@<ip>" bouncer entries of this app at startup (needs CROWDSEC_CONTAINER).
-  bouncerCleanup: parseBoolean(process.env.BOUNCER_CLEANUP, true),
   // IP geolocation: monthly download of DB-IP Lite (CC BY 4.0) into this folder; geoip-lite is the fallback.
   geoipUpdate: parseBoolean(process.env.GEOIP_UPDATE, true),
   geoipDir: process.env.GEOIP_DIR || "data/geoip",

@@ -62,27 +62,18 @@ test("findOwnEntry finds our entry by key hash or by a fresh pull, otherwise non
   assert.equal(findOwnEntry(byPull, "", now), null);
 });
 
-test("planPrune is safe only when nothing but own leftovers would be pruned", () => {
+test("planPrune lists exactly what cscli bouncers prune -d 2m would remove and marks own leftovers", () => {
   const now = Date.parse("2026-12-22T12:00:00Z");
   const ago = (seconds) => new Date(now - seconds * 1000).toISOString();
   const ours = { name: "crowdsec-map@172.20.0.5", last_pull: ago(10) };
   const old = { name: "crowdsec-map@172.20.0.2", last_pull: ago(9000) };
   const fw = { name: "fw", last_pull: ago(5) };
-  assert.deepEqual(planPrune([old, ours, fw], ours, now), { leftovers: ["crowdsec-map@172.20.0.2"], blockers: [], safe: true });
-  const slow = { name: "ha", last_pull: ago(100) };
-  assert.equal(planPrune([old, ours, fw, slow], ours, now).safe, false);
-  assert.deepEqual(planPrune([old, ours, slow], ours, now).blockers, ["ha"]);
-  assert.equal(planPrune([old, ours, { name: "x", last_pull: "0001-01-01T00:00:00Z" }], ours, now).safe, false);
-  assert.equal(planPrune([ours, fw], ours, now).safe, false); // nothing to remove
-  assert.equal(planPrune([old], null, now).safe, false);
-});
-
-test("startBouncerCleanup runs at startup and again later", async () => {
-  const { startBouncerCleanup } = await import("../server/bouncers.js");
-  let runs = 0;
-  const stop = startBouncerCleanup(async () => { runs += 1; return { removed: [], reason: "disabled" }; }, { log() {}, warn() {} });
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  stop();
-  assert.equal(runs, 1);
+  const plan = planPrune([old, ours, fw], ours, now);
+  assert.deepEqual(plan.entries.map((entry) => [entry.name, entry.own]), [["crowdsec-map@172.20.0.2", true]]);
+  assert.equal(plan.hasOwn, true);
+  const slow = planPrune([old, ours, fw, { name: "ha", last_pull: ago(300) }], ours, now);
+  assert.deepEqual(slow.entries.map((entry) => [entry.name, entry.own]), [["crowdsec-map@172.20.0.2", true], ["ha", false]]);
+  assert.equal(planPrune([ours, fw], ours, now).hasOwn, false);
+  assert.equal(planPrune([old], null, now).hasOwn, false);
 });
 
