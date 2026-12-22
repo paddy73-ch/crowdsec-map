@@ -4729,3 +4729,9 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
   .decisionsControls .decisionsTools button { padding: 0 8px; }
   .savedSearchesMenu { position: fixed; left: 14px; right: 14px; top: auto; width: auto; bottom: 70px; }
 }
+
+/* Decisions toolbar buttons: same height and text size as the buttons in the saved searches menu */
+.decisionsControls form > button,
+.decisionsControls .decisionsTools > button,
+.decisionsControls .savedSearches > button { min-height: 32px; height: 32px; font-size: 13px; font-weight: 700; }
+.decisionsControls form > button { margin-right: 4px; }
