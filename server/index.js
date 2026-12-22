@@ -26,6 +26,7 @@ import { readInvestigationLogLines, readInvestigationLogSources, readIpInvestiga
 import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCredentials.js";
 import { groupCounts } from "./normalize.js";
 import { readPublicTargetIp } from "./publicIp.js";
+import { demoAllowlists, excludedDemoIps, readDemoState, simulateDemoAction } from "./demoState.js";
 import { readActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
 import { trackBans } from "./banTracker.js";
 import { notifyNewBans } from "./banNotify.js";
@@ -166,8 +167,9 @@ async function buildAttacksResponse(source) {
     publicTargetIp: publicTargetIp.ip,
     publicTargetIpSource: publicTargetIp.source,
     demoMode: config.demoMode,
-    actionsEnabled: config.actionsEnabled && !config.demoMode,
-    allowlistEnabled: Boolean(config.crowdsecContainer),
+    // Demo mode offers the buttons, but the actions are only simulated (see demoState.js).
+    actionsEnabled: config.actionsEnabled || config.demoMode,
+    allowlistEnabled: Boolean(config.crowdsecContainer) || config.demoMode,
     // The Honeypot tab is shown when Cowrie logs are set up (or honeypot alerts arrive).
     honeypotLogs: honeypotLogsEnabled(),
     home: config.home,
@@ -201,9 +203,15 @@ onMcpWrite(() => {
 
 // Write actions: JSON body plus a custom header, so a plain cross-site form
 // post cannot trigger them. They stay off unless ACTIONS_ENABLED=true.
-function actionRoute(handler) {
+function actionRoute(handler, kind) {
   return async (request, response) => {
     try {
+      if (config.demoMode) {
+        // Demo mode: nothing is executed. The browser records the simulated change.
+        if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
+        response.json({ ok: true, simulated: true, ...simulateDemoAction(kind, request.body) });
+        return;
+      }
       assertActionsAvailable();
       if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
       const ip = validateIp(request.body?.ip);
@@ -217,11 +225,16 @@ function actionRoute(handler) {
     }
   };
 }
-app.post("/api/actions/delete-decision", express.json({ limit: "1kb" }), actionRoute(deleteDecisionsForIp));
-app.post("/api/actions/allowlist", express.json({ limit: "1kb" }), actionRoute(allowlistIp));
+app.post("/api/actions/delete-decision", express.json({ limit: "1kb" }), actionRoute(deleteDecisionsForIp, "delete-decision"));
+app.post("/api/actions/allowlist", express.json({ limit: "1kb" }), actionRoute(allowlistIp, "allowlist"));
 
 app.post("/api/actions/allowlist-remove", express.json({ limit: "1kb" }), async (request, response) => {
   try {
+    if (config.demoMode) {
+      if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
+      response.json({ ok: true, simulated: true, ...simulateDemoAction("allowlist-remove", request.body) });
+      return;
+    }
     assertActionsAvailable();
     if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
     const result = await removeFromAllowlist(request.body?.list, request.body?.value);
@@ -234,6 +247,11 @@ app.post("/api/actions/allowlist-remove", express.json({ limit: "1kb" }), async 
 
 app.get("/api/allowlists", async (request, response) => {
   try {
+    if (config.demoMode) {
+      // Per-visitor view: the simulated changes arrive in a header, so nothing is cached or shared.
+      response.json({ ...demoAllowlists(readDemoState(request)), actionsEnabled: true });
+      return;
+    }
     const value = await cachedGet(cacheKey(request), config.attacksCacheSeconds, async () => ({
       ...(await readAllowlists()),
       actionsEnabled: config.actionsEnabled && !config.demoMode
@@ -285,8 +303,8 @@ app.get("/api/honeypot", async (request, response) => {
 });
 
 app.get("/api/decisions", async (request, response) => {
-  // A manual refresh bypasses the read cache.
-  if (request.query.refresh === "1") {
+  // A manual refresh bypasses the read cache. Demo mode does too: the answer depends on the visitor's simulated changes.
+  if (request.query.refresh === "1" || config.demoMode) {
     try {
       response.json(await buildDecisionResponse(request));
     } catch (error) {
@@ -304,7 +322,7 @@ app.get("/api/decisions", async (request, response) => {
 
 async function buildDecisionResponse(request) {
   if (config.demoMode) {
-    return readDemoDecisionOverview(decisionRequestOptions(request));
+    return readDemoDecisionOverview({ ...decisionRequestOptions(request), excludeIps: excludedDemoIps(readDemoState(request)) });
   }
   return readLapiDecisionOverview({ ...decisionRequestOptions(request), refresh: request.query.refresh === "1" });
 }

@@ -1,3 +1,4 @@
+import { recordDemoAction } from "./demoState.js";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 
 const ACTION_HEADERS = { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" };
@@ -26,6 +27,11 @@ export async function passkeyLogin() {
 export async function actionFetch(url, { method = "POST", body } = {}) {
   const send = (extraHeaders) => postJson(url, body, extraHeaders, method);
   let response = await send();
+  if (response.ok && url.startsWith("/api/actions/")) {
+    // Demo mode: the server only simulated the action, so this browser keeps the change.
+    const payload = await response.clone().json().catch(() => ({}));
+    if (payload.simulated) recordDemoAction(url, body);
+  }
   if (response.status !== 401) return response;
   const payload = await response.clone().json().catch(() => ({}));
   if (!payload.passkey) return response;

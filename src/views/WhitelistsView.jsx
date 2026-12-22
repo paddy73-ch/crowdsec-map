@@ -3,6 +3,7 @@ import { Search, ShieldCheck } from "lucide-react";
 import { Metric } from "../components/Metrics.jsx";
 import { isIpv4 } from "../lib/format.js";
 import { actionFetch } from "../lib/actionFetch.js";
+import { demoHeaders, hasDemoState, resetDemoState } from "../lib/demoState.js";
 
 export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
   const [data, setData] = useState(null);
@@ -13,7 +14,7 @@ export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/allowlists");
+      const response = await fetch("/api/allowlists", { headers: demoHeaders() });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setData(payload);
@@ -90,6 +91,12 @@ export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal }) {
           </select>
           <button type="submit" disabled={adding || !newIp.trim()}>{adding ? "Adding…" : "Add to cs_map_allow"}</button>
         </form>
+      )}
+      {data?.demoMode && (
+        <p className="whitelistDescription" role="note">
+          Demo: adding and removing is only simulated and stored in this browser, nobody else sees it.
+          {hasDemoState() && <> <button type="button" className="whitelistRemove" onClick={() => { resetDemoState(); load(); }}>Reset demo changes</button></>}
+        </p>
       )}
       {addResult && <p className={`eventActionResult ${addResult.ok ? "ok" : "error"}`} role="status">{addResult.text}</p>}
       {error && <div className="warning">whitelists: {error}</div>}

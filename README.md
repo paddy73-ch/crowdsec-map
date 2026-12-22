@@ -24,7 +24,7 @@ CrowdSec Map is one of several community dashboards. [crowdsec-web-ui](https://g
 
 ## Public demo
 
-Try the [public CrowdSec Map demo](https://crowdsec-map-demo.paddy73.ch). It uses a static snapshot of real CrowdSec alerts; it has no connection to a live CrowdSec deployment and does not expose a target IP.
+Try the [public CrowdSec Map demo](https://crowdsec-map-demo.paddy73.ch). It uses a static snapshot of real CrowdSec alerts; it has no connection to a live CrowdSec deployment and does not expose a target IP. Deleting decisions and the allowlist can be tried there, but only as a simulation; see [Demo mode](docs/demo.md) ([Deutsch](docs/demo-de.md)).
 
 ## Video demos
 

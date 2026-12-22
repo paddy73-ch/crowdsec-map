@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Crosshair, Globe2, Search, ShieldAlert } from "lucide-react";
 import { ScenarioLink } from "../components/ScenarioLink.jsx";
 import { Metric } from "../components/Metrics.jsx";
+import { demoHeaders } from "../lib/demoState.js";
 import { SortButton } from "../lib/tableSort.jsx";
 import { DECISIONS_FILTER_STORAGE_KEY, DECISIONS_LIMIT_OPTIONS, DECISIONS_LIMIT_STORAGE_KEY } from "../lib/constants.js";
 import { ColumnMenu, useColumnDrag, useTableColumns } from "../lib/tableColumns.jsx";
@@ -85,7 +86,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal }) {
         params.set("direction", direction);
       }
       if (refresh) params.set("refresh", "1");
-      const response = await fetch(`/api/decisions?${params}`);
+      const response = await fetch(`/api/decisions?${params}`, { headers: demoHeaders() });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setDecisions(payload);

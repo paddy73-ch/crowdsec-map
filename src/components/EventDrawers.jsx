@@ -152,6 +152,7 @@ export function EventDetailDrawer({ event, activeBans, bansKnown, endedBans, act
       </div>}
       {actions && (
         <div className="eventActions">
+          {actions.demo && <small className="passkeyNotice" role="note">Demo: this is only simulated. Decisions and allowlist entries change in this browser only; nothing is sent to CrowdSec.</small>}
           {result && <p className={`eventActionResult ${result.ok ? "ok" : "error"}`} role="status">{result.text}</p>}
           {pending ? (
             <div className="eventActionConfirm">
