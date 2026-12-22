@@ -15,4 +15,5 @@ services:
       ACCESS_LOG_ENABLED: "false"
       INVESTIGATION_LOG_PATHS: ""
     volumes:
+      # The app runs as uid 1000: keep the snapshot world-readable (chmod 644), or it fails with EACCES.
       - ./data/demo-snapshot.json:/app/data/demo-snapshot.json:ro
