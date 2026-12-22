@@ -37,6 +37,25 @@ Du musst nicht tippen. **Diktieren** (Mikrofon-Symbol im Chatfeld) ist ein ganz 
 
 In der Claude-App kann die Antwort als Diagramm kommen, über das du mit der Maus fahren und das du filtern kannst. [daily-stats.html](examples/daily-stats.html) ist ein solches Diagramm als einzelne Datei ohne externe Skripte. GitHub zeigt davon nur den Quelltext. Lade die Datei darum herunter (Datei öffnen, dann «Download raw file») und öffne sie im Browser: Maus über einen Balken zeigt die Zahlen, ein Klick auf «Honeypot» in der Legende blendet ihn aus. Mit `?lang=de` hinten in der Adresse erscheint sie deutsch.
 
+**5. «Vergleiche die Angriffe der letzten 7 Tage nach Land und mach mir eine Statistik daraus.»**
+
+> In den letzten 7 Tagen gab es 412 Alerts. Nach Land:
+>
+> | Land | Alerts | Anteil |
+> | --- | --- | --- |
+> | Niederlande | 131 | 32 % |
+> | Russland | 96 | 23 % |
+> | China | 74 | 18 % |
+> | USA | 48 | 12 % |
+> | Deutschland | 27 | 7 % |
+> | Übrige | 36 | 9 % |
+>
+> Die Niederlande liegen vorne, meist von wenigen Hosting-Anbietern. Zusammen mit Russland und China sind es fast drei Viertel aller Alerts.
+
+![Balkendiagramm der Alerts nach Land, letzte 7 Tage](images/mcp-countries-de.svg)
+
+Wenn Aktionen eingeschaltet sind (siehe [Aktionen](#aktionen-gefährlich)), geht das gleiche auch für Änderungen:
+
 **«Banne 203.0.113.7 für 24 Stunden wegen des SSH-Angriffs.»**
 
 > Erledigt: 203.0.113.7 ist für 24 Stunden gebannt (Grund «MCP: SSH-Angriff»). Sie steht auf keiner Allowlist und ist keine deiner eigenen Adressen.
