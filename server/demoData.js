@@ -1,6 +1,7 @@
 import { config } from "./config.js";
 import { recordHistory } from "./history.js";
 import { seedHoneypotEvents } from "./honeypotLogs.js";
+import { seedProtectionHours } from "./investigation.js";
 
 // Sample data for the public demo (DEMO_MODE=true). Everything here is invented:
 // addresses come from the benchmark and documentation ranges (198.18.0.0/15,
@@ -114,8 +115,37 @@ export function buildDemoHoneypot(now = Date.now(), days = 14) {
   return rows.filter((row) => row.tsMs <= now);
 }
 
+const PROTECTION_HOSTS = ["app.example.net", "cloud.example.net", "git.example.net", "blog.example.net", "status.example.net"];
+
+// Seven days of hourly request counts per hostname, as the proxy access logs would give them.
+export function buildDemoProtection(now = Date.now(), days = 7) {
+  const hourMs = 60 * 60 * 1000;
+  const last = Math.floor(now / hourMs) * hourMs - hourMs;
+  const hostRows = [];
+  const ipRows = [];
+  for (let hour = days * 24 - 1; hour >= 0; hour -= 1) {
+    const at = last - hour * hourMs;
+    const random = seededRandom(`protection-${at}`);
+    const daytime = 0.5 + 0.5 * Math.sin(((new Date(at).getUTCHours() - 6) / 24) * 2 * Math.PI);
+    PROTECTION_HOSTS.forEach((hostname, hostIndex) => {
+      const processed = Math.round((40 + daytime * 160 + random() * 40) / (1 + hostIndex * 0.6));
+      const blocked = Math.round(processed * (0.02 + random() * 0.08));
+      hostRows.push({ hourMs: at, hostname, processed, blocked });
+      let left = blocked;
+      for (let n = 0; n < 4 && left > 0; n += 1) {
+        const requests = Math.min(left, 1 + Math.floor(random() * Math.max(1, blocked / 2)));
+        left -= requests;
+        ipRows.push({ hourMs: at, hostname, ip: demoIp(Math.floor(random() * 80)), requests, blocked: requests });
+      }
+    });
+  }
+  return { hostRows, ipRows };
+}
+
 export async function seedDemoData(now = Date.now()) {
   if (!config.demoMode) return;
+  const protection = buildDemoProtection(now);
+  await seedProtectionHours(protection.hostRows, protection.ipRows);
   await recordHistory(buildDemoHistory(now));
   await seedHoneypotEvents(buildDemoHoneypot(now));
 }

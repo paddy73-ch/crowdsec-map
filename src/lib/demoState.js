@@ -67,3 +67,15 @@ export function recordDemoAction(url, body) {
   }
   writeDemoState(state);
 }
+
+// Demo mode: the visitor's simulated deletions and allowlist entries apply to the live data, too.
+export function applyDemoState(data) {
+  if (!data?.demoMode) return data;
+  const state = readDemoState();
+  const gone = new Set([...state.unbanned, ...state.allow.filter((item) => !item.expiration || Date.parse(item.expiration) > Date.now()).map((item) => item.value)]);
+  if (gone.size === 0) return data;
+  const activeBans = (data.activeBans || []).filter((ban) => !gone.has(ban.ip));
+  const endedBans = { ...(data.endedBans || {}) };
+  for (const ip of gone) endedBans[ip] = "deleted";
+  return { ...data, activeBans, endedBans, totals: { ...data.totals, activeBans: activeBans.length } };
+}
