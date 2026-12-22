@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.24.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.24.1...v1.24.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* tell which sign-in method and OAuth client to choose when adding the Claude connector ([#253](https://github.com/paddy73-ch/crowdsec-map/issues/253)) ([4bc1ff8](https://github.com/paddy73-ch/crowdsec-map/commit/4bc1ff8d82a8e08d3f0aa8af8d675d6c782becef))
+
 ## [1.24.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.24.0...v1.24.1) (2026-12-22)
 
 
