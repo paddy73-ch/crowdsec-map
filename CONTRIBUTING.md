@@ -19,6 +19,10 @@ The React app lives in `src/`. `main.jsx` only mounts `App.jsx`; everything else
 - `map/`: the world map and timeline. The map (with the country shapes) and the settings and changelog modals are lazy-loaded, so they stay out of the first bundle.
 - `lib/`: constants, formatting, storage and data helpers without UI.
 
+## Texts and languages
+
+Every text in the interface goes through `t()` from `src/i18n/index.js` (`tp()` for singular and plural). The English text is the key; the German text goes into `src/i18n/de.json` in the same pull request. `pnpm test` fails when one is missing. See [docs/languages.md](docs/languages.md).
+
 ## Checks
 
 The `CI` workflow runs `pnpm audit --prod`, `pnpm lint`, `pnpm build` and `pnpm test` on every pull request. Run `pnpm test` locally (Node 24 or newer, as in `engines`; the Docker image uses `node:24-alpine`, `node --test`). Tests live in `test/*.test.js` and cover pure functions; when you add logic to `server/`, add a test next to the existing ones.

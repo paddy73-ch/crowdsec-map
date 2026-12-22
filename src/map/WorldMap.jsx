@@ -9,6 +9,7 @@ import { groupEventSources, readableScenario } from "../lib/events.js";
 import { compactMapAttacks, createArcPath, getAgeClass, getAttackMarkerRadii, getSignalDuration } from "./mapGeometry.js";
 import { Timeline } from "./Timeline.jsx";
 import { formatTime } from "../lib/format.js";
+import { t, tp } from "../i18n/index.js";
 
 const MAX_MAP_POINTS = 180;
 
@@ -37,9 +38,9 @@ export function WorldMap({ attacks, home, showPaths = true, initialLoading = fal
 
   return (
     <div className={`mapWrap ${expanded ? "mapWrapExpanded" : ""}`} onClick={!expanded ? onExpand : undefined} role={!expanded ? "button" : undefined} tabIndex={!expanded ? 0 : undefined} onKeyDown={(event) => !expanded && (event.key === "Enter" || event.key === " ") && onExpand?.()}>
-      {!expanded && <button type="button" className="mapExpandButton" title="Expand live map" aria-label="Expand live map" onClick={(event) => { event.stopPropagation(); onExpand?.(); }}><Maximize2 size={16} /></button>}
+      {!expanded && <button type="button" className="mapExpandButton" title={t("Expand live map")} aria-label={t("Expand live map")} onClick={(event) => { event.stopPropagation(); onExpand?.(); }}><Maximize2 size={16} /></button>}
       {initialLoading && <MapLoadingStatus />}
-      <svg viewBox="0 0 1120 590" role="img" aria-label="World map of CrowdSec alerts">
+      <svg viewBox="0 0 1120 590" role="img" aria-label={t("World map of CrowdSec alerts")}>
         <defs>
           <radialGradient id="pulse" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#ffcf6e" stopOpacity="0.95" />
@@ -75,7 +76,7 @@ export function WorldMap({ attacks, home, showPaths = true, initialLoading = fal
           <g className={`attackPoint ${pointClass(attack)} ${expanded ? "interactive" : ""}`} key={attack.id} role={expanded ? "button" : undefined} tabIndex={expanded ? 0 : undefined} onClick={expanded ? (event) => { event.stopPropagation(); onSelectPoint?.(attack); } : undefined} onKeyDown={expanded ? (event) => (event.key === "Enter" || event.key === " ") && onSelectPoint?.(attack) : undefined}>
             <circle cx={attack.x} cy={attack.y} r={radii.glow} fill="url(#pulse)" />
             <circle cx={attack.x} cy={attack.y} r={radii.core} />
-            <title>{`${attack.country} ${attack.sourceCount} source${attack.sourceCount === 1 ? "" : "s"} ${attack.scenario}`}</title>
+            <title>{`${attack.country} ${tp("{count} source", "{count} sources", attack.sourceCount)} ${attack.scenario}`}</title>
           </g>
           );
         })}
@@ -93,15 +94,15 @@ export function ExpandedMapModal({ attacks, home, error, selectedGroup, onSelect
   const sources = selectedGroup ? groupEventSources(selectedGroup.attacks || []) : [];
   return (
     <div className="expandedMapBackdrop" role="presentation">
-      <section className="expandedMapModal" role="dialog" aria-modal="true" aria-label="Expanded live attack map">
-        <header><div><span>Live map investigation</span><h2>Attack sources</h2><p>Click a source point to inspect its IPs, ASNs and scenarios.</p></div><button type="button" onClick={onClose} aria-label="Close expanded map"><X size={20} /></button></header>
+      <section className="expandedMapModal" role="dialog" aria-modal="true" aria-label={t("Expanded live attack map")}>
+        <header><div><span>{t("Live map investigation")}</span><h2>{t("Attack sources")}</h2><p>{t("Click a source point to inspect its IPs, ASNs and scenarios.")}</p></div><button type="button" onClick={onClose} aria-label={t("Close expanded map")}><X size={20} /></button></header>
         <div className="expandedMapBody">
           <div className="expandedMapCanvas"><WorldMap attacks={attacks} home={home} expanded showPaths onSelectPoint={onSelectGroup} /></div>
           <div className="expandedMapInsights">
-            <ActivityTrend attacks={attacks} onSelectBucket={(bucket) => onInspect({ title: `Attack activity · ${bucket.label}`, subtitle: `${bucket.count} attempts in this time segment`, attacks: bucket.attacks })} />
-            <Timeline attacks={attacks} error={error} onSelectGroup={(group) => onInspect({ title: `Timeline · ${group.ip}`, subtitle: `${group.totalCount} attempts around ${formatTime(group.createdAt)}`, attacks: group.attacks })} />
+            <ActivityTrend attacks={attacks} onSelectBucket={(bucket) => onInspect({ title: t("Attack activity · {label}", { label: bucket.label }), subtitle: t("{count} attempts in this time segment", { count: bucket.count }), attacks: bucket.attacks })} />
+            <Timeline attacks={attacks} error={error} onSelectGroup={(group) => onInspect({ title: t("Timeline · {ip}", { ip: group.ip }), subtitle: t("{totalCount} attempts around {value}", { totalCount: group.totalCount, value: formatTime(group.createdAt) }), attacks: group.attacks })} />
           </div>
-          {selectedGroup && <aside className="mapSourcePanel"><header><div><span>{selectedGroup.country || "Unknown"}</span><h3>{selectedGroup.sourceCount} source{selectedGroup.sourceCount === 1 ? "" : "s"}</h3><p>{selectedGroup.count} attempts · {readableScenario(selectedGroup.scenario)}</p></div><button type="button" onClick={() => onSelectGroup(null)} aria-label="Close source details"><X size={16} /></button></header><div className="mapSourceList">{sources.map((source) => <article key={source.ip}><div><strong>{source.ip}</strong><span>{source.asn || "ASN / provider unavailable"}</span><small>{source.scenarios.join(" · ")}</small></div><button type="button" onClick={() => onInvestigate(source.ip)}>Investigate IP <ArrowUpRight size={14} /></button></article>)}</div></aside>}
+          {selectedGroup && <aside className="mapSourcePanel"><header><div><span>{selectedGroup.country || t("Unknown")}</span><h3>{tp("{count} source", "{count} sources", selectedGroup.sourceCount)}</h3><p>{t("{count} attempts", { count: selectedGroup.count })} · {readableScenario(selectedGroup.scenario)}</p></div><button type="button" onClick={() => onSelectGroup(null)} aria-label={t("Close source details")}><X size={16} /></button></header><div className="mapSourceList">{sources.map((source) => <article key={source.ip}><div><strong>{source.ip}</strong><span>{source.asn || t("ASN / provider unavailable")}</span><small>{source.scenarios.join(" · ")}</small></div><button type="button" onClick={() => onInvestigate(source.ip)}>{t("Investigate IP")} <ArrowUpRight size={14} /></button></article>)}</div></aside>}
         </div>
       </section>
     </div>

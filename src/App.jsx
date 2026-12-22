@@ -23,6 +23,7 @@ import { IpDetailModal } from "./components/IpDetailModal.jsx";
 import { LazyModal } from "./components/ModalBoundary.jsx";
 import { MapPlaceholder } from "./map/MapPlaceholder.jsx";
 import { AgeLegend } from "./components/AgeLegend.jsx";
+import { t } from "./i18n/index.js";
 
 // Heavy or rarely opened parts load on demand: the world map (d3 + country shapes),
 // the settings modal (also draws the map) and the changelog (bundled CHANGELOG.md).
@@ -184,7 +185,7 @@ export function App() {
   }, [loadData, view]);
 
   return (
-    <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
+    <main className={`appShell theme${theme === "light" ? t("Light") : t("Dark")}`}>
       <Sidebar data={sidebarData} totals={sidebarData?.totals || totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} bouncers={bouncers} />
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
@@ -213,7 +214,7 @@ export function App() {
             <LiveFilterBar filters={filters} setFilters={setFilters} options={filterOptions} resultCount={filteredAttacks.length} totalCount={attacks.length} honeypotMode={honeypotMode} setHoneypotMode={setHoneypotMode} showHoneypot={hasHoneypot || honeypotMode !== "show"} />
             <div className="liveMapStack">
               <Suspense fallback={<MapPlaceholder />}><WorldMap attacks={filteredMapAttacks} home={homeOverride || data?.home} initialLoading={loading && !data} onExpand={() => { setSelectedMapGroup(null); setMapExpanded(true); }} /></Suspense>
-              <ActivityTrend attacks={filteredAttacks} onSelectBucket={(bucket) => setEventDrilldown({ title: `Attack activity · ${bucket.label}`, subtitle: `${bucket.count} attempts in this time segment`, attacks: bucket.attacks })} />
+              <ActivityTrend attacks={filteredAttacks} onSelectBucket={(bucket) => setEventDrilldown({ title: t("Attack activity · {label}", { label: bucket.label }), subtitle: t("{count} attempts in this time segment", { count: bucket.count }), attacks: bucket.attacks })} />
               <AgeLegend showHoneypot={hasHoneypot && !honeypotHiddenOnMap(honeypotMode)} />
             </div>
             <EventTable attacks={filteredAttacks} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} endedBans={data?.endedBans} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent} />

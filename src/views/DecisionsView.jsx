@@ -11,6 +11,7 @@ import { formatRelativeTime, isIpv4 } from "../lib/format.js";
 import { SavedSearchesMenu, useSavedSearches } from "../components/SavedSearches.jsx";
 import { addRecentSearch } from "../lib/savedSearches.js";
 import { saveBlob, todayStamp } from "../lib/download.js";
+import { t } from "../i18n/index.js";
 
 // CrowdSec reports the scope as "Ip"; show it as "IP". Other scopes (Range, Country, ...) stay as reported.
 function formatScope(scope) {
@@ -19,12 +20,12 @@ function formatScope(scope) {
 }
 
 const DECISION_COLUMNS = [
-  { key: "value", label: "Value" },
-  { key: "scope", label: "Scope" },
-  { key: "country", label: "Country" },
-  { key: "scenario", label: "Scenario / blocklist" },
-  { key: "origin", label: "Origin" },
-  { key: "duration", label: "Duration / until" },
+  { key: "value", label: t("Value") },
+  { key: "scope", label: t("Scope") },
+  { key: "country", label: t("Country") },
+  { key: "scenario", label: t("Scenario / blocklist") },
+  { key: "origin", label: t("Origin") },
+  { key: "duration", label: t("Duration / until") },
 ];
 
 function readStoredDecisionsFilter() {
@@ -48,7 +49,7 @@ function readStoredDecisionsLimit() {
   }
 }
 
-const BAN_DURATION_OPTIONS = [["15m", "15 minutes"], ["1h", "1 hour"], ["4h", "4 hours"], ["24h", "24 hours"], ["7d", "7 days"]];
+const BAN_DURATION_OPTIONS = [["15m", t("15 minutes")], ["1h", t("1 hour")], ["4h", t("4 hours")], ["24h", t("24 hours")], ["7d", t("7 days")]];
 
 // Manual ban: IP, duration and reason, then a confirmation. The server refuses protected addresses.
 function BanIpForm({ demo, onDone }) {
@@ -66,7 +67,7 @@ function BanIpForm({ demo, onDone }) {
       const response = await actionFetch("/api/actions/ban", { body: { ip: ip.trim(), duration, reason: reason.trim() } });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-      setResult({ ok: true, text: `${ip.trim()} banned for ${BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1] || duration}.` });
+      setResult({ ok: true, text: t("{ip} banned for {duration}.", { ip: ip.trim(), duration: BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1] || duration }) });
       setIp("");
       setReason("");
       onDone();
@@ -81,21 +82,20 @@ function BanIpForm({ demo, onDone }) {
   return (
     <div className="banIpPanel">
       <form className="whitelistAddForm" onSubmit={(event) => { event.preventDefault(); if (ip.trim()) setConfirming(true); }}>
-        <input value={ip} onChange={(event) => { setIp(event.target.value); setConfirming(false); }} placeholder="IP address to ban, e.g. 203.0.113.7" aria-label="IP address to ban" spellCheck="false" />
-        <select value={duration} onChange={(event) => setDuration(event.target.value)} aria-label="Ban duration">
+        <input value={ip} onChange={(event) => { setIp(event.target.value); setConfirming(false); }} placeholder={t("IP address to ban, e.g. 203.0.113.7")} aria-label={t("IP address to ban")} spellCheck="false" />
+        <select value={duration} onChange={(event) => setDuration(event.target.value)} aria-label={t("Ban duration")}>
           {BAN_DURATION_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
-        <input value={reason} maxLength={120} onChange={(event) => setReason(event.target.value)} placeholder="Reason (optional)" aria-label="Ban reason" />
-        {!confirming && <button type="submit" disabled={busy || !ip.trim()}>Ban IP</button>}
+        <input value={reason} maxLength={120} onChange={(event) => setReason(event.target.value)} placeholder={t("Reason (optional)")} aria-label={t("Ban reason")} />
+        {!confirming && <button type="submit" disabled={busy || !ip.trim()}>{t("Ban IP")}</button>}
         {confirming && (
-          <span className="whitelistConfirm">
-            Ban {ip.trim()} for {BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1]}?
-            <button type="button" disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
-            <button type="button" className="danger" disabled={busy} onClick={submit}>{busy ? "Banning…" : "Confirm"}</button>
+          <span className="whitelistConfirm">{t("Ban {ip} for {duration}?", { ip: ip.trim(), duration: BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1] })}
+            <button type="button" disabled={busy} onClick={() => setConfirming(false)}>{t("Cancel")}</button>
+            <button type="button" className="danger" disabled={busy} onClick={submit}>{busy ? t("Banning…") : t("Confirm")}</button>
           </span>
         )}
       </form>
-      {demo && <p className="whitelistDescription" role="note">Demo: banning is only simulated, nothing is sent to CrowdSec.</p>}
+      {demo && <p className="whitelistDescription" role="note">{t("Demo: banning is only simulated, nothing is sent to CrowdSec.")}</p>}
       {result && <p className={`eventActionResult ${result.ok ? "ok" : "error"}`} role="status">{result.text}</p>}
     </div>
   );
@@ -242,12 +242,12 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
   // Cells of a flat decision row.
   const flatCell = (key, item) => {
     switch (key) {
-      case "value": return <td><strong>{item.ip || item.value || "unknown"}</strong></td>;
+      case "value": return <td><strong>{item.ip || item.value || t("unknown")}</strong></td>;
       case "scope": return <td>{formatScope(item.scope)}</td>;
       case "country": return <td>{item.country || "??"}</td>;
       case "scenario": return <td title={item.scenario}><ScenarioLink value={item.scenario} /></td>;
-      case "origin": return <td>{item.origin === "honeypot" ? <span className="originChip honeypot">honeypot</span> : item.origin || "unknown"}</td>;
-      default: return <td title={item.until}>{item.duration || item.until || "active"}</td>;
+      case "origin": return <td>{item.origin === "honeypot" ? <span className="originChip honeypot">{t("honeypot")}</span> : item.origin || t("unknown")}</td>;
+      default: return <td title={item.until}>{item.duration || item.until || t("active")}</td>;
     }
   };
 
@@ -256,9 +256,9 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
     switch (key) {
       case "value": return (
         <td>
-          <strong>{item.ip || item.value || "unknown"}</strong>
+          <strong>{item.ip || item.value || t("unknown")}</strong>
           {multiple && (
-            <button type="button" className="decisionExpand" aria-expanded={open} aria-label={`${open ? "Collapse" : "Expand"} ${item.scenarioCount} scenarios of ${item.ip || item.value}`} onClick={(event) => { event.stopPropagation(); setExpanded((value) => ({ ...value, [item.key]: !open })); }}>
+            <button type="button" className="decisionExpand" aria-expanded={open} aria-label={open ? t("Collapse {count} scenarios of {ip}", { count: item.scenarioCount, ip: item.ip || item.value }) : t("Expand {count} scenarios of {ip}", { count: item.scenarioCount, ip: item.ip || item.value })} onClick={(event) => { event.stopPropagation(); setExpanded((value) => ({ ...value, [item.key]: !open })); }}>
               {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
             </button>
           )}
@@ -269,11 +269,11 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
       case "scenario": return multiple ? (
         <td title={item.decisions.map((entry) => entry.scenario).join("\n")}>
           <span className="decisionCount">{item.decisionCount} {item.decisionCount === 1 ? "scenario" : "scenarios"}</span>
-          {!open && matchedCount < item.decisions.length ? ` · ${matchedCount} matching` : ""}
+          {!open && matchedCount < item.decisions.length ? ` · ${t("{matchedCount} matching", { matchedCount })}` : ""}
         </td>
       ) : <td title={single.scenario}><ScenarioLink value={single.scenario} /></td>;
-      case "origin": return <td title={item.origins.join(", ")}>{item.origins.map((origin, index) => <Fragment key={origin}>{index > 0 && ", "}{origin === "honeypot" ? <span className="originChip honeypot">honeypot</span> : origin}</Fragment>)}</td>;
-      default: return <td title={multiple ? "Longest duration of this address" : single.until}>{multiple ? item.longestDuration || "active" : single.duration || single.until || "active"}</td>;
+      case "origin": return <td title={item.origins.join(", ")}>{item.origins.map((origin, index) => <Fragment key={origin}>{index > 0 && ", "}{origin === "honeypot" ? <span className="originChip honeypot">{t("honeypot")}</span> : origin}</Fragment>)}</td>;
+      default: return <td title={multiple ? t("Longest duration of this address") : single.until}>{multiple ? item.longestDuration || t("active") : single.duration || single.until || t("active")}</td>;
     }
   };
 
@@ -281,8 +281,8 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
   const childCell = (key, entry) => {
     switch (key) {
       case "scenario": return <td title={entry.scenario}><ScenarioLink value={entry.scenario} /></td>;
-      case "origin": return <td>{entry.origin || "unknown"}</td>;
-      case "duration": return <td title={entry.until}>{entry.duration || entry.until || "active"}</td>;
+      case "origin": return <td>{entry.origin || t("unknown")}</td>;
+      case "duration": return <td title={entry.until}>{entry.duration || entry.until || t("active")}</td>;
       default: return <td />;
     }
   };
@@ -297,44 +297,44 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
       <div className="decisionsControls">
         <form onSubmit={applySearch}>
           <Search size={16} />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search, e.g. origin=capi or scenario=/http-.*/i" title="Field filters: value, scope, country, scenario, origin, duration, until. Regex: /pattern/i" />
-          <button type="submit">Search</button>
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Search, e.g. origin=capi or scenario=/http-.*/i")} title={t("Field filters: value, scope, country, scenario, origin, duration, until. Regex: /pattern/i")} />
+          <button type="submit">{t("Search")}</button>
         </form>
         <div className={`decisionsTools${canBan ? " withBan" : ""}`}>
           <SavedSearchesMenu state={searches} update={updateSearches} current={{ query: appliedQuery, origin: originFilter }} onApply={applySavedSearch} />
-          <button type="button" className="exportToggle" title="Download all decisions of the current search as a JSON file" onClick={exportDecisions} disabled={!decisions}><Download size={16} /> Export</button>
-          {canBan && <button type="button" className="banIpToggle" aria-expanded={banOpen} onClick={() => setBanOpen((value) => !value)}><ShieldBan size={16} /> Ban IP</button>}
+          <button type="button" className="exportToggle" title={t("Download all decisions of the current search as a JSON file")} onClick={exportDecisions} disabled={!decisions}><Download size={16} /> {t("Export")}</button>
+          {canBan && <button type="button" className="banIpToggle" aria-expanded={banOpen} onClick={() => setBanOpen((value) => !value)}><ShieldBan size={16} /> {t("Ban IP")}</button>}
         </div>
       </div>
-      {exportError && <div className="warning">export: {exportError}</div>}
+      {exportError && <div className="warning">{t("export: {error}", { error: exportError })}</div>}
       {canBan && banOpen && <BanIpForm demo={demoMode} onDone={() => loadDecisions(true)} />}
       </div>
 
       <div className="decisionsSummary">
-        <Metric icon={<ShieldAlert />} label="All Decisions" value={decisions?.total || 0} />
-        <Metric icon={<Search />} label="Matching" value={decisions?.matched || 0} />
-        <Metric icon={<Globe2 />} label="Countries" value={decisions?.countries || 0} />
-        <Metric icon={<Crosshair />} label="Scenarios" value={decisions?.scenarios || 0} />
+        <Metric icon={<ShieldAlert />} label={t("All Decisions")} value={decisions?.total || 0} />
+        <Metric icon={<Search />} label={t("Matching")} value={decisions?.matched || 0} />
+        <Metric icon={<Globe2 />} label={t("Countries")} value={decisions?.countries || 0} />
+        <Metric icon={<Crosshair />} label={t("Scenarios")} value={decisions?.scenarios || 0} />
       </div>
 
       <DecisionBlockedIpSummary total={decisions?.uniqueBlockedIps || 0} origins={decisions?.blockedIpsByOrigin || []} activeOrigin={originFilter} onToggle={toggleOrigin} />
 
       <div className="decisionRankingStrip">
-        <DecisionRanks title="Top scenarios" items={decisions?.topScenarios || []} />
-        <DecisionRanks title="Top countries" items={decisions?.topCountries || []} />
-        <DecisionRanks title="Top origins" items={decisions?.topOrigins || []} />
+        <DecisionRanks title={t("Top scenarios")} items={decisions?.topScenarios || []} />
+        <DecisionRanks title={t("Top countries")} items={decisions?.topCountries || []} />
+        <DecisionRanks title={t("Top origins")} items={decisions?.topOrigins || []} />
       </div>
 
       <div className="decisionsTableWrap">
-        {error && <div className="warning">decisions: {error}</div>}
-        {!error && loading && !decisions && <div className="modalLoading">Loading CrowdSec enforcement decisions...</div>}
+        {error && <div className="warning">{t("decisions: {error}", { error })}</div>}
+        {!error && loading && !decisions && <div className="modalLoading">{t("Loading CrowdSec enforcement decisions...")}</div>}
         {!error && decisions && (
           <>
           <div className="columnMenuBar"><ColumnMenu columns={DECISION_COLUMNS} state={layout} /></div>
           <table className="decisionsTable">
             <thead><tr>{layout.visible.map((column) => (
               <th key={column.key} {...headerProps(column.key)}>{sortHeader(column.key, column.label)}{column.key === "value" && groups.length > 0 && (
-                <button type="button" className="decisionExpand decisionExpandAll" aria-label={allOpen ? "Collapse all addresses" : "Expand all addresses"} title={allOpen ? "Collapse all" : "Expand all"} onClick={toggleAll}>
+                <button type="button" className="decisionExpand decisionExpandAll" aria-label={allOpen ? t("Collapse all addresses") : t("Expand all addresses")} title={allOpen ? t("Collapse all") : t("Expand all")} onClick={toggleAll}>
                   {allOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                 </button>
               )}</th>
@@ -372,19 +372,19 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
 
       <footer className="decisionsPager">
         <label className="decisionsPagerLimit">
-          <span>IPs per page</span>
-          <select value={limit} onChange={handleLimitChange} disabled={loading} aria-label="IPs per page">
+          <span>{t("IPs per page")}</span>
+          <select value={limit} onChange={handleLimitChange} disabled={loading} aria-label={t("IPs per page")}>
             <option value={25}>25</option>
             <option value={50}>50</option>
             <option value={100}>100</option>
             <option value={200}>200</option>
           </select>
         </label>
-        <span>Cached {formatRelativeTime(decisions?.cachedAt)}</span>
+        <span>{t("Cached {time}", { time: formatRelativeTime(decisions?.cachedAt) })}</span>
         <div>
-          <button type="button" disabled={offset === 0 || loading} onClick={() => setOffset((value) => Math.max(0, value - limit))}>Previous</button>
-          <strong>{decisions?.offset !== undefined ? decisions.offset + 1 : offset + 1}–{Math.min((decisions?.offset ?? offset) + limit, decisions?.groupCount || 0)} of {decisions?.groupCount || 0}</strong>
-          <button type="button" disabled={decisions?.nextOffset == null || loading} onClick={() => setOffset(decisions.nextOffset)}>Next</button>
+          <button type="button" disabled={offset === 0 || loading} onClick={() => setOffset((value) => Math.max(0, value - limit))}>{t("Previous")}</button>
+          <strong>{decisions?.offset !== undefined ? decisions.offset + 1 : offset + 1}–{Math.min((decisions?.offset ?? offset) + limit, decisions?.groupCount || 0)} {t("of {total}", { total: decisions?.groupCount || 0 })}</strong>
+          <button type="button" disabled={decisions?.nextOffset == null || loading} onClick={() => setOffset(decisions.nextOffset)}>{t("Next")}</button>
         </div>
       </footer>
     </section>
@@ -393,15 +393,15 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
 
 function DecisionBlockedIpSummary({ total, origins, activeOrigin, onToggle }) {
   return (
-    <section className="decisionBlockedIpSummary" aria-label="Blocked IP address summary">
-      <Metric icon={<ShieldAlert />} label="Blocked IP addresses" value={total} />
-      <div className="decisionBlockedIpOrigins" aria-label="Blocked IP addresses by decision origin">
+    <section className="decisionBlockedIpSummary" aria-label={t("Blocked IP address summary")}>
+      <Metric icon={<ShieldAlert />} label={t("Blocked IP addresses")} value={total} />
+      <div className="decisionBlockedIpOrigins" aria-label={t("Blocked IP addresses by decision origin")}>
         {origins.map((origin) => (
-          <button type="button" className={`decisionOrigin decisionOrigin--${origin.key}${activeOrigin === origin.key ? " active" : ""}`} key={origin.key} aria-pressed={activeOrigin === origin.key} title={activeOrigin === origin.key ? "Click to clear the origin filter" : `Show only ${origin.label} decisions`} onClick={() => onToggle(origin.key)}>
+          <button type="button" className={`decisionOrigin decisionOrigin--${origin.key}${activeOrigin === origin.key ? " active" : ""}`} key={origin.key} aria-pressed={activeOrigin === origin.key} title={activeOrigin === origin.key ? t("Click to clear the origin filter") : t("Show only {label} decisions", { label: origin.label })} onClick={() => onToggle(origin.key)}>
             <span>{origin.label}</span><strong>{origin.count}</strong>
           </button>
         ))}
-        {!origins.length && <span className="decisionOriginEmpty">No IP decisions</span>}
+        {!origins.length && <span className="decisionOriginEmpty">{t("No IP decisions")}</span>}
       </div>
     </section>
   );
@@ -409,6 +409,6 @@ function DecisionBlockedIpSummary({ total, origins, activeOrigin, onToggle }) {
 
 function DecisionRanks({ title, items }) {
   return (
-    <div><strong>{title}</strong><span>{items.slice(0, 5).map((item) => `${item.label} ${item.count}`).join(" · ") || "No data"}</span></div>
+    <div><strong>{title}</strong><span>{items.slice(0, 5).map((item) => `${item.label} ${item.count}`).join(" · ") || t("No data")}</span></div>
   );
 }

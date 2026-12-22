@@ -4,6 +4,7 @@ import { EMPTY_RANK_ITEMS, RANK_MODES, RANK_MODE_STORAGE_PREFIX } from "../lib/c
 import { groupCounts } from "../lib/events.js";
 import { readStoredRankMode } from "../lib/storage.js";
 import { formatRelativeTime } from "../lib/format.js";
+import { t } from "../i18n/index.js";
 
 const METRIC_PAGE_SIZE = 50;
 
@@ -15,7 +16,7 @@ export function Metric({ icon, label, value, onClick }) {
       <strong>{value}</strong>
     </>
   );
-  return onClick ? <button type="button" className="metric metricButton" onClick={onClick} title={`Open ${label}`}>{content}</button> : <div className="metric">{content}</div>;
+  return onClick ? <button type="button" className="metric metricButton" onClick={onClick} title={t("Open {label}", { label })}>{content}</button> : <div className="metric">{content}</div>;
 }
 
 export function MetricDrilldownModal({ data, initialMode, onClose, onSelectIp }) {
@@ -62,29 +63,29 @@ export function MetricDrilldownModal({ data, initialMode, onClose, onSelectIp })
     <div className="modalBackdrop" role="presentation" onClick={onClose}>
       <section className="ipModal metricModal" role="dialog" aria-modal="true" aria-labelledby="metric-detail-title" onClick={(event) => event.stopPropagation()}>
         <header className="modalHeader">
-          <div><h3 id="metric-detail-title">Live security details</h3><p>{rows.length} matching entries · {data?.source || "unknown"}</p></div>
-          <button type="button" onClick={onClose} title="Close" aria-label="Close"><X size={18} /></button>
+          <div><h3 id="metric-detail-title">{t("Live security details")}</h3><p>{t("{count} matching entries · {source}", { count: rows.length, source: data?.source || t("unknown") })}</p></div>
+          <button type="button" onClick={onClose} title={t("Close")} aria-label={t("Close")}><X size={18} /></button>
         </header>
         <div className="metricModalToolbar">
-          <div className="segmented wide" role="group" aria-label="Metric detail mode">
-            {[['bans', 'Active Bans'], ['alerts', 'Current Alerts'], ['countries', 'Countries'], ['scenarios', 'Scenarios']].map(([value, label]) => (
+          <div className="segmented wide" role="group" aria-label={t("Metric detail mode")}>
+            {[['bans', t("Active Bans")], ['alerts', t("Current Alerts")], ['countries', t("Countries")], ['scenarios', t("Scenarios")]].map(([value, label]) => (
               <button type="button" className={mode === value ? "active" : ""} key={value} onClick={() => { setMode(value); setAlertFilter(null); }}>{label}</button>
             ))}
           </div>
-          <label className="metricSearch"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search IP, country or scenario" /></label>
+          <label className="metricSearch"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Search IP, country or scenario")} /></label>
         </div>
         {alertFilter && <button type="button" className="filterChip" onClick={() => setAlertFilter(null)}>{alertFilter.value} <X size={13} /></button>}
         <div className="metricResultList">
           {visibleRows.map((item, index) => {
             if (mode === "countries" || mode === "scenarios") {
-              return <button type="button" className="metricResultRow groupResult" key={item.label} onClick={() => openGroup(mode === "countries" ? "country" : "scenario", item.label)}><strong>{item.label || "unknown"}</strong><span>{item.count} log events</span></button>;
+              return <button type="button" className="metricResultRow groupResult" key={item.label} onClick={() => openGroup(mode === "countries" ? "country" : "scenario", item.label)}><strong>{item.label || "unknown"}</strong><span>{item.count} {t("log events")}</span></button>;
             }
             const ip = item.ip || item.value || "";
-            return <button type="button" className="metricResultRow" key={`${item.id || ip}-${index}`} onClick={() => ip && onSelectIp(ip)} disabled={!ip}><time>{formatRelativeTime(item.createdAt)}</time><strong>{ip || "No IP"}</strong><span>{item.country || "??"}</span><span title={item.scenario}>{item.scenario || "unknown"}</span>{mode === "bans" ? <em>{item.duration || "active"}</em> : <em>{item.count || 1} events</em>}</button>;
+            return <button type="button" className="metricResultRow" key={`${item.id || ip}-${index}`} onClick={() => ip && onSelectIp(ip)} disabled={!ip}><time>{formatRelativeTime(item.createdAt)}</time><strong>{ip || t("No IP")}</strong><span>{item.country || "??"}</span><span title={item.scenario}>{item.scenario || "unknown"}</span>{mode === "bans" ? <em>{item.duration || "active"}</em> : <em>{t("{count} events", { count: item.count || 1 })}</em>}</button>;
           })}
-          {visibleRows.length === 0 && <p className="metricEmpty">No matching entries.</p>}
+          {visibleRows.length === 0 && <p className="metricEmpty">{t("No matching entries.")}</p>}
         </div>
-        <footer className="metricPager"><button type="button" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Previous</button><span>Page {page + 1} / {pageCount}</span><button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage((value) => value + 1)}>Next</button></footer>
+        <footer className="metricPager"><button type="button" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>{t("Previous")}</button><span>{t("Page {page} / {pages}", { page: page + 1, pages: pageCount })}</span><button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage((value) => value + 1)}>{t("Next")}</button></footer>
       </section>
     </div>
   );
@@ -147,7 +148,7 @@ export function Panel({ rankings, initialMode, storageKey, wide = false }) {
   return (
     <section className={wide ? "panel panelWide" : "panel"} ref={panelRef}>
       <div className="panelHeader" ref={headerRef}>
-        <div className="rankSwitch" role="group" aria-label="Ranking mode">
+        <div className="rankSwitch" role="group" aria-label={t("Ranking mode")}>
           {RANK_MODES.map(([value, label]) => (
             <button
               type="button"
@@ -161,12 +162,12 @@ export function Panel({ rankings, initialMode, storageKey, wide = false }) {
         </div>
       </div>
       <div className="rankList">
-        {items.length === 0 && <p className="empty">No data yet</p>}
+        {items.length === 0 && <p className="empty">{t("No data yet")}</p>}
         {visibleItems.map((item) => (
           <div className={isBanMode ? "rankRow banRow" : "rankRow"} key={item.label}>
             <span title={item.label}>{item.label}</span>
             {isBanMode ? (
-              <em title={item.detail || item.meta || ""}>{item.meta || item.detail || "active"}</em>
+              <em title={item.detail || item.meta || ""}>{item.meta || item.detail || t("active")}</em>
             ) : (
               <>
                 <div className="bar"><i style={{ width: `${Math.max(8, (item.count / max) * 100)}%` }} /></div>
@@ -181,7 +182,7 @@ export function Panel({ rankings, initialMode, storageKey, wide = false }) {
           <div className={isBanMode ? "rankRow banRow" : "rankRow"} key={`${item.label}-measure`}>
             <span>{item.label}</span>
             {isBanMode ? (
-              <em>{item.meta || item.detail || "active"}</em>
+              <em>{item.meta || item.detail || t("active")}</em>
             ) : (
               <>
                 <div className="bar"><i style={{ width: `${Math.max(8, (item.count / max) * 100)}%` }} /></div>

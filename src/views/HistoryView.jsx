@@ -7,19 +7,20 @@ import { HistoryTrends } from "../components/HistoryTrends.jsx";
 import { IpDetailModal } from "../components/IpDetailModal.jsx";
 import { ColumnMenu, useColumnDrag, useTableColumns } from "../lib/tableColumns.jsx";
 import { formatRelativeTime, getHistoryGroupLabel, isIpv4 } from "../lib/format.js";
+import { t } from "../i18n/index.js";
 
 const HISTORY_DAYS_OPTIONS = [7, 30, 90];
 
 const HISTORY_SORT_STORAGE_KEY = "crowdsec-map.historySort";
 
 const HISTORY_SORT_COLUMNS = [
-  { key: "label", label: "Group", type: "text", value: (item) => item.label },
-  { key: "daysSeen", label: "Days", type: "number", value: (item) => item.daysSeen },
-  { key: "alerts", label: "Log events", type: "number", value: (item) => item.alerts },
+  { key: "label", label: t("Group"), type: "text", value: (item) => item.label },
+  { key: "daysSeen", label: t("Days"), type: "number", value: (item) => item.daysSeen },
+  { key: "alerts", label: t("Log events"), type: "number", value: (item) => item.alerts },
   { key: "ipCount", label: "IPs", type: "number", value: (item) => item.ipCount },
-  { key: "lastSeen", label: "Last seen", type: "time", value: (item) => item.lastSeen },
-  { key: "topScenario", label: "Top scenario", type: "text", value: (item) => item.topScenario },
-  { key: "topCountry", label: "Country", type: "text", value: (item) => item.topCountry },
+  { key: "lastSeen", label: t("Last seen"), type: "time", value: (item) => item.lastSeen },
+  { key: "topScenario", label: t("Top scenario"), type: "text", value: (item) => item.topScenario },
+  { key: "topCountry", label: t("Country"), type: "text", value: (item) => item.topCountry },
 ];
 
 function HistoryCells({ column, item, days, maxAlerts }) {
@@ -79,7 +80,7 @@ export function HistoryView() {
   return (
     <section className={`historyView${mode === "trends" ? " trendsMode" : ""}`}>
       <div className="historyControls">
-        <div className="segmented" role="group" aria-label="History time range">
+        <div className="segmented" role="group" aria-label={t("History time range")}>
           {HISTORY_DAYS_OPTIONS.map((value) => (
             <button
               type="button"
@@ -91,13 +92,13 @@ export function HistoryView() {
             </button>
           ))}
         </div>
-        <div className="segmented" role="group" aria-label="History mode">
-          <button type="button" className={mode === "recurring" ? "active" : ""} onClick={() => setMode("recurring")}>Recurring</button>
-          <button type="button" className={mode === "trends" ? "active" : ""} onClick={() => setMode("trends")}>Trends</button>
+        <div className="segmented" role="group" aria-label={t("History mode")}>
+          <button type="button" className={mode === "recurring" ? "active" : ""} onClick={() => setMode("recurring")}>{t("Recurring")}</button>
+          <button type="button" className={mode === "trends" ? "active" : ""} onClick={() => setMode("trends")}>{t("Trends")}</button>
         </div>
         {mode === "recurring" && (
           <>
-            <div className="segmented wide" role="group" aria-label="History grouping">
+            <div className="segmented wide" role="group" aria-label={t("History grouping")}>
               {HISTORY_GROUP_OPTIONS.map(([value, label]) => (
                 <button
                   type="button"
@@ -109,7 +110,7 @@ export function HistoryView() {
                 </button>
               ))}
             </div>
-            <button type="button" className="historyRefresh" onClick={loadHistory} disabled={loading} title="Refresh history">
+            <button type="button" className="historyRefresh" onClick={loadHistory} disabled={loading} title={t("Refresh history")}>
               <RefreshCcw size={16} className={loading ? "spin" : ""} />
             </button>
           </>
@@ -120,19 +121,19 @@ export function HistoryView() {
         <>
 
       <div className="historySummary">
-        <Metric icon={<BarChart3 />} label="Groups" value={history?.items?.length || 0} />
-        <Metric icon={<Activity />} label="Recorded Alerts" value={history?.matchedEvents || 0} />
-        <Metric icon={<Timer />} label="Window" value={`${history?.days || days}d`} />
+        <Metric icon={<BarChart3 />} label={t("Groups")} value={history?.items?.length || 0} />
+        <Metric icon={<Activity />} label={t("Recorded Alerts")} value={history?.matchedEvents || 0} />
+        <Metric icon={<Timer />} label={t("Window")} value={`${history?.days || days}d`} />
       </div>
 
-      <p className="historySourceNote">Recorded locally by CrowdSec Map. This archive can include alerts that CrowdSec no longer retains.</p>
+      <p className="historySourceNote">{t("Recorded locally by CrowdSec Map. This archive can include alerts that CrowdSec no longer retains.")}</p>
 
       <div className="historyTableWrap">
         {error && <div className="warning">{error}</div>}
         {!error && history?.items?.length === 0 && (
           <div className="historyEmpty">
-            <strong>No history yet</strong>
-            <span>History starts filling when live data is refreshed.</span>
+            <strong>{t("No history yet")}</strong>
+            <span>{t("History starts filling when live data is refreshed.")}</span>
           </div>
         )}
         {history?.items?.length > 0 && (
@@ -250,26 +251,26 @@ function GroupDetailModal({ group, days, onClose, onSelectIp }) {
         <header className="modalHeader">
           <div>
             <h3 id="group-detail-title">{group.label}</h3>
-            <p>{getHistoryGroupLabel(group.groupBy)} · {days}d window · select an IP for cscli details</p>
+            <p>{getHistoryGroupLabel(group.groupBy)} · {t("{days}d window · select an IP for cscli details", { days })}</p>
           </div>
-          <button type="button" onClick={onClose} title="Close" aria-label="Close">
+          <button type="button" onClick={onClose} title={t("Close")} aria-label={t("Close")}>
             <X size={18} />
           </button>
         </header>
 
         {error && <div className="warning">{error}</div>}
-        {loading && <div className="modalLoading">Loading group IPs...</div>}
+        {loading && <div className="modalLoading">{t("Loading group IPs...")}</div>}
         {!loading && detail && (
           <>
             <div className="ipSummaryGrid">
-              <Metric icon={<BarChart3 />} label="IPs" value={detail.items.length || 0} />
-              <Metric icon={<Activity />} label="Recorded Alerts" value={detail.matchedEvents || 0} />
-              <Metric icon={<Timer />} label="Window" value={`${detail.days}d`} />
+              <Metric icon={<BarChart3 />} label={t("IPs")} value={detail.items.length || 0} />
+              <Metric icon={<Activity />} label={t("Recorded Alerts")} value={detail.matchedEvents || 0} />
+              <Metric icon={<Timer />} label={t("Window")} value={`${detail.days}d`} />
             </div>
 
             <div className="groupIpList">
               {detail.items.length === 0 ? (
-                <p>No IPs found in the selected window.</p>
+                <p>{t("No IPs found in the selected window.")}</p>
               ) : (
                 detail.items.map((item) => (
                   <button type="button" className="groupIpRow" key={item.ip} onClick={() => onSelectIp(item.ip)}>
@@ -277,8 +278,8 @@ function GroupDetailModal({ group, days, onClose, onSelectIp }) {
                       <strong>{item.ip}</strong>
                       <i style={{ width: `${Math.max(4, (item.alerts / maxAlerts) * 100)}%` }} />
                     </span>
-                    <em>{item.alerts} log events</em>
-                    <small>{item.daysSeen}/{detail.days} days</small>
+                    <em>{t("{count} log events", { count: item.alerts })}</em>
+                    <small>{t("{seen}/{days} days", { seen: item.daysSeen, days: detail.days })}</small>
                     <small title={item.topScenario}>{item.topScenario}</small>
                     <small>{item.topCountry}</small>
                   </button>

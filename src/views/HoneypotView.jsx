@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Activity, KeyRound, RefreshCcw, TerminalSquare, UserRoundSearch } from "lucide-react";
 import { Metric } from "../components/Metrics.jsx";
 import { formatRelativeTime } from "../lib/format.js";
+import { t } from "../i18n/index.js";
 
 const DAYS_OPTIONS = [1, 7, 30, 90];
 
@@ -15,7 +16,7 @@ function TopList({ title, items, empty }) {
           {items.map((item) => (
             <li key={item.value}>
               <span className="honeypotValue" title={item.value}>{item.value}</span>
-              <span className="honeypotCount" title={`${item.ips} IPs`}>{item.count}</span>
+              <span className="honeypotCount" title={t("{ips} IPs", { ips: item.ips })}>{item.count}</span>
               <i style={{ width: `${Math.max(3, (item.count / max) * 100)}%` }} />
             </li>
           ))}
@@ -58,12 +59,12 @@ export function HoneypotView({ refreshSignal, onSelectIp }) {
   return (
     <section className="historyView honeypotView">
       <div className="historyControls">
-        <div className="segmented" role="group" aria-label="Honeypot time range">
+        <div className="segmented" role="group" aria-label={t("Honeypot time range")}>
           {DAYS_OPTIONS.map((value) => (
             <button type="button" className={days === value ? "active" : ""} key={value} onClick={() => setDays(value)}>{value}d</button>
           ))}
         </div>
-        <button type="button" className="historyRefresh" onClick={load} disabled={loading} title="Refresh honeypot sessions">
+        <button type="button" className="historyRefresh" onClick={load} disabled={loading} title={t("Refresh honeypot sessions")}>
           <RefreshCcw size={16} className={loading ? "spin" : ""} />
         </button>
       </div>
@@ -72,38 +73,38 @@ export function HoneypotView({ refreshSignal, onSelectIp }) {
 
       {data && !data.enabled && (
         <div className="historyEmpty">
-          <strong>Honeypot sessions are off</strong>
-          <span>Mount the Cowrie log folder read-only into the container and set HONEYPOT_LOG_DIR. See docs/honeypot.md.</span>
+          <strong>{t("Honeypot sessions are off")}</strong>
+          <span>{t("Mount the Cowrie log folder read-only into the container and set HONEYPOT_LOG_DIR. See docs/honeypot.md.")}</span>
         </div>
       )}
 
       {data?.enabled && (
         <>
-          {data.error && <div className="warning">Could not read the honeypot logs: {data.error}</div>}
+          {data.error && <div className="warning">{t("Could not read the honeypot logs: {error}", { error: data.error })}</div>}
           <div className="historySummary honeypotSummary">
-            <Metric icon={<UserRoundSearch />} label="Sessions" value={data.totals.sessions} />
-            <Metric icon={<Activity />} label="Attacker IPs" value={data.totals.ips} />
-            <Metric icon={<KeyRound />} label="Logins tried" value={`${data.totals.logins} (${data.totals.successes} ok)`} />
-            <Metric icon={<TerminalSquare />} label="Commands" value={data.totals.commands} />
+            <Metric icon={<UserRoundSearch />} label={t("Sessions")} value={data.totals.sessions} />
+            <Metric icon={<Activity />} label={t("Attacker IPs")} value={data.totals.ips} />
+            <Metric icon={<KeyRound />} label={t("Logins tried")} value={`${data.totals.logins} (${data.totals.successes} ok)`} />
+            <Metric icon={<TerminalSquare />} label={t("Commands")} value={data.totals.commands} />
           </div>
 
           <div className="honeypotTopGrid">
-            <TopList title="Top passwords" items={data.topPasswords} empty="No login attempts yet." />
-            <TopList title="Top usernames" items={data.topUsernames} empty="No login attempts yet." />
-            <TopList title="Top commands" items={data.topCommands} empty="No commands yet." />
-            <TopList title="SSH clients" items={data.topClients} empty="No client versions yet." />
+            <TopList title={t("Top passwords")} items={data.topPasswords} empty={t("No login attempts yet.")} />
+            <TopList title={t("Top usernames")} items={data.topUsernames} empty={t("No login attempts yet.")} />
+            <TopList title={t("Top commands")} items={data.topCommands} empty={t("No commands yet.")} />
+            <TopList title={t("SSH clients")} items={data.topClients} empty={t("No client versions yet.")} />
           </div>
-          {data.topDownloads?.length > 0 && <TopList title="Download attempts (never fetched)" items={data.topDownloads} empty="" />}
+          {data.topDownloads?.length > 0 && <TopList title={t("Download attempts (never fetched)")} items={data.topDownloads} empty="" />}
 
-          <p className="historySourceNote">Everything shown here was typed by attackers. It is displayed as plain text and never executed. Kept for {Math.round(data.retentionDays || 90)} days.</p>
+          <p className="historySourceNote">{t("Everything shown here was typed by attackers. It is displayed as plain text and never executed. Kept for {days} days.", { days: Math.round(data.retentionDays || 90) })}</p>
 
           <div className="historyTableWrap">
             {data.sessions.length === 0 ? (
-              <div className="historyEmpty"><strong>No sessions in this window</strong><span>Sessions appear once the honeypot sees contact.</span></div>
+              <div className="historyEmpty"><strong>{t("No sessions in this window")}</strong><span>{t("Sessions appear once the honeypot sees contact.")}</span></div>
             ) : (
               <table className="historyTable">
                 <thead>
-                  <tr><th>Started</th><th>IP</th><th>Country</th><th>Logins</th><th>Commands</th><th>Duration</th><th>Client</th></tr>
+                  <tr><th>{t("Started")}</th><th>{t("IP")}</th><th>{t("Country")}</th><th>{t("Logins")}</th><th>{t("Commands")}</th><th>{t("Duration")}</th><th>{t("Client")}</th></tr>
                 </thead>
                 <tbody>
                   {data.sessions.map((session) => (
@@ -138,12 +139,12 @@ function HoneypotRow({ session, open, onToggle, onSelectIp }) {
         <tr className="honeypotDetail">
           <td colSpan={7}>
             {session.credentials.length > 0 && (
-              <div><strong>Logins</strong><pre>{session.credentials.map((item) => `${item.success ? "OK  " : "fail"} ${item.username} / ${item.password}`).join("\n")}</pre></div>
+              <div><strong>{t("Logins")}</strong><pre>{session.credentials.map((item) => `${item.success ? "OK  " : "fail"} ${item.username} / ${item.password}`).join("\n")}</pre></div>
             )}
             {session.commands.length > 0 && (
-              <div><strong>Commands</strong><pre>{session.commands.join("\n")}</pre></div>
+              <div><strong>{t("Commands")}</strong><pre>{session.commands.join("\n")}</pre></div>
             )}
-            {!session.credentials.length && !session.commands.length && <span>No logins or commands in this session.</span>}
+            {!session.credentials.length && !session.commands.length && <span>{t("No logins or commands in this session.")}</span>}
           </td>
         </tr>
       )}

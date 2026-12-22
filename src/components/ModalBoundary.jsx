@@ -1,4 +1,5 @@
 import { Component, Suspense } from "react";
+import { t } from "../i18n/index.js";
 
 // Shown while a lazy modal chunk loads, and when loading it fails (for example a stale
 // tab after an update). Without it the user sees a dark, empty overlay.
@@ -18,8 +19,7 @@ class LoadErrorBoundary extends Component {
   render() {
     if (this.state.failed) {
       return (
-        <ModalNotice onClose={this.props.onClose}>
-          Could not load this dialog. <button type="button" onClick={() => window.location.reload()}>Reload page</button>
+        <ModalNotice onClose={this.props.onClose}>{t("Could not load this dialog.")} <button type="button" onClick={() => window.location.reload()}>{t("Reload page")}</button>
         </ModalNotice>
       );
     }
@@ -30,7 +30,7 @@ class LoadErrorBoundary extends Component {
 export function LazyModal({ onClose, children }) {
   return (
     <LoadErrorBoundary onClose={onClose}>
-      <Suspense fallback={<ModalNotice onClose={onClose}>Loading...</ModalNotice>}>{children}</Suspense>
+      <Suspense fallback={<ModalNotice onClose={onClose}>{t("Loading...")}</ModalNotice>}>{children}</Suspense>
     </LoadErrorBoundary>
   );
 }

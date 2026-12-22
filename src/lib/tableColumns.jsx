@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Columns3, RotateCcw } from "lucide-react";
 import { COLUMN_STORAGE_PREFIX, isDefaultColumnPrefs, moveColumn, parseColumnPrefs, toggleColumn, visibleColumnKeys } from "./columnPrefs.js";
+import { t } from "../i18n/index.js";
 
 // Column order and visibility of one table, saved in localStorage (and therefore part of the backup).
 export function useTableColumns(name, columns) {
@@ -86,12 +87,12 @@ export function ColumnMenu({ columns, state }) {
   const visibleCount = prefs.order.length - prefs.hidden.length;
   return (
     <div className="columnMenu" ref={ref}>
-      <button type="button" className="columnMenuButton" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((value) => !value)} title="Show, hide and reorder columns">
-        <Columns3 size={15} /><span>Columns</span>
+      <button type="button" className="columnMenuButton" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((value) => !value)} title={t("Show, hide and reorder columns")}>
+        <Columns3 size={15} /><span>{t("Columns")}</span>
       </button>
       {open && (
-        <div className="columnMenuPopover" role="group" aria-label="Table columns">
-          <p className="columnMenuHint">Drag the table headers to reorder.</p>
+        <div className="columnMenuPopover" role="group" aria-label={t("Table columns")}>
+          <p className="columnMenuHint">{t("Drag the table headers to reorder.")}</p>
           {prefs.order.map((key, index) => {
             const column = byKey.get(key) || columns.find((entry) => entry.key === key);
             const hidden = prefs.hidden.includes(key);
@@ -102,13 +103,13 @@ export function ColumnMenu({ columns, state }) {
                   <span>{column?.label || key}</span>
                 </label>
                 <span className="columnMenuMove">
-                  <button type="button" aria-label={`Move ${column?.label || key} left`} disabled={index === 0} onClick={() => move(key, prefs.order[index - 1])}><ArrowUp size={13} /></button>
-                  <button type="button" aria-label={`Move ${column?.label || key} right`} disabled={index === prefs.order.length - 1} onClick={() => move(key, prefs.order[index + 1])}><ArrowDown size={13} /></button>
+                  <button type="button" aria-label={t("Move {column} left", { column: column?.label || key })} disabled={index === 0} onClick={() => move(key, prefs.order[index - 1])}><ArrowUp size={13} /></button>
+                  <button type="button" aria-label={t("Move {column} right", { column: column?.label || key })} disabled={index === prefs.order.length - 1} onClick={() => move(key, prefs.order[index + 1])}><ArrowDown size={13} /></button>
                 </span>
               </div>
             );
           })}
-          <button type="button" className="columnMenuReset" disabled={isDefault} onClick={reset}><RotateCcw size={13} />Reset columns</button>
+          <button type="button" className="columnMenuReset" disabled={isDefault} onClick={reset}><RotateCcw size={13} />{t("Reset columns")}</button>
         </div>
       )}
     </div>

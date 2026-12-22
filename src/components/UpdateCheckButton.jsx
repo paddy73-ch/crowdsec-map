@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, RefreshCcw } from "lucide-react";
+import { t } from "../i18n/index.js";
 
 export function UpdateCheckButton({ className, updateStatus, checking, onCheck, size }) {
   const [justChecked, setJustChecked] = useState(false);
@@ -12,7 +13,7 @@ export function UpdateCheckButton({ className, updateStatus, checking, onCheck, 
     const timer = window.setTimeout(() => setJustChecked(false), 2500);
     return () => window.clearTimeout(timer);
   }, [checking]);
-  const label = checking ? "Checking for updates…" : "Check for updates";
+  const label = checking ? t("Checking for updates…") : t("Check for updates");
   const showCheck = justChecked && updateStatus?.state === "current";
   return (
     <button type="button" className={className} onClick={onCheck} disabled={checking} title={label} aria-label={label}>
