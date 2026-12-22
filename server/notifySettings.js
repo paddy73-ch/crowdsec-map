@@ -20,6 +20,18 @@ export const NOTIFY_KEYS = [
   "banNotifyDigest",
   "banNotifyDigestHour"
 ];
+// Settings > Settings, "Server settings": the other runtime settings, including the
+// retention times that an AI may not change (appOnly).
+export const APP_KEYS = [
+  "updateCheckEnabled",
+  "asnLookupEnabled",
+  "geoipUpdate",
+  "honeypotScenarios",
+  "honeypotStaleMinutes",
+  "historyRetentionDays",
+  "protectionRetentionDays",
+  "honeypotRetentionDays"
+];
 const SCENARIO_DAYS = 30;
 
 export const notifySettingsRouter = express.Router();
@@ -69,18 +81,80 @@ notifySettingsRouter.get("/api/settings/notify", async (_request, response) => {
   }
 });
 
-// Body: { settings: { key: value } }; a value of null goes back to the env file.
-notifySettingsRouter.post("/api/settings/notify", json, async (request, response) => {
+function guardChange(request) {
+  if (request.get("x-crowdsec-map-action") !== "1") throw Object.assign(new Error("Missing action header"), { status: 403 });
+  if (!isAuthEnabled()) throw Object.assign(new Error("Set AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN first. Changing settings needs a login."), { status: 400 });
+  if (config.demoMode) throw Object.assign(new Error("Demo mode: settings cannot be changed"), { status: 400 });
+}
+
+// Body: { settings: { key: value }, confirmDataLoss }; a value of null goes back to the env file.
+function saveRoute(keys, label, read) {
+  return async (request, response) => {
+    try {
+      guardChange(request);
+      const update = request.body?.settings;
+      if (!update || typeof update !== "object" || Array.isArray(update)) throw Object.assign(new Error("settings must be an object"), { status: 400 });
+      const foreign = Object.keys(update).filter((key) => !keys.includes(key));
+      if (foreign.length) throw Object.assign(new Error(`Not a ${label} setting: ${foreign.join(", ")}`), { status: 400 });
+      await updateRuntimeSettings(update, undefined, { confirmDataLoss: request.body?.confirmDataLoss === true });
+      response.json({ ok: true, ...(await read()) });
+    } catch (error) {
+      response.status(error.status || 500).json({ error: error.message, ...(error.confirm ? { confirm: error.confirm } : {}) });
+    }
+  };
+}
+
+notifySettingsRouter.post("/api/settings/notify", json, saveRoute(NOTIFY_KEYS, "notification", () => readNotifySettings()));
+
+export function readAppSettings() {
+  return {
+    loginMissing: !isAuthEnabled(),
+    demoMode: config.demoMode,
+    settings: listRuntimeSettings().filter((item) => APP_KEYS.includes(item.key))
+  };
+}
+
+notifySettingsRouter.get("/api/settings/app", (_request, response) => response.json(readAppSettings()));
+notifySettingsRouter.post("/api/settings/app", json, saveRoute(APP_KEYS, "server", async () => readAppSettings()));
+
+// Sends one test message to every configured channel and says how each answered.
+export async function sendTestMessage(fetcher = fetch) {
+  const results = [];
+  const text = `Test message from CrowdSec Map at ${new Date().toISOString()}. If you read this, ban messages arrive.`;
+  if (config.banNotifyWebhookUrl) {
+    results.push(await probe("webhook", () => fetcher(config.banNotifyWebhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event: "test", message: text, sentAt: new Date().toISOString() }),
+      signal: AbortSignal.timeout(8000)
+    })));
+  }
+  if (config.banNotifyGotifyUrl && config.banNotifyGotifyToken) {
+    results.push(await probe("gotify", () => fetcher(`${config.banNotifyGotifyUrl}/message`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Gotify-Key": config.banNotifyGotifyToken },
+      body: JSON.stringify({ title: "CrowdSec Map: test message", message: text, priority: 3 }),
+      signal: AbortSignal.timeout(8000)
+    })));
+  }
+  return results;
+}
+
+async function probe(name, send) {
   try {
-    if (request.get("x-crowdsec-map-action") !== "1") throw Object.assign(new Error("Missing action header"), { status: 403 });
-    if (!isAuthEnabled()) throw Object.assign(new Error("Set AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN first. Changing notification settings needs a login."), { status: 400 });
-    if (config.demoMode) throw Object.assign(new Error("Demo mode: settings cannot be changed"), { status: 400 });
-    const update = request.body?.settings;
-    if (!update || typeof update !== "object" || Array.isArray(update)) throw Object.assign(new Error("settings must be an object"), { status: 400 });
-    const foreign = Object.keys(update).filter((key) => !NOTIFY_KEYS.includes(key));
-    if (foreign.length) throw Object.assign(new Error(`Not a notification setting: ${foreign.join(", ")}`), { status: 400 });
-    await updateRuntimeSettings(update);
-    response.json({ ok: true, ...(await readNotifySettings()) });
+    const response = await send();
+    return { channel: name, ok: response.ok, detail: response.ok ? "delivered" : `HTTP ${response.status}` };
+  } catch (error) {
+    return { channel: name, ok: false, detail: error.name === "TimeoutError" ? "no answer within 8 s" : "not reachable" };
+  }
+}
+
+notifySettingsRouter.post("/api/settings/notify/test", json, async (request, response) => {
+  try {
+    guardChange(request);
+    const results = await sendTestMessage();
+    if (!results.length) throw Object.assign(new Error("No channel is set: BAN_NOTIFY_WEBHOOK_URL, or BAN_NOTIFY_GOTIFY_URL with BAN_NOTIFY_GOTIFY_TOKEN."), { status: 400 });
+    response.json({ ok: results.every((item) => item.ok), results });
   } catch (error) {
     response.status(error.status || 500).json({ error: error.message });
   }

@@ -10,6 +10,7 @@ import { DiagnosticsSettings } from "./DiagnosticsSettings.jsx";
 import { McpSettings } from "./McpSettings.jsx";
 import { BackupSettings } from "./BackupSettings.jsx";
 import { NotifySettings } from "./NotifySettings.jsx";
+import { ServerSettings } from "./ServerSettings.jsx";
 import { UpdateBadge } from "./UpdateBadge.jsx";
 
 // Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
@@ -53,6 +54,7 @@ export function SettingsModal({ updateStatus, updateChecking, onCheckUpdate, onO
               </label>
               <PasskeySettings />
               <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />
+              <ServerSettings />
             </>
           ) : tab === "notify" ? (
             <NotifySettings />

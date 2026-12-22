@@ -97,3 +97,74 @@ test("the backup carries the settings changed in the app and restores them", asy
     Object.assign(config, saved);
   }
 });
+
+test("lowering a retention time needs a confirmation, and an AI can never change it", async () => {
+  const { updateRuntimeSettings } = await import("../server/runtimeSettings.js");
+  const saved = { ...config };
+  try {
+    clearRuntimeSettings();
+    config.historyRetentionDays = 90;
+    await updateRuntimeSettings({ historyRetentionDays: 120 });
+    assert.equal(config.historyRetentionDays, 120);
+    await assert.rejects(() => updateRuntimeSettings({ historyRetentionDays: 30 }), (error) => error.status === 409 && error.confirm[0] === "historyRetentionDays");
+    assert.equal(config.historyRetentionDays, 120);
+    await updateRuntimeSettings({ historyRetentionDays: 30 }, undefined, { confirmDataLoss: true });
+    assert.equal(config.historyRetentionDays, 30);
+    await assert.rejects(() => updateRuntimeSettings({ historyRetentionDays: 60 }, undefined, { mcp: true }), /Only changeable in the app/);
+    await assert.rejects(() => updateRuntimeSettings({ honeypotRetentionDays: 400 }), /from 1 to 365/);
+  } finally {
+    clearRuntimeSettings();
+    Object.assign(config, saved);
+  }
+});
+
+test("server settings: saving answers 409 with the settings to confirm", async () => {
+  const saved = { ...config };
+  const app = express().use(notifySettingsRouter);
+  try {
+    clearRuntimeSettings();
+    config.authToken = "secret-token-for-tests";
+    const header = { "X-CrowdSec-Map-Action": "1" };
+    config.protectionRetentionDays = 7;
+    const call2 = async (body) => {
+      const server = app.listen(0);
+      try {
+        const response = await fetch(`http://127.0.0.1:${server.address().port}/api/settings/app`, { method: "POST", headers: { "Content-Type": "application/json", ...header }, body: JSON.stringify(body) });
+        return { status: response.status, body: await response.json() };
+      } finally { server.close(); }
+    };
+    const refused = await call2({ settings: { protectionRetentionDays: 3, updateCheckEnabled: false } });
+    assert.equal(refused.status, 409);
+    assert.deepEqual(refused.body.confirm, ["protectionRetentionDays"]);
+    assert.equal(config.updateCheckEnabled, saved.updateCheckEnabled);
+    const done = await call2({ settings: { protectionRetentionDays: 3, updateCheckEnabled: false }, confirmDataLoss: true });
+    assert.equal(done.status, 200);
+    assert.equal(config.protectionRetentionDays, 3);
+    assert.equal(config.updateCheckEnabled, false);
+    assert.match((await call2({ settings: { banNotifyDigest: true } })).body.error, /Not a server setting/);
+  } finally {
+    clearRuntimeSettings();
+    Object.assign(config, saved);
+  }
+});
+
+test("the test message goes to each channel and reports how it answered", async () => {
+  const { sendTestMessage } = await import("../server/notifySettings.js");
+  const saved = { ...config };
+  try {
+    Object.assign(config, { banNotifyWebhookUrl: "http://hook.example/x", banNotifyGotifyUrl: "http://gotify.example", banNotifyGotifyToken: "t" });
+    const calls = [];
+    const results = await sendTestMessage(async (url, init) => {
+      calls.push([url, JSON.parse(init.body)]);
+      if (String(url).startsWith("http://gotify")) return { ok: false, status: 401 };
+      return { ok: true, status: 200 };
+    });
+    assert.deepEqual(results, [{ channel: "webhook", ok: true, detail: "delivered" }, { channel: "gotify", ok: false, detail: "HTTP 401" }]);
+    assert.equal(calls[0][1].event, "test");
+    assert.equal(calls[1][1].title, "CrowdSec Map: test message");
+    const failing = await sendTestMessage(async () => { throw new TypeError("fetch failed"); });
+    assert.equal(failing[0].detail, "not reachable");
+  } finally {
+    Object.assign(config, saved);
+  }
+});

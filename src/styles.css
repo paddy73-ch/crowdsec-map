@@ -4607,6 +4607,7 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
 .notifyDigest select { margin-top: 6px; padding: 4px 6px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
 .notifyField { display: grid; gap: 4px; margin-top: 12px; }
 .notifyField > span { display: flex; align-items: center; font-size: 12px; }
+.notifyField input[type="number"] { width: 110px; padding: 6px 8px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
 .notifyField textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 6px; background: transparent; color: inherit; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
 .notifyField small, .notifyScenarios > small { color: #8da39f; font-size: 11px; line-height: 1.4; }
 .notifyScenarios { display: grid; gap: 4px; margin-top: 14px; }

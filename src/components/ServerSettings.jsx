@@ -1,0 +1,109 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { actionFetch } from "../lib/actionFetch.js";
+
+async function send(url, body) {
+  const response = await actionFetch(url, { body });
+  const payload = await response.json().catch(() => ({}));
+  return { ok: response.ok, status: response.status, payload };
+}
+
+const FIELDS = [
+  { key: "updateCheckEnabled", type: "boolean", label: "Look for new releases", help: "Update badge and Gotify message for new versions." },
+  { key: "asnLookupEnabled", type: "boolean", label: "Look up providers (ASN)", help: "For addresses CrowdSec gave no provider, through DNS." },
+  { key: "geoipUpdate", type: "boolean", label: "Update the GeoIP database", help: "Monthly download of DB-IP Lite." },
+  { key: "honeypotScenarios", type: "list", label: "Honeypot scenario words", help: "Alerts whose scenario contains one of these words get the origin honeypot. Comma separated." },
+  { key: "honeypotStaleMinutes", type: "number", min: 1, max: 1440, label: "Honeypot agent stale after (minutes)", help: "Diagnostics warns when the honeypot agent has not reported for this long." },
+  { key: "historyRetentionDays", type: "number", min: 1, max: 180, label: "Keep alert history (days)", help: "History, trends and IP history. Lowering it deletes older entries at the next cleanup." },
+  { key: "protectionRetentionDays", type: "number", min: 1, max: 180, label: "Keep Protection statistics (days)", help: "Hourly counts from the proxy logs. The log files themselves are not touched." },
+  { key: "honeypotRetentionDays", type: "number", min: 1, max: 365, label: "Keep honeypot events (days)", help: "Passwords, commands and sessions in the Honeypot tab." }
+];
+
+const toText = (value) => (Array.isArray(value) ? value.join(", ") : value);
+const toList = (text) => [...new Set(String(text).split(/[\n,;]/).map((item) => item.trim()).filter(Boolean))];
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// Settings > Settings: settings of the server that can change while it runs (data/settings.json).
+// The retention times are changed here only, never by an AI, and lowering one asks first.
+export function ServerSettings() {
+  const [state, setState] = useState(null);
+  const [draft, setDraft] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  const apply = useCallback((payload) => {
+    setState(payload);
+    setDraft(Object.fromEntries(payload.settings.map((item) => [item.key, toText(item.value)])));
+  }, []);
+  useEffect(() => {
+    fetch("/api/settings/app").then((response) => response.json()).then(apply).catch((error) => setMessage({ ok: false, text: error.message }));
+  }, [apply]);
+
+  const byKey = useMemo(() => Object.fromEntries((state?.settings || []).map((item) => [item.key, item])), [state]);
+  const valueOf = (field, raw) => (field.type === "list" ? toList(raw ?? "") : field.type === "number" ? Number(raw) : Boolean(raw));
+  const changes = useMemo(() => {
+    const out = {};
+    for (const field of FIELDS) {
+      if (!byKey[field.key]) continue;
+      const value = valueOf(field, draft[field.key]);
+      if (!same(value, byKey[field.key].value)) out[field.key] = value;
+    }
+    return out;
+  }, [draft, byKey]);
+
+  const save = async (settings) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      let result = await send("/api/settings/app", { settings });
+      if (result.status === 409 && result.payload.confirm) {
+        const names = result.payload.confirm.map((key) => FIELDS.find((field) => field.key === key)?.label || key).join(", ");
+        if (!window.confirm(`Lowering "${names}" deletes the older data for good. Go on?`)) {
+          setMessage({ ok: false, text: "Not saved." });
+          return;
+        }
+        result = await send("/api/settings/app", { settings, confirmDataLoss: true });
+      }
+      if (!result.ok) throw new Error(result.payload.error || `HTTP ${result.status}`);
+      apply(result.payload);
+      setMessage({ ok: true, text: "Saved. It applies at once." });
+    } catch (error) {
+      setMessage({ ok: false, text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!state) return <div className="settingsGroup"><strong>Server settings</strong><small className={message ? "homeError" : ""}>{message ? message.text : "Loading…"}</small></div>;
+  if (state.demoMode) return null;
+  const dirty = Object.keys(changes).length > 0;
+  const reset = (key) => byKey[key]?.overridden && (
+    <button type="button" className="secondaryButton notifyReset" disabled={busy} title={`Env file: ${toText(byKey[key].envValue)}`} onClick={() => save({ [key]: null })}>Use env file value</button>
+  );
+
+  return (
+    <div className="settingsGroup notifySettings">
+      <strong>Server settings</strong>
+      <small>Apply at once and are kept in data/settings.json; they override the env file until "Use env file value". The retention times can only be changed here, not by an AI.</small>
+      {state.loginMissing && <small className="passkeyNotice" role="note">Set AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN first. Changing server settings needs a login.</small>}
+      {FIELDS.filter((field) => byKey[field.key]).map((field) => field.type === "boolean" ? (
+        <label className="settingsRow" key={field.key}>
+          <input type="checkbox" checked={Boolean(draft[field.key])} disabled={busy} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.checked })} />
+          <span><strong>{field.label}</strong>{reset(field.key)}<small>{field.help}</small></span>
+        </label>
+      ) : (
+        <label className="notifyField" key={field.key}>
+          <span><strong>{field.label}</strong>{reset(field.key)}</span>
+          {field.type === "list"
+            ? <textarea rows={1} value={draft[field.key] ?? ""} disabled={busy} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} />
+            : <input type="number" min={field.min} max={field.max} value={draft[field.key] ?? ""} disabled={busy} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} />}
+          <small>{field.help}{field.type === "number" ? ` ${field.min} to ${field.max}.` : ""}</small>
+        </label>
+      ))}
+      <div className="notifyActions">
+        <button type="button" disabled={busy || !dirty || state.loginMissing} onClick={() => save(changes)}>Save</button>
+        <button type="button" className="secondaryButton" disabled={busy || !dirty} onClick={() => apply(state)}>Discard changes</button>
+        {message && <small className={message.ok ? "notifyOk" : "homeError"} role="status">{message.text}</small>}
+      </div>
+    </div>
+  );
+}

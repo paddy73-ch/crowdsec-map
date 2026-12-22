@@ -162,8 +162,9 @@ export function startGeoDbUpdater() {
   loadGeoDb().then(() => {
     if (status.source === "dbip-lite") console.log(`GeoIP: using DB-IP Lite ${status.month || ""}`.trim());
   });
-  if (!config.geoipUpdate || config.demoMode) return;
-  const run = () => updateGeoDb().then((result) => {
+  if (config.demoMode) return;
+  // GEOIP_UPDATE can change while the app runs (Settings), so it is checked on every run.
+  const run = () => (config.geoipUpdate ? updateGeoDb() : Promise.resolve("off")).then((result) => {
     if (result === "updated") console.log(`GeoIP: downloaded DB-IP Lite ${status.month}`);
   });
   setTimeout(run, FIRST_CHECK_DELAY_MS).unref();

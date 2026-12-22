@@ -115,8 +115,8 @@ export function isNewer(latest, current) {
 }
 
 // Checks in the background so the Gotify message does not depend on someone opening the app.
+// UPDATE_CHECK can change while the app runs (Settings), so the loop keeps going and readUpdateStatus checks it.
 export function startUpdateNotifier() {
-  if (!config.updateCheckEnabled) return;
   const run = async () => {
     const status = await readUpdateStatus().catch(() => null);
     setTimeout(run, (status?.state === "update_pending" ? PENDING_CACHE_MS : SUCCESS_CACHE_MS) + 60 * 1000).unref();

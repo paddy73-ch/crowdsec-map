@@ -21,6 +21,7 @@ export function NotifySettings() {
   const [draft, setDraft] = useState({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
+  const [testResult, setTestResult] = useState(null);
 
   const apply = useCallback((payload) => {
     setState(payload);
@@ -85,6 +86,20 @@ export function NotifySettings() {
     </label>
   );
   const dirty = Object.keys(changes).length > 0;
+  const sendTest = async () => {
+    setBusy(true);
+    setTestResult(null);
+    try {
+      const response = await actionFetch("/api/settings/notify/test", { body: {} });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok && !payload.results) throw new Error(payload.error || `HTTP ${response.status}`);
+      setTestResult({ ok: payload.ok, text: payload.results.map((item) => `${item.channel}: ${item.detail}`).join(" · ") });
+    } catch (error) {
+      setTestResult({ ok: false, text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="settingsGroup notifySettings">
@@ -92,6 +107,12 @@ export function NotifySettings() {
       <small>Messages go to the webhook and Gotify set in the env file. What you change here applies at once and is kept in data/settings.json; it overrides the env file until you press "Use env file value". AI clients with the "Change settings" function change the same values.</small>
       {state.loginMissing && <small className="passkeyNotice" role="note">Set AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN first: without a login anybody who reaches the app could switch the messages off, so saving is refused.</small>}
       {!state.channelConfigured && <small className="passkeyNotice" role="note">No channel is set (BAN_NOTIFY_WEBHOOK_URL, or BAN_NOTIFY_GOTIFY_URL with BAN_NOTIFY_GOTIFY_TOKEN), so nothing is sent.</small>}
+      {state.channelConfigured && (
+        <div className="notifyActions">
+          <button type="button" disabled={busy || state.loginMissing} onClick={sendTest}>Send test message</button>
+          {testResult && <small className={testResult.ok ? "notifyOk" : "homeError"} role="status">{testResult.text}</small>}
+        </div>
+      )}
       {toggle("banNotifyEnabled", "Ban messages", "One message per new ban and IP.")}
       {toggle("banNotifySuccess", "Possibly successful requests (2xx)", "Own message when a request behind an alert was answered with 2xx. Also for scenarios silenced below.")}
       <div className="settingsRow notifyDigest">

@@ -4,7 +4,7 @@ import { config } from "./config.js";
 import { isInternalIp } from "./internalIp.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { getWriteSettings } from "./mcpStore.js";
-import { SETTING_DEFS, updateRuntimeSettings } from "./runtimeSettings.js";
+import { MCP_SETTING_KEYS, updateRuntimeSettings } from "./runtimeSettings.js";
 
 // Write tools of the MCP server. Each one only runs when ALL of these hold:
 //   1. ACTIONS_ENABLED=true (the same switch as the buttons in the app) and not demo mode
@@ -113,7 +113,7 @@ export const WRITE_TOOL_DEFS = [
   },
   {
     name: "set_config",
-    description: `Change settings of this instance while it runs. Only these can be changed: ${Object.keys(SETTING_DEFS).join(", ")}. Login, tokens, passwords, webhook and Gotify URLs, API keys and the MCP switches can never be changed here. A value of null goes back to the value of the env file. Call get_config first to see the current values.`,
+    description: `Change settings of this instance while it runs. Only these can be changed: ${MCP_SETTING_KEYS.join(", ")}. Login, tokens, passwords, webhook and Gotify URLs, API keys and the MCP switches can never be changed here. A value of null goes back to the value of the env file. Call get_config first to see the current values.`,
     inputSchema: {
       type: "object",
       properties: { settings: { type: "object", description: "Setting name to new value, for example {\"banNotifyOrigins\": [\"crowdsec\", \"CAPI\"]}", additionalProperties: true } },
@@ -121,7 +121,7 @@ export const WRITE_TOOL_DEFS = [
     },
     run: async (args) => {
       if (!args.settings || typeof args.settings !== "object" || Array.isArray(args.settings)) throw actionError("settings must be an object");
-      return { settings: await updateRuntimeSettings(args.settings) };
+      return { settings: await updateRuntimeSettings(args.settings, undefined, { mcp: true }) };
     }
   }
 ];
