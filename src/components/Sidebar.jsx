@@ -7,7 +7,7 @@ import { Metric, Panel } from "./Metrics.jsx";
 import { UpdateBadge } from "./UpdateBadge.jsx";
 import { t } from "../i18n/index.js";
 
-export function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenChangelog, updateStatus, bouncers }) {
+export function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenDiagnostics, onOpenChangelog, updateStatus, bouncers }) {
   const rankings = useMemo(() => buildRankings(data?.alerts || [], data?.activeBans || []), [data?.alerts, data?.activeBans]);
   const uniqueAttackers = useMemo(() => new Set((data?.alerts || []).map((item) => item.ip).filter(Boolean)).size, [data?.alerts]);
   const anomaly = useMemo(() => buildAnomaly(attacks), [attacks]);
@@ -38,7 +38,7 @@ export function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, o
         <div><strong>{anomaly ? t("Activity concentration") : t("No anomaly detected")}</strong><p>{anomaly || t("Attack distribution is currently stable.")}</p></div>
       </div>
 
-      <BouncerCard bouncers={bouncers} />
+      <BouncerCard bouncers={bouncers} onOpenDiagnostics={onOpenDiagnostics} />
     </aside>
   );
 }

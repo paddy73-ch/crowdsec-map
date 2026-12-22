@@ -8,8 +8,7 @@
 }
 
 /* Interactive live drill-downs */
-@media (min-width: 901px) {
-  .bouncerCard {
+.bouncerCard {
   border: 1px solid rgba(151, 181, 176, 0.15);
   border-radius: 8px;
   padding: 10px 12px;
@@ -27,12 +26,23 @@
 .bouncer--revoked .bouncerDot, .bouncer--idle .bouncerDot { background: #8fa7a3; }
 .bouncerName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bouncerMeta { grid-column: 2; color: #8fa7a3; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onDemand { position: relative; display: inline-block; }
+.onDemandLabel { all: unset; cursor: help; border-bottom: 1px dotted currentColor; }
+.onDemandLabel:focus-visible { outline: 2px solid #5ee0c6; outline-offset: 2px; border-radius: 3px; }
+.onDemandTip { display: none; position: absolute; right: 0; bottom: 100%; z-index: 20; width: min(250px, 76vw); padding: 10px 12px; border: 1px solid rgba(151,181,176,.3); border-radius: 8px; background: #0f1e1d; color: #dfeceb; font-size: 11px; font-weight: 400; line-height: 1.45; text-align: left; white-space: normal; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.onDemandTip::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 8px; }
+.onDemand:hover .onDemandTip, .onDemand:focus-within .onDemandTip, .onDemandOpen .onDemandTip { display: block; }
+.onDemandLink { all: unset; display: block; margin-top: 6px; cursor: pointer; color: #5ee0c6; font-weight: 600; text-decoration: underline; }
+.onDemandLink:focus-visible { outline: 2px solid #5ee0c6; outline-offset: 2px; border-radius: 3px; }
+.themeLight .onDemandTip { background: #fff; color: #1d2f2e; }
+.themeLight .onDemandLink { color: #0b7a69; }
 .bouncerPull { grid-column: 3; grid-row: 1; font-variant-numeric: tabular-nums; }
 .bouncer--stale .bouncerPull, .bouncer--never .bouncerPull { color: #ff9ea2; font-weight: 600; }
 .bouncerEmpty { margin: 6px 0 0; color: #bda98b; font-size: 11px; }
 .themeLight .bouncerCard { background: rgba(255, 255, 255, 0.7); }
 .themeLight .bouncerCardWarn { background: rgba(255, 214, 216, 0.6); }
 
+@media (min-width: 901px) {
 .mapStage {
     grid-template-rows: auto auto auto auto auto auto;
     height: 100dvh;
