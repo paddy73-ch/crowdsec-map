@@ -3,15 +3,23 @@ export function isHoneypotAlert(item) {
   return String(item.origin || "").trim() === "honeypot";
 }
 
-// Honeypot display level on the Live page: "show" (everything), "list" (hidden from table, tiles and chart, map dots stay)
-// or "all" (hidden everywhere, map included).
-export const HONEYPOT_MODES = ["show", "list", "all"];
+// Honeypot display level on the Live page: "show" (everything), "list" (hidden from table, tiles and chart, map dots stay),
+// "nomap" (shown in table, tiles and chart, no map dots) or "all" (hidden everywhere, map included).
+export const HONEYPOT_MODES = ["show", "list", "nomap", "all"];
+
+export function honeypotHiddenInList(mode) {
+  return mode === "list" || mode === "all";
+}
+
+export function honeypotHiddenOnMap(mode) {
+  return mode === "nomap" || mode === "all";
+}
 
 export function applyHoneypotMode(attacks, mode) {
   const withoutHoneypot = () => attacks.filter((item) => !isHoneypotAlert(item));
   return {
-    listAttacks: mode === "list" || mode === "all" ? withoutHoneypot() : attacks,
-    mapAttacks: mode === "all" ? withoutHoneypot() : attacks
+    listAttacks: honeypotHiddenInList(mode) ? withoutHoneypot() : attacks,
+    mapAttacks: honeypotHiddenOnMap(mode) ? withoutHoneypot() : attacks
   };
 }
 

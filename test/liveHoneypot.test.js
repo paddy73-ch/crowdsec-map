@@ -19,6 +19,12 @@ test("honeypot level list hides the list but keeps the map", () => {
   assert.equal(mapAttacks.length, 2);
 });
 
+test("honeypot level nomap keeps the list but hides the map dots", () => {
+  const { listAttacks, mapAttacks } = applyHoneypotMode(alerts, "nomap");
+  assert.equal(listAttacks.length, 2);
+  assert.deepEqual(mapAttacks.map((a) => a.id), [1]);
+});
+
 test("honeypot level all hides list and map", () => {
   const { listAttacks, mapAttacks } = applyHoneypotMode(alerts, "all");
   assert.deepEqual(listAttacks.map((a) => a.id), [1]);

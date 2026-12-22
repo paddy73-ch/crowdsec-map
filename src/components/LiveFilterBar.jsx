@@ -1,9 +1,10 @@
 import { Filter, Search } from "lucide-react";
 
 const HONEYPOT_LEVELS = [
-  ["show", "Enabled"],
+  ["show", "All"],
   ["list", "Map only"],
-  ["all", "Disabled"]
+  ["nomap", "List only"],
+  ["all", "None"]
 ];
 
 export function LiveFilterBar({ filters, setFilters, options, resultCount, totalCount, honeypotMode = "show", setHoneypotMode, showHoneypot = false }) {
@@ -16,7 +17,7 @@ export function LiveFilterBar({ filters, setFilters, options, resultCount, total
       <label><span>Country</span><select value={filters.country} onChange={(event) => update("country", event.target.value)}><option value="all">All countries</option>{options.countries.map((value) => <option key={value}>{value}</option>)}</select></label>
       <label><span>Origin</span><select value={filters.origin} onChange={(event) => update("origin", event.target.value)}><option value="all">All origins</option>{options.origins.map((value) => <option key={value}>{value}</option>)}</select></label>
       {showHoneypot && setHoneypotMode && (
-        <label className="honeypotLevelSelect" title="Enabled: honeypot hits in list, tiles, chart and map. Map only: purple dots on the map, hidden from list, tiles and chart. Disabled: hidden everywhere."><span>Show honeypot</span><select value={honeypotMode} onChange={(event) => setHoneypotMode(event.target.value)}>{HONEYPOT_LEVELS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label className="honeypotLevelSelect" title="All: honeypot hits in list, tiles, chart and map. Map only: purple dots on the map, hidden from list, tiles and chart. List only: in list, tiles and chart, no dots on the map. None: hidden everywhere."><span>Show honeypot</span><select value={honeypotMode} onChange={(event) => setHoneypotMode(event.target.value)}>{HONEYPOT_LEVELS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       )}
       <label><span>Time range</span><select value={filters.age} onChange={(event) => update("age", event.target.value)}><option value="all">All current alerts</option><option value="15m">Last 15 minutes</option><option value="1h">Last hour</option><option value="24h">Last 24 hours</option></select></label>
       <div className="filterResult"><Filter size={15} /><strong>{resultCount}</strong><span>of {totalCount}</span></div>
