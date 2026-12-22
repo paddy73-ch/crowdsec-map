@@ -29,6 +29,9 @@ importers:
       maxmind:
         specifier: ^5.1.1
         version: 5.1.1
+      nodemailer:
+        specifier: ^10.6.10
+        version: 10.6.10
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1382,6 +1385,10 @@ packages:
   node-releases@2.0.69:
     resolution: {integrity: sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==}
     engines: {node: '>=18'}
+
+  nodemailer@10.6.10:
+    resolution: {integrity: sha512-/KBL4vgOhNpd+PHMs/OgZlRE/wcuMi1yQGqL4vewNNqmDxmnHF4QIx7fTdNEOsTpF/HWQPFVvuekno2YQNfA2Q==}
+    engines: {node: '>=20.0.0'}
 
   object-assign@4.1.1:
     resolution: {integrity: sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg==}
@@ -3324,6 +3331,8 @@ snapshots:
       semver: 6.3.1
 
   node-releases@2.0.69: {}
+
+  nodemailer@10.6.10: {}
 
   object-assign@4.1.1: {}
 

@@ -3,6 +3,7 @@ import { access, constants } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { config } from "./config.js";
+import { CHANNEL_HELP, checkChannels } from "./notifyChannels.js";
 import { isAuthEnabled } from "./auth.js";
 import { getServers } from "node:dns";
 import { asnCacheStats, lookupAsn } from "./asnLookup.js";
@@ -234,17 +235,15 @@ export async function checkBanNotify(deps = {}) {
   if (config.demoMode) return { status: "info", detail: "Demo mode: ban notifications are off." };
   if (!config.banNotifyEnabled) return { status: "info", detail: "Disabled (set BAN_NOTIFY_ENABLED=true)." };
   if (!banNotificationsConfigured()) {
-    return { status: "warn", detail: "Enabled but no channel: set BAN_NOTIFY_WEBHOOK_URL or BAN_NOTIFY_GOTIFY_URL with BAN_NOTIFY_GOTIFY_TOKEN." };
+    return { status: "warn", detail: `Enabled but no channel: set ${CHANNEL_HELP}.` };
   }
   const origins = config.banNotifyOrigins.join(", ") || "crowdsec";
   const scenarios = config.banNotifyScenarios.length > 0 ? config.banNotifyScenarios.join(", ") : "all";
   const excludedList = config.banNotifyExcludedScenarios || [];
   const excluded = excludedList.length > 0 ? `, excluded [${excludedList.join(", ")}]` : "";
-  const channels = [];
-  if (config.banNotifyWebhookUrl) channels.push(await probeChannel("webhook", config.banNotifyWebhookUrl));
-  if (config.banNotifyGotifyUrl && config.banNotifyGotifyToken) channels.push(await probeChannel("gotify", `${config.banNotifyGotifyUrl}/message`));
+  const channels = await (deps.checkChannels || checkChannels)();
   if (channels.length > 0 && channels.some((channel) => !channel.ok)) {
-    return { status: "warn", detail: `Configured channel${channels.length > 1 ? "s" : ""} not reachable: ${channels.filter((channel) => !channel.ok).map((channel) => channel.name).join(", ")}. Fix BAN_NOTIFY_WEBHOOK_URL or BAN_NOTIFY_GOTIFY_URL.` };
+    return { status: "warn", detail: `Configured channel${channels.length > 1 ? "s" : ""} not reachable: ${channels.filter((channel) => !channel.ok).map((channel) => channel.name).join(", ")}. Check the BAN_NOTIFY_* settings of these channels.` };
   }
   const details = channels.map((channel) => `${channel.name}: ${channel.detail}`).join("; ");
   const success = config.banNotifySuccess
@@ -297,16 +296,6 @@ export async function checkMcp(deps = {}, context = {}) {
   }
   if (problems.length > 0) return { status: "warn", detail: `${summary}; ${actions}. Check: ${problems.join("; ")}.${setup}` };
   return { status: "ok", detail: `${summary}; ${actions}.${setup}` };
-}
-
-// Reachability probe: a GET proves the endpoint exists; no ban message is sent.
-async function probeChannel(name, url) {
-  try {
-    const response = await fetch(url, { method: "GET", signal: AbortSignal.timeout(3000) });
-    return { name, ok: true, detail: `reachable (HTTP ${response.status})` };
-  } catch (error) {
-    return { name, ok: false, detail: `not reachable (${safeMessage(error)})` };
-  }
 }
 
 async function checkAsn() {

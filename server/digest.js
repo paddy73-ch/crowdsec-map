@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { config } from "./config.js";
+import { deliver } from "./notifyChannels.js";
 import { banNotificationsConfigured, scenarioMatches } from "./banNotify.js";
 import { successfulRequests } from "./alertSuccess.js";
 import { readRecentLapiAlerts } from "./sources.js";
@@ -116,30 +117,12 @@ export function startDigestScheduler() {
 export async function sendDigest(digest) {
   const link = config.appUrl || "";
   const title = `CrowdSec daily summary: ${digest.alerts} alerts, ${digest.bans} bans`;
-  if (config.banNotifyWebhookUrl) {
-    const response = await fetch(config.banNotifyWebhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ event: "digest", ...digest, ...(link ? { url: link } : {}) }),
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!response.ok) throw new Error(`webhook returned HTTP ${response.status}`);
-  }
-  if (config.banNotifyGotifyUrl && config.banNotifyGotifyToken) {
-    const response = await fetch(`${config.banNotifyGotifyUrl}/message`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Gotify-Key": config.banNotifyGotifyToken },
-      body: JSON.stringify({
-        title,
-        message: formatDigest(digest),
-        priority: digest.possiblySucceeded ? 6 : 3,
-        extras: {
-          "client::display": { contentType: "text/plain" },
-          ...(link ? { "client::notification": { click: { url: link } } } : {})
-        }
-      }),
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!response.ok) throw new Error(`gotify returned HTTP ${response.status}`);
-  }
+  await deliver({
+    event: "digest",
+    payload: { event: "digest", ...digest, ...(link ? { url: link } : {}) },
+    title,
+    message: formatDigest(digest),
+    priority: digest.possiblySucceeded ? 6 : 3,
+    click: link || undefined
+  });
 }

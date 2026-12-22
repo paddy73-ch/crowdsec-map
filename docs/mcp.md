@@ -151,7 +151,7 @@ The function `set_config` (switch "Change settings", off by default, same master
 
 | Setting | Meaning |
 | --- | --- |
-| `banNotifyEnabled` | Ban messages on or off (a webhook or Gotify must be set in the env file) |
+| `banNotifyEnabled` | Ban messages on or off (at least one channel must be set in the env file) |
 | `banNotifyOrigins` | Origins that are announced |
 | `banNotifyScenarios`, `banNotifyExcludedScenarios` | Scenarios that are announced or never announced |
 | `banNotifySuccess`, `banNotifySuccessIgnoredScenarios` | Own message for requests answered with 2xx, and the scenarios where 2xx is normal |
@@ -165,7 +165,7 @@ The function `set_config` (switch "Change settings", off by default, same master
 
 The retention times (`historyRetentionDays`, `protectionRetentionDays`, `honeypotRetentionDays`) delete data when lowered. They can be changed only by hand in Settings > Settings ("Server settings"), with a confirmation, never through `set_config`.
 
-Everything else cannot be changed through MCP: login, passwords, tokens, webhook and Gotify URLs and tokens, API keys, the MCP and OAuth switches, `ACTIONS_ENABLED`, paths and retention times. So an AI can never give itself more rights.
+Everything else cannot be changed through MCP: login, passwords, tokens, webhook, Gotify, ntfy, Apprise, MQTT and email settings (URLs, passwords, tokens), API keys, the MCP and OAuth switches, `ACTIONS_ENABLED`, paths and retention times. So an AI can never give itself more rights.
 
 - The changes take effect at once and are kept in `data/settings.json` (`SETTINGS_FILE`). The app took every value over from the env file at its first start; afterwards it is the source. A value **changed in the env file itself** is taken over again at the next start or Diagnostics run and then wins over the app value. Partial scenario names that `set_config` writes are corrected to wildcards (`honeypot` → `*honeypot*`); the answer lists them under `corrected`. Settings > AI access lists every overridden setting with the env file value and a "Reset" button. The notification settings can also be changed by hand in Settings > Notifications (same file). `get_config` shows them too, and `set_config` with the value `null` returns a setting to the env file value.
 - Wrong values are refused, and one wrong value in a call changes nothing.
