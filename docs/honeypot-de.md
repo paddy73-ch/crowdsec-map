@@ -32,7 +32,7 @@ Mit gesetztem `HONEYPOT_MACHINE` zeigt Einstellungen > Diagnose den Check «Hone
 
 Der Tab **Honeypot** zeigt, was Angreifer in einen Cowrie-Köder getippt haben: Top-Passwörter, -Benutzernamen und -Befehle, SSH-Clients und die letzten Sitzungen (IP, Land, Logins, Befehle, Dauer). Ein Klick auf eine Sitzung zeigt ihre Logins und Befehle.
 
-Die Map liest das JSON-Log von Cowrie (`cowrie.json`, auch die rotierten `cowrie.json.N`) und speichert die Ereignisse in einer eigenen SQLite-Datenbank, `data/honeypot.sqlite`. So bleiben Passwörter und Befehle nach der Log-Rotation erhalten. Aufbewahrung: 90 Tage. Ohne `HONEYPOT_LOG_DIR` ist die Funktion aus.
+Die Map liest das JSON-Log von Cowrie (`cowrie.json`, auch rotierte Kopien wie `cowrie.json.1` oder das datierte `cowrie.json.2026-12-21`; komprimierte `.gz`-Dateien werden übersprungen) und speichert die Ereignisse in einer eigenen SQLite-Datenbank, `data/honeypot.sqlite`. So bleiben Passwörter und Befehle nach der Log-Rotation erhalten. Aufbewahrung: 90 Tage. Ohne `HONEYPOT_LOG_DIR` ist die Funktion aus.
 
 1. Der Cowrie-Log-Ordner muss im Map-Container lesbar sein, **nur lesend**. Der Köder braucht dafür keinen Netzwerkzugang zur Map: Läuft der Honeypot in einem Proxmox-LXC, hängst du den Ordner vom Proxmox-Host per Bind-Mount in den Container der Map (`pct set <Map-CTID> -mp0 /Pfad/auf/dem/Host,mp=/honeypot-logs,ro=1`) und von dort in den Map-Container (`/honeypot-logs:/honeypot-logs:ro`). Öffne dafür nicht die Firewall des Köders.
 2. Setze `HONEYPOT_LOG_DIR=/honeypot-logs`. Die Dateien müssen für den Benutzer des Map-Containers lesbar sein (uid 1000, ausser bei `RUN_AS_ROOT=true`).
