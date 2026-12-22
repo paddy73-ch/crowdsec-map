@@ -1,4 +1,5 @@
 import packageInfo from "../../package.json";
+import { t } from "../i18n/index.js";
 
 // __APP_COMMIT__ is injected at build time (short git SHA, empty for local builds).
 export const APP_VERSION = __APP_COMMIT__ ? `v${packageInfo.version} · ${__APP_COMMIT__}` : `v${packageInfo.version}`;
@@ -19,10 +20,10 @@ export const MAX_TIMELINE_COLUMNS = 9;
 export const MAX_TIMELINE_ROWS = 3;
 
 export const RANK_MODES = [
-  ["countries", "Countries"],
+  ["countries", t("Countries")],
   ["ips", "IPs"],
-  ["scenarios", "Scenarios"],
-  ["bans", "Bans"]
+  ["scenarios", t("Scenarios")],
+  ["bans", t("Bans")]
 ];
 
 export const EMPTY_RANK_ITEMS = [];
@@ -42,8 +43,8 @@ export const HISTORY_GROUP_OPTIONS = [
   ["cidr24", "CIDR /24"],
   ["asn", "ASN"],
   ["ip", "IP"],
-  ["scenario", "Scenario"],
-  ["country", "Country"]
+  ["scenario", t("Scenario")],
+  ["country", t("Country")]
 ];
 
 export const DECISIONS_FILTER_STORAGE_KEY = "crowdsec-map-decisions-filter";

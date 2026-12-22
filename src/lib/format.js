@@ -1,8 +1,9 @@
 import { HISTORY_GROUP_OPTIONS } from "./constants.js";
+import { activeLocale, t } from "../i18n/index.js";
 
 export function formatChangelogDate(isoDate) {
   const [year, month, day] = isoDate.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+  return new Date(year, month - 1, day).toLocaleDateString(activeLocale(), { year: "numeric", month: "long", day: "numeric" });
 }
 
 export function formatYearMonth(value) {
@@ -27,9 +28,9 @@ function formatBanSinceCompact(value) {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   if (hours > 0) {
-    return `${hours}h ${pad2(minutes)}m ago`;
+    return t("{hours}h {value}m ago", { hours, value: pad2(minutes) });
   }
-  return `${minutes}m ago`;
+  return t("{minutes}m ago", { minutes });
 }
 
 export function formatBanSinceExact(value) {
@@ -52,29 +53,29 @@ export function formatBanSinceExact(value) {
 export function formatBanRemaining(value) {
   const seconds = parseDurationSeconds(value);
   if (!Number.isFinite(seconds)) {
-    return value ? `${value} left` : "none";
+    return value ? t("{value} left", { value }) : "none";
   }
 
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
-  return `${hours}h ${pad2(minutes)}m left`;
+  return t("{hours}h {value}m left", { hours, value: pad2(minutes) });
 }
 
 export function buildActiveBanTitle(activeBans) {
   if (activeBans?.warning) {
-    return `Active ban lookup failed: ${activeBans.warning}`;
+    return t("Active ban lookup failed: {warning}", { warning: activeBans.warning });
   }
   if (!activeBans?.items?.length) {
-    return "No active ban for this IP.";
+    return t("No active ban for this IP.");
   }
   return activeBans.items
     .map((ban) => [
       `ID ${ban.id}`,
       ban.scenario,
-      ban.origin && `origin ${ban.origin}`,
-      ban.createdAt && `since ${formatBanSinceExact(ban.createdAt)} (${ban.createdAt})`,
-      ban.duration && `remaining ${formatBanRemaining(ban.duration)} (${ban.duration})`,
-      ban.until && `until ${ban.until}`
+      ban.origin && t("origin {origin}", { origin: ban.origin }),
+      ban.createdAt && t("since {value} ({createdAt})", { value: formatBanSinceExact(ban.createdAt), createdAt: ban.createdAt }),
+      ban.duration && t("remaining {value} ({duration})", { value: formatBanRemaining(ban.duration), duration: ban.duration }),
+      ban.until && t("until {until}", { until: ban.until })
     ].filter(Boolean).join(" · "))
     .join("\n");
 }
@@ -126,7 +127,7 @@ export function formatRefreshInterval(seconds) {
 }
 
 export function getHistoryGroupLabel(groupBy) {
-  return HISTORY_GROUP_OPTIONS.find(([value]) => value === groupBy)?.[1] || "Group";
+  return HISTORY_GROUP_OPTIONS.find(([value]) => value === groupBy)?.[1] || t("Group");
 }
 
 export function formatRelativeTime(value) {
@@ -137,13 +138,13 @@ export function formatRelativeTime(value) {
 
   const diffMinutes = Math.max(0, Math.round((Date.now() - timestamp) / 60000));
   if (diffMinutes < 60) {
-    return `${diffMinutes}m ago`;
+    return t("{diffMinutes}m ago", { diffMinutes });
   }
   const diffHours = Math.round(diffMinutes / 60);
   if (diffHours < 48) {
-    return `${diffHours}h ago`;
+    return t("{diffHours}h ago", { diffHours });
   }
-  return `${Math.round(diffHours / 24)}d ago`;
+  return t("{value}d ago", { value: Math.round(diffHours / 24) });
 }
 
 export function formatCtiScore(value, scale) {

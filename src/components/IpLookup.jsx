@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Crosshair, RefreshCcw, ShieldAlert } from "lucide-react";
 import { formatCtiScore, formatRelativeTime } from "../lib/format.js";
+import { t, tp } from "../i18n/index.js";
 
 export function IpLookupBlock({ ip }) {
   const [reputation, setReputation] = useState(null);
@@ -55,25 +56,21 @@ export function IpLookupBlock({ ip }) {
     <div className="lookupBlock">
       <div className="lookupHeader">
         <div>
-          <h4><ShieldAlert size={15} /> IP lookup</h4>
-          <p>External reputation checks only run when selected.</p>
+          <h4><ShieldAlert size={15} /> {t("IP lookup")}</h4>
+          <p>{t("External reputation checks only run when selected.")}</p>
         </div>
-        {stats && <span>{stats.networkRequests} CTI request{stats.networkRequests === 1 ? "" : "s"} this month</span>}
+        {stats && <span>{tp("{count} CTI request this month", "{count} CTI requests this month", stats.networkRequests)}</span>}
       </div>
       <div className="lookupActions">
         <button type="button" onClick={() => loadReputation()} disabled={loading}>
-          <ShieldAlert size={14} className={loading ? "spin" : ""} /> CrowdSec CTI
-        </button>
+          <ShieldAlert size={14} className={loading ? "spin" : ""} /> {t("CrowdSec CTI")}</button>
         <a href={abuseIpDbUrl} target="_blank" rel="noreferrer">
-          <ShieldAlert size={14} /> AbuseIPDB
-        </a>
+          <ShieldAlert size={14} /> {t("AbuseIPDB")}</a>
         <a href={shodanUrl} target="_blank" rel="noreferrer">
-          <Crosshair size={14} /> Shodan.io
-        </a>
+          <Crosshair size={14} /> {t("Shodan.io")}</a>
       </div>
       {stats && (
-        <p className="lookupStats">
-          Cache hits {stats.cacheHits} · cached IPs {stats.cachedIps} · cache {stats.cacheHours}h
+        <p className="lookupStats">{t("Cache hits {hits} · cached IPs {ips} · cache {hours}h", { hits: stats.cacheHits, ips: stats.cachedIps, hours: stats.cacheHours })}
         </p>
       )}
       {(reputation || error) && (
@@ -95,60 +92,59 @@ function CtiReputationBlock({ reputation, warning, onRefresh, loading }) {
 
   const status = reputation?.status || "error";
   const statusLabel = {
-    false_positive: "false positive",
-    malicious: "malicious",
-    suspicious: "suspicious",
-    unknown: "unknown",
-    not_configured: "not configured",
-    error: "error"
+    false_positive: t("false positive"),
+    malicious: t("malicious"),
+    suspicious: t("suspicious"),
+    unknown: t("unknown"),
+    not_configured: t("not configured"),
+    error: t("error")
   }[status] || status;
 
   return (
     <div className={`ctiBlock cti-${status}`}>
       <div className="ctiHeader">
         <div>
-          <h4><ShieldAlert size={15} /> CrowdSec CTI reputation</h4>
-          <p>{warning || reputation?.summary || "No CrowdSec CTI data available."}</p>
+          <h4><ShieldAlert size={15} /> {t("CrowdSec CTI reputation")}</h4>
+          <p>{warning || reputation?.summary || t("No CrowdSec CTI data available.")}</p>
         </div>
         <span>{statusLabel}</span>
       </div>
 
       {warning ? (
-        <div className="warning">cti: {warning}</div>
+        <div className="warning">{t("cti: {warning}", { warning })}</div>
       ) : (
         <>
           <div className="ctiGrid">
             <div>
-              <span>Maliciousness</span>
+              <span>{t("Maliciousness")}</span>
               <strong>{formatCtiScore(reputation.maliciousness, "percent")}</strong>
             </div>
             <div>
-              <span>Background noise</span>
+              <span>{t("Background noise")}</span>
               <strong>{formatCtiScore(reputation.backgroundNoise, "ten")}</strong>
             </div>
             <div>
-              <span>Cache</span>
+              <span>{t("Cache")}</span>
               <strong title={reputation.cachedAt}>
-                {reputation.cached ? `cached ${formatRelativeTime(reputation.cachedAt)}` : "fresh"}
+                {reputation.cached ? t("cached {value}", { value: formatRelativeTime(reputation.cachedAt) }) : "fresh"}
               </strong>
             </div>
           </div>
 
           {reputation.behaviors?.length > 0 && (
-            <div className="ctiTags" aria-label="CrowdSec CTI behaviors">
+            <div className="ctiTags" aria-label={t("CrowdSec CTI behaviors")}>
               {reputation.behaviors.map((behavior) => <span key={behavior}>{behavior}</span>)}
             </div>
           )}
 
           {reputation.configured ? (
             <div className="ctiActions">
-              <a href={reputation.webUrl} target="_blank" rel="noreferrer">Open CrowdSec CTI</a>
-              <button type="button" onClick={onRefresh} disabled={loading} title={`Refresh CTI, cache is ${reputation.cacheHours}h`}>
-                <RefreshCcw size={14} className={loading ? "spin" : ""} /> Refresh CTI
-              </button>
+              <a href={reputation.webUrl} target="_blank" rel="noreferrer">{t("Open CrowdSec CTI")}</a>
+              <button type="button" onClick={onRefresh} disabled={loading} title={t("Refresh CTI, cache is {cacheHours}h", { cacheHours: reputation.cacheHours })}>
+                <RefreshCcw size={14} className={loading ? "spin" : ""} /> {t("Refresh CTI")}</button>
             </div>
           ) : (
-            <p className="ctiHint">Set CTI_API_KEY to enable on-demand reputation checks. Results are cached for {reputation.cacheHours}h.</p>
+            <p className="ctiHint">{t("Set CTI_API_KEY to enable on-demand reputation checks. Results are cached for {hours}h.", { hours: reputation.cacheHours })}</p>
           )}
         </>
       )}

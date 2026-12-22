@@ -5,6 +5,7 @@ import { InvestigationLogModal } from "./InvestigationLogModal.jsx";
 import { clampLineLimit } from "../lib/investigation.js";
 import { buildActiveBanTitle, formatBanRemaining, formatBanSince, formatRelativeTime } from "../lib/format.js";
 import { IpLookupBlock } from "./IpLookup.jsx";
+import { t } from "../i18n/index.js";
 
 export function IpDetailModal({ ip, days, onClose }) {
   const [detail, setDetail] = useState(null);
@@ -70,38 +71,38 @@ export function IpDetailModal({ ip, days, onClose }) {
         <header className="modalHeader">
           <div>
             <h3 id="ip-detail-title">{ip}</h3>
-            <p>{days}d history window · CrowdSec raw details</p>
+            <p>{t("{days}d history window · CrowdSec raw details", { days })}</p>
           </div>
-          <button type="button" onClick={onClose} title="Close" aria-label="Close">
+          <button type="button" onClick={onClose} title={t("Close")} aria-label={t("Close")}>
             <X size={18} />
           </button>
         </header>
 
         {error && <div className="warning">{error}</div>}
-        {loading && <div className="modalLoading">Loading IP details...</div>}
+        {loading && <div className="modalLoading">{t("Loading IP details...")}</div>}
         {!loading && detail && (
           <>
             <div className="ipSummaryGrid">
-              <Metric icon={<Activity />} label="Log Events" value={detail.alerts || 0} />
-              <Metric icon={<BarChart3 />} label="Recorded Alerts" value={detail.events || 0} />
-              <Metric icon={<Timer />} label="Days seen" value={`${detail.daysSeen || 0}/${detail.days}`} />
+              <Metric icon={<Activity />} label={t("Log Events")} value={detail.alerts || 0} />
+              <Metric icon={<BarChart3 />} label={t("Recorded Alerts")} value={detail.events || 0} />
+              <Metric icon={<Timer />} label={t("Days seen")} value={`${detail.daysSeen || 0}/${detail.days}`} />
             </div>
 
             <div className="ipMetaGrid">
               <div>
-                <span>ASN</span>
+                <span>{t("ASN")}</span>
                 <strong title={detail.topAsName}>{detail.topAsName}</strong>
               </div>
               <div>
-                <span>Top scenario</span>
+                <span>{t("Top scenario")}</span>
                 <strong title={detail.topScenario}>{detail.topScenario}</strong>
               </div>
               <div>
-                <span>Country</span>
+                <span>{t("Country")}</span>
                 <strong>{detail.topCountry}</strong>
               </div>
               <div>
-                <span>Last seen</span>
+                <span>{t("Last seen")}</span>
                 <strong title={detail.lastSeen}>{formatRelativeTime(detail.lastSeen)}</strong>
               </div>
             </div>
@@ -111,9 +112,9 @@ export function IpDetailModal({ ip, days, onClose }) {
             <InvestigationBlock ip={ip} days={days} />
 
             <div className="recentEvents">
-              <h4>Recent alerts</h4>
+              <h4>{t("Recent alerts")}</h4>
               {detail.recentEvents.length === 0 ? (
-                <p>No alerts in the selected history window.</p>
+                <p>{t("No alerts in the selected history window.")}</p>
               ) : (
                 <div className="eventList">
                   {detail.recentEvents.slice(0, 10).map((event) => (
@@ -131,26 +132,26 @@ export function IpDetailModal({ ip, days, onClose }) {
             <div className="rawBlock">
               <div className="rawHeader">
                 <div>
-                  <h4>cscli raw details</h4>
+                  <h4>{t("cscli raw details")}</h4>
                   <p>{detail.note}</p>
                 </div>
                 <div className="rawActions">
-                  <button type="button" onClick={loadDetail} disabled={loading} title="Refresh IP details">
+                  <button type="button" onClick={loadDetail} disabled={loading} title={t("Refresh IP details")}>
                     <RefreshCcw size={15} className={loading ? "spin" : ""} />
                   </button>
-                  <button type="button" onClick={copyRaw} disabled={!detail.cscli} title="Copy raw output">
-                    <Copy size={15} /> {copied ? "Copied" : "Copy"}
+                  <button type="button" onClick={copyRaw} disabled={!detail.cscli} title={t("Copy raw output")}>
+                    <Copy size={15} /> {copied ? t("Copied") : t("Copy")}
                   </button>
                 </div>
               </div>
-              {detail.cscliWarning && <div className="warning">cscli: {detail.cscliWarning}</div>}
+              {detail.cscliWarning && <div className="warning">{t("cscli: {warning}", { warning: detail.cscliWarning })}</div>}
               <div className="rawCommand">
-                <code>{detail.cscliCommand || "cscli command unavailable"}</code>
-                <button type="button" onClick={copyCommand} disabled={!detail.cscliCommand} title="Copy cscli command">
-                  <Copy size={14} /> {commandCopied ? "Copied" : "Copy command"}
+                <code>{detail.cscliCommand || t("cscli command unavailable")}</code>
+                <button type="button" onClick={copyCommand} disabled={!detail.cscliCommand} title={t("Copy cscli command")}>
+                  <Copy size={14} /> {commandCopied ? t("Copied") : t("Copy command")}
                 </button>
               </div>
-              <pre>{detail.cscli || "No cscli output for this IP."}</pre>
+              <pre>{detail.cscli || t("No cscli output for this IP.")}</pre>
             </div>
           </>
         )}
@@ -196,12 +197,12 @@ function InvestigationBlock({ ip, days }) {
     <div className="investigationBlock">
       <div className="investigationHeader">
         <div>
-          <h4><Search size={15} /> Investigation</h4>
-          <p>Checks configured host logs for this IP in the selected {days}d window.</p>
+          <h4><Search size={15} /> {t("Investigation")}</h4>
+          <p>{t("Checks configured host logs for this IP in the selected {days}d window.", { days })}</p>
         </div>
         <div className="investigationRunControls">
           <label>
-            <span>Lines</span>
+            <span>{t("Lines")}</span>
             <input
               type="number"
               min="1"
@@ -210,45 +211,44 @@ function InvestigationBlock({ ip, days }) {
               value={lineLimit}
               onChange={(event) => setLineLimit(event.target.value)}
               onBlur={() => setLineLimit(clampLineLimit(lineLimit))}
-              aria-label="Investigation sample lines"
+              aria-label={t("Investigation sample lines")}
             />
           </label>
           <button type="button" onClick={loadInvestigation} disabled={loading}>
-            <RefreshCcw size={14} className={loading ? "spin" : ""} /> Run
-          </button>
+            <RefreshCcw size={14} className={loading ? "spin" : ""} /> {t("Run")}</button>
         </div>
       </div>
 
-      {error && <div className="warning">investigation: {error}</div>}
+      {error && <div className="warning">{t("investigation: {error}", { error })}</div>}
       {!investigation && !error && (
-        <p className="investigationHint">Inspired by csfind: compare CrowdSec context with Zoraxy, Authelia, Proxmox, or other mounted logs.</p>
+        <p className="investigationHint">{t("Inspired by csfind: compare CrowdSec context with Zoraxy, Authelia, Proxmox, or other mounted logs.")}</p>
       )}
       {investigation && (
         <>
-          {investigation.warning && <div className="warning">investigation: {investigation.warning}</div>}
+          {investigation.warning && <div className="warning">{t("investigation: {error}", { error: investigation.warning })}</div>}
           <div className="investigationGrid">
             <div>
-              <span>Hits</span>
+              <span>{t("Hits")}</span>
               <strong>{investigation.totalHits}</strong>
             </div>
             <div>
-              <span>'403 (Forbidden)'</span>
+              <span>{t("'403 (Forbidden)'")}</span>
               <strong>{investigation.totalForbidden}</strong>
             </div>
             <div title={buildActiveBanTitle(investigation.activeBans)}>
-              <span>Active Bans</span>
+              <span>{t("Active Bans")}</span>
               <strong>{investigation.activeBans?.count || 0}</strong>
             </div>
             <div title={buildActiveBanTitle(investigation.activeBans)}>
-              <span>Ban since</span>
+              <span>{t("Ban since")}</span>
               <strong>{formatBanSince(investigation.activeBans?.since)}</strong>
             </div>
             <div title={buildActiveBanTitle(investigation.activeBans)}>
-              <span>Remaining</span>
+              <span>{t("Remaining")}</span>
               <strong>{formatBanRemaining(investigation.activeBans?.remaining)}</strong>
             </div>
             <div>
-              <span>Files</span>
+              <span>{t("Files")}</span>
               <strong>{investigation.scannedFiles}/{investigation.availableFiles}</strong>
             </div>
           </div>
@@ -266,17 +266,15 @@ function InvestigationBlock({ ip, days }) {
                           event.stopPropagation();
                           setSelectedSource(source);
                         }}>
-                          <Search size={14} /> Deep investigation
-                        </button>
+                          <Search size={14} /> {t("Deep investigation")}</button>
                       )}
-                      {source.hits} hits · {source.forbidden} '403 (Forbidden)'
-                    </span>
+                      {t("{hits} hits · {forbidden} × 403 (Forbidden)", { hits: source.hits, forbidden: source.forbidden })}</span>
                   </summary>
                   {source.error && <div className="warning">{source.error}</div>}
                   {source.sampledLines.length > 0 ? (
                     <pre>{source.sampledLines.join("\n")}</pre>
                   ) : (
-                    <p>No matching sample lines in this window.</p>
+                    <p>{t("No matching sample lines in this window.")}</p>
                   )}
                 </details>
               ))}

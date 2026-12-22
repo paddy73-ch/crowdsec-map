@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 // Saved and recent searches of the Decisions view. A search is the search text plus the origin tile filter.
 export const MAX_SAVED_SEARCHES = 30;
 export const MAX_RECENT_SEARCHES = 5;
@@ -58,7 +59,7 @@ export function addRecentSearch(state, search) {
 }
 
 export function describeSearch(search) {
-  return [search.query, search.origin ? `origin: ${search.origin}` : ""].filter(Boolean).join(" · ");
+  return [search.query, search.origin ? t("origin: {origin}", { origin: search.origin }) : ""].filter(Boolean).join(" · ");
 }
 
 // An empty state is stored as nothing at all.

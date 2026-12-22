@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { t } from "../i18n/index.js";
 
 function readStoredTableSort(storageKey, columns) {
   try {
@@ -94,7 +95,7 @@ export function useTableSort(storageKey, columns) {
 // Shared sort button for table headers; the Decisions table is the reference look and behaviour.
 export function SortButton({ label, active, direction, onClick }) {
   return (
-    <button type="button" className={`tableSortButton${active ? " active" : ""}`} onClick={onClick} aria-label={`Sort by ${label}`}>
+    <button type="button" className={`tableSortButton${active ? " active" : ""}`} onClick={onClick} aria-label={t("Sort by {label}", { label })}>
       <span>{label}</span>
       {active && (direction === "asc" ? <ChevronUp size={14} /> : <ChevronDown size={14} />)}
     </button>

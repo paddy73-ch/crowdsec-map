@@ -5,6 +5,7 @@ import { getAgeClass } from "./mapGeometry.js";
 import { compactTimelineAttacks } from "../lib/events.js";
 import { readStoredTimelineRows } from "../lib/storage.js";
 import { formatTime } from "../lib/format.js";
+import { t, tp } from "../i18n/index.js";
 
 const TIMELINE_MIN_CARD_WIDTH = 132;
 
@@ -70,19 +71,19 @@ export function Timeline({ attacks, error, onSelectGroup }) {
             <span>{formatTime(attack.createdAt)}</span>
             <strong title={attack.ip}>{attack.ip || "unknown"}</strong>
             <p title={attack.scenario}>
-              {attack.country} · {attack.totalCount} alert{attack.totalCount === 1 ? "" : "s"} · {attack.scenario}
+              {attack.country} · {tp("{count} alert", "{count} alerts", attack.totalCount)} · {attack.scenario}
             </p>
           </article>
         ))}
       </footer>
       {(canExpand || canCollapse) && (
-        <div className="timelineControls" aria-label="Timeline rows">
+        <div className="timelineControls" aria-label={t("Timeline rows")}>
           <button
             type="button"
             onClick={() => setVisibleRows((rows) => Math.min(MAX_TIMELINE_ROWS, rows + 1))}
             disabled={!canExpand}
-            title="Show more timeline rows"
-            aria-label="Show more timeline rows"
+            title={t("Show more timeline rows")}
+            aria-label={t("Show more timeline rows")}
           >
             <ChevronUp size={16} />
           </button>
@@ -90,8 +91,8 @@ export function Timeline({ attacks, error, onSelectGroup }) {
             type="button"
             onClick={() => setVisibleRows((rows) => Math.max(1, rows - 1))}
             disabled={!canCollapse}
-            title="Show fewer timeline rows"
-            aria-label="Show fewer timeline rows"
+            title={t("Show fewer timeline rows")}
+            aria-label={t("Show fewer timeline rows")}
           >
             <ChevronDown size={16} />
           </button>

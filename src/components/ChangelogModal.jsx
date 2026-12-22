@@ -6,6 +6,7 @@ import { formatChangelogDate } from "../lib/format.js";
 import { actionFetch } from "../lib/actionFetch.js";
 import { updateLabel } from "../lib/updateLabel.js";
 import { UpdateCheckButton } from "./UpdateCheckButton.jsx";
+import { t } from "../i18n/index.js";
 
 // Minimal renderer for the subset of Markdown used in CHANGELOG.md.
 function renderInline(text) {
@@ -47,27 +48,27 @@ export function ChangelogModal({ onClose, updateStatus, updateChecking, onCheckU
       <section className="hiddenMenuModal changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelog-title" onClick={(event) => event.stopPropagation()}>
         <header className="modalHeader">
           <div>
-            <h3 id="changelog-title">Changelog</h3>
-            <p>Running {APP_VERSION}</p>
+            <h3 id="changelog-title">{t("Changelog")}</h3>
+            <p>{t("Running {version}", { version: APP_VERSION })}</p>
           </div>
           <div className="changelogActions">
             <UpdateCheckButton className="changelogUpdateCheck" updateStatus={updateStatus} checking={updateChecking} onCheck={onCheckUpdate} size={16} />
-            <button type="button" onClick={onClose} title="Close" aria-label="Close">
+            <button type="button" onClick={onClose} title={t("Close")} aria-label={t("Close")}>
               <X size={18} />
             </button>
           </div>
         </header>
         {updateStatus?.state === "update_available" && <div className="updateNotice">
-          <strong>Update available: v{updateStatus.latestVersion}</strong>
+          <strong>{t("Update available: v{latestVersion}", { latestVersion: updateStatus.latestVersion })}</strong>
           {updateStatus.selfUpdate
             ? <SelfUpdate currentVersion={updateStatus.currentVersion} />
-            : <span>Docker Compose: <code>docker compose pull &amp;&amp; docker compose up -d</code> · Unraid: Force Update</span>}
-          <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer">Release notes</a>
+            : <span>{t("Docker Compose:")} <code>docker compose pull &amp;&amp; docker compose up -d</code> · {t("Unraid: Force Update")}</span>}
+          <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer">{t("Release notes")}</a>
         </div>}
         {pending && <div className="updateNotice pending">
           <strong>{updateLabel(updateStatus)}</strong>
-          <span>{updateStatus.imageOverdue ? "The build may have failed. " : "Usually ready within a few minutes. "}The update can be installed once the image is there; the changes are already listed below.</span>
-          <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer">Release notes</a>
+          <span>{updateStatus.imageOverdue ? t("The build may have failed. The update can be installed once the image is there; the changes are already listed below.") : t("Usually ready within a few minutes. The update can be installed once the image is there; the changes are already listed below.")}</span>
+          <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer">{t("Release notes")}</a>
         </div>}
         <div className="hiddenMenuContent changelogBody">{blocks}</div>
       </section>
@@ -107,7 +108,7 @@ function SelfUpdate({ currentVersion }) {
         return;
       }
       setPhase("idle");
-      setMessage("Still on the old version. The new image may not be published yet; check the Watchtower log.");
+      setMessage(t("Still on the old version. The new image may not be published yet; check the Watchtower log."));
     }, UPDATE_POLL_MS);
   };
 
@@ -127,13 +128,13 @@ function SelfUpdate({ currentVersion }) {
 
   return (
     <div className="selfUpdate">
-      {phase === "idle" && <button type="button" onClick={() => setPhase("confirm")}>Update now</button>}
+      {phase === "idle" && <button type="button" onClick={() => setPhase("confirm")}>{t("Update now")}</button>}
       {phase === "confirm" && <>
-        <span>Watchtower replaces the container; the app is unreachable for a moment.</span>
-        <button type="button" onClick={start}>Confirm update</button>
-        <button type="button" onClick={() => setPhase("idle")}>Cancel</button>
+        <span>{t("Watchtower replaces the container; the app is unreachable for a moment.")}</span>
+        <button type="button" onClick={start}>{t("Confirm update")}</button>
+        <button type="button" onClick={() => setPhase("idle")}>{t("Cancel")}</button>
       </>}
-      {phase === "running" && <span role="status">Updating… the page reloads when the new version is up.</span>}
+      {phase === "running" && <span role="status">{t("Updating… the page reloads when the new version is up.")}</span>}
       {message && <span role="alert">{message}</span>}
     </div>
   );

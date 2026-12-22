@@ -4786,3 +4786,9 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
 @media (min-width: 1140px) {
   .settingsColumns > .settingsColumnBreak { break-before: column; }
 }
+
+/* Longer German button texts: latitude and longitude on one row, Apply and Reset on the next. */
+html:lang(de) .homeLocationInputs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.decisionsPagerLimit { display: inline-flex; align-items: center; gap: 8px; }
+html:lang(de) .homeInputs.passkeyForm { grid-template-columns: minmax(0, 1fr); }
+html:lang(de) .homeInputs.passkeyForm button { justify-self: start; }
