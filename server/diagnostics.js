@@ -42,9 +42,9 @@ export const CHECKS = [
   { id: "data", label: "Data folder writable", run: checkDataFolder },
   { id: "auth", label: "Login and actions", run: checkAuth },
   { id: "settings", label: "App settings (env file)", run: () => checkSettingsSync() },
-  { id: "banNotify", label: "Ban notifications", run: checkBanNotify },
+  { id: "asn", label: "ASN lookup (DNS)", run: checkAsn, timeoutMs: SLOW_CHECK_TIMEOUT_MS },
   { id: "mcp", label: "AI access (MCP)", run: checkMcp },
-  { id: "asn", label: "ASN lookup (DNS)", run: checkAsn, timeoutMs: SLOW_CHECK_TIMEOUT_MS }
+  { id: "banNotify", label: "Ban notifications", run: checkBanNotify }
 ];
 
 // context.mcpClient is the token entry of the calling AI client when the checks run through the MCP tool.

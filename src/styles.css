@@ -4771,3 +4771,8 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
 }
 
 .settingsColumns > .settingsGroup > .settingsRow { margin-top: 8px; }
+
+/* Starts the third column when three columns fit; with two columns the content just flows. */
+@media (min-width: 1140px) {
+  .settingsColumns > .settingsColumnBreak { break-before: column; }
+}

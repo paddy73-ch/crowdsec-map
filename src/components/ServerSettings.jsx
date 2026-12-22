@@ -11,11 +11,11 @@ const FIELDS = [
   { key: "updateCheckEnabled", type: "boolean", label: "Look for new releases", help: "Update badge and Gotify message for new versions." },
   { key: "asnLookupEnabled", type: "boolean", label: "Look up providers (ASN)", help: "For addresses CrowdSec gave no provider, through DNS." },
   { key: "geoipUpdate", type: "boolean", label: "Update the GeoIP database", help: "Monthly download of DB-IP Lite." },
-  { key: "honeypotScenarios", type: "list", label: "Honeypot scenario words", help: "Alerts whose scenario contains one of these words get the origin honeypot. Comma separated." },
-  { key: "honeypotStaleMinutes", type: "number", min: 1, max: 1440, label: "Honeypot agent stale after (minutes)", help: "Diagnostics warns when the honeypot agent has not reported for this long." },
+  { key: "honeypotScenarios", group: "honeypot", type: "list", label: "Honeypot scenario words", help: "Alerts whose scenario contains one of these words get the origin honeypot. Comma separated." },
+  { key: "honeypotStaleMinutes", group: "honeypot", type: "number", min: 1, max: 1440, label: "Honeypot agent stale after (minutes)", help: "Diagnostics warns when the honeypot agent has not reported for this long." },
   { key: "historyRetentionDays", type: "number", min: 1, max: 180, label: "Keep alert history (days)", help: "History, trends and IP history. Lowering it deletes older entries at the next cleanup." },
   { key: "protectionRetentionDays", type: "number", min: 1, max: 180, label: "Keep Protection statistics (days)", help: "Hourly counts from the proxy logs. The log files themselves are not touched." },
-  { key: "honeypotRetentionDays", type: "number", min: 1, max: 365, label: "Keep honeypot events (days)", help: "Passwords, commands and sessions in the Honeypot tab." }
+  { key: "honeypotRetentionDays", group: "honeypot", type: "number", min: 1, max: 365, label: "Keep honeypot events (days)", help: "Passwords, commands and sessions in the Honeypot tab." }
 ];
 
 const toText = (value) => (Array.isArray(value) ? value.join(", ") : value);
@@ -87,30 +87,41 @@ export function ServerSettings({ onUnsaved }) {
     <button type="button" className="secondaryButton notifyReset" disabled={busy} title={`Env file: ${toText(byKey[key].envValue)}`} onClick={() => save({ [key]: null })}>Use env file value</button>
   );
 
+  const renderField = (field) => field.type === "boolean" ? (
+    <label className="settingsRow" key={field.key}>
+      <input type="checkbox" checked={Boolean(draft[field.key])} disabled={busy} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.checked })} />
+      <span><strong>{field.label}</strong>{reset(field.key)}<small>{field.help}</small></span>
+    </label>
+  ) : (
+    <label className="notifyField" key={field.key}>
+      <span><strong>{field.label}</strong>{reset(field.key)}</span>
+      {field.type === "list"
+        ? <textarea rows={1} value={draft[field.key] ?? ""} disabled={busy} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} />
+        : <input type="number" min={field.min} max={field.max} value={draft[field.key] ?? ""} disabled={busy} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} />}
+      <small>{field.help}{field.type === "number" ? ` ${field.min} to ${field.max}.` : ""}</small>
+    </label>
+  );
+  const fields = FIELDS.filter((field) => byKey[field.key]);
+
+  // Two groups (the honeypot ones start the next column of the wide dialog) and one Save bar for both.
   return (
-    <div className="settingsGroup notifySettings">
-      <strong>Server settings</strong>
-      <small>Apply at once and are kept in data/settings.json; they override the env file until "Use env file value". The retention times can only be changed here, not by an AI.</small>
-      {state.loginMissing && <small className="passkeyNotice" role="note">Set AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN first. Changing server settings needs a login.</small>}
-      {FIELDS.filter((field) => byKey[field.key]).map((field) => field.type === "boolean" ? (
-        <label className="settingsRow" key={field.key}>
-          <input type="checkbox" checked={Boolean(draft[field.key])} disabled={busy} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.checked })} />
-          <span><strong>{field.label}</strong>{reset(field.key)}<small>{field.help}</small></span>
-        </label>
-      ) : (
-        <label className="notifyField" key={field.key}>
-          <span><strong>{field.label}</strong>{reset(field.key)}</span>
-          {field.type === "list"
-            ? <textarea rows={1} value={draft[field.key] ?? ""} disabled={busy} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} />
-            : <input type="number" min={field.min} max={field.max} value={draft[field.key] ?? ""} disabled={busy} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} />}
-          <small>{field.help}{field.type === "number" ? ` ${field.min} to ${field.max}.` : ""}</small>
-        </label>
-      ))}
-      <div className="notifyActions">
+    <>
+      <div className="settingsGroup notifySettings">
+        <strong>Server settings</strong>
+        <small>Apply at once and are kept in data/settings.json; they override the env file until "Use env file value". The retention times can only be changed here, not by an AI.</small>
+        {state.loginMissing && <small className="passkeyNotice" role="note">Set AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN first. Changing server settings needs a login.</small>}
+        {fields.filter((field) => field.group !== "honeypot").map(renderField)}
+      </div>
+      <div className="settingsGroup notifySettings settingsColumnBreak">
+        <strong>Honeypot</strong>
+        <small>Which alerts count as honeypot, when the honeypot agent counts as stale, and how long its events are kept.</small>
+        {fields.filter((field) => field.group === "honeypot").map(renderField)}
+      </div>
+      <div className="notifyActions settingsActionsBar">
         <button type="button" disabled={busy || !dirty || state.loginMissing} onClick={() => save(changes)}>Save</button>
         <button type="button" className="secondaryButton" disabled={busy || !dirty} onClick={() => apply(state)}>Discard changes</button>
         {message && <small className={message.ok ? "notifyOk" : "homeError"} role="status">{message.text}</small>}
       </div>
-    </div>
+    </>
   );
 }

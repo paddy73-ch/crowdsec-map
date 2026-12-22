@@ -175,9 +175,9 @@ export function demoDiagnostics(version = "") {
     ["data", "Data folder writable", "ok", "Example: data folder writable."],
     ["auth", "Login and actions", "info", "Demo: no login. Delete and allowlist actions are only simulated in your browser."],
     ["settings", "App settings (env file)", "info", "Demo: settings are not kept."],
-    ["banNotify", "Ban notifications", "info", "Demo: ban notifications are off."],
+    ["asn", "ASN lookup (DNS)", "info", "Demo: addresses are examples, no DNS lookup."],
     ["mcp", "AI access (MCP)", "info", "Demo: example tokens and audit log, nothing is connected."],
-    ["asn", "ASN lookup (DNS)", "info", "Demo: addresses are examples, no DNS lookup."]
+    ["banNotify", "Ban notifications", "info", "Demo: ban notifications are off."]
   ].map(([id, label, status, detail]) => ({ id, label, status, detail }));
   const count = (status) => checks.filter((item) => item.status === status).length;
   return { generatedAt: new Date().toISOString(), version, summary: { ok: count("ok"), warn: count("warn"), fail: count("fail"), info: count("info") }, checks };
