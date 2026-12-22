@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.20.5](https://github.com/paddy73-ch/crowdsec-map/compare/v1.20.4...v1.20.5) (2026-12-22)
+
+
+### Bug Fixes
+
+* add List only to the Live honeypot filter ([#207](https://github.com/paddy73-ch/crowdsec-map/issues/207)) ([55c22b0](https://github.com/paddy73-ch/crowdsec-map/commit/55c22b0b0c702ffa694a07860944810530b95e39))
+
 ## [1.20.4](https://github.com/paddy73-ch/crowdsec-map/compare/v1.20.3...v1.20.4) (2026-12-22)
 
 
