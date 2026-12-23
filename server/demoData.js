@@ -161,7 +161,8 @@ export function demoBouncerPayload(now = Date.now()) {
     { name: "firewall-bouncer", type: "crowdsec-firewall-bouncer", version: "v0.0.31", ip_address: "192.0.2.20", last_pull: ago(1), valid: true },
     { name: "nginx-bouncer", type: "crowdsec-nginx-bouncer", version: "v1.0.8", ip_address: "192.0.2.21", last_pull: ago(3), valid: true },
     { name: "old-test-bouncer", type: "crowdsec-custom-bouncer", version: "v0.0.2", ip_address: "192.0.2.99", last_pull: ago(60 * 26), valid: true },
-    { name: "crowdsec-map", type: "crowdsec-map", version: "", ip_address: "192.0.2.30", last_pull: ago(120), valid: true }
+    { name: "crowdsec-map", type: "crowdsec-map", version: "", ip_address: "192.0.2.30", last_pull: ago(120), valid: true },
+    { name: "proxy-appsec", type: "crowdsec-appsec", version: "", ip_address: "192.0.2.22", last_pull: null, valid: true }
   ];
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isProblemBouncer, normalizeBouncers, planPrune, refreshOwnBouncerVersion } from "../server/bouncers.js";
+import { isProblemBouncer, normalizeBouncers, parseAppsecMetrics, planPrune, refreshOwnBouncerVersion } from "../server/bouncers.js";
 
 const now = Date.parse("2026-12-17T12:00:00Z");
 
@@ -109,4 +109,14 @@ test("refreshOwnBouncerVersion retries until the LAPI answers", async () => {
 test("refreshOwnBouncerVersion gives up without a key or LAPI", async () => {
   assert.equal(await refreshOwnBouncerVersion([0, 1], async () => ({ status: 200 }), async () => {}, async () => ""), false);
   assert.equal(await refreshOwnBouncerVersion([0, 1], async () => ({ status: 503 }), async () => {}, async () => "key"), false);
+});
+
+test("parseAppsecMetrics: green with requests, orange without, tolerant of other shapes", () => {
+  const ok = parseAppsecMetrics({ appsec_engine: { "10.0.0.1:7422/": { processed: 40, blocked: 3 }, other: { processed: 2, blocked: 0 } } });
+  assert.equal(ok.state, "ok");
+  assert.equal(ok.processed, 42);
+  assert.equal(ok.blocked, 3);
+  assert.equal(parseAppsecMetrics({ appsec_engine: { x: { processed: 0, blocked: 0 } } }).state, "warn");
+  assert.equal(parseAppsecMetrics({}).state, "warn");
+  assert.equal(parseAppsecMetrics(null).state, "warn");
 });

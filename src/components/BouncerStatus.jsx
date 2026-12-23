@@ -47,14 +47,23 @@ function OnDemandTip({ onOpenDiagnostics }) {
   );
 }
 
-// "*" for a key that only talks to the AppSec component and never pulls decisions (BOUNCER_IGNORE).
+const APPSEC_DETAIL = {
+  ok: (appsec) => t("AppSec works: {processed} requests processed, {blocked} blocked since CrowdSec started.", { processed: appsec.processed, blocked: appsec.blocked }),
+  warn: () => t("AppSec has not processed any request since CrowdSec started: it may not be loaded, or the proxy does not ask it yet."),
+  error: () => t("The AppSec metrics cannot be read (cscli metrics failed). Is the Prometheus metrics endpoint of CrowdSec on?")
+};
+const appsecDetail = (appsec) => (APPSEC_DETAIL[appsec.state] || (() => ""))(appsec);
+
+// "i" for a key that only talks to the AppSec component and never pulls decisions (BOUNCER_IGNORE).
 // Same hover, focus and tap behaviour as the "On demand" tip.
-function AppsecTip() {
+function AppsecTip({ appsec }) {
   const [open, setOpen] = useState(false);
   return (
     <span className={`onDemand${open ? " onDemandOpen" : ""}`} onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
-      <button type="button" className="onDemandLabel" aria-expanded={open} aria-describedby="appsecTip" aria-label={t("AppSec-only key")} onClick={() => setOpen((value) => !value)}>*</button>
-      <span id="appsecTip" role="tooltip" className="onDemandTip">{t("AppSec-only key: it has never pulled decisions and its name matches BOUNCER_IGNORE, so it raises no warning. If it ever pulls and then stops, it is flagged.")}</span>
+      <button type="button" className="onDemandLabel" aria-expanded={open} aria-describedby="appsecTip" aria-label={t("AppSec-only key")} onClick={() => setOpen((value) => !value)}>i</button>
+      <span id="appsecTip" role="tooltip" className="onDemandTip">{t("AppSec-only key: it has never pulled decisions and its name matches BOUNCER_IGNORE, so it raises no warning. If it ever pulls and then stops, it is flagged.")}
+        {appsec && <><br />{appsecDetail(appsec)}</>}
+      </span>
     </span>
   );
 }
@@ -74,11 +83,11 @@ export function BouncerCard({ bouncers, onOpenDiagnostics }) {
       {items.length === 0 && <p className="bouncerEmpty">{t("No bouncer is registered, so nothing enforces the decisions.")}</p>}
       <ul>
         {items.map((item) => (
-          <li key={item.name} className={`bouncer bouncer--${item.status}`} title={[item.type, item.version, item.ip].filter(Boolean).join(" · ")}>
+          <li key={item.name} className={`bouncer bouncer--${item.status}${item.status === "appsec" && bouncers.appsec ? ` bouncer--appsec-${bouncers.appsec.state}` : ""}`} title={[item.type, item.version, item.ip].filter(Boolean).join(" · ")}>
             <span className="bouncerDot" aria-hidden="true" />
             <span className="bouncerName">{item.name}</span>
             <span className="bouncerMeta">{[item.type.replace(/^crowdsec-/, ""), item.version].filter(Boolean).join(" ")}</span>
-            <span className="bouncerPull">{item.status === "idle" ? <OnDemandTip onOpenDiagnostics={onOpenDiagnostics} /> : item.status === "appsec" ? <AppsecTip /> : STATUS_LABEL[item.status] === "OK" ? formatPullAge(item.ageSeconds) : `${STATUS_LABEL[item.status]}${item.status === "stale" ? ` · ${formatPullAge(item.ageSeconds)}` : ""}`}</span>
+            <span className="bouncerPull">{item.status === "idle" ? <OnDemandTip onOpenDiagnostics={onOpenDiagnostics} /> : item.status === "appsec" ? <AppsecTip appsec={bouncers.appsec} /> : STATUS_LABEL[item.status] === "OK" ? formatPullAge(item.ageSeconds) : `${STATUS_LABEL[item.status]}${item.status === "stale" ? ` · ${formatPullAge(item.ageSeconds)}` : ""}`}</span>
           </li>
         ))}
       </ul>
