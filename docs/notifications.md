@@ -60,6 +60,18 @@ BAN_NOTIFY_EMAIL_TO=me@example.org, other@example.org
 
 The subject is the title of the message, the body the text with the link to the app. Without `BAN_NOTIFY_EMAIL_FROM` the SMTP user is used as sender.
 
+## Heartbeat: notice when the whole server is down
+
+Outage messages cannot tell you that the server running CrowdSec Map itself is down: nothing is left to send them. For that the app can ping an external service regularly. The service raises the alarm when the pings stop.
+
+1. Create a check at a service that offers a ping URL: [healthchecks.io](https://healthchecks.io), an Uptime Kuma "Push" monitor, Better Stack heartbeats or similar. Set its period to a few minutes (the app pings every 60 seconds).
+2. Set `HEARTBEAT_URL` to the ping URL. The app sends a plain `GET` every `HEARTBEAT_INTERVAL_SECONDS` (default `60`, minimum `10`). A 2xx answer counts as success.
+3. Restart the container. Off while `HEARTBEAT_URL` is empty; never active in demo mode.
+
+The URL works like a password: anyone who has it can fake a ping. Keep it in the env file, not in a public compose file. The app logs only the host name, never the path. A failed ping (monitor not reachable, HTTP error) is logged once when it starts and once when it works again; the app keeps trying.
+
+The ping shows that the process is running, not that CrowdSec works: the LAPI and bouncer messages above cover that. Not tested against a real healthchecks.io or Uptime Kuma, only against a mocked server.
+
 ## Check it works
 
 - Settings > Notifications > "Send test message" sends one test message to every configured channel and shows how each answered. It needs a login, like every change.
