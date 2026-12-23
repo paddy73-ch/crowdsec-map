@@ -332,6 +332,7 @@ The image has a built-in Docker `HEALTHCHECK` that calls `GET /api/health` every
 The sidebar shows the app version and the commit ID of the running build (e.g. `v0.4.0 · a1b2c3d`), so builds are easy to tell apart. Clicking the version opens the changelog.
 
 - Unraid: update with Force Update in the Docker tab; the **Update now** button needs Watchtower, see [Updating on Unraid](docs/unraid.md#updating-on-unraid). See [docs/unraid.md](docs/unraid.md) and [packaging/unraid/crowdsec-map.xml](packaging/unraid/crowdsec-map.xml). The template has been verified on Unraid 7.4 (v1.4.3, non-root, no extra parameters needed).
+- AppSec (CrowdSec WAF) for Nginx Proxy Manager on Unraid, via NPMplus: [docs/appsec-npm.md](docs/appsec-npm.md) ([Deutsch](docs/appsec-npm-de.md)). Not tested on a real server yet.
 - Home Assistant: see [docs/home-assistant.md](docs/home-assistant.md)
 - Home Assistant login ban (German): block failed Home Assistant logins via the CrowdSec LAPI, see [docs/ha-login-ban-de.md](docs/ha-login-ban-de.md) (v2, via LAPI) and the older SSH variant [docs/ha-login-ban-ssh-de.md](docs/ha-login-ban-ssh-de.md) (v1)
 - Generic Docker Compose image setup: see [docker-compose.image.yml](docker-compose.image.yml)
