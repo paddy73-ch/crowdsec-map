@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { parseNetwork, touchesInternalSpace } from "./networks.js";
 import { BAN_DURATIONS, actionError, parseAllowlistDuration, validateAllowlistValue, validateIp } from "./actions.js";
 
 // Demo mode simulates write actions. Nothing is executed and the server keeps
@@ -77,6 +78,13 @@ export function simulateDemoAction(kind, body) {
   if (kind === "allowlist") {
     const ip = validateIp(body?.ip);
     return { ip, allowlist: ALLOWLIST_NAME, expiration: parseAllowlistDuration(body?.duration) || "", decisionsMessage: "" };
+  }
+  if (kind === "ban" && String(body?.ip || "").includes("/")) {
+    // Networks: the same size and internal-address rules as the real thing.
+    const range = parseNetwork(body.ip);
+    if (touchesInternalSpace(range)) throw actionError("Refused: this network contains internal addresses (LAN, loopback, VPN).", 403);
+    if (!BAN_DURATIONS.includes(String(body?.duration || ""))) throw actionError(`Duration must be one of ${BAN_DURATIONS.join(", ")}`);
+    return { ip: range.text, network: range.text, duration: body.duration, message: "" };
   }
   if (kind === "ban") {
     const ip = validateIp(body?.ip);

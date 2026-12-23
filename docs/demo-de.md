@@ -7,7 +7,7 @@
 Besucher können die Schreibfunktionen ausprobieren, es wird aber nichts ausgeführt:
 
 - **Delete decision** und **Add to allowlist** (dauerhaft, 15 Minuten, 1 Stunde, 24 Stunden) in der Detailansicht eines Ereignisses in Live.
-- **Ban IP** in der Decisions-Ansicht (wird geprüft, der neue Ban erscheint aber nicht in der Liste).
+- **Ban IP** in der Decisions-Ansicht (wird geprüft, der neue Ban erscheint aber nicht in der Liste). Netz-Sperren (`203.0.113.0/24`) werden genauso geprüft und simuliert.
 - **Add** und **Remove** auf der Seite Whitelists.
 
 Der Server startet kein `cscli`, nutzt den Docker-Socket nicht und spricht keine LAPI an. Er prüft nur die Eingabe und antwortet „ok, simuliert“. Die Änderung wird im Browser des Besuchers gespeichert (Local Storage, Schlüssel `crowdsec-map-demo-state`) und bei der nächsten Abfrage im Header `X-Demo-State` mitgeschickt. In der Liste Decisions fehlen dann die IPs, die dieser Besucher gelöscht oder auf die Allowlist gesetzt hat, und die Seite Whitelists zeigt ihre Einträge neben ein paar Beispieleinträgen aus den reservierten Dokumentationsbereichen (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`). Befristete Einträge laufen wie in CrowdSec ab.
