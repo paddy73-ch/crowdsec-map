@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.29.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.28.0...v1.29.0) (2026-12-23)
+
+
+### Features
+
+* ban attack waves through MCP and ship default shortcuts ([#308](https://github.com/paddy73-ch/crowdsec-map/issues/308)) ([c7583e0](https://github.com/paddy73-ch/crowdsec-map/commit/c7583e0d594579e89e217e8827cb1baf03876783))
+
 ## [1.28.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.27.0...v1.28.0) (2026-12-23)
 
 
