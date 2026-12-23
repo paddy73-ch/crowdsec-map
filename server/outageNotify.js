@@ -109,7 +109,7 @@ export function planOutageMessages(state, { lapi, failures, problems, all, now =
 
 function bouncerPulls(name, all) {
   const item = (all || []).find((entry) => entry.name === name);
-  return Boolean(item) && (item.status === "ok" || item.status === "idle");
+  return Boolean(item) && (item.status === "ok" || item.status === "idle" || item.status === "appsec");
 }
 
 // Throws when no configured channel took the message, so it is tried again at the next check.

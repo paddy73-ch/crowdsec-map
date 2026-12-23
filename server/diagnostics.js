@@ -9,7 +9,7 @@ import { checkOidc } from "./oidc.js";
 import { getServers } from "node:dns";
 import { asnCacheStats, lookupAsn } from "./asnLookup.js";
 import { isDockerUnavailable } from "./actions.js";
-import { previewBouncerCleanup, readBouncers } from "./bouncers.js";
+import { isProblemBouncer, previewBouncerCleanup, readBouncers } from "./bouncers.js";
 import { checkAcquisition } from "./acquisition.js";
 import { checkSimulation } from "./simulation.js";
 import { checkHub } from "./hubStatus.js";
@@ -177,7 +177,7 @@ async function checkBouncers() {
   const info = await readBouncers();
   if (!info.available) return { status: "info", detail: info.warning || "Not available." };
   if (info.bouncers.length === 0) return { status: "warn", detail: "No bouncer is registered, so nothing enforces the decisions. Add one (cscli bouncers add)." };
-  const problems = info.bouncers.filter((item) => item.status !== "ok" && item.status !== "idle");
+  const problems = info.bouncers.filter(isProblemBouncer);
   if (problems.length) {
     return { status: "warn", detail: `${problems.map((item) => `${item.name}: ${item.status}`).join(", ")} (of ${info.bouncers.length}). A bouncer that does not pull enforces nothing.` };
   }

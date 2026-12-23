@@ -51,6 +51,10 @@ export const config = {
   watchtowerToken: process.env.WATCHTOWER_TOKEN || "",
   // Warn when a bouncer has not pulled from the LAPI for this many minutes (0 = no warning).
   bouncerStaleMinutes: parseMinutes(process.env.BOUNCER_STALE_MINUTES, 10),
+  // Name parts (comma list, case-insensitive) of bouncers that never pull decisions on purpose,
+  // e.g. the key of a reverse proxy that only talks to the AppSec component. Only a bouncer that
+  // has never pulled is shown neutrally; one that pulled before and stopped is still flagged.
+  bouncerIgnore: String(process.env.BOUNCER_IGNORE ?? "appsec").split(",").map((part) => part.trim().toLowerCase()).filter(Boolean),
   // Removes leftover "crowdsec-map@<ip>" bouncer entries of this app at startup (needs CROWDSEC_CONTAINER).
   // IP geolocation: monthly download of DB-IP Lite (CC BY 4.0) into this folder; geoip-lite is the fallback.
   geoipUpdate: parseBoolean(process.env.GEOIP_UPDATE, true),
