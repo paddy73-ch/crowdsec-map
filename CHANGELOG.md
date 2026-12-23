@@ -5,6 +5,24 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.27.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.26.0...v1.27.0) (2026-12-23)
+
+
+### Features
+
+* add Home Assistant sensors through MQTT Discovery ([#301](https://github.com/paddy73-ch/crowdsec-map/issues/301)) ([ebf24d5](https://github.com/paddy73-ch/crowdsec-map/commit/ebf24d502cb4587f193cb249326438b1ab144e12))
+* mark own devices and warn before banning them ([#302](https://github.com/paddy73-ch/crowdsec-map/issues/302)) ([f338c31](https://github.com/paddy73-ch/crowdsec-map/commit/f338c3159d3f23395091875b67779aeb8b312744))
+* summarise attack waves of one provider in the History view ([#299](https://github.com/paddy73-ch/crowdsec-map/issues/299)) ([d2fc4d5](https://github.com/paddy73-ch/crowdsec-map/commit/d2fc4d58b9132d71006b7e278d40699a4a2a43a8))
+
+
+### Bug Fixes
+
+* don't flag catch-all start page answers as possibly successful ([#296](https://github.com/paddy73-ch/crowdsec-map/issues/296)) ([59e69d8](https://github.com/paddy73-ch/crowdsec-map/commit/59e69d80ce56ccd3e81163e70a0993f7907e7499))
+* get_stats names its period, takes days and counts manual bans and tests separately ([#297](https://github.com/paddy73-ch/crowdsec-map/issues/297)) ([986e62b](https://github.com/paddy73-ch/crowdsec-map/commit/986e62b3c4db964146aac42ca18545b422f2cc6e))
+* ping an external monitor (HEARTBEAT_URL) so a total server outage is noticed ([#295](https://github.com/paddy73-ch/crowdsec-map/issues/295)) ([a945ed1](https://github.com/paddy73-ch/crowdsec-map/commit/a945ed126d03cf3cbd6191560706678ffa0f2224))
+* show the requests behind a ban in the IP window, with a hint when an app banned the address itself ([#300](https://github.com/paddy73-ch/crowdsec-map/issues/300)) ([732dfb0](https://github.com/paddy73-ch/crowdsec-map/commit/732dfb0fcae30d3da86a9e46b6779c475d3c5f6d))
+* warn in Diagnostics when a proxy host stops delivering log lines ([#298](https://github.com/paddy73-ch/crowdsec-map/issues/298)) ([08564f9](https://github.com/paddy73-ch/crowdsec-map/commit/08564f9e224503eada5e15e82067be1167b0b5fd))
+
 ## [1.26.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.25.5...v1.26.0) (2026-12-23)
 
 
