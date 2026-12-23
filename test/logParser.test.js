@@ -24,6 +24,15 @@ test("parses the Nginx Proxy Manager format", () => {
   assert.equal(entry.timestamp, Date.parse("2026-12-08T14:50:01+01:00"));
 });
 
+test("parses the NPMplus access-log format", () => {
+  const blocked = parseAccessLogLine('[23/Dec/2026:14:00:00 +0100] app.example.com 203.0.113.9 0.005 "GET /.env HTTP/2.0" 403 146 "-" "curl/8.0" "-" "text/html" TLSv1.3 TLS_AES_128_GCM_SHA256 X25519 -');
+  assert.deepEqual(blocked, { hostname: "app.example.com", ip: "203.0.113.9", timestamp: Date.parse("2026-12-23T14:00:00+01:00"), blocked: true });
+  const port = parseAccessLogLine('[23/Dec/2026:14:00:01 +0100] app.example.com:8443 2001:db8::5 0.012 "GET / HTTP/2.0" 200 1460 "https://a.example/" "Mozilla/5.0 (X11; Linux x86_64)" "-" "text/html" TLSv1.3 TLS_AES_128_GCM_SHA256 X25519 HIT');
+  assert.equal(port.hostname, "app.example.com");
+  assert.equal(port.ip, "2001:db8::5");
+  assert.equal(port.blocked, false);
+});
+
 test("returns null for empty or status-less lines", () => {
   assert.equal(parseAccessLogLine(""), null);
   assert.equal(parseAccessLogLine(null), null);

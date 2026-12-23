@@ -657,11 +657,24 @@ function parseNginxProxyManagerLine(text) {
   return { hostname: normalizeHostname(match[2]), ip: normalizeClientIp(match[3]), timestamp: parseNginxTime(text), blocked: status === 403 || status === 429 || status === 444 };
 }
 
+// NPMplus "alog" format (nginx.conf of ZoeyVid/NPMplus):
+// [time] host[:port] client_ip request_time "request" status bytes_sent "referer" "user-agent" ...
+function parseNpmplusLine(text) {
+  const match = text.match(/^\[[^\]]+\] (\S+) (\S+) \d+(?:\.\d+)? "[^"]*" (\d{3}) \d+ "/);
+  if (!match) return null;
+  const ip = normalizeClientIp(match[2]);
+  if (!ip) return null;
+  const status = Number(match[3]);
+  return { hostname: normalizeHostname(match[1]), ip, timestamp: parseNginxTime(text), blocked: status === 403 || status === 429 || status === 444 };
+}
+
 export function parseAccessLogLine(line) {
   const text = String(line || "").trim();
   if (!text) return null;
   const npmEntry = parseNginxProxyManagerLine(text);
   if (npmEntry) return npmEntry;
+  const npmplusEntry = parseNpmplusLine(text);
+  if (npmplusEntry) return npmplusEntry;
   let record = null;
   if (text.startsWith("{")) {
     try { record = JSON.parse(text); } catch { /* fall back to text parsing */ }
