@@ -43,7 +43,7 @@ test("demo bouncers include one stale entry and the app's own idle entry", () =>
 
 test("demo diagnostics and AI access are example data", () => {
   const diagnostics = demoDiagnostics("1.2.3");
-  assert.equal(diagnostics.checks.length, 18);
+  assert.equal(diagnostics.checks.length, 19);
   assert.equal(diagnostics.summary.fail, 0);
   const status = demoMcpStatus(["ban_ip"], [{ id: "honeypot" }], ["get_stats"], NOW);
   assert.equal(status.demoMode, true);
