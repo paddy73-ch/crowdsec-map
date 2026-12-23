@@ -75,11 +75,20 @@ async function load() {
   return state;
 }
 
-async function save() {
-  const file = config.banTrackerFile;
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(`${file}.tmp`, JSON.stringify(state));
-  await rename(`${file}.tmp`, file);
+// Saves run one after another: two overlapping saves share the same .tmp file, and the
+// second rename then fails with ENOENT because the first one already moved it.
+let saveQueue = Promise.resolve();
+
+function save() {
+  const run = async () => {
+    const file = config.banTrackerFile;
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(`${file}.tmp`, JSON.stringify(state));
+    await rename(`${file}.tmp`, file);
+  };
+  const result = saveQueue.then(run, run);
+  saveQueue = result.catch(() => {});
+  return result;
 }
 
 // Called by the Delete and allowlist actions after CrowdSec accepted the change.
