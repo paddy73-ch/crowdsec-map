@@ -11,7 +11,7 @@ import { mcpRouter } from "./mcpRoutes.js";
 import { oauthRouter } from "./mcpOAuth.js";
 import { backupRouter } from "./backupRoutes.js";
 import { assertBanAllowed, onMcpWrite } from "./mcpWrite.js";
-import { banNetwork, checkNetworkBan, deleteNetworkDecisions, parseNetwork, suggestNetworks } from "./networks.js";
+import { allowlistNetwork, banNetwork, checkNetworkBan, deleteNetworkDecisions, parseNetwork, suggestNetworks } from "./networks.js";
 import { loadRuntimeSettings } from "./runtimeSettings.js";
 import { runSettingsSync } from "./settingsSync.js";
 import { startAlertSuccessWatcher, successSummary } from "./alertSuccess.js";
@@ -302,6 +302,24 @@ app.get("/api/network-suggestions", async (_request, response) => {
     response.json(value);
   } catch (error) {
     response.status(500).json({ error: error.message });
+  }
+});
+
+// Allows a whole network (CIDR) for 15 minutes to 24 hours.
+app.post("/api/actions/allowlist-network", express.json({ limit: "1kb" }), async (request, response) => {
+  try {
+    if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
+    if (config.demoMode) {
+      response.json({ ok: true, simulated: true, ...simulateDemoAction("allowlist-network", request.body) });
+      return;
+    }
+    assertActionsAvailable();
+    const result = await allowlistNetwork(request.body?.ip, request.body?.duration);
+    attacksCache.clear();
+    readCache.clear();
+    response.json({ ok: true, ...result });
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
   }
 });
 

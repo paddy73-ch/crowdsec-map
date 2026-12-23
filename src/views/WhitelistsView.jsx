@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Search, ShieldCheck } from "lucide-react";
 import { Metric } from "../components/Metrics.jsx";
-import { isIpv4 } from "../lib/format.js";
+import { isIpv4, networkAddressCount } from "../lib/format.js";
 import { actionFetch } from "../lib/actionFetch.js";
 import { demoHeaders, hasDemoState, resetDemoState } from "../lib/demoState.js";
 import { activeLocale, t } from "../i18n/index.js";
@@ -32,17 +32,26 @@ export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal, canO
   const [duration, setDuration] = useState("permanent");
   const [adding, setAdding] = useState(false);
   const [addResult, setAddResult] = useState(null);
+  const isNetwork = newIp.includes("/");
+  const [confirmingNetwork, setConfirmingNetwork] = useState(false);
+  const durationLabel = { "15m": t("15 minutes"), "1h": t("1 hour"), "24h": t("24 hours") }[duration] || duration;
   const addIp = async (event) => {
     event.preventDefault();
     const ip = newIp.trim();
     if (!ip) return;
+    // A network allows many addresses at once: show how many and ask first.
+    if (isNetwork && !confirmingNetwork) {
+      setConfirmingNetwork(true);
+      return;
+    }
+    setConfirmingNetwork(false);
     setAdding(true);
     setAddResult(null);
     try {
-      const response = await actionFetch("/api/actions/allowlist", { body: { ip, duration } });
+      const response = await actionFetch(isNetwork ? "/api/actions/allowlist-network" : "/api/actions/allowlist", { body: { ip, duration } });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-      setAddResult({ ok: true, text: payload.expiration ? t("{ip} added to {list} for {expiration}; existing decisions removed.", { ip, list: payload.allowlist || t("the allowlist"), expiration: payload.expiration }) : t("{ip} added to {list}; existing decisions removed.", { ip, list: payload.allowlist || t("the allowlist") }) });
+      setAddResult({ ok: true, text: isNetwork ? t("Network {ip} allowed for {expiration}; existing decisions inside it removed.", { ip, expiration: durationLabel }) : payload.expiration ? t("{ip} added to {list} for {expiration}; existing decisions removed.", { ip, list: payload.allowlist || t("the allowlist"), expiration: payload.expiration }) : t("{ip} added to {list}; existing decisions removed.", { ip, list: payload.allowlist || t("the allowlist") }) });
       setNewIp("");
       load();
     } catch (addError) {
@@ -84,16 +93,25 @@ export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal, canO
         <Metric icon={<Search />} label={t("Allowlisted entries")} value={data?.total || 0} />
       </div>
       {data?.available && data.actionsEnabled && (
+        <>
         <form className="whitelistAddForm" onSubmit={addIp}>
-          <input value={newIp} onChange={(event) => setNewIp(event.target.value)} placeholder={t("IP address to allowlist, e.g. 203.0.113.7")} aria-label={t("IP address to allowlist")} spellCheck="false" />
-          <select value={duration} onChange={(event) => setDuration(event.target.value)} aria-label={t("Allowlist duration")}>
-            <option value="permanent">{t("Permanent")}</option>
+          <input value={newIp} onChange={(event) => { const value = event.target.value; setNewIp(value); setConfirmingNetwork(false); if (value.includes("/") && duration === "permanent") setDuration("1h"); }} placeholder={t("IP address or network to allowlist, e.g. 203.0.113.7 or 203.0.113.0/24")} aria-label={t("IP address or network to allowlist")} spellCheck="false" />
+          <select value={duration} onChange={(event) => { setDuration(event.target.value); setConfirmingNetwork(false); }} aria-label={t("Allowlist duration")}>
+            <option value="permanent" disabled={isNetwork}>{t("Permanent")}</option>
             <option value="15m">{t("15 minutes")}</option>
             <option value="1h">{t("1 hour")}</option>
             <option value="24h">{t("24 hours")}</option>
           </select>
-          <button type="submit" disabled={adding || !newIp.trim()}>{adding ? t("Adding…") : t("Add to cs_map_allow")}</button>
+          {!confirmingNetwork && <button type="submit" disabled={adding || !newIp.trim()}>{adding ? t("Adding…") : t("Add to cs_map_allow")}</button>}
+          {confirmingNetwork && (
+            <span className="whitelistConfirm">{t("Allow all {count} addresses of {ip} for {duration}? Bans inside it are removed.", { count: (networkAddressCount(newIp) ?? 0n).toLocaleString(activeLocale()), ip: newIp.trim(), duration: durationLabel })}
+              <button type="button" onClick={() => setConfirmingNetwork(false)}>{t("Cancel")}</button>
+              <button type="submit" className="danger">{t("Confirm")}</button>
+            </span>
+          )}
         </form>
+        {isNetwork && !confirmingNetwork && <p className="whitelistDescription" role="note">{t("A network is only allowed for a limited time (IPv4 /16 to /31, IPv6 /48 to /127).")}</p>}
+        </>
       )}
       {data?.demoMode && (
         <p className="whitelistDescription" role="note">{t("Demo: adding and removing is only simulated and stored in this browser, nobody else sees it.")}{hasDemoState() && <> <button type="button" className="whitelistRemove" onClick={() => { resetDemoState(); load(); }}>{t("Reset demo changes")}</button></>}

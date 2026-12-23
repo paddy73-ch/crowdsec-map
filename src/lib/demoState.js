@@ -60,6 +60,12 @@ export function recordDemoAction(url, body) {
     state.allow = [{ value: ip, createdAt: new Date(now).toISOString(), expiration: ms ? new Date(now + ms).toISOString() : "" }, ...state.allow.filter((item) => item.value !== ip)].slice(0, MAX_ITEMS);
     state.removed = state.removed.filter((item) => item !== ip);
     state.unbanned = addUnique(state.unbanned, ip);
+  } else if (kind === "allowlist-network") {
+    const value = String(body?.ip || "");
+    const now = Date.now();
+    const ms = DURATION_MS[body?.duration];
+    state.allow = [{ value, createdAt: new Date(now).toISOString(), expiration: ms ? new Date(now + ms).toISOString() : "" }, ...state.allow.filter((item) => item.value !== value)].slice(0, MAX_ITEMS);
+    state.removed = state.removed.filter((item) => item !== value);
   } else if (kind === "allowlist-remove") {
     const value = String(body?.value || "");
     state.allow = state.allow.filter((item) => item.value !== value);

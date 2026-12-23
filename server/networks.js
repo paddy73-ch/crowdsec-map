@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { BAN_DURATIONS, SOCKET_SETUP_HINT, actionError, cscliError, readAllowlists, runCscli } from "./actions.js";
+import { ALLOWLIST_NAME, BAN_DURATIONS, SOCKET_SETUP_HINT, actionError, addToAllowlist, cscliError, readAllowlists, runCscli } from "./actions.js";
 import { config } from "./config.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { invalidateDecisionCache } from "./sources.js";
@@ -199,4 +199,37 @@ export async function deleteNetworkDecisions(value) {
   } catch (error) {
     throw cscliError(error);
   }
+}
+
+// Temporary allowlist for a whole network (a phone changes its address inside the provider's network).
+// Same size limits as network bans, but always with a time limit.
+export const NETWORK_ALLOW_DURATIONS = ["15m", "1h", "24h"];
+
+export function networkSize(range) {
+  return range.end - range.start + 1n;
+}
+
+export function parseNetworkAllowDuration(value) {
+  const length = String(value || "").trim();
+  if (!NETWORK_ALLOW_DURATIONS.includes(length)) throw actionError(`A network can only be allowed for a limited time: ${NETWORK_ALLOW_DURATIONS.join(", ")}`);
+  return length;
+}
+
+// Adds the network to the allowlist with an expiration and removes the decisions inside it
+// (an allowlist only affects new decisions). A ban of a larger network containing it stays.
+export async function allowlistNetwork(value, duration) {
+  const range = parseNetwork(value);
+  const expiration = parseNetworkAllowDuration(duration);
+  if (!config.crowdsecContainer) throw actionError(`Allowlisting is not enabled. ${SOCKET_SETUP_HINT}`, 501);
+  await addToAllowlist(range.text, expiration);
+  let message = "";
+  try {
+    const { stdout, stderr } = await runCscli(["decisions", "delete", "--range", range.text, "--contained"]);
+    message = `${stdout}${stderr}`.trim();
+  } catch (error) {
+    throw cscliError(error);
+  } finally {
+    invalidateDecisionCache();
+  }
+  return { ip: range.text, network: range.text, addresses: networkSize(range).toString(), allowlist: ALLOWLIST_NAME, expiration, decisionsMessage: message };
 }

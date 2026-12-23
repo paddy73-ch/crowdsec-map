@@ -7,7 +7,7 @@ import { markDeletedByApp } from "./banTracker.js";
 import { invalidateDecisionCache } from "./sources.js";
 
 const execFileAsync = promisify(execFile);
-const ALLOWLIST_NAME = "cs_map_allow";
+export const ALLOWLIST_NAME = "cs_map_allow";
 
 export function actionError(message, status = 400) {
   const error = new Error(message);
@@ -81,32 +81,36 @@ export function parseAllowlistDuration(value) {
   return ALLOWLIST_DURATIONS[text];
 }
 
+// Creates the list when needed and adds the value (IP or CIDR range). An existing entry is replaced,
+// so the chosen duration applies (also back to permanent).
+export async function addToAllowlist(value, expiration) {
+  try {
+    await runCscli(["allowlists", "create", ALLOWLIST_NAME, "-d", "IPs allowed from CrowdSec Map"]);
+  } catch (error) {
+    if (!/already exist/i.test(`${error.stderr || ""}${error.stdout || ""}${error.message}`)) throw cscliError(error);
+  }
+  const addArgs = ["allowlists", "add", ALLOWLIST_NAME, value, "-d", "Added from CrowdSec Map", ...(expiration ? ["--expiration", expiration] : [])];
+  try {
+    await runCscli(addArgs);
+  } catch (error) {
+    const text = `${error.stderr || ""}${error.stdout || ""}${error.message}`;
+    if (!/already|exist/i.test(text)) throw cscliError(error);
+    try {
+      await runCscli(["allowlists", "remove", ALLOWLIST_NAME, value]);
+      await runCscli(addArgs);
+    } catch (retryError) {
+      throw cscliError(retryError);
+    }
+  }
+}
+
 export async function allowlistIp(value, duration) {
   const ip = validateIp(value);
   const expiration = parseAllowlistDuration(duration);
   if (!config.crowdsecContainer) {
     throw actionError(`Allowlisting is not enabled. ${SOCKET_SETUP_HINT}`, 501);
   }
-
-  try {
-    await runCscli(["allowlists", "create", ALLOWLIST_NAME, "-d", "IPs allowed from CrowdSec Map"]);
-  } catch (error) {
-    if (!/already exist/i.test(`${error.stderr || ""}${error.stdout || ""}${error.message}`)) throw cscliError(error);
-  }
-  const addArgs = ["allowlists", "add", ALLOWLIST_NAME, ip, "-d", "Added from CrowdSec Map", ...(expiration ? ["--expiration", expiration] : [])];
-  try {
-    await runCscli(addArgs);
-  } catch (error) {
-    const text = `${error.stderr || ""}${error.stdout || ""}${error.message}`;
-    if (!/already|exist/i.test(text)) throw cscliError(error);
-    // Already listed: replace the entry so the chosen duration applies (also back to permanent).
-    try {
-      await runCscli(["allowlists", "remove", ALLOWLIST_NAME, ip]);
-      await runCscli(addArgs);
-    } catch (retryError) {
-      throw cscliError(retryError);
-    }
-  }
+  await addToAllowlist(ip, expiration);
   const removed = await deleteDecisionsForIp(ip);
   return { ip, allowlist: ALLOWLIST_NAME, expiration: expiration || "", decisionsMessage: removed.message };
 }

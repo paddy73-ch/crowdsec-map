@@ -285,8 +285,6 @@
  "I saved them": "Ich habe sie gespeichert",
  "IP": "IP",
  "IP added to the allowlist and decisions removed.": "IP zur Allowlist hinzugefügt und Entscheidungen entfernt.",
- "IP address to allowlist": "Zu erlaubende IP-Adresse",
- "IP address to allowlist, e.g. 203.0.113.7": "Zu erlaubende IP-Adresse, z. B. 203.0.113.7",
  "IP allowlisted for {value} and decisions removed.": "IP für {value} auf die Allowlist gesetzt und Entscheidungen entfernt.",
  "IP lookup": "IP-Abfrage",
  "IPs": "IPs",
@@ -894,5 +892,10 @@
  "crowdsec (own detections)": "crowdsec (eigene Erkennung)",
  "cscli (manual bans)": "cscli (manuelle Sperren)",
  "{name} (blocklist)": "{name} (Blockliste)",
- "Bouncer": "Bouncer"
+ "Bouncer": "Bouncer",
+ "IP address or network to allowlist": "Zu erlaubende IP-Adresse oder Netz",
+ "IP address or network to allowlist, e.g. 203.0.113.7 or 203.0.113.0/24": "Zu erlaubende IP-Adresse oder Netz, z. B. 203.0.113.7 oder 203.0.113.0/24",
+ "Network {ip} allowed for {expiration}; existing decisions inside it removed.": "Netz {ip} für {expiration} erlaubt; bestehende Sperren darin entfernt.",
+ "Allow all {count} addresses of {ip} for {duration}? Bans inside it are removed.": "Alle {count} Adressen von {ip} für {duration} erlauben? Sperren darin werden entfernt.",
+ "A network is only allowed for a limited time (IPv4 /16 to /31, IPv6 /48 to /127).": "Ein Netz wird nur befristet erlaubt (IPv4 /16 bis /31, IPv6 /48 bis /127)."
 }

@@ -61,3 +61,23 @@ test("demo ban of a network is simulated with the same size rules", () => {
   assert.throws(() => simulateDemoAction("ban", { ip: "10.0.0.0/16", duration: "24h" }), /internal/);
   assert.throws(() => simulateDemoAction("ban", { ip: "93.0.0.0/8", duration: "24h" }), /between \/16 and \/31/);
 });
+
+test("networks can be allowed only for a limited time and within the size limits", async () => {
+  const { allowlistNetwork, networkSize, parseNetworkAllowDuration } = await import("../server/networks.js");
+  assert.equal(networkSize(parseNetwork("203.0.113.0/24")), 256n);
+  assert.equal(networkSize(parseNetwork("2001:db8::/64")), 2n ** 64n);
+  for (const ok of ["15m", "1h", "24h"]) assert.equal(parseNetworkAllowDuration(ok), ok);
+  for (const bad of ["", "permanent", "7d", "1y"]) assert.throws(() => parseNetworkAllowDuration(bad), (error) => error.status === 400);
+  await assert.rejects(() => allowlistNetwork("1.2.0.0/15", "1h"), (error) => error.status === 403);
+  await assert.rejects(() => allowlistNetwork("1.2.3.5/24", "1h"), (error) => error.status === 400);
+  await assert.rejects(() => allowlistNetwork("1.2.3.0/24", "permanent"), (error) => error.status === 400);
+});
+
+test("demo mode simulates a network allowlist entry", () => {
+  const result = simulateDemoAction("allowlist-network", { ip: "203.0.113.0/24", duration: "1h" });
+  assert.equal(result.network, "203.0.113.0/24");
+  assert.equal(result.addresses, "256");
+  assert.equal(result.expiration, "1h");
+  assert.throws(() => simulateDemoAction("allowlist-network", { ip: "203.0.113.0/24", duration: "permanent" }), (error) => error.status === 400);
+  assert.throws(() => simulateDemoAction("allowlist-network", { ip: "203.0.113.7", duration: "1h" }), (error) => error.status === 400);
+});
