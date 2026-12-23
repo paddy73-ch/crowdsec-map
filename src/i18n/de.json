@@ -858,5 +858,15 @@
  "Scenario to put in simulation": "Szenario in den Simulationsmodus setzen",
  "Simulate": "Simulieren",
  "Put {scenario} in simulation? It will still raise alerts, but its bans are not enforced once CrowdSec restarts.": "{scenario} in die Simulation setzen? Es löst weiter Alarme aus, die Sperren werden nach dem Neustart von CrowdSec aber nicht mehr durchgesetzt.",
- "Make {scenario} block again? This applies after CrowdSec restarts.": "{scenario} wieder sperren lassen? Das gilt nach dem Neustart von CrowdSec."
+ "Make {scenario} block again? This applies after CrowdSec restarts.": "{scenario} wieder sperren lassen? Das gilt nach dem Neustart von CrowdSec.",
+ "Checked": "Geprüft",
+ "Active bans": "Aktive Sperren",
+ "packets": "Pakete",
+ "bytes": "Bytes",
+ "requests": "Anfragen",
+ "CAPI (community blocklist)": "CAPI (Community-Blockliste)",
+ "crowdsec (own detections)": "crowdsec (eigene Erkennung)",
+ "cscli (manual bans)": "cscli (manuelle Sperren)",
+ "{name} (blocklist)": "{name} (Blockliste)",
+ "Bouncer": "Bouncer"
 }

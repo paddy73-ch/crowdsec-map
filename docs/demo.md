@@ -24,7 +24,7 @@ So that every page has something to show, demo mode generates invented data when
 - **Active bans:** the sidebar counter and the Bans list show the snapshot decisions with times relative to now. Your simulated deletions and allowlist entries remove them from the counter and the list in your browser.
 - **Notifications:** the page is shown as it would look, with a note; saving is off.
 - **Bouncers:** four example bouncers, one of them stale on purpose.
-- **Diagnostics:** an example result of a healthy setup, with an example table of log sources and an example scenario in simulation; the lines say that they are examples.
+- **Diagnostics:** an example result of a healthy setup, with an example table of log sources, example bouncer numbers and an example scenario in simulation; the lines say that they are examples.
 - **AI access (MCP):** two example tokens (one of them a connected app) and a short audit log. It is read-only: nothing can be switched on or created, and `/mcp` itself stays closed (HTTP 403).
 
 Still disabled in demo mode: backup and restore, the update button, ban notifications, MCP write tools and everything that needs a login or credentials.

@@ -238,6 +238,39 @@ test("normalizeAcquisition reads cscli metrics and flags quiet or unparsed sourc
   assert.deepEqual(normalizeAcquisition({ acquisition: {} }), []);
 });
 
+test("normalizeBouncerMetrics reads cscli metrics per bouncer and origin", async () => {
+  const { normalizeBouncerMetrics, describeBouncerMetrics } = await import("../server/bouncerMetrics.js");
+  const rows = normalizeBouncerMetrics({
+    bouncers: {
+      web: {
+        "": { processed: { request: 1000 } },
+        CAPI: { dropped: { request: 30 }, active_decisions: { ip: 500 } },
+        crowdsec: { dropped: { request: 70 }, active_decisions: { ip: 4 } },
+        "lists:firehol": { active_decisions: { ip: 20 } }
+      },
+      fw: {
+        "": { processed: { packet: 50, byte: 5000 } },
+        crowdsec: { dropped: { packet: 9, byte: 900 }, active_decisions: { ip: 4 } }
+      },
+      quiet: {}
+    }
+  });
+  assert.deepEqual(rows.map((row) => row.name), ["web", "fw", "quiet"]);
+  assert.equal(rows[0].blocked, 100);
+  assert.equal(rows[0].processed, 1000);
+  assert.equal(rows[0].active, 524);
+  assert.deepEqual(rows[0].origins.map((row) => row.origin), ["crowdsec", "CAPI", "lists:firehol"]);
+  assert.equal(rows[1].unit, "packet");
+  assert.equal(rows[1].blocked, 9);
+  assert.equal(rows[2].processed, null);
+  assert.deepEqual(normalizeBouncerMetrics(null), []);
+  assert.deepEqual(normalizeBouncerMetrics({ bouncers: {} }), []);
+  assert.equal(describeBouncerMetrics({ available: true, bouncers: [] }).status, "info");
+  assert.match(describeBouncerMetrics({ available: true, bouncers: rows.slice(0, 1) }).detail, /Most blocks came from "crowdsec"/);
+  assert.doesNotMatch(describeBouncerMetrics({ available: true, bouncers: rows }).detail, /Most blocks/);
+  assert.equal(describeBouncerMetrics({ available: false, warning: "no docker", bouncers: [] }).detail, "no docker");
+});
+
 test("parseSimulationStatus reads the cscli text and describeSimulation never claims a pending change is active", async () => {
   const { parseSimulationStatus, describeSimulation, validateScenarioName, readRestartPending } = await import("../server/simulation.js");
   assert.deepEqual(parseSimulationStatus("global simulation: disabled\n"), { known: true, global: false, scenarios: [] });
