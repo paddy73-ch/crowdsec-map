@@ -96,6 +96,11 @@ export const config = {
   banNotifyMqttUser: process.env.BAN_NOTIFY_MQTT_USER || "",
   banNotifyMqttPassword: process.env.BAN_NOTIFY_MQTT_PASSWORD || "",
   banNotifyMqttTopic: process.env.BAN_NOTIFY_MQTT_TOPIC || "crowdsec-map/events",
+  // Home Assistant sensors through MQTT Discovery. Uses the broker of BAN_NOTIFY_MQTT_URL.
+  haMqttEnabled: parseBoolean(process.env.HA_MQTT_ENABLED, false),
+  haMqttDiscoveryPrefix: process.env.HA_MQTT_DISCOVERY_PREFIX || "homeassistant",
+  haMqttBaseTopic: process.env.HA_MQTT_BASE_TOPIC || "crowdsec-map",
+  haMqttIntervalSeconds: Number(process.env.HA_MQTT_INTERVAL_SECONDS) > 0 ? Number(process.env.HA_MQTT_INTERVAL_SECONDS) : 60,
   banNotifySmtpHost: process.env.BAN_NOTIFY_SMTP_HOST || "",
   banNotifySmtpPort: Number(process.env.BAN_NOTIFY_SMTP_PORT || 587),
   banNotifySmtpSecure: process.env.BAN_NOTIFY_SMTP_SECURE ? parseBoolean(process.env.BAN_NOTIFY_SMTP_SECURE, false) : undefined,

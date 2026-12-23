@@ -343,7 +343,7 @@ The sidebar shows the app version and the commit ID of the running build (e.g. `
 - Unraid: update with Force Update in the Docker tab; the **Update now** button needs Watchtower, see [Updating on Unraid](docs/unraid.md#updating-on-unraid). See [docs/unraid.md](docs/unraid.md) and [packaging/unraid/crowdsec-map.xml](packaging/unraid/crowdsec-map.xml). The template has been verified on Unraid 7.4 (v1.4.3, non-root, no extra parameters needed).
 - Which reverse proxy supports AppSec and which log formats the Protection view reads: [docs/reverse-proxies.md](docs/reverse-proxies.md) ([Deutsch](docs/reverse-proxies-de.md)).
 - AppSec (CrowdSec WAF) for Nginx Proxy Manager on Unraid, via NPMplus: [docs/appsec-npm.md](docs/appsec-npm.md) ([Deutsch](docs/appsec-npm-de.md)). Not tested on a real server yet.
-- Home Assistant: see [docs/home-assistant.md](docs/home-assistant.md)
+- Home Assistant: see [docs/home-assistant.md](docs/home-assistant.md); sensors through MQTT Discovery (`HA_MQTT_ENABLED=true`): [docs/home-assistant-mqtt.md](docs/home-assistant-mqtt.md) ([Deutsch](docs/home-assistant-mqtt-de.md))
 - Home Assistant login ban (German): block failed Home Assistant logins via the CrowdSec LAPI, see [docs/ha-login-ban-de.md](docs/ha-login-ban-de.md) (v2, via LAPI) and the older SSH variant [docs/ha-login-ban-ssh-de.md](docs/ha-login-ban-ssh-de.md) (v1)
 - Generic Docker Compose image setup: see [docker-compose.image.yml](docker-compose.image.yml)
 

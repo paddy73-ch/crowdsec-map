@@ -1,5 +1,7 @@
 # Home Assistant Integration
 
+Sensors for Home Assistant (active bans, last ban, CrowdSec status) through MQTT: see [home-assistant-mqtt.md](home-assistant-mqtt.md).
+
 CrowdSec Map can be embedded in Home Assistant while the app keeps running as a normal Docker container.
 
 ## Recommended: Webpage dashboard
