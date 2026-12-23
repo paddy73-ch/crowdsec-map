@@ -53,6 +53,12 @@ const BAN_DURATION_OPTIONS = [["15m", t("15 minutes")], ["1h", t("1 hour")], ["4
 
 // Manual ban: IP, duration and reason, then a confirmation. The server refuses protected addresses.
 function BanIpForm({ demo, onDone }) {
+  const [suggestions, setSuggestions] = useState([]);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/network-suggestions").then((response) => (response.ok ? response.json() : { suggestions: [] })).then((payload) => { if (active) setSuggestions(payload.suggestions || []); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [ip, setIp] = useState("");
   const [duration, setDuration] = useState("24h");
   const [reason, setReason] = useState("");
@@ -68,6 +74,7 @@ function BanIpForm({ demo, onDone }) {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setResult({ ok: true, text: t("{ip} banned for {duration}.", { ip: ip.trim(), duration: BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1] || duration }) });
+      setSuggestions((list) => list.filter((item) => item.network !== ip.trim()));
       setIp("");
       setReason("");
       onDone();
@@ -82,19 +89,29 @@ function BanIpForm({ demo, onDone }) {
   return (
     <div className="banIpPanel">
       <form className="whitelistAddForm" onSubmit={(event) => { event.preventDefault(); if (ip.trim()) setConfirming(true); }}>
-        <input value={ip} onChange={(event) => { setIp(event.target.value); setConfirming(false); }} placeholder={t("IP address to ban, e.g. 203.0.113.7")} aria-label={t("IP address to ban")} spellCheck="false" />
+        <input value={ip} onChange={(event) => { setIp(event.target.value); setConfirming(false); }} placeholder={t("IP address or network to ban, e.g. 203.0.113.7 or 203.0.113.0/24")} aria-label={t("IP address or network to ban")} spellCheck="false" />
         <select value={duration} onChange={(event) => setDuration(event.target.value)} aria-label={t("Ban duration")}>
           {BAN_DURATION_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <input value={reason} maxLength={120} onChange={(event) => setReason(event.target.value)} placeholder={t("Reason (optional)")} aria-label={t("Ban reason")} />
         {!confirming && <button type="submit" disabled={busy || !ip.trim()}>{t("Ban IP")}</button>}
         {confirming && (
-          <span className="whitelistConfirm">{t("Ban {ip} for {duration}?", { ip: ip.trim(), duration: BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1] })}
+          <span className="whitelistConfirm">{ip.includes("/") ? t("Ban the whole network {ip} for {duration}? Every address in it is blocked.", { ip: ip.trim(), duration: BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1] }) : t("Ban {ip} for {duration}?", { ip: ip.trim(), duration: BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1] })}
             <button type="button" disabled={busy} onClick={() => setConfirming(false)}>{t("Cancel")}</button>
             <button type="button" className="danger" disabled={busy} onClick={submit}>{busy ? t("Banning…") : t("Confirm")}</button>
           </span>
         )}
       </form>
+      {suggestions.length > 0 && (
+        <div className="networkSuggestions" role="group" aria-label={t("Suggested networks")}>
+          <span>{t("Several attackers from the same network:")}</span>
+          {suggestions.map((item) => (
+            <button type="button" key={item.network} title={t("{count} banned addresses, e.g. {examples}", { count: item.ips, examples: item.examples.join(", ") })} onClick={() => { setIp(item.network); setConfirming(false); setResult(null); if (!reason && item.scenario) setReason(item.scenario); }}>
+              {item.network} <em>{t("{count} IPs", { count: item.ips })}</em>
+            </button>
+          ))}
+        </div>
+      )}
       {demo && <p className="whitelistDescription" role="note">{t("Demo: banning is only simulated, nothing is sent to CrowdSec.")}</p>}
       {result && <p className={`eventActionResult ${result.ok ? "ok" : "error"}`} role="status">{result.text}</p>}
     </div>
@@ -102,6 +119,8 @@ function BanIpForm({ demo, onDone }) {
 }
 
 export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBan = false, demoMode = false }) {
+  // Lifting the ban of a whole network: asks first, then removes exactly that range.
+  const [lift, setLift] = useState(null);
   const [banOpen, setBanOpen] = useState(false);
   const [decisions, setDecisions] = useState(null);
   // The filters stay until the user clears them: restored from localStorage after tab switches and reloads.
@@ -239,10 +258,38 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
   const layout = useTableColumns("decisions", DECISION_COLUMNS);
   const headerProps = useColumnDrag(layout.move);
 
+  const confirmLift = async (value) => {
+    setLift((current) => ({ ...current, busy: true, error: "" }));
+    try {
+      const response = await actionFetch("/api/actions/delete-network", { body: { ip: value } });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      setLift(null);
+      loadDecisions(true);
+    } catch (error) {
+      setLift({ value, busy: false, error: error.message });
+    }
+  };
+
+  // Button (and confirmation) to lift the ban of a whole network; only on range rows.
+  const liftControl = (item) => {
+    const value = item.ip || item.value;
+    if (!canBan || String(item.scope || "").toLowerCase() !== "range" || !value) return null;
+    if (lift?.value !== value) return <button type="button" className="networkLift" onClick={(event) => { event.stopPropagation(); setLift({ value, busy: false, error: "" }); }}>{t("Lift ban")}</button>;
+    return (
+      <span className="networkLiftConfirm" onClick={(event) => event.stopPropagation()}>
+        {t("Lift the ban of {ip}?", { ip: value })}
+        <button type="button" disabled={lift.busy} onClick={() => setLift(null)}>{t("Cancel")}</button>
+        <button type="button" className="danger" disabled={lift.busy} onClick={() => confirmLift(value)}>{lift.busy ? t("Working…") : t("Confirm")}</button>
+        {lift.error && <small className="homeError">{lift.error}</small>}
+      </span>
+    );
+  };
+
   // Cells of a flat decision row.
   const flatCell = (key, item) => {
     switch (key) {
-      case "value": return <td><strong>{item.ip || item.value || t("unknown")}</strong></td>;
+      case "value": return <td><strong>{item.ip || item.value || t("unknown")}</strong>{liftControl(item)}</td>;
       case "scope": return <td>{formatScope(item.scope)}</td>;
       case "country": return <td>{item.country || "??"}</td>;
       case "scenario": return <td title={item.scenario}><ScenarioLink value={item.scenario} /></td>;
@@ -257,6 +304,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
       case "value": return (
         <td>
           <strong>{item.ip || item.value || t("unknown")}</strong>
+          {liftControl(item)}
           {multiple && (
             <button type="button" className="decisionExpand" aria-expanded={open} aria-label={open ? t("Collapse {count} scenarios of {ip}", { count: item.scenarioCount, ip: item.ip || item.value }) : t("Expand {count} scenarios of {ip}", { count: item.scenarioCount, ip: item.ip || item.value })} onClick={(event) => { event.stopPropagation(); setExpanded((value) => ({ ...value, [item.key]: !open })); }}>
               {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}

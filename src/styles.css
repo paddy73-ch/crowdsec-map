@@ -3967,7 +3967,7 @@ p {
 .whitelistRemove, .whitelistConfirm button { min-height: 28px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 6px; padding: 0 10px; color: inherit; background: transparent; cursor: pointer; font-size: 12px; font-weight: 700; }
 .whitelistRemove:hover { border-color: #ff7b72; color: #ff7b72; }
 .whitelistConfirm { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
-.whitelistConfirm button.danger { color: #fff; border-color: #d1453b; background: #d1453b; }
+.whitelistConfirm button.danger, .networkLiftConfirm button.danger { color: #fff; border-color: #d1453b; background: #d1453b; }
 .whitelistConfirm button:disabled { opacity: .55; cursor: default; }
 .themeLight .whitelistAddForm input { color: #122321; border-color: rgba(39, 87, 82, 0.2); background: #fff; }
 
@@ -4859,3 +4859,10 @@ html:lang(de) .homeInputs.passkeyForm button { justify-self: start; }
   .totpForm input { min-height: 38px; font-size: 16px; }
   .totpActions button { min-height: 38px; }
 }
+
+.networkSuggestions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: #8da39f; }
+.networkSuggestions button { min-height: 28px; padding: 0 10px; font-size: 12px; font-weight: 600; background: rgba(13, 148, 136, 0.12); border: 1px solid rgba(94, 234, 212, 0.45); color: #e6f4f1; }
+.networkSuggestions button em { margin-left: 4px; color: #a9c2be; font-style: normal; font-weight: 400; }
+.networkLift { display: block; margin: 4px 0 0; min-height: 24px; padding: 0 8px; font-size: 12px; font-weight: 600; }
+.networkLiftConfirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; white-space: normal; }
+.networkLiftConfirm button { min-height: 24px; padding: 0 8px; font-size: 12px; font-weight: 600; }

@@ -11,6 +11,7 @@ import { mcpRouter } from "./mcpRoutes.js";
 import { oauthRouter } from "./mcpOAuth.js";
 import { backupRouter } from "./backupRoutes.js";
 import { assertBanAllowed, onMcpWrite } from "./mcpWrite.js";
+import { banNetwork, checkNetworkBan, deleteNetworkDecisions, parseNetwork, suggestNetworks } from "./networks.js";
 import { loadRuntimeSettings } from "./runtimeSettings.js";
 import { runSettingsSync } from "./settingsSync.js";
 import { startAlertSuccessWatcher, successSummary } from "./alertSuccess.js";
@@ -246,6 +247,15 @@ app.post("/api/actions/ban", express.json({ limit: "1kb" }), async (request, res
       return;
     }
     assertActionsAvailable();
+    // A value with a slash is a network (CIDR range), with stricter size and protection rules.
+    if (String(request.body?.ip || "").includes("/")) {
+      const range = await checkNetworkBan(request.body.ip, { ip: request.ip });
+      const result = await banNetwork(range, request.body?.duration, request.body?.reason);
+      attacksCache.clear();
+      readCache.clear();
+      response.json({ ok: true, ...result });
+      return;
+    }
     const ip = validateIp(request.body?.ip);
     await assertBanAllowed(ip, { ip: request.ip });
     const result = await banIp(ip, request.body?.duration, request.body?.reason);
@@ -254,6 +264,43 @@ app.post("/api/actions/ban", express.json({ limit: "1kb" }), async (request, res
     response.json({ ok: true, ...result });
   } catch (error) {
     response.status(error.status || 500).json({ error: error.message });
+  }
+});
+
+// Lifts a ban of exactly one network (not the single IP bans inside it).
+app.post("/api/actions/delete-network", express.json({ limit: "1kb" }), async (request, response) => {
+  try {
+    if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
+    if (config.demoMode) {
+      response.json({ ok: true, simulated: true, ip: parseNetwork(request.body?.ip).text, method: "demo", message: "" });
+      return;
+    }
+    assertActionsAvailable();
+    const result = await deleteNetworkDecisions(request.body?.ip);
+    attacksCache.clear();
+    readCache.clear();
+    response.json({ ok: true, ...result });
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
+  }
+});
+
+// Networks with several attackers banned by CrowdSec itself, offered in the Ban form.
+app.get("/api/network-suggestions", async (_request, response) => {
+  try {
+    const value = await cachedGet("network-suggestions", config.attacksCacheSeconds, async () => {
+      const decisions = config.demoMode ? await readDemoDecisionExport({}) : await readDecisionExport({});
+      let allowlists = [];
+      try {
+        allowlists = config.demoMode ? [] : (await readAllowlists()).lists || [];
+      } catch {
+        // unreadable allowlists: the ban itself still refuses protected networks
+      }
+      return { suggestions: suggestNetworks(decisions.items, { allowlists }) };
+    });
+    response.json(value);
+  } catch (error) {
+    response.status(500).json({ error: error.message });
   }
 });
 

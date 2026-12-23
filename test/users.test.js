@@ -35,6 +35,7 @@ test("each request is mapped to the role it needs", () => {
   assert.equal(requiredRole("POST", "/api/actions/ban"), "operator");
   assert.equal(requiredRole("POST", "/api/actions/delete-decision"), "operator");
   assert.equal(requiredRole("POST", "/api/actions/allowlist-remove"), "operator");
+  assert.equal(requiredRole("POST", "/api/actions/delete-network"), "operator");
   assert.equal(requiredRole("POST", "/api/actions/bouncer-cleanup"), "admin");
   assert.equal(requiredRole("POST", "/api/system/update"), "admin");
   assert.equal(requiredRole("POST", "/api/settings/notify"), "admin");
