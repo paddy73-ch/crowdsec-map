@@ -54,7 +54,7 @@ Add the log folder of your reverse proxy as a read-only path in the next step be
      type: nginx-proxy-manager
    ```
 
-   The `type` must match what the installed parser expects. This value is taken from the collection's Hub page and is not verified here; if no lines are parsed (step 5), open the page of `crowdsecurity/nginx-proxy-manager` on [app.crowdsec.net/hub](https://app.crowdsec.net/hub) and use its label.
+   The parser `crowdsecurity/nginx-proxy-manager-logs` in the [CrowdSec Hub](https://github.com/crowdsecurity/hub) only accepts events whose program name starts with `nginx-proxy-manager`, and for log files CrowdSec takes that name from the `type` label, so `type: nginx-proxy-manager` is the matching value. The Hub parser was checked; that CrowdSec derives the program from `type` is from CrowdSec's documentation and was not tested here. If no lines are parsed (step 5), compare the label with the parser's `filter` line.
 3. Restart the CrowdSec container.
 
 You can add more sources (for example the Unraid syslog, SSH logs from `/var/log`) as more files in `acquis.d`. Start with the proxy.

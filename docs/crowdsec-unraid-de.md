@@ -54,7 +54,7 @@ Füge den Log-Ordner deines Reverse Proxys im nächsten Schritt als schreibgesch
      type: nginx-proxy-manager
    ```
 
-   Der `type` muss zu dem passen, was der installierte Parser erwartet. Dieser Wert stammt von der Hub-Seite der Collection und ist hier nicht geprüft. Wenn keine Zeilen geparst werden (Schritt 5), öffne die Seite von `crowdsecurity/nginx-proxy-manager` auf [app.crowdsec.net/hub](https://app.crowdsec.net/hub) und nimm dort das Label.
+   Der Parser `crowdsecurity/nginx-proxy-manager-logs` im [CrowdSec Hub](https://github.com/crowdsecurity/hub) akzeptiert nur Ereignisse, deren Programmname mit `nginx-proxy-manager` beginnt, und bei Logdateien übernimmt CrowdSec diesen Namen aus dem Label `type`; `type: nginx-proxy-manager` ist also der passende Wert. Der Hub-Parser wurde geprüft; dass CrowdSec das Programm aus `type` ableitet, stammt aus der CrowdSec-Dokumentation und wurde hier nicht getestet. Werden keine Zeilen geparst (Schritt 5), vergleiche das Label mit der `filter`-Zeile des Parsers.
 3. Starte den CrowdSec-Container neu.
 
 Weitere Quellen (zum Beispiel das Unraid-Syslog, SSH-Logs aus `/var/log`) kommen als weitere Dateien in `acquis.d`. Fang mit dem Proxy an.
