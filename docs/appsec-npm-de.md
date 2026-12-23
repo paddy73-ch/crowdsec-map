@@ -2,7 +2,7 @@
 
 > **Stand: noch nicht auf einem echten Server getestet.** Die Schritte folgen dem [CrowdSec-AppSec-Quickstart für NPMplus](https://docs.crowdsec.net/docs/v1.7/appsec/quickstart/npmplus) und der [NPMplus](https://github.com/ZoeyVid/NPMplus)-Dokumentation, angepasst an Unraid. Wo etwas eine Annahme ist, steht es dabei. Zuerst das Backup machen.
 
-Die Anleitung setzt voraus, dass CrowdSec und CrowdSec Map auf dem Unraid-Server schon laufen (siehe [unraid-de.md](unraid-de.md)). Sie ergänzt AppSec, die Web Application Firewall (WAF) von CrowdSec: Der Proxy fragt CrowdSec bei jeder Anfrage, und Anfragen, die zu einer Regel passen (zum Beispiel `/.env` oder bekannte Exploits für verbreitete Software), werden mit `403` beantwortet, bevor sie Ihre Dienste erreichen. Blockierte Versuche werden zu normalen CrowdSec-Alerts und erscheinen ohne Änderung in CrowdSec Map (Szenarien wie `crowdsecurity/vpatch-env-access`). Wiederholungstäter sperrt der übliche Bouncer.
+Die Anleitung setzt voraus, dass CrowdSec und CrowdSec Map auf dem Unraid-Server schon laufen (siehe [crowdsec-unraid-de.md](crowdsec-unraid-de.md) für CrowdSec und [unraid-de.md](unraid-de.md) für die Karte). Sie ergänzt AppSec, die Web Application Firewall (WAF) von CrowdSec: Der Proxy fragt CrowdSec bei jeder Anfrage, und Anfragen, die zu einer Regel passen (zum Beispiel `/.env` oder bekannte Exploits für verbreitete Software), werden mit `403` beantwortet, bevor sie Ihre Dienste erreichen. Blockierte Versuche werden zu normalen CrowdSec-Alerts und erscheinen ohne Änderung in CrowdSec Map (Szenarien wie `crowdsecurity/vpatch-env-access`). Wiederholungstäter sperrt der übliche Bouncer.
 
 ## Welcher Nginx Proxy Manager?
 

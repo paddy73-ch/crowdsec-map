@@ -2,6 +2,8 @@
 
 > Auf Unraid 7.4 mit v1.4.3 bestätigt: Der Container läuft als normaler User und erreicht den Docker-Socket (Gruppe 281) und die Nginx-Proxy-Manager-Logs ohne `RUN_AS_ROOT` oder `--group-add`. Login (`AUTH_SCOPE=actions`) und Allowlist funktionieren ebenfalls.
 
+> **CrowdSec noch nicht installiert?** Siehe zuerst [CrowdSec auf Unraid installieren](crowdsec-unraid-de.md). Für eine Web Application Firewall (AppSec) vor deinen Seiten siehe [CrowdSec AppSec für Nginx Proxy Manager auf Unraid](appsec-npm-de.md).
+
 Die Unraid-Vorlage in `packaging/unraid/crowdsec-map.xml` verwendet das veröffentlichte Docker-Image:
 
 ```text

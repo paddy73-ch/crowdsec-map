@@ -2,7 +2,7 @@
 
 > **Status: not tested on a real server yet.** The steps follow the [CrowdSec AppSec quickstart for NPMplus](https://docs.crowdsec.net/docs/v1.7/appsec/quickstart/npmplus) and the [NPMplus](https://github.com/ZoeyVid/NPMplus) documentation, adapted for Unraid. Where something is a guess it says so. Do the backup first.
 
-This guide assumes CrowdSec and CrowdSec Map already run on your Unraid server (see [unraid.md](unraid.md)). It adds AppSec, CrowdSec's web application firewall (WAF): the proxy asks CrowdSec about every request, and requests that match a rule (for example `/.env`, known exploits for popular software) are answered with `403` before they reach your services. Blocked attempts become normal CrowdSec alerts, so they show up in CrowdSec Map without any change (scenario names like `crowdsecurity/vpatch-env-access`). Repeat offenders get banned by the usual bouncer.
+This guide assumes CrowdSec and CrowdSec Map already run on your Unraid server (see [crowdsec-unraid.md](crowdsec-unraid.md) for CrowdSec and [unraid.md](unraid.md) for the Map). It adds AppSec, CrowdSec's web application firewall (WAF): the proxy asks CrowdSec about every request, and requests that match a rule (for example `/.env`, known exploits for popular software) are answered with `403` before they reach your services. Blocked attempts become normal CrowdSec alerts, so they show up in CrowdSec Map without any change (scenario names like `crowdsecurity/vpatch-env-access`). Repeat offenders get banned by the usual bouncer.
 
 ## Which Nginx Proxy Manager?
 
