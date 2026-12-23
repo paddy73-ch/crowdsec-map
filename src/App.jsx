@@ -91,6 +91,21 @@ export function App() {
       .catch(() => {});
   }, []);
 
+  // Notification messages link to /#/ban/<ip>: open the details of that IP, then drop the hash.
+  useEffect(() => {
+    function openIpFromHash() {
+      const match = /^#\/ban\/([^/?#]+)$/.exec(window.location.hash);
+      if (!match) return;
+      let ip = "";
+      try { ip = decodeURIComponent(match[1]); } catch { return; }
+      if (/^[0-9a-fA-F:.]{2,45}$/.test(ip)) setSelectedIp(ip);
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+    openIpFromHash();
+    window.addEventListener("hashchange", openIpFromHash);
+    return () => window.removeEventListener("hashchange", openIpFromHash);
+  }, []);
+
   // While the image of a new release is still being built, look again every minute (the server caches its answer).
   const updatePending = updateStatus?.state === "update_pending";
   useEffect(() => {
