@@ -151,6 +151,7 @@ export const config = {
   protectionLogPaths: parseList(process.env.PROTECTION_LOG_PATHS || "/opt/security-stack/zoraxy/config/log/*.log"),
   protectionDatabaseFile: process.env.PROTECTION_DATABASE_FILE || "data/protection.sqlite",
   protectionRetentionDays: Number(process.env.PROTECTION_RETENTION_DAYS || 7),
+  proxySilentHours: Number(process.env.PROXY_SILENT_HOURS ?? 48),
   investigationAutoDetect: parseBoolean(process.env.INVESTIGATION_AUTO_DETECT, true),
   investigationMaxLines: Number(process.env.INVESTIGATION_MAX_LINES || 50),
   investigationTimeoutMs: Number(process.env.INVESTIGATION_TIMEOUT_MS || 8000),

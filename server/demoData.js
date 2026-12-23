@@ -244,6 +244,7 @@ export function demoDiagnostics(version = "") {
     ["hub", "CrowdSec hub (collections, scenarios, parsers)", "warn", `Example: ${hubExample.detail}`, undefined, hubExample.hub],
     ["simulation", "Scenarios in simulation mode", "warn", `Example: ${simulationExample.detail}`, undefined, undefined, undefined, simulationExample.simulation],
     ["logs", "Log files (Investigation)", "info", "Example: no log files in the demo."],
+    ["silentHosts", "Proxy hosts delivering logs", "warn", "Example: 1 proxy host did not log a request for more than 48 hours although other hosts did: old-wiki.example.org (71 h). Either nobody visited, or the host no longer writes its access log (Nginx Proxy Manager: check the host's log file and any custom access_log). CrowdSec cannot see attacks on a host without a log."],
     ["data", "Data folder writable", "ok", "Example: data folder writable."],
     ["auth", "Login and actions", "info", "Demo: no login. Delete and allowlist actions are only simulated in your browser."],
     ["settings", "App settings (env file)", "info", "Demo: settings are not kept."],
