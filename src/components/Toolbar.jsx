@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, Map as MapIcon, Moon, RefreshCcw, Settings, ShieldAlert, ShieldCheck, Sun, Timer, Bug } from "lucide-react";
+import { BarChart3, Map as MapIcon, Moon, PanelLeft, RefreshCcw, Settings, ShieldAlert, ShieldCheck, Sun, Timer, Bug } from "lucide-react";
 import { APP_VERSION, REFRESH_OPTIONS } from "../lib/constants.js";
 import { formatRefreshInterval, formatTime } from "../lib/format.js";
 import { UpdateBadge } from "./UpdateBadge.jsx";
@@ -21,7 +21,7 @@ export function DataSourceBanner({ error, sourceError, sampleFallback, warning, 
   return null;
 }
 
-export function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSeconds, setRefreshSeconds, data, loading, onRefresh, onOpenHiddenMenu, onOpenSettings, onOpenChangelog, updateStatus, showHoneypotTab = true }) {
+export function Toolbar({ view, setView, theme, setTheme, source, setSource, refreshSeconds, setRefreshSeconds, data, loading, onRefresh, onOpenHiddenMenu, onOpenSidebar, onOpenSettings, onOpenChangelog, updateStatus, showHoneypotTab = true }) {
   const [sourceOpen, setSourceOpen] = useState(false);
   const [intervalOpen, setIntervalOpen] = useState(false);
   const hiddenMenuPressTimer = useRef(null);
@@ -51,12 +51,27 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
 
   useEffect(() => cancelHiddenMenuLongPress, []);
 
+  // Phones: a swipe to the right on the title line opens the sidebar (the map and tables keep their own swipes).
+  const swipeStart = useRef(null);
+  const onTitleTouchStart = (event) => { const touch = event.touches[0]; swipeStart.current = { x: touch.clientX, y: touch.clientY }; };
+  const onTitleTouchEnd = (event) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || !onOpenSidebar || !window.matchMedia("(max-width: 620px)").matches) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    if (dx > 60 && Math.abs(dx) > Math.abs(touch.clientY - start.y) * 2) onOpenSidebar();
+  };
+
   const title = view === "live" ? (data?.demoMode ? t("Demo snapshot") : t("Live attacks")) : view === "history" ? t("History") : view === "protection" ? t("Protection") : view === "whitelists" ? t("Whitelists") : view === "honeypot" ? t("Honeypot") : t("Block decisions");
   const subtitle = view === "live" ? `${data?.demoMode ? t("Sanitized snapshot updated") : t("Last update")} ${formatTime(data?.generatedAt)}` : view === "history" ? t("Repeated sources {value}", { value: formatTime(data?.generatedAt) }) : view === "protection" ? t("Proxy access logs · no Grafana or Prometheus required") : view === "whitelists" ? t("CrowdSec allowlists · IPs that are never banned") : view === "honeypot" ? t("Attacker passwords, commands and sessions") : t("Enforcement data · not detected attacks");
   return (
     <header className={`toolbar ${view === "live" ? "toolbarLive" : "toolbarHistory"}`}>
+      <button type="button" className="sidebarToggle" onClick={onOpenSidebar} title={t("Show sidebar")} aria-label={t("Show sidebar")}>
+        <PanelLeft size={17} />
+      </button>
       <div className="toolbarTitleBlock">
-        <div className="titleLine">
+        <div className="titleLine" onTouchStart={onTitleTouchStart} onTouchEnd={onTitleTouchEnd}>
           <h2>{title}</h2>
           {data?.publicTargetIp && <span title={t("Public target IP: {source}", { source: data.publicTargetIpSource || "unknown" })}>{data.publicTargetIp}</span>}
         </div>
