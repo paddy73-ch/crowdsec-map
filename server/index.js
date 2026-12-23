@@ -41,6 +41,7 @@ import { enrichAsn } from "./asnLookup.js";
 import { renderMetrics } from "./metrics.js";
 import { appVersion } from "./version.js";
 import { runDiagnostics } from "./diagnostics.js";
+import { setScenarioSimulation } from "./simulation.js";
 import { readUpdateStatus, startUpdateNotifier } from "./updateStatus.js";
 import { selfUpdateAvailable, triggerSelfUpdate } from "./selfUpdate.js";
 
@@ -534,6 +535,21 @@ app.post("/api/actions/bouncer-cleanup", express.json({ limit: "8kb" }), async (
     readCache.clear();
     attacksCache.clear();
     if (result.error) throw actionError(result.error, result.status);
+    response.json({ ok: true, ...result });
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
+  }
+});
+
+// Diagnostics: put one scenario in simulation mode (alerts, no blocking) or back to normal. Admin only
+// (not in the operator list of auth.js). Writes simulation.yaml; CrowdSec is not restarted.
+app.post("/api/actions/scenario-simulation", express.json({ limit: "1kb" }), async (request, response) => {
+  try {
+    assertActionsAvailable();
+    if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
+    if (typeof request.body?.simulate !== "boolean") throw actionError("simulate must be true or false");
+    const result = await setScenarioSimulation(request.body?.scenario, request.body.simulate);
+    readCache.clear();
     response.json({ ok: true, ...result });
   } catch (error) {
     response.status(error.status || 500).json({ error: error.message });

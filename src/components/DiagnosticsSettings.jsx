@@ -12,6 +12,8 @@ function toReport(result) {
 // Settings > Diagnostics: green/red checks of the connection to CrowdSec and the setup.
 export function DiagnosticsSettings() {
   const [state, setState] = useState({ busy: false, result: null, error: "", copied: false, confirm: false });
+  // Scenario simulation: the scenario being typed, the change waiting for confirmation, and the answer.
+  const [sim, setSim] = useState({ name: "", pending: null, note: "" });
 
   async function run() {
     setState((current) => ({ ...current, busy: true, error: "", copied: false }));
@@ -47,6 +49,23 @@ export function DiagnosticsSettings() {
       if (payload.stuck?.length) throw new Error(t("CrowdSec still lists: {value}", { value: payload.stuck.join(", ") }));
     } catch (error) {
       setState((current) => ({ ...current, busy: false, error: error.message }));
+      return;
+    }
+    await run();
+  }
+
+  async function changeSimulation(scenario, simulate) {
+    setState((current) => ({ ...current, busy: true, error: "" }));
+    try {
+      const response = await fetch("/api/actions/scenario-simulation", { method: "POST", headers: { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" }, body: JSON.stringify({ scenario, simulate }) });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      setSim({ name: "", pending: null, note: payload.changed
+        ? t("Saved for {scenario}. CrowdSec applies it only after a restart: {command}", { scenario, command: payload.restartCommand })
+        : t("{scenario} was already set that way.", { scenario }) });
+    } catch (failure) {
+      setSim((current) => ({ ...current, pending: null }));
+      setState((current) => ({ ...current, busy: false, error: failure.message }));
       return;
     }
     await run();
@@ -101,6 +120,39 @@ export function DiagnosticsSettings() {
                             ))}
                           </tbody>
                         </table>
+                      </div>
+                    )}
+                    {check.simulation && !check.simulation.global && (
+                      <div className="simulationBox">
+                        {check.simulation.scenarios.length > 0 && (
+                          <ul className="simulationList">
+                            {check.simulation.scenarios.map((name) => (
+                              <li key={name}>
+                                <span>{name}</span>
+                                <button type="button" disabled={busy || !check.simulation.canChange} title={check.simulation.canChange ? "" : t("Needs ACTIONS_ENABLED=true and the Docker socket; changing it is for admins.")} onClick={() => setSim((current) => ({ ...current, pending: { name, simulate: false } }))}>{t("Block again")}</button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {!sim.pending && (
+                          <span className="homeInputs diagnosticsActions">
+                            <input list="simulationScenarios" value={sim.name} onChange={(event) => setSim((current) => ({ ...current, name: event.target.value }))} placeholder={t("Scenario to test, e.g. crowdsecurity/ssh-bf")} aria-label={t("Scenario to put in simulation")} spellCheck="false" disabled={!check.simulation.canChange} />
+                            <datalist id="simulationScenarios">{check.simulation.installed.filter((name) => !check.simulation.scenarios.includes(name)).map((name) => <option key={name} value={name} />)}</datalist>
+                            <button type="button" disabled={busy || !check.simulation.canChange || !sim.name.trim()} onClick={() => setSim((current) => ({ ...current, pending: { name: current.name.trim(), simulate: true } }))}>{t("Simulate")}</button>
+                          </span>
+                        )}
+                        {sim.pending && (
+                          <span className="simulationConfirm">
+                            <small>{sim.pending.simulate
+                              ? t("Put {scenario} in simulation? It will still raise alerts, but its bans are not enforced once CrowdSec restarts.", { scenario: sim.pending.name })
+                              : t("Make {scenario} block again? This applies after CrowdSec restarts.", { scenario: sim.pending.name })}</small>
+                            <span className="homeInputs diagnosticsActions">
+                              <button type="button" disabled={busy} onClick={() => setSim((current) => ({ ...current, pending: null }))}>{t("Cancel")}</button>
+                              <button type="button" className="danger" disabled={busy} onClick={() => changeSimulation(sim.pending.name, sim.pending.simulate)}>{t("Confirm")}</button>
+                            </span>
+                          </span>
+                        )}
+                        {sim.note && <small>{sim.note}</small>}
                       </div>
                     )}
                     {check.action && confirm && (

@@ -4859,3 +4859,12 @@ html:lang(de) .homeInputs.passkeyForm button { justify-self: start; }
   .totpForm input { min-height: 38px; font-size: 16px; }
   .totpActions button { min-height: 38px; }
 }
+
+.simulationBox { display: grid; gap: 8px; margin-top: 8px; }
+.simulationList { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.simulationList li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; border: 1px solid rgba(255, 184, 92, 0.35); border-radius: 6px; font-size: 12px; }
+.simulationList li span { overflow-wrap: anywhere; color: #ffb85c; font-weight: 600; }
+.simulationList button, .simulationBox .diagnosticsActions button { min-height: 28px; padding: 0 10px; font-size: 12px; font-weight: 600; }
+.simulationBox input { min-width: 0; flex: 1 1 220px; }
+.simulationConfirm { display: grid; gap: 6px; }
+.simulationConfirm .danger { color: #fff; border-color: #d1453b; background: #d1453b; }

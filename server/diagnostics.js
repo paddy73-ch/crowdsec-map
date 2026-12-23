@@ -11,6 +11,7 @@ import { asnCacheStats, lookupAsn } from "./asnLookup.js";
 import { isDockerUnavailable } from "./actions.js";
 import { previewBouncerCleanup, readBouncers } from "./bouncers.js";
 import { checkAcquisition } from "./acquisition.js";
+import { checkSimulation } from "./simulation.js";
 import { checkHoneypotAgent } from "./honeypotAgent.js";
 import { readInvestigationLogSources } from "./investigation.js";
 import { getWatcherToken, lapiHeaders } from "./lapiAuth.js";
@@ -41,6 +42,7 @@ export const CHECKS = [
   { id: "bouncers", label: "Bouncers pulling decisions", run: checkBouncers },
   { id: "honeypot", label: "Honeypot agent reporting", run: checkHoneypotAgent },
   { id: "acquisition", label: "Log sources read by CrowdSec", run: checkAcquisition },
+  { id: "simulation", label: "Scenarios in simulation mode", run: checkSimulation },
   { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
   { id: "data", label: "Data folder writable", run: checkDataFolder },
   { id: "auth", label: "Login and actions", run: checkAuth },
@@ -59,7 +61,7 @@ export async function runDiagnostics(checks = CHECKS, context = {}) {
     try {
       const outcome = await withTimeout(check.run({}, context), check.timeoutMs || CHECK_TIMEOUT_MS);
       if (!outcome) return null; // the check does not apply (not configured): no line
-      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail, ...(outcome.action ? { action: outcome.action } : {}), ...(outcome.sources ? { sources: outcome.sources } : {}) };
+      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail, ...(outcome.action ? { action: outcome.action } : {}), ...(outcome.sources ? { sources: outcome.sources } : {}), ...(outcome.simulation ? { simulation: outcome.simulation } : {}) };
     } catch (error) {
       return { id: check.id, label: check.label, status: "fail", detail: safeMessage(error) };
     }

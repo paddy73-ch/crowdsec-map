@@ -1,4 +1,5 @@
 import { normalizeAcquisition } from "./acquisition.js";
+import { describeSimulation } from "./simulation.js";
 import { config } from "./config.js";
 import { recordHistory } from "./history.js";
 import { seedHoneypotEvents } from "./honeypotLogs.js";
@@ -173,8 +174,20 @@ export function demoAcquisition() {
   };
 }
 
+// Example: one scenario in simulation mode, waiting for a restart. Nothing can be changed in the demo.
+export function demoSimulation() {
+  return {
+    global: false,
+    scenarios: ["crowdsecurity/http-crawl-non_statics"],
+    installed: ["crowdsecurity/http-crawl-non_statics", "crowdsecurity/http-probing", "crowdsecurity/ssh-bf"],
+    restartPending: true,
+    canChange: false
+  };
+}
+
 // Diagnostics as they could look on a healthy example setup. Marked as demo values.
 export function demoDiagnostics(version = "") {
+  const simulationExample = describeSimulation({ available: true, ...demoSimulation() });
   const checks = [
     ["version", "Version and runtime", "info", `v${version || "demo"}, demo mode (no CrowdSec connection)`],
     ["lapi", "CrowdSec LAPI reachable", "ok", "Example: lapi.example answered (HTTP 200)"],
@@ -184,6 +197,7 @@ export function demoDiagnostics(version = "") {
     ["bouncers", "Bouncers pulling decisions", "warn", "Example: 1 of 3 bouncers has not pulled for a day (old-test-bouncer)."],
     ["honeypot", "Honeypot agent reporting", "ok", "Example: the honeypot agent reported a minute ago."],
     ["acquisition", "Log sources read by CrowdSec", "info", "Example: 4 log sources, 21,142 lines read since CrowdSec started. 2 without parsed lines: docker:authelia, file:/var/log/zoraxy/zr.log. The counters restart with CrowdSec, so quiet logs are normal; a log that is read but never parsed needs a matching parser.", normalizeAcquisition(demoAcquisition())],
+    ["simulation", "Scenarios in simulation mode", "warn", `Example: ${simulationExample.detail}`, undefined, simulationExample.simulation],
     ["logs", "Log files (Investigation)", "info", "Example: no log files in the demo."],
     ["data", "Data folder writable", "ok", "Example: data folder writable."],
     ["auth", "Login and actions", "info", "Demo: no login. Delete and allowlist actions are only simulated in your browser."],
@@ -191,7 +205,7 @@ export function demoDiagnostics(version = "") {
     ["asn", "ASN lookup (DNS)", "info", "Demo: addresses are examples, no DNS lookup."],
     ["mcp", "AI access (MCP)", "info", "Demo: example tokens and audit log, nothing is connected."],
     ["banNotify", "Ban notifications", "info", "Demo: ban notifications are off."]
-  ].map(([id, label, status, detail, sources]) => ({ id, label, status, detail, ...(sources ? { sources } : {}) }));
+  ].map(([id, label, status, detail, sources, simulation]) => ({ id, label, status, detail, ...(sources ? { sources } : {}), ...(simulation ? { simulation } : {}) }));
   const count = (status) => checks.filter((item) => item.status === status).length;
   return { generatedAt: new Date().toISOString(), version, summary: { ok: count("ok"), warn: count("warn"), fail: count("fail"), info: count("info") }, checks };
 }

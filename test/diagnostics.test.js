@@ -237,3 +237,31 @@ test("normalizeAcquisition reads cscli metrics and flags quiet or unparsed sourc
   assert.deepEqual(normalizeAcquisition(null), []);
   assert.deepEqual(normalizeAcquisition({ acquisition: {} }), []);
 });
+
+test("parseSimulationStatus reads the cscli text and describeSimulation never claims a pending change is active", async () => {
+  const { parseSimulationStatus, describeSimulation, validateScenarioName, readRestartPending } = await import("../server/simulation.js");
+  assert.deepEqual(parseSimulationStatus("global simulation: disabled\n"), { known: true, global: false, scenarios: [] });
+  assert.deepEqual(parseSimulationStatus("global simulation: disabled\n\nScenarios in simulation mode:\n  - crowdsecurity/ssh-bf\n  - paddy73/x\n"), { known: true, global: false, scenarios: ["crowdsecurity/ssh-bf", "paddy73/x"] });
+  assert.deepEqual(parseSimulationStatus("global simulation: enabled\n\nScenarios not in simulation mode:\n  - crowdsecurity/ssh-bf\n"), { known: true, global: true, scenarios: ["crowdsecurity/ssh-bf"] });
+  assert.equal(parseSimulationStatus("unexpected output").known, false);
+  assert.equal(validateScenarioName("crowdsecurity/ssh-bf"), "crowdsecurity/ssh-bf");
+  for (const bad of ["", "a b", "../etc", "x;rm", "-g", "a".repeat(101)]) assert.throws(() => validateScenarioName(bad), /scenario name/);
+
+  const base = { available: true, global: false, installed: [], canChange: true };
+  assert.equal(describeSimulation({ ...base, scenarios: [], restartPending: false }).status, "ok");
+  assert.equal(describeSimulation({ ...base, scenarios: [], restartPending: true }).status, "warn");
+  const pending = describeSimulation({ ...base, scenarios: ["a/b"], restartPending: true });
+  assert.equal(pending.status, "warn");
+  assert.match(pending.detail, /NOT active yet/);
+  const loaded = describeSimulation({ ...base, scenarios: ["a/b"], restartPending: false });
+  assert.match(loaded.detail, /loaded the current file/);
+  assert.doesNotMatch(loaded.detail, /NOT active/);
+  assert.match(describeSimulation({ ...base, scenarios: ["a/b"], restartPending: null }).detail, /could not be checked/);
+  assert.match(describeSimulation({ ...base, global: true, scenarios: [], restartPending: false }).detail, /Global simulation is ON/);
+  assert.equal(describeSimulation({ available: false, warning: "no docker" }).detail, "no docker");
+
+  assert.equal(await readRestartPending({ startedAt: async () => 1000, fileChangedAt: async () => 2000 }), true);
+  assert.equal(await readRestartPending({ startedAt: async () => 3000, fileChangedAt: async () => 2000 }), false);
+  assert.equal(await readRestartPending({ startedAt: async () => 3000, fileChangedAt: async () => null }), null);
+  assert.equal(await readRestartPending({ startedAt: async () => { throw new Error("x"); }, fileChangedAt: async () => 1 }), null);
+});
