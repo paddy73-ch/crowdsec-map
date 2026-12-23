@@ -861,5 +861,15 @@
  "AppSec rule": "AppSec-Regel",
  "update available": "Update verfügbar",
  "changed locally": "lokal geändert",
- "your own": "selbst erstellt"
+ "your own": "selbst erstellt",
+ "Checked": "Geprüft",
+ "Active bans": "Aktive Sperren",
+ "packets": "Pakete",
+ "bytes": "Bytes",
+ "requests": "Anfragen",
+ "CAPI (community blocklist)": "CAPI (Community-Blockliste)",
+ "crowdsec (own detections)": "crowdsec (eigene Erkennung)",
+ "cscli (manual bans)": "cscli (manuelle Sperren)",
+ "{name} (blocklist)": "{name} (Blockliste)",
+ "Bouncer": "Bouncer"
 }

@@ -3890,6 +3890,12 @@ p {
 .hubTable td:first-child { min-width: 0; }
 .hubTable td.hubState { white-space: normal; }
 .hubTable tr.flagged td.hubState { color: #ffb85c; font-weight: 600; }
+.bouncerTable table { min-width: 400px; }
+.bouncerTable td:first-child { min-width: 150px; }
+.bouncerTable td { white-space: nowrap; }
+.bouncerTable td:first-child { white-space: normal; }
+.bouncerTable tr.subrow td { color: #b9cbc8; }
+.bouncerTable tr.subrow td:first-child { padding-left: 18px; }
 .acquisitionTable td b { white-space: nowrap; margin-left: 6px; color: #ffb85c; font-weight: 600; }
 .diagnostic.ok svg { color: #68ddc6; }
 .diagnostic.warn svg { color: #ffb85c; }

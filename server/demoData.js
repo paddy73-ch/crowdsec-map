@@ -1,4 +1,5 @@
 import { normalizeAcquisition } from "./acquisition.js";
+import { describeBouncerMetrics, normalizeBouncerMetrics } from "./bouncerMetrics.js";
 import { config } from "./config.js";
 import { describeHub } from "./hubStatus.js";
 import { recordHistory } from "./history.js";
@@ -192,9 +193,30 @@ export function demoHub() {
   return { items, indexAgeDays: 2 };
 }
 
+// Example usage numbers of two bouncers, in the shape of `cscli metrics show bouncers -o json`.
+export function demoBouncerMetrics() {
+  return {
+    bouncers: {
+      "example-zoraxy-bouncer": {
+        "": { processed: { request: 184230 } },
+        CAPI: { dropped: { request: 5120 }, active_decisions: { ip: 9800 } },
+        crowdsec: { dropped: { request: 1304 }, active_decisions: { ip: 41 } },
+        "lists:example_blocklist": { dropped: { request: 388 }, active_decisions: { ip: 2200 } },
+        cscli: { dropped: { request: 12 }, active_decisions: { ip: 3 } }
+      },
+      "example-firewall-bouncer": {
+        "": { processed: { packet: 912000, byte: 301000000 } },
+        crowdsec: { dropped: { packet: 2150, byte: 168000 }, active_decisions: { ip: 41 } },
+        CAPI: { dropped: { packet: 7600, byte: 590000 }, active_decisions: { ip: 9800 } }
+      }
+    }
+  };
+}
+
 // Diagnostics as they could look on a healthy example setup. Marked as demo values.
 export function demoDiagnostics(version = "") {
   const hubExample = describeHub({ available: true, ...demoHub() });
+  const metricsExample = describeBouncerMetrics({ available: true, bouncers: normalizeBouncerMetrics(demoBouncerMetrics()) });
   const checks = [
     ["version", "Version and runtime", "info", `v${version || "demo"}, demo mode (no CrowdSec connection)`],
     ["lapi", "CrowdSec LAPI reachable", "ok", "Example: lapi.example answered (HTTP 200)"],
@@ -202,6 +224,7 @@ export function demoDiagnostics(version = "") {
     ["apiKey", "LAPI API key (decisions)", "ok", "Example: API key accepted."],
     ["docker", "Docker socket and CrowdSec container", "ok", "Example: container crowdsec reachable (simulated in the demo)."],
     ["bouncers", "Bouncers pulling decisions", "warn", "Example: 1 of 3 bouncers has not pulled for a day (old-test-bouncer)."],
+    ["bouncerMetrics", "What the bouncers blocked", "info", `Example: ${metricsExample.detail}`, undefined, metricsExample.bouncerMetrics],
     ["honeypot", "Honeypot agent reporting", "ok", "Example: the honeypot agent reported a minute ago."],
     ["acquisition", "Log sources read by CrowdSec", "info", "Example: 4 log sources, 21,142 lines read since CrowdSec started. 2 without parsed lines: docker:authelia, file:/var/log/zoraxy/zr.log. The counters restart with CrowdSec, so quiet logs are normal; a log that is read but never parsed needs a matching parser.", normalizeAcquisition(demoAcquisition())],
     ["hub", "CrowdSec hub (collections, scenarios, parsers)", "warn", `Example: ${hubExample.detail}`, undefined, hubExample.hub],
@@ -212,7 +235,7 @@ export function demoDiagnostics(version = "") {
     ["asn", "ASN lookup (DNS)", "info", "Demo: addresses are examples, no DNS lookup."],
     ["mcp", "AI access (MCP)", "info", "Demo: example tokens and audit log, nothing is connected."],
     ["banNotify", "Ban notifications", "info", "Demo: ban notifications are off."]
-  ].map(([id, label, status, detail, sources, hub]) => ({ id, label, status, detail, ...(sources ? { sources } : {}), ...(hub ? { hub } : {}) }));
+  ].map(([id, label, status, detail, sources, hub, bouncerMetrics]) => ({ id, label, status, detail, ...(sources ? { sources } : {}), ...(hub ? { hub } : {}), ...(bouncerMetrics ? { bouncerMetrics } : {}) }));
   const count = (status) => checks.filter((item) => item.status === status).length;
   return { generatedAt: new Date().toISOString(), version, summary: { ok: count("ok"), warn: count("warn"), fail: count("fail"), info: count("info") }, checks };
 }
