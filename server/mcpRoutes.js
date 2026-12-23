@@ -1,7 +1,7 @@
 import express from "express";
 import { isAuthEnabled } from "./auth.js";
 import { config } from "./config.js";
-import { MAX_SHORTCUTS, MAX_TOKENS, READ_TOOLS, WRITE_TOOLS, createToken, getReadSettings, getShortcuts, getWriteSettings, isMcpEnabled, listTokens, readAudit, revokeToken, setMcpEnabled, setReadSettings, setShortcuts, setWriteSettings } from "./mcpStore.js";
+import { DEFAULT_SHORTCUTS, MAX_SHORTCUTS, MAX_TOKENS, READ_TOOLS, WRITE_TOOLS, createToken, getReadSettings, getShortcuts, getWriteSettings, isMcpEnabled, listTokens, readAudit, revokeToken, setMcpEnabled, setReadSettings, setShortcuts, setWriteSettings } from "./mcpStore.js";
 import { mcpRoute } from "./mcp.js";
 import { demoMcpStatus } from "./demoData.js";
 import { SETTING_GROUPS, SETTING_DEFS, listRuntimeSettings, resetRuntimeSettings } from "./runtimeSettings.js";
@@ -49,7 +49,7 @@ mcpRouter.all("/mcp", json, (request, response, next) => {
 
 mcpRouter.get("/api/mcp/status", route(async (_request, response) => {
   if (config.demoMode) {
-    response.json(demoMcpStatus(WRITE_TOOLS, settingGroupList(), READ_TOOLS));
+    response.json(demoMcpStatus(WRITE_TOOLS, settingGroupList(), READ_TOOLS, Date.now(), DEFAULT_SHORTCUTS));
     return;
   }
   response.json({
@@ -62,6 +62,7 @@ mcpRouter.get("/api/mcp/status", route(async (_request, response) => {
     read: await getReadSettings(),
     readTools: READ_TOOLS,
     shortcuts: await getShortcuts(),
+    defaultShortcuts: DEFAULT_SHORTCUTS,
     maxShortcuts: MAX_SHORTCUTS,
     settingGroups: settingGroupList(),
     actionsEnabled: config.actionsEnabled && !config.demoMode,

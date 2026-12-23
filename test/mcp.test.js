@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { authMiddleware } from "../server/auth.js";
 import { config } from "../server/config.js";
 import { TOOLS, handleMessage, readAlerts } from "../server/mcp.js";
-import { WRITE_TOOLS, createToken, getShortcuts, getWriteSettings, setShortcuts, isMcpEnabled, listTokens, readAudit, recordAudit, resetMcpState, revokeToken, setMcpEnabled, setWriteSettings, verifyToken } from "../server/mcpStore.js";
+import { WRITE_TOOLS, DEFAULT_SHORTCUTS, createToken, getShortcuts, getWriteSettings, setShortcuts, isMcpEnabled, listTokens, readAudit, recordAudit, resetMcpState, revokeToken, setMcpEnabled, setWriteSettings, verifyToken } from "../server/mcpStore.js";
 import { WRITE_TOOL_DEFS, assertBanAllowed, resetWriteLimits, writeBlockReason } from "../server/mcpWrite.js";
 
 async function freshStore() {
@@ -235,7 +235,8 @@ test("write tokens can be created with the actions level only", async () => {
 
 test("shortcuts: saved, validated, offered as prompts and readable with get_shortcut", async () => {
   await freshStore();
-  assert.deepEqual((await handleMessage({ jsonrpc: "2.0", id: 1, method: "prompts/list" }, null)).result.prompts, []);
+  // Ready to use from the start: the defaults, until something is saved.
+  assert.deepEqual((await handleMessage({ jsonrpc: "2.0", id: 1, method: "prompts/list" }, null)).result.prompts.map((item) => item.name), DEFAULT_SHORTCUTS.map((item) => item.name));
   await setShortcuts([{ name: "Weekly-Report", title: "Weekly report", text: "Summarise the week." }]);
   assert.equal((await getShortcuts())[0].name, "weekly-report");
   const init = await handleMessage({ jsonrpc: "2.0", id: 2, method: "initialize", params: {} }, null);
@@ -251,4 +252,27 @@ test("shortcuts: saved, validated, offered as prompts and readable with get_shor
   assert.equal((await call("nope")).result.isError, true);
   await assert.rejects(() => setShortcuts([{ name: "bad name", text: "x" }]), /Invalid shortcut/);
   await assert.rejects(() => setShortcuts([{ name: "a", text: "x" }, { name: "a", text: "y" }]), /Invalid shortcut/);
+});
+
+test("ban_wave is off by default, previews unless dryRun is false, and get_waves is a read tool", async () => {
+  const saved = config.actionsEnabled;
+  try {
+    const off = await writeSetup({ tools: [] });
+    assert.match(await writeBlockReason("ban_wave", off), /switched off/);
+    const on = await writeSetup({ tools: ["ban_wave"] });
+    assert.equal(await writeBlockReason("ban_wave", on), null);
+    assert.equal(await writeBlockReason("ban_wave", { ...on, level: "read" }) !== null, true);
+    const def = WRITE_TOOL_DEFS.find((tool) => tool.name === "ban_wave");
+    assert.ok(def.inputSchema.required.includes("duration"));
+    assert.ok(TOOLS.some((tool) => tool.name === "get_waves"));
+  } finally {
+    config.actionsEnabled = saved;
+  }
+});
+
+test("shortcuts: saving an empty list removes the defaults for good", async () => {
+  await freshStore();
+  await setShortcuts([]);
+  resetMcpState();
+  assert.deepEqual(await getShortcuts(), []);
 });

@@ -257,7 +257,7 @@ export function demoDiagnostics(version = "") {
 }
 
 // Sample state of Settings > AI access. Read-only: tokens and switches do nothing in the demo.
-export function demoMcpStatus(writeTools = [], settingGroups = [], readTools = [], now = Date.now()) {
+export function demoMcpStatus(writeTools = [], settingGroups = [], readTools = [], now = Date.now(), defaultShortcuts = []) {
   const ago = (hours) => new Date(now - hours * 60 * 60 * 1000).toISOString();
   return {
     enabled: true,
@@ -268,7 +268,8 @@ export function demoMcpStatus(writeTools = [], settingGroups = [], readTools = [
     writeTools,
     read: { tools: Object.fromEntries(readTools.map((tool) => [tool, true])) },
     readTools,
-    shortcuts: [{ name: "weekly-report", title: "Weekly report", text: "Write a weekly report for the last 7 days: attacks, bans, new providers and the three most active scenarios. Use get_stats and get_history." }],
+    shortcuts: defaultShortcuts,
+    defaultShortcuts,
     maxShortcuts: 20,
     settingGroups,
     actionsEnabled: true,

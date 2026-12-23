@@ -159,13 +159,14 @@ Notes:
 | `get_allowlists` | Allowlists and entries, including expiry (needs `CROWDSEC_CONTAINER`) |
 | `run_diagnostics` | The Diagnostics checks (no secrets) |
 | `get_config` | Non-secret settings of this instance |
+| `get_waves` | Attack waves from the stored history (many addresses of one provider, same scenario) with everything `ban_wave` needs |
 | `get_shortcut` | Lists your [shortcuts](#shortcuts) or returns the instruction of one |
 
 **Every read function has its own switch.** Settings > AI access has a group "Allow actions (read only)" with one switch per function above. They are all on by default, as reading always was. A function you switch off is no longer listed for the AI and is refused with a message that names the switch. Switching one off needs no login, switching it on again does. Diagnostics lists the read functions that are off. The group "Allow actions (dangerous)" below it is only for the functions that change something.
 
 ## Shortcuts
 
-Shortcuts are your own saved instructions for the AI, for example "weekly report: attacks, bans and new providers of the last 7 days". You define them yourself in Settings > AI access > Shortcuts: a name (letters, digits, `-`, `_`), an optional title and the instruction text (up to 4000 characters, at most 20 shortcuts). Saving needs the login. "Add examples" fills in a weekly report and an IP check to start from. They are part of the backup.
+Shortcuts are your own saved instructions for the AI, for example "weekly report: attacks, bans and new providers of the last 7 days". You define them yourself in Settings > AI access > Shortcuts: a name (letters, digits, `-`, `_`), an optional title and the instruction text (up to 4000 characters, at most 20 shortcuts). Saving needs the login. Three shortcuts are there from the start and ready to use: `weekly-report`, `ban-wave` (ban the current attack wave, with preview and a question first) and `check-ip`. Change or delete them and add your own; "Restore default shortcuts" resets the list (it is saved only with "Save"). They are part of the backup.
 
 How you start one depends on the client:
 
@@ -173,7 +174,7 @@ How you start one depends on the client:
 - **Claude web app:** custom connector prompts are meant to appear in the "+" menu under the connector, but Anthropic does not document this reliably and it has been missing at times.
 - **Claude app on the phone:** prompts are not documented there. It always works to write "run shortcut weekly-report": Claude then calls `get_shortcut` and follows the instruction.
 
-A shortcut is only text. It gives the AI no extra rights: a shortcut that says "ban the attack wave" only works if the ban function, the master switch and an "actions" token are on, and every call still lands in the audit log. The function `get_shortcut` has its own switch like the other read functions.
+A shortcut is only text. It gives the AI no extra rights: a shortcut that says "ban the attack wave" only works if the ban function, the master switch and an "actions" token are on (for a wave the `ban_wave` switch), and every call still lands in the audit log. The function `get_shortcut` has its own switch like the other read functions.
 
 ## Actions (dangerous)
 
@@ -182,6 +183,7 @@ An AI that may change things can lock you out or let attackers in. That is why e
 | Tool | What it does | Extra protection |
 | --- | --- | --- |
 | `ban_ip` | Bans one IP for 15m, 1h, 4h, 24h or 7d | Never permanent. Refuses internal addresses (LAN, loopback, VPN), this server's own public address, the address of the AI client itself and anything on an allowlist |
+| `ban_wave` | Bans every address of one attack wave (from `get_waves`) for 15m, 1h, 4h, 24h or 7d | Like `ban_ip` per address: internal, own and allowlisted addresses are skipped, and so are already banned ones. At most 300 addresses, a bigger wave is refused. `dryRun` is on by default and only shows the preview; the real ban needs `dryRun: false`. Counts as one change for the hourly limit |
 | `delete_decisions` | Removes every decision of one IP | |
 | `allowlist_ip` | Allowlists one IP for 15m, 1h or 24h and unbans it | Expires by itself |
 | `allowlist_permanent` | Allowlists one IP without expiry | Separate switch because it is the most dangerous |

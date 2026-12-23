@@ -7,6 +7,7 @@ import { readPublicTargetIp } from "./publicIp.js";
 import { getWriteSettings } from "./mcpStore.js";
 import { MCP_SETTING_KEYS, SETTING_DEFS, SETTING_GROUPS, listRuntimeSettings, updateRuntimeSettings } from "./runtimeSettings.js";
 import { correctScenarioLists } from "./settingsSync.js";
+import { banWave } from "./waveBan.js";
 
 // Write tools of the MCP server. Each one only runs when ALL of these hold:
 //   1. ACTIONS_ENABLED=true (the same switch as the buttons in the app) and not demo mode
@@ -114,6 +115,22 @@ export const WRITE_TOOL_DEFS = [
     description: "Remove one entry (IP or CIDR range) from an allowlist.",
     inputSchema: { type: "object", properties: { list: { type: "string", description: "Allowlist name" }, value: { type: "string", description: "IP or CIDR range" } }, required: ["list", "value"] },
     run: async (args) => removeFromAllowlist(args.list, args.value)
+  },
+  {
+    name: "ban_wave",
+    description: "Ban every address of one attack wave (see get_waves) for a limited time (15m, 1h, 4h, 24h or 7d; never permanent). Internal, own, allowlisted and already banned addresses are skipped, and a wave of more than 300 addresses is refused. dryRun defaults to true and only reports what would be banned: show that to the user, and call again with dryRun false only after the user agreed to exactly that wave and duration.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        asNumber: { description: "AS number of the wave, from get_waves" },
+        scenario: { type: "string", description: "Scenario of the wave, from get_waves" },
+        firstSeen: { type: "string", description: "firstSeen of the wave, from get_waves" },
+        duration: { type: "string", enum: BAN_DURATIONS },
+        dryRun: { type: "boolean", description: "Default true: only preview. false really bans." }
+      },
+      required: ["asNumber", "scenario", "firstSeen", "duration"]
+    },
+    run: async (args, context) => banWave({ asNumber: args.asNumber, scenario: args.scenario, firstSeen: args.firstSeen, duration: args.duration, dryRun: args.dryRun !== false }, context)
   },
   {
     name: "set_config",

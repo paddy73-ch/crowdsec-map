@@ -14,10 +14,10 @@ const AUDIT_KEEP_LINES = 500;
 // "read": query tools only. "actions": may also use the write tools that are switched on.
 const LEVELS = ["read", "actions"];
 // Every write tool has its own switch; all are off until someone turns them on.
-export const WRITE_TOOLS = ["ban_ip", "delete_decisions", "allowlist_ip", "allowlist_permanent", "allowlist_remove", "set_config"];
+export const WRITE_TOOLS = ["ban_ip", "delete_decisions", "allowlist_ip", "allowlist_permanent", "allowlist_remove", "ban_wave", "set_config"];
 
 // The read tools. Each has its own switch; all are on by default (reading was always on), switching one off hides and refuses it.
-export const READ_TOOLS = ["get_decisions", "get_alerts", "get_stats", "get_ip_info", "get_history", "get_bouncers", "get_allowlists", "run_diagnostics", "get_config", "get_shortcut"];
+export const READ_TOOLS = ["get_decisions", "get_alerts", "get_stats", "get_ip_info", "get_history", "get_bouncers", "get_allowlists", "run_diagnostics", "get_config", "get_shortcut", "get_waves"];
 
 function normalizeRead(value) {
   return { tools: Object.fromEntries(READ_TOOLS.map((name) => [name, value?.tools?.[name] !== false])) };
@@ -43,6 +43,13 @@ export function normalizeShortcuts(value, { strict = false } = {}) {
   if (strict && out.length > MAX_SHORTCUTS) throw Object.assign(new Error(`At most ${MAX_SHORTCUTS} shortcuts.`), { status: 400 });
   return out.slice(0, MAX_SHORTCUTS);
 }
+
+// Ready to use from the start, until shortcuts are saved for the first time. Plain text: they give the AI no extra rights.
+export const DEFAULT_SHORTCUTS = [
+  { name: "weekly-report", title: "Weekly report", text: "Write a weekly report for the last 7 days: number of attacks, bans, the countries, providers and scenarios that stand out and which providers are new this week. Use get_stats and get_history with days=7 and compare with the 7 days before. Keep it short." },
+  { name: "ban-wave", title: "Ban the current attack wave", text: "Call get_waves and pick the active wave with the most addresses. Tell me provider, scenario and number of addresses, then preview with ban_wave (dryRun true) for 24h and show me how many would be banned and which addresses are protected. Only after I answer yes, call ban_wave again with dryRun false. Never ban without my yes." },
+  { name: "check-ip", title: "Check an IP", text: "I will give you an IP address. Look it up with get_ip_info, say why it is banned or not, how dangerous it looks and what you would do. Change nothing." }
+];
 
 function defaultWrite() {
   return { enabled: false, tools: Object.fromEntries(WRITE_TOOLS.map((name) => [name, false])), settingGroups: Object.fromEntries(SETTING_GROUP_IDS.map((id) => [id, false])) };
@@ -90,10 +97,10 @@ async function load(file = config.mcpFile) {
       write: normalizeWrite(parsed.write),
       read: normalizeRead(parsed.read),
       oauth: normalizeOAuth(parsed.oauth),
-      shortcuts: normalizeShortcuts(parsed.shortcuts)
+      shortcuts: parsed.shortcuts === undefined ? normalizeShortcuts(DEFAULT_SHORTCUTS) : normalizeShortcuts(parsed.shortcuts)
     };
   } catch {
-    state = { enabled: false, tokens: [], write: defaultWrite(), read: normalizeRead(), oauth: normalizeOAuth(), shortcuts: [] };
+    state = { enabled: false, tokens: [], write: defaultWrite(), read: normalizeRead(), oauth: normalizeOAuth(), shortcuts: normalizeShortcuts(DEFAULT_SHORTCUTS) };
   }
   return state;
 }

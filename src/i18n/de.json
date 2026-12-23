@@ -936,7 +936,6 @@
  "Title": "Titel",
  "Instruction": "Anweisung",
  "Add shortcut": "Kurzbefehl hinzufügen",
- "Add examples": "Beispiele hinzufügen",
  "Weekly report": "Wochenbericht",
  "Weekday of the weekly report": "Wochentag des Wochenberichts",
  "Attacks, banned IPs, top scenarios, countries and providers of the last 7 days, and providers seen for the first time. Sent at the hour of the daily summary.": "Angriffe, gesperrte IPs, häufigste Szenarien, Länder und Anbieter der letzten 7 Tage sowie neu aufgetauchte Anbieter. Wird zur Stunde der Tageszusammenfassung gesendet.",
@@ -953,5 +952,10 @@
  "{count} IPs banned, {failed} failed: {error}": "{count} IPs gesperrt, {failed} fehlgeschlagen: {error}",
  "Nothing to ban: all {total} IPs are already banned or protected.": "Nichts zu sperren: alle {total} IPs sind schon gesperrt oder geschützt.",
  "Ban {count} IPs of {provider} for {duration}?": "{count} IPs von {provider} für {duration} sperren?",
- "Skipped: {banned} already banned, {protected} protected.": "Übersprungen: {banned} schon gesperrt, {protected} geschützt."
+ "Skipped: {banned} already banned, {protected} protected.": "Übersprungen: {banned} schon gesperrt, {protected} geschützt.",
+ "Read the attack waves": "Angriffswellen lesen",
+ "Waves from the history: many addresses of one provider with the same scenario.": "Wellen aus dem Verlauf: viele Adressen eines Anbieters mit demselben Szenario.",
+ "Ban a whole attack wave (15 min to 7 days)": "Ganze Angriffswelle sperren (15 Min. bis 7 Tage)",
+ "Bans every address of one wave from the history. Skips internal, own, allowlisted and already banned addresses; at most 300 addresses; the AI previews first. Needs the Docker socket.": "Sperrt alle Adressen einer Welle aus dem Verlauf. Überspringt interne, eigene, auf einer Allowlist stehende und bereits gesperrte Adressen; höchstens 300 Adressen; die KI zeigt zuerst eine Vorschau. Braucht den Docker-Socket.",
+ "Restore default shortcuts": "Standard-Kurzbefehle wiederherstellen"
 }
