@@ -114,7 +114,29 @@ async function touchOwnKey(apiKey) {
   const url = new URL(`${config.lapiUrl}/v1/decisions`);
   url.searchParams.set("type", "ban");
   url.searchParams.set("limit", "1");
-  await fetch(url, { headers: { ...lapiHeaders, "X-Api-Key": apiKey }, signal: AbortSignal.timeout(8000) });
+  return fetch(url, { headers: { ...lapiHeaders, "X-Api-Key": apiKey }, signal: AbortSignal.timeout(8000) });
+}
+
+// CrowdSec stores the bouncer version from the User-Agent of the last request made with
+// the key, and the app only uses its key on demand. After an update the app's own entry would
+// keep the old version until someone opens the Decisions view, so the key is used once at
+// startup. CrowdSec may not be reachable yet, so it retries a few times and then gives up.
+const VERSION_REFRESH_DELAYS_MS = [0, 10_000, 30_000, 90_000, 300_000];
+
+export async function refreshOwnBouncerVersion(delays = VERSION_REFRESH_DELAYS_MS, touch = touchOwnKey, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), getKey = getLapiApiKey) {
+  if (config.demoMode) return false;
+  for (const delay of delays) {
+    if (delay) await wait(delay);
+    try {
+      const apiKey = await getKey();
+      if (!apiKey) continue;
+      const response = await touch(apiKey);
+      if (!response || response.status < 500) return true;
+    } catch {
+      // LAPI not up yet: try again later.
+    }
+  }
+  return false;
 }
 
 // CrowdSec refuses to delete auto-created "<bouncer>@<ip>" entries one by one,
