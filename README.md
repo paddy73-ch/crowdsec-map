@@ -288,6 +288,7 @@ The Protection view reads the proxy access logs listed in `PROTECTION_LOG_PATHS`
 - **Zoraxy** (default): `/opt/security-stack/zoraxy/config/log/*.log`. Nothing to configure if the logs are mounted at that path.
 - **Nginx Proxy Manager**: mount NPM's log directory (`/data/logs` inside the NPM container, `proxy-host-*_access.log` files) read-only into CrowdSec Map and point `PROTECTION_LOG_PATHS` at it, for example `-v /path/to/npm/data/logs:/host-logs:ro` and `PROTECTION_LOG_PATHS=/host-logs/*_access.log`. NPM's `proxy` and `standard` formats (with `[Client <ip>]`) are recognised.
 - **Both**: `PROTECTION_LOG_PATHS=/opt/security-stack/zoraxy/config/log/*.log,/host-logs/*_access.log`
+- **NPMplus, Traefik, Caddy** (JSON logs) and the plain Nginx/Apache "combined" format are read as well. Formats without a host name (combined, Traefik text) are counted under "unknown host". Details, examples and which proxy supports AppSec: [docs/reverse-proxies.md](docs/reverse-proxies.md) ([Deutsch](docs/reverse-proxies-de.md)).
 - A request counts as blocked for HTTP 403 and 429. For NPM, 444 also counts.
 
 If no readable log is found, the Protection view shows a warning. `PROTECTION_LOG_PATHS` is separate from `INVESTIGATION_LOG_PATHS`, so Authelia or Proxmox logs never inflate proxy totals.
@@ -332,6 +333,7 @@ The image has a built-in Docker `HEALTHCHECK` that calls `GET /api/health` every
 The sidebar shows the app version and the commit ID of the running build (e.g. `v0.4.0 · a1b2c3d`), so builds are easy to tell apart. Clicking the version opens the changelog.
 
 - Unraid: update with Force Update in the Docker tab; the **Update now** button needs Watchtower, see [Updating on Unraid](docs/unraid.md#updating-on-unraid). See [docs/unraid.md](docs/unraid.md) and [packaging/unraid/crowdsec-map.xml](packaging/unraid/crowdsec-map.xml). The template has been verified on Unraid 7.4 (v1.4.3, non-root, no extra parameters needed).
+- Which reverse proxy supports AppSec and which log formats the Protection view reads: [docs/reverse-proxies.md](docs/reverse-proxies.md) ([Deutsch](docs/reverse-proxies-de.md)).
 - AppSec (CrowdSec WAF) for Nginx Proxy Manager on Unraid, via NPMplus: [docs/appsec-npm.md](docs/appsec-npm.md) ([Deutsch](docs/appsec-npm-de.md)). Not tested on a real server yet.
 - Home Assistant: see [docs/home-assistant.md](docs/home-assistant.md)
 - Home Assistant login ban (German): block failed Home Assistant logins via the CrowdSec LAPI, see [docs/ha-login-ban-de.md](docs/ha-login-ban-de.md) (v2, via LAPI) and the older SSH variant [docs/ha-login-ban-ssh-de.md](docs/ha-login-ban-ssh-de.md) (v1)

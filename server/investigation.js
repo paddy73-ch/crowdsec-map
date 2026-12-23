@@ -680,12 +680,48 @@ export function parseAccessLogLine(line) {
     try { record = JSON.parse(text); } catch { /* fall back to text parsing */ }
   }
 
+  const proxyEntry = record ? parseJsonProxyRecord(record) : null;
+  if (proxyEntry) return proxyEntry;
+
   const status = Number(record?.status ?? record?.statusCode ?? record?.status_code ?? extractStatusCode(text));
   if (!Number.isInteger(status) || status < 100 || status > 599) return null;
   const hostname = normalizeHostname(record?.hostname ?? record?.host ?? record?.request_host ?? record?.vhost ?? extractHostname(text));
   const timestampValue = record?.timestamp ?? record?.time ?? record?.ts ?? record?.date;
-  const timestamp = timestampValue ? new Date(timestampValue).getTime() : extractTimestamp(text);
+  const timestamp = timestampValue ? toLogTimestamp(timestampValue) : extractTimestamp(text);
   const ip = extractClientIp(record, text);
+  return { hostname, ip, timestamp: Number.isFinite(timestamp) ? timestamp : 0, blocked: status === 403 || status === 429 || status === 444 };
+}
+
+// Unix seconds (Caddy's default "ts", possibly fractional) or milliseconds, or any date string.
+function toLogTimestamp(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value < 1e11 ? Math.round(value * 1000) : Math.round(value);
+  if (typeof value === "string" && /^\d+(\.\d+)?$/.test(value.trim())) return toLogTimestamp(Number(value));
+  return new Date(value).getTime();
+}
+
+// JSON access logs of Traefik (format "json") and Caddy (format json, the default for files).
+//   Traefik: ClientHost, RequestHost, DownstreamStatus, StartUTC
+//   Caddy:   request.{client_ip,remote_ip,host}, status, ts
+function parseJsonProxyRecord(record) {
+  const caddy = record.request && typeof record.request === "object" ? record.request : null;
+  const isTraefik = record.DownstreamStatus !== undefined || (record.ClientHost !== undefined && record.RequestHost !== undefined);
+  if (!isTraefik && !(caddy && record.status !== undefined)) return null;
+  const status = Number(isTraefik ? (record.DownstreamStatus ?? record.OriginStatus) : record.status);
+  if (!Number.isInteger(status) || status < 100 || status > 599) return null;
+  let ip;
+  let hostname;
+  let timestampValue;
+  if (isTraefik) {
+    ip = normalizeClientIp(record.ClientHost) || normalizeClientIp(record.ClientAddr);
+    hostname = normalizeHostname(record.RequestHost);
+    timestampValue = record.StartUTC ?? record.StartLocal ?? record.time;
+  } else {
+    // client_ip honours trusted_proxies (Caddy 2.7+); remote_ip is the direct peer.
+    ip = normalizeClientIp(caddy.client_ip) || normalizeClientIp(caddy.remote_ip) || normalizeClientIp(caddy.remote_addr);
+    hostname = normalizeHostname(caddy.host);
+    timestampValue = record.ts ?? record.time;
+  }
+  const timestamp = timestampValue ? toLogTimestamp(timestampValue) : 0;
   return { hostname, ip, timestamp: Number.isFinite(timestamp) ? timestamp : 0, blocked: status === 403 || status === 429 || status === 444 };
 }
 
