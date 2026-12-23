@@ -136,6 +136,16 @@ export function NotifySettings({ onUnsaved }) {
           </select>
         </span>
       </div>
+      <div className="settingsRow notifyDigest">
+        <input type="checkbox" id="notify-weekly" checked={Boolean(draft.banNotifyWeekly)} disabled={busy} onChange={(event) => set("banNotifyWeekly", event.target.checked)} />
+        <span>
+          <label htmlFor="notify-weekly"><strong>{t("Weekly report")}</strong></label>{resetButton("banNotifyWeekly")}
+          <small>{t("Attacks, banned IPs, top scenarios, countries and providers of the last 7 days, and providers seen for the first time. Sent at the hour of the daily summary.")}</small>
+          <select aria-label={t("Weekday of the weekly report")} value={draft.banNotifyWeeklyDay ?? 1} disabled={busy || !draft.banNotifyWeekly} onChange={(event) => set("banNotifyWeeklyDay", Number(event.target.value))}>
+            {[t("Monday"), t("Tuesday"), t("Wednesday"), t("Thursday"), t("Friday"), t("Saturday"), t("Sunday")].map((name, index) => <option key={index + 1} value={index + 1}>{name}</option>)}
+          </select>
+        </span>
+      </div>
      </div>
 
      <div className="settingsGroup">
