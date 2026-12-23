@@ -90,6 +90,19 @@ function buildTotals(alerts) {
   };
 }
 
+const TEST_NET = /^(192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|2001:db8:)/i;
+
+// "manual": banned by hand (cscli, this app's Ban button, an AI assistant).
+// "test": a test entry (scenario or origin says test, or a documentation address).
+// "detected": everything CrowdSec found by itself, from the community or a honeypot.
+export function alertKind(alert) {
+  const scenario = String(alert.scenario || "");
+  const origin = String(alert.origin || "").toLowerCase();
+  if (/\btest/i.test(scenario) || /\btest/.test(origin) || TEST_NET.test(String(alert.ip || ""))) return "test";
+  if (origin === "cscli" || origin === "cscli-import" || /^manual\b/i.test(scenario)) return "manual";
+  return "detected";
+}
+
 export function groupCounts(items, field, limit = 8) {
   const counts = new Map();
   for (const item of items) {
