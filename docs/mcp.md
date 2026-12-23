@@ -159,8 +159,21 @@ Notes:
 | `get_allowlists` | Allowlists and entries, including expiry (needs `CROWDSEC_CONTAINER`) |
 | `run_diagnostics` | The Diagnostics checks (no secrets) |
 | `get_config` | Non-secret settings of this instance |
+| `get_shortcut` | Lists your [shortcuts](#shortcuts) or returns the instruction of one |
 
 **Every read function has its own switch.** Settings > AI access has a group "Allow actions (read only)" with one switch per function above. They are all on by default, as reading always was. A function you switch off is no longer listed for the AI and is refused with a message that names the switch. Switching one off needs no login, switching it on again does. Diagnostics lists the read functions that are off. The group "Allow actions (dangerous)" below it is only for the functions that change something.
+
+## Shortcuts
+
+Shortcuts are your own saved instructions for the AI, for example "weekly report: attacks, bans and new providers of the last 7 days". You define them yourself in Settings > AI access > Shortcuts: a name (letters, digits, `-`, `_`), an optional title and the instruction text (up to 4000 characters, at most 20 shortcuts). Saving needs the login. "Add examples" fills in a weekly report and an IP check to start from. They are part of the backup.
+
+How you start one depends on the client:
+
+- **Claude Code and Claude Desktop:** every shortcut is an MCP prompt. In Claude Code type `/mcp__crowdsec-map__weekly-report`.
+- **Claude web app:** custom connector prompts are meant to appear in the "+" menu under the connector, but Anthropic does not document this reliably and it has been missing at times.
+- **Claude app on the phone:** prompts are not documented there. It always works to write "run shortcut weekly-report": Claude then calls `get_shortcut` and follows the instruction.
+
+A shortcut is only text. It gives the AI no extra rights: a shortcut that says "ban the attack wave" only works if the ban function, the master switch and an "actions" token are on, and every call still lands in the audit log. The function `get_shortcut` has its own switch like the other read functions.
 
 ## Actions (dangerous)
 

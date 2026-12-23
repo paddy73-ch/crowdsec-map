@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { authMiddleware } from "../server/auth.js";
 import { config } from "../server/config.js";
 import { TOOLS, handleMessage, readAlerts } from "../server/mcp.js";
-import { WRITE_TOOLS, createToken, getWriteSettings, isMcpEnabled, listTokens, readAudit, recordAudit, resetMcpState, revokeToken, setMcpEnabled, setWriteSettings, verifyToken } from "../server/mcpStore.js";
+import { WRITE_TOOLS, createToken, getShortcuts, getWriteSettings, setShortcuts, isMcpEnabled, listTokens, readAudit, recordAudit, resetMcpState, revokeToken, setMcpEnabled, setWriteSettings, verifyToken } from "../server/mcpStore.js";
 import { WRITE_TOOL_DEFS, assertBanAllowed, resetWriteLimits, writeBlockReason } from "../server/mcpWrite.js";
 
 async function freshStore() {
@@ -231,4 +231,24 @@ test("write tokens can be created with the actions level only", async () => {
   await freshStore();
   assert.equal((await createToken("rw", "actions")).level, "actions");
   await assert.rejects(() => createToken("x", "admin"), /Unknown access level/);
+});
+
+test("shortcuts: saved, validated, offered as prompts and readable with get_shortcut", async () => {
+  await freshStore();
+  assert.deepEqual((await handleMessage({ jsonrpc: "2.0", id: 1, method: "prompts/list" }, null)).result.prompts, []);
+  await setShortcuts([{ name: "Weekly-Report", title: "Weekly report", text: "Summarise the week." }]);
+  assert.equal((await getShortcuts())[0].name, "weekly-report");
+  const init = await handleMessage({ jsonrpc: "2.0", id: 2, method: "initialize", params: {} }, null);
+  assert.ok(init.result.capabilities.prompts);
+  const prompts = (await handleMessage({ jsonrpc: "2.0", id: 3, method: "prompts/list" }, null)).result.prompts;
+  assert.equal(prompts[0].name, "weekly-report");
+  const got = (await handleMessage({ jsonrpc: "2.0", id: 4, method: "prompts/get", params: { name: "weekly-report" } }, null)).result;
+  assert.equal(got.messages[0].content.text, "Summarise the week.");
+  assert.equal((await handleMessage({ jsonrpc: "2.0", id: 5, method: "prompts/get", params: { name: "nope" } }, null)).error.code, -32602);
+  const call = (name) => handleMessage({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "get_shortcut", arguments: name ? { name } : {} } }, null);
+  assert.match((await call()).result.content[0].text, /weekly-report/);
+  assert.match((await call("weekly-report")).result.content[0].text, /Summarise the week/);
+  assert.equal((await call("nope")).result.isError, true);
+  await assert.rejects(() => setShortcuts([{ name: "bad name", text: "x" }]), /Invalid shortcut/);
+  await assert.rejects(() => setShortcuts([{ name: "a", text: "x" }, { name: "a", text: "y" }]), /Invalid shortcut/);
 });

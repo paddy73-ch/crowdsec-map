@@ -927,5 +927,14 @@
  "No provider sent many different IPs with the same scenario in this period.": "In diesem Zeitraum hat kein Anbieter viele verschiedene IPs mit demselben Szenario geschickt.",
  "Provider": "Anbieter",
  "First seen": "Erstmals gesehen",
- "e.g. {examples}": "z. B. {examples}"
+ "e.g. {examples}": "z. B. {examples}",
+ "Use the shortcuts": "Kurzbefehle verwenden",
+ "Lets the AI list and read the shortcuts you defined below. Shortcuts add no rights.": "Die KI darf die unten definierten Kurzbefehle auflisten und lesen. Kurzbefehle geben keine zusätzlichen Rechte.",
+ "Shortcuts": "Kurzbefehle",
+ "Your own saved instructions for the AI, for example a weekly report. Claude Code and the Claude web app offer them as prompts; in the phone app say “run shortcut weekly-report”. A shortcut gives the AI no extra rights: changes still need the switches above.": "Deine eigenen gespeicherten Anweisungen für die KI, zum Beispiel ein Wochenbericht. Claude Code und die Claude-Web-App bieten sie als Prompts an; in der Handy-App sagst du „Führe Kurzbefehl weekly-report aus“. Ein Kurzbefehl gibt der KI keine zusätzlichen Rechte: Änderungen brauchen weiterhin die Schalter oben.",
+ "No shortcuts yet.": "Noch keine Kurzbefehle.",
+ "Title": "Titel",
+ "Instruction": "Anweisung",
+ "Add shortcut": "Kurzbefehl hinzufügen",
+ "Add examples": "Beispiele hinzufügen"
 }

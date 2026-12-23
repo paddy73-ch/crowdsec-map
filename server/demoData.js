@@ -268,6 +268,8 @@ export function demoMcpStatus(writeTools = [], settingGroups = [], readTools = [
     writeTools,
     read: { tools: Object.fromEntries(readTools.map((tool) => [tool, true])) },
     readTools,
+    shortcuts: [{ name: "weekly-report", title: "Weekly report", text: "Write a weekly report for the last 7 days: attacks, bans, new providers and the three most active scenarios. Use get_stats and get_history." }],
+    maxShortcuts: 20,
     settingGroups,
     actionsEnabled: true,
     oauthEnabled: true,
