@@ -1,7 +1,7 @@
 import express from "express";
 import { isAuthEnabled } from "./auth.js";
 import { config } from "./config.js";
-import { MAX_TOKENS, READ_TOOLS, WRITE_TOOLS, createToken, getReadSettings, getWriteSettings, isMcpEnabled, listTokens, readAudit, revokeToken, setMcpEnabled, setReadSettings, setWriteSettings } from "./mcpStore.js";
+import { MAX_SHORTCUTS, MAX_TOKENS, READ_TOOLS, WRITE_TOOLS, createToken, getReadSettings, getShortcuts, getWriteSettings, isMcpEnabled, listTokens, readAudit, revokeToken, setMcpEnabled, setReadSettings, setShortcuts, setWriteSettings } from "./mcpStore.js";
 import { mcpRoute } from "./mcp.js";
 import { demoMcpStatus } from "./demoData.js";
 import { SETTING_GROUPS, SETTING_DEFS, listRuntimeSettings, resetRuntimeSettings } from "./runtimeSettings.js";
@@ -61,6 +61,8 @@ mcpRouter.get("/api/mcp/status", route(async (_request, response) => {
     writeTools: WRITE_TOOLS,
     read: await getReadSettings(),
     readTools: READ_TOOLS,
+    shortcuts: await getShortcuts(),
+    maxShortcuts: MAX_SHORTCUTS,
     settingGroups: settingGroupList(),
     actionsEnabled: config.actionsEnabled && !config.demoMode,
     oauthEnabled: config.mcpOauth && isAuthEnabled(),
@@ -97,6 +99,13 @@ mcpRouter.post("/api/mcp/read", json, route(async (request, response) => {
   const tools = request.body?.tools || {};
   if (Object.values(tools).some((value) => value === true)) requireLogin();
   response.json({ ok: true, read: await setReadSettings({ tools }) });
+}));
+
+// Shortcuts steer what an AI is asked to do, so saving them needs the login. They add no rights.
+mcpRouter.post("/api/mcp/shortcuts", json, route(async (request, response) => {
+  requireActionHeader(request);
+  requireLogin();
+  response.json({ ok: true, shortcuts: await setShortcuts(request.body?.shortcuts) });
 }));
 
 mcpRouter.post("/api/mcp/tokens", json, route(async (request, response) => {

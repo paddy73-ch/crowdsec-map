@@ -18,7 +18,8 @@ const READ_LABELS = {
   get_bouncers: [t("Read the bouncers"), t("Which bouncers are registered and when they last pulled.")],
   get_allowlists: [t("Read the allowlists"), t("Allowlists and their entries, with expiry.")],
   run_diagnostics: [t("Run the diagnostics"), t("The Diagnostics checks (no secrets).")],
-  get_config: [t("Read the settings"), t("Non-secret settings of this instance and which switches are on.")]
+  get_config: [t("Read the settings"), t("Non-secret settings of this instance and which switches are on.")],
+  get_shortcut: [t("Use the shortcuts"), t("Lets the AI list and read the shortcuts you defined below. Shortcuts add no rights.")]
 };
 
 const WRITE_LABELS = {
@@ -57,6 +58,11 @@ function isPublicHttps(address) {
   }
 }
 
+const EXAMPLE_SHORTCUTS = [
+  { name: "weekly-report", title: "Weekly report", text: "Write a weekly report for the last 7 days: number of attacks, bans, the countries, providers and scenarios that stand out and which providers are new this week. Use get_stats and get_history with days=7 and compare with the 7 days before. Keep it short." },
+  { name: "check-ip", title: "Check an IP", text: "I will give you an IP address. Look it up with get_ip_info, say why it is banned or not, how dangerous it looks and what you would do. Change nothing." }
+];
+
 // Settings > AI access (MCP): switch the read-only MCP server on, create and revoke tokens, see what an AI did.
 export function McpSettings() {
   const [status, setStatus] = useState(null);
@@ -69,6 +75,7 @@ export function McpSettings() {
   const [way, setWay] = useState("");
   const [client, setClient] = useState("code");
   const [urlDraft, setUrlDraft] = useState(null);
+  const [shortcutDraft, setShortcutDraft] = useState(null);
 
   const refresh = useCallback(() => fetch("/api/mcp/status").then(readJson).then(setStatus).catch((error) => setMessage({ ok: false, text: error.message })), []);
   useEffect(() => { refresh(); }, [refresh]);
@@ -114,6 +121,12 @@ export function McpSettings() {
     const result = await readJson(await actionFetch("/api/mcp/tokens", { body: { name: tokenName, level: tokenLevel } }));
     setCreated(result.token);
     return result;
+  });
+  const shortcuts = shortcutDraft ?? status.shortcuts ?? [];
+  const editShortcut = (index, patch) => setShortcutDraft(shortcuts.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+  const saveShortcuts = () => run(async () => {
+    await readJson(await actionFetch("/api/mcp/shortcuts", { body: { shortcuts } }));
+    setShortcutDraft(null);
   });
   const readCall = (tool, on) => run(async () => readJson(await actionFetch("/api/mcp/read", { body: { tools: { [tool]: on } } })));
   const writeCall = (body) => run(async () => readJson(await actionFetch("/api/mcp/write", { body })));
@@ -273,6 +286,29 @@ export function McpSettings() {
                 </ul>
               </div>
             )}
+          </div>
+          <div className="settingsGroup mcpShortcuts">
+            <strong>{t("Shortcuts")}</strong>
+            <small>{t("Your own saved instructions for the AI, for example a weekly report. Claude Code and the Claude web app offer them as prompts; in the phone app say “run shortcut weekly-report”. A shortcut gives the AI no extra rights: changes still need the switches above.")}</small>
+            {shortcuts.length === 0 && <small>{t("No shortcuts yet.")}</small>}
+            {shortcuts.map((item, index) => (
+              <div className="mcpShortcut" key={index}>
+                <div className="homeInputs">
+                  <label><span>{t("Name")}</span><input type="text" value={item.name} maxLength={40} placeholder="weekly-report" disabled={locked || busy} onChange={(event) => editShortcut(index, { name: event.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "-") })} /></label>
+                  <label><span>{t("Title")}</span><input type="text" value={item.title} maxLength={80} disabled={locked || busy} onChange={(event) => editShortcut(index, { title: event.target.value })} /></label>
+                </div>
+                <label className="notifyField"><span><strong>{t("Instruction")}</strong></span>
+                  <textarea rows={4} value={item.text} maxLength={4000} disabled={locked || busy} onChange={(event) => editShortcut(index, { text: event.target.value })} />
+                </label>
+                <button type="button" className="secondaryButton" disabled={locked || busy} onClick={() => setShortcutDraft(shortcuts.filter((_, i) => i !== index))}>{t("Remove")}</button>
+              </div>
+            ))}
+            <div className="notifyActions">
+              <button type="button" className="secondaryButton" disabled={locked || busy || shortcuts.length >= (status.maxShortcuts || 20)} onClick={() => setShortcutDraft([...shortcuts, { name: "", title: "", text: "" }])}>{t("Add shortcut")}</button>
+              {shortcuts.length === 0 && <button type="button" className="secondaryButton" disabled={locked || busy} onClick={() => setShortcutDraft(EXAMPLE_SHORTCUTS)}>{t("Add examples")}</button>}
+              <button type="button" disabled={locked || busy || shortcutDraft === null || status.loginMissing} onClick={saveShortcuts}>{t("Save")}</button>
+              {shortcutDraft !== null && <button type="button" className="secondaryButton" disabled={busy} onClick={() => setShortcutDraft(null)}>{t("Discard changes")}</button>}
+            </div>
           </div>
           <div className="settingsGroup">
             <strong>{t("Audit log")}</strong>

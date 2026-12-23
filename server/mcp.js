@@ -9,7 +9,7 @@ import { readActiveBansForIp, readCrowdSecData, readDemoDecisionOverview, readLa
 import { enrichAsn } from "./asnLookup.js";
 import { appVersion } from "./version.js";
 import { oauthAvailable, resourceMetadataUrl } from "./mcpOAuth.js";
-import { getReadSettings, getWriteSettings, isMcpEnabled, recordAudit, verifyToken } from "./mcpStore.js";
+import { getReadSettings, getShortcuts, getWriteSettings, isMcpEnabled, recordAudit, verifyToken } from "./mcpStore.js";
 import { WRITE_TOOL_DEFS, runWriteTool, writeBlockReason } from "./mcpWrite.js";
 import { successfulRequests } from "./alertSuccess.js";
 
@@ -106,6 +106,12 @@ export const TOOLS = [
     description: "Non-secret settings of this CrowdSec Map instance (data source, refresh, notification origins, features).",
     inputSchema: { type: "object", properties: {} },
     run: async () => ({ ...readPublicConfig(), switchedOnSettingGroups: Object.entries((await getWriteSettings()).settingGroups).filter(([, on]) => on).map(([id]) => id) })
+  },
+  {
+    name: "get_shortcut",
+    description: "Shortcuts are saved instructions that the owner defined in Settings > AI access (for example a weekly report). Without a name: list them. With a name: return the instruction text, then carry it out with the other tools. Call this when the user asks for a shortcut by name or says \"run shortcut ...\". A shortcut gives no extra rights: changes still need the write tools and their switches.",
+    inputSchema: { type: "object", properties: { name: { type: "string", description: "Name of the shortcut; leave out to list all" } } },
+    run: (args) => readShortcut(args)
   }
 ];
 
@@ -247,6 +253,15 @@ function rpcError(id, code, message) {
   return { jsonrpc: "2.0", id: id ?? null, error: { code, message } };
 }
 
+async function readShortcut(args) {
+  const list = await getShortcuts();
+  const name = String(args?.name || "").trim().toLowerCase();
+  if (!name) return { shortcuts: list.map(({ name: id, title }) => ({ name: id, title })), hint: list.length ? "Call get_shortcut with a name to get its instructions." : "No shortcuts defined yet. The owner adds them in Settings > AI access." };
+  const found = list.find((item) => item.name === name);
+  if (!found) throw new Error(`Unknown shortcut: ${name}. Known: ${list.map((item) => item.name).join(", ") || "none"}`);
+  return { name: found.name, title: found.title, instructions: found.text };
+}
+
 function toolText(value) {
   const text = JSON.stringify(value, null, 1);
   return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}\n… (truncated, narrow the filter or use limit/offset)` : text;
@@ -281,7 +296,7 @@ export async function handleMessage(message, token, tools = TOOLS, context = {})
       return {
         jsonrpc: "2.0", id, result: {
           protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
-          capabilities: { tools: { listChanged: false } },
+          capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } },
           serverInfo: { name: "crowdsec-map", version: appVersion },
           instructions
         }
@@ -291,6 +306,13 @@ export async function handleMessage(message, token, tools = TOOLS, context = {})
       return { jsonrpc: "2.0", id, result: {} };
     case "tools/list":
       return { jsonrpc: "2.0", id, result: { tools: (await visibleTools(token, tools)).map(({ name, description, inputSchema }) => ({ name, description, inputSchema, annotations: tools === TOOLS && WRITE_TOOL_DEFS.some((item) => item.name === name) ? { readOnlyHint: false, destructiveHint: true, openWorldHint: false } : { readOnlyHint: true, openWorldHint: false } })) } };
+    case "prompts/list":
+      return { jsonrpc: "2.0", id, result: { prompts: (await getShortcuts()).map(({ name, title, text }) => ({ name, title: title || name, description: title || text.slice(0, 120) })) } };
+    case "prompts/get": {
+      const found = (await getShortcuts()).find((item) => item.name === params?.name);
+      if (!found) return rpcError(id, -32602, `Unknown prompt: ${params?.name}`);
+      return { jsonrpc: "2.0", id, result: { description: found.title || found.name, messages: [{ role: "user", content: { type: "text", text: found.text } }] } };
+    }
     case "tools/call": {
       const tool = [...tools, ...(tools === TOOLS ? WRITE_TOOL_DEFS : [])].find((item) => item.name === params?.name);
       if (!tool) return rpcError(id, -32602, `Unknown tool: ${params?.name}`);

@@ -17,10 +17,31 @@ const LEVELS = ["read", "actions"];
 export const WRITE_TOOLS = ["ban_ip", "delete_decisions", "allowlist_ip", "allowlist_permanent", "allowlist_remove", "set_config"];
 
 // The read tools. Each has its own switch; all are on by default (reading was always on), switching one off hides and refuses it.
-export const READ_TOOLS = ["get_decisions", "get_alerts", "get_stats", "get_ip_info", "get_history", "get_bouncers", "get_allowlists", "run_diagnostics", "get_config"];
+export const READ_TOOLS = ["get_decisions", "get_alerts", "get_stats", "get_ip_info", "get_history", "get_bouncers", "get_allowlists", "run_diagnostics", "get_config", "get_shortcut"];
 
 function normalizeRead(value) {
   return { tools: Object.fromEntries(READ_TOOLS.map((name) => [name, value?.tools?.[name] !== false])) };
+}
+
+// Shortcuts: prompts that a person defines (Settings > AI access). They are plain text for the AI and give no extra rights.
+export const MAX_SHORTCUTS = 20;
+const SHORTCUT_NAME = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+
+export function normalizeShortcuts(value, { strict = false } = {}) {
+  const out = [];
+  for (const item of Array.isArray(value) ? value : []) {
+    const name = String(item?.name || "").trim().toLowerCase();
+    const text = String(item?.text || "").trim();
+    const title = String(item?.title || "").trim().slice(0, 80);
+    const valid = SHORTCUT_NAME.test(name) && text && text.length <= 4000 && !out.some((entry) => entry.name === name);
+    if (!valid) {
+      if (strict) throw Object.assign(new Error(`Invalid shortcut "${name}": use 1-40 letters, digits, - or _, a unique name and a text of up to 4000 characters.`), { status: 400 });
+      continue;
+    }
+    out.push({ name, title, text });
+  }
+  if (strict && out.length > MAX_SHORTCUTS) throw Object.assign(new Error(`At most ${MAX_SHORTCUTS} shortcuts.`), { status: 400 });
+  return out.slice(0, MAX_SHORTCUTS);
 }
 
 function defaultWrite() {
@@ -68,10 +89,11 @@ async function load(file = config.mcpFile) {
       tokens: Array.isArray(parsed.tokens) ? parsed.tokens.filter((item) => item && item.id && item.hash) : [],
       write: normalizeWrite(parsed.write),
       read: normalizeRead(parsed.read),
-      oauth: normalizeOAuth(parsed.oauth)
+      oauth: normalizeOAuth(parsed.oauth),
+      shortcuts: normalizeShortcuts(parsed.shortcuts)
     };
   } catch {
-    state = { enabled: false, tokens: [], write: defaultWrite(), read: normalizeRead(), oauth: normalizeOAuth() };
+    state = { enabled: false, tokens: [], write: defaultWrite(), read: normalizeRead(), oauth: normalizeOAuth(), shortcuts: [] };
   }
   return state;
 }
@@ -102,6 +124,17 @@ export async function setMcpEnabled(enabled) {
   if (!current.enabled) current.write.enabled = false;
   await save();
   return current.enabled;
+}
+
+export async function getShortcuts() {
+  return (await load()).shortcuts.map((item) => ({ ...item }));
+}
+
+export async function setShortcuts(list) {
+  const current = await load();
+  current.shortcuts = normalizeShortcuts(list, { strict: true });
+  await save();
+  return current.shortcuts.map((item) => ({ ...item }));
 }
 
 export async function getWriteSettings() {
@@ -148,6 +181,7 @@ export async function exportMcpState() {
     enabled: current.enabled,
     write: { enabled: current.write.enabled, tools: { ...current.write.tools }, settingGroups: { ...current.write.settingGroups } },
     read: { tools: { ...current.read.tools } },
+    shortcuts: current.shortcuts.map((item) => ({ ...item })),
     tokens: current.tokens.map((item) => ({ id: item.id, name: item.name, level: item.level, hash: item.hash, createdAt: item.createdAt }))
   };
 }
@@ -158,6 +192,7 @@ export async function importMcpState(data) {
   current.enabled = data?.enabled === true;
   current.write = normalizeWrite(data?.write);
   current.read = normalizeRead(data?.read);
+  if (data?.shortcuts !== undefined) current.shortcuts = normalizeShortcuts(data.shortcuts);
   if (!current.enabled) current.write.enabled = false;
   let added = 0;
   let skipped = 0;

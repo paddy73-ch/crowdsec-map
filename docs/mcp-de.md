@@ -159,8 +159,21 @@ Hinweise:
 | `get_allowlists` | Allowlists und Einträge samt Ablauf (braucht `CROWDSEC_CONTAINER`) |
 | `run_diagnostics` | Die Checks aus der Diagnose (ohne Geheimnisse) |
 | `get_config` | Nicht geheime Einstellungen dieser Instanz |
+| `get_shortcut` | Listet deine [Kurzbefehle](#kurzbefehle) oder liefert die Anweisung eines Kurzbefehls |
 
 **Jede Lese-Funktion hat einen eigenen Schalter.** Einstellungen > AI access hat eine Gruppe «Allow actions (read only)» mit einem Schalter pro Funktion der Tabelle. Alle sind standardmässig an, wie das Lesen schon immer war. Eine ausgeschaltete Funktion wird der KI nicht mehr angeboten und mit einer Meldung abgelehnt, die den Schalter nennt. Ausschalten braucht keinen Login, wieder Einschalten schon. Diagnostics nennt die ausgeschalteten Lese-Funktionen. Die Gruppe «Allow actions (dangerous)» darunter ist nur für die Funktionen, die etwas ändern.
+
+## Kurzbefehle
+
+Kurzbefehle sind deine eigenen gespeicherten Anweisungen an die KI, zum Beispiel «Wochenbericht: Angriffe, Sperren und neue Anbieter der letzten 7 Tage». Du definierst sie selbst unter Einstellungen > AI access > Shortcuts: ein Name (Buchstaben, Ziffern, `-`, `_`), ein optionaler Titel und der Anweisungstext (bis 4000 Zeichen, höchstens 20 Kurzbefehle). Speichern braucht den Login. «Beispiele hinzufügen» füllt einen Wochenbericht und eine IP-Prüfung als Vorlage ein. Sie gehören zum Backup.
+
+Wie du einen startest, hängt vom Client ab:
+
+- **Claude Code und Claude Desktop:** jeder Kurzbefehl ist ein MCP-Prompt. In Claude Code tippst du `/mcp__crowdsec-map__weekly-report`.
+- **Claude-Web-App:** Prompts von eigenen Connectoren sollen im «+»-Menü unter dem Connector erscheinen, Anthropic dokumentiert das aber nicht verlässlich und sie fehlten zeitweise.
+- **Claude-App auf dem Handy:** Prompts sind dort nicht dokumentiert. Es funktioniert immer, wenn du schreibst «Führe Kurzbefehl weekly-report aus»: Claude ruft dann `get_shortcut` auf und folgt der Anweisung.
+
+Ein Kurzbefehl ist nur Text. Er gibt der KI keine zusätzlichen Rechte: Ein Kurzbefehl «Sperre die Angriffswelle» wirkt nur, wenn die Sperr-Funktion, der Hauptschalter und ein «actions»-Token an sind, und jeder Aufruf landet weiter im Audit-Log. Die Funktion `get_shortcut` hat wie die anderen Lese-Funktionen einen eigenen Schalter.
 
 ## Aktionen (gefährlich)
 
