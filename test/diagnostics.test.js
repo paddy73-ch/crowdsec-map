@@ -271,6 +271,40 @@ test("normalizeBouncerMetrics reads cscli metrics per bouncer and origin", async
   assert.equal(describeBouncerMetrics({ available: false, warning: "no docker", bouncers: [] }).detail, "no docker");
 });
 
+test("normalizeHub reads cscli hub list and sorts out local, edited and outdated items", async () => {
+  const { normalizeHub, summarizeHub, itemState, describeHub, indexAgeDays } = await import("../server/hubStatus.js");
+  assert.equal(itemState("enabled"), "up-to-date");
+  assert.equal(itemState("enabled,update-available"), "outdated");
+  assert.equal(itemState("enabled,tainted"), "modified");
+  assert.equal(itemState("enabled,local"), "local");
+  assert.equal(itemState("enabled,local,tainted"), "modified");
+  assert.equal(itemState("disabled"), "");
+  const items = normalizeHub({
+    parsers: [{ name: "crowdsecurity/nginx-logs", local_version: "1.3", status: "enabled" }, { name: "paddy/pocket-id-logs", local_version: "?", status: "enabled,local" }],
+    scenarios: [{ name: "crowdsecurity/ssh-bf", local_version: "0.3", status: "enabled,update-available" }, { name: "crowdsecurity/http-probing", local_version: "0.6", status: "enabled,tainted" }],
+    collections: [{ name: "crowdsecurity/linux", local_version: "0.2", status: "enabled" }, { name: "crowdsecurity/off", status: "disabled" }],
+    "future-type": [{ name: "x/y", status: "enabled" }]
+  });
+  assert.equal(items.length, 6);
+  const summary = summarizeHub(items);
+  assert.deepEqual([summary.upToDate, summary.outdated, summary.modified, summary.local], [3, 1, 1, 1]);
+  assert.deepEqual(summary.attention.map((item) => item.state), ["modified", "outdated", "local"]);
+  assert.deepEqual(normalizeHub(null), []);
+  assert.deepEqual(normalizeHub([]), []);
+  assert.equal(indexAgeDays(null), null);
+  assert.equal(indexAgeDays(1000, 1000 * 1000 + 3 * 86400 * 1000), 3);
+
+  const info = { available: true, items };
+  assert.equal(describeHub({ ...info, indexAgeDays: 1 }).status, "warn");
+  const current = { available: true, items: items.filter((item) => item.state === "up-to-date"), indexAgeDays: 1 };
+  assert.equal(describeHub(current).status, "ok");
+  // An old or unknown index must never read as "up to date".
+  assert.equal(describeHub({ ...current, indexAgeDays: 30 }).status, "info");
+  assert.equal(describeHub({ ...current, indexAgeDays: null }).status, "info");
+  assert.equal(describeHub({ available: true, items: [], indexAgeDays: 1 }).status, "warn");
+  assert.equal(describeHub({ available: false, warning: "no docker", items: [] }).status, "info");
+});
+
 test("parseSimulationStatus reads the cscli text and describeSimulation never claims a pending change is active", async () => {
   const { parseSimulationStatus, describeSimulation, validateScenarioName, readRestartPending } = await import("../server/simulation.js");
   assert.deepEqual(parseSimulationStatus("global simulation: disabled\n"), { known: true, global: false, scenarios: [] });
