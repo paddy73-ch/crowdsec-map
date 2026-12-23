@@ -12,7 +12,7 @@ export function formatPullAge(seconds) {
   return t("{value}d ago", { value: Math.floor(hours / 24) });
 }
 
-const STATUS_LABEL = { ok: "OK", stale: t("No pull"), never: t("Never pulled"), revoked: t("Revoked"), idle: t("On demand") };
+const STATUS_LABEL = { ok: "OK", stale: t("No pull"), never: t("Never pulled"), revoked: t("Revoked"), idle: t("On demand"), appsec: t("AppSec key") };
 
 function problemText(item, staleMinutes) {
   if (item.status === "stale") return t("{name}: last pull {value} (limit {staleMinutes} min)", { name: item.name, value: formatPullAge(item.ageSeconds), staleMinutes });
@@ -62,7 +62,7 @@ export function BouncerCard({ bouncers, onOpenDiagnostics }) {
       {items.length === 0 && <p className="bouncerEmpty">{t("No bouncer is registered, so nothing enforces the decisions.")}</p>}
       <ul>
         {items.map((item) => (
-          <li key={item.name} className={`bouncer bouncer--${item.status}`} title={[item.type, item.version, item.ip].filter(Boolean).join(" · ")}>
+          <li key={item.name} className={`bouncer bouncer--${item.status}`} title={item.status === "appsec" ? t("Never pulled decisions and its name matches BOUNCER_IGNORE: treated as an AppSec-only key, so no warning.") : [item.type, item.version, item.ip].filter(Boolean).join(" · ")}>
             <span className="bouncerDot" aria-hidden="true" />
             <span className="bouncerName">{item.name}</span>
             <span className="bouncerMeta">{[item.type.replace(/^crowdsec-/, ""), item.version].filter(Boolean).join(" ")}</span>

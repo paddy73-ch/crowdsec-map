@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normalizeBouncers, planPrune } from "../server/bouncers.js";
+import { isProblemBouncer, normalizeBouncers, planPrune } from "../server/bouncers.js";
 
 const now = Date.parse("2026-12-17T12:00:00Z");
 
@@ -44,6 +44,24 @@ test("normalizeBouncers does not flag crowdsec-map's own entries as stale", () =
   assert.equal(byName["crowdsec-map@172.20.0.2"].status, "idle");
   assert.equal(byName["crowdsec-map-other"].status, "stale");
   assert.equal(byName["crowdsec-map@172.20.0.9"].status, "revoked");
+});
+
+test("normalizeBouncers treats a never-pulled AppSec key as neutral, but not one that stopped pulling", () => {
+  const items = [
+    { name: "zoraxy-appsec", last_pull: null },
+    { name: "Zoraxy-AppSec-2", last_pull: "0001-01-01T00:00:00Z" },
+    { name: "openresty-appsec", last_pull: "2026-12-17T11:00:00Z" },
+    { name: "plain", last_pull: null }
+  ];
+  const byName = Object.fromEntries(normalizeBouncers(items, 10, now, ["appsec"]).map((item) => [item.name, item]));
+  assert.equal(byName["zoraxy-appsec"].status, "appsec");
+  assert.equal(byName["Zoraxy-AppSec-2"].status, "appsec");
+  assert.equal(byName["openresty-appsec"].status, "stale");
+  assert.equal(byName.plain.status, "never");
+  assert.equal(isProblemBouncer(byName["zoraxy-appsec"]), false);
+  assert.equal(isProblemBouncer(byName.plain), true);
+  const off = normalizeBouncers(items, 10, now, []);
+  assert.equal(off.find((item) => item.name === "zoraxy-appsec").status, "never");
 });
 
 test("findOwnEntry finds our entry by key hash or by a fresh pull, otherwise none", async () => {

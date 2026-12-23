@@ -16,7 +16,7 @@ export async function readBouncers(now = Date.now()) {
   if (config.demoMode) {
     // Invented bouncers, one of them stale on purpose (see demoData.js).
     const bouncers = normalizeBouncers(demoBouncerPayload(now), config.bouncerStaleMinutes, now);
-    return { ...base, bouncers, available: true, demoMode: true, problems: bouncers.filter((item) => item.status !== "ok" && item.status !== "idle").length };
+    return { ...base, bouncers, available: true, demoMode: true, problems: bouncers.filter(isProblemBouncer).length };
   }
   if (!config.crowdsecContainer) return { ...base, warning: `Bouncer status is not enabled. ${SOCKET_SETUP_HINT}` };
 
@@ -31,13 +31,17 @@ export async function readBouncers(now = Date.now()) {
   }
 
   const bouncers = normalizeBouncers(parsed, config.bouncerStaleMinutes, now);
-  return { ...base, bouncers, available: true, problems: bouncers.filter((item) => item.status !== "ok" && item.status !== "idle").length };
+  return { ...base, bouncers, available: true, problems: bouncers.filter(isProblemBouncer).length };
 }
+
+// Statuses that need no attention: pulling, on demand (own entry) or an AppSec-only key.
+export const NEUTRAL_STATUSES = ["ok", "idle", "appsec"];
+export const isProblemBouncer = (item) => !NEUTRAL_STATUSES.includes(item.status);
 
 const OWN_BOUNCER = /^crowdsec-map(@.+)?$/;
 
 // Never passes api keys on: only the fields shown in the UI.
-export function normalizeBouncers(payload, staleMinutes, now = Date.now()) {
+export function normalizeBouncers(payload, staleMinutes, now = Date.now(), ignore = config.bouncerIgnore) {
   const items = Array.isArray(payload) ? payload : [];
   return items.filter((item) => item && item.name).map((item) => {
     const lastPullTime = Date.parse(item.last_pull || "");
@@ -53,6 +57,12 @@ export function normalizeBouncers(payload, staleMinutes, now = Date.now()) {
     // again as "crowdsec-map@<ip>"; those leftovers never pull either.
     const own = OWN_BOUNCER.test(String(item.name));
     if (own && (status === "stale" || status === "never")) status = "idle";
+    // A key that only authenticates against CrowdSec's AppSec component (port 7422) never pulls
+    // decisions. Matched by name and only while it has never pulled: if it pulled once and stopped,
+    // that is a real outage and stays flagged.
+    const lowerName = String(item.name).toLowerCase();
+    const appsec = !own && status === "never" && (ignore || []).some((part) => lowerName.includes(part));
+    if (appsec) status = "appsec";
     return {
       own,
       name: String(item.name),
