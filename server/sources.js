@@ -169,7 +169,37 @@ async function readCscliAlerts() {
   return normalizeCrowdSecPayload(payload, "cscli");
 }
 
-async function readLapiAlerts() {
+// The full alert list is the heaviest LAPI call (several seconds on a big history). The dashboard, the
+// decision country lookup and MCP all need it, so they share one answer for ATTACKS_CACHE_SECONDS
+// and callers that arrive during a running request wait for it instead of starting another one.
+let lapiAlertsCache = null;
+
+export function resetLapiAlertsCacheForTesting() {
+  lapiAlertsCache = null;
+}
+
+function readLapiAlerts() {
+  const ttl = Math.max(0, config.attacksCacheSeconds) * 1000;
+  if (lapiAlertsCache && (lapiAlertsCache.pending || lapiAlertsCache.expiresAt > Date.now())) {
+    return lapiAlertsCache.pending || Promise.resolve(lapiAlertsCache.value);
+  }
+  const entry = {};
+  entry.pending = fetchLapiAlerts()
+    .then((value) => {
+      entry.value = value;
+      entry.expiresAt = Date.now() + ttl;
+      entry.pending = null;
+      return value;
+    })
+    .catch((error) => {
+      if (lapiAlertsCache === entry) lapiAlertsCache = null;
+      throw error;
+    });
+  lapiAlertsCache = entry;
+  return entry.pending;
+}
+
+async function fetchLapiAlerts() {
   const url = new URL(`${config.lapiUrl}/v1/alerts`);
   url.searchParams.set("limit", String(config.lapiLimit));
 
