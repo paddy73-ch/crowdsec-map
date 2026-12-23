@@ -5,6 +5,19 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.28.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.27.0...v1.28.0) (2026-12-23)
+
+
+### Features
+
+* define your own shortcuts for AI access (MCP prompts) ([#306](https://github.com/paddy73-ch/crowdsec-map/issues/306)) ([0fa0959](https://github.com/paddy73-ch/crowdsec-map/commit/0fa0959c2f4b574f1119e1862866204749b65ec2))
+* send a weekly report with attacks, bans and new providers ([#305](https://github.com/paddy73-ch/crowdsec-map/issues/305)) ([bbc180b](https://github.com/paddy73-ch/crowdsec-map/commit/bbc180bf03cdd4c68c8b060f1148453643fbb52d))
+
+
+### Bug Fixes
+
+* ban the IPs of an attack wave with one button in History &gt; Waves ([#304](https://github.com/paddy73-ch/crowdsec-map/issues/304)) ([060bad1](https://github.com/paddy73-ch/crowdsec-map/commit/060bad1f8ada33001b622acd97b41b269cf7bc15))
+
 ## [1.27.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.26.0...v1.27.0) (2026-12-23)
 
 
