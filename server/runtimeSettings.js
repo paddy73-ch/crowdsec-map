@@ -14,28 +14,41 @@ const SCENARIO_LIST_MAX_ITEMS = 100;
 const LIST_MAX_LENGTH = 80;
 
 export const SETTING_DEFS = {
-  banNotifyEnabled: { type: "boolean", description: "Send a message for every new ban (needs a webhook or Gotify set in the env file)" },
-  banNotifyOrigins: { type: "list", description: "Only bans from these origins are announced (for example crowdsec, cscli, CAPI, lists)" },
-  banNotifyScenarios: { type: "list", maxItems: SCENARIO_LIST_MAX_ITEMS, description: "Only these scenarios are announced; empty means all (same syntax as BAN_NOTIFY_SCENARIOS)" },
-  banNotifyExcludedScenarios: { type: "list", maxItems: SCENARIO_LIST_MAX_ITEMS, description: "These scenarios are never announced; wins over the list above" },
-  banNotifySuccess: { type: "boolean", description: "Send an own message when a request behind an alert was answered with 2xx (not affected by the scenario lists)" },
-  banNotifySuccessIgnoredScenarios: { type: "list", maxItems: SCENARIO_LIST_MAX_ITEMS, description: "Scenarios whose 2xx answers are normal and never reported as possibly successful (* as wildcard)" },
-  banNotifyDigest: { type: "boolean", description: "Send one summary of the last 24 hours per day (same channels as the ban messages)" },
-  banNotifyDigestHour: { type: "number", min: 0, max: 23, description: "Hour of the daily summary, local time of the container" },
-  bouncerStaleMinutes: { type: "number", min: 1, max: 1440, description: "Minutes without contact before a bouncer counts as stale" },
-  decisionsGroupable: { type: "boolean", description: "Group decisions per IP in the Decisions view" },
-  decisionsGroupableOrigins: { type: "list", description: "Origins whose decisions are grouped; empty means all" },
-  attacksCacheSeconds: { type: "number", min: 0, max: 3600, description: "How long dashboard answers are cached, in seconds" },
-  updateCheckEnabled: { type: "boolean", description: "Look for new releases on GitHub (badge and Gotify message)" },
-  asnLookupEnabled: { type: "boolean", description: "Look up the provider (ASN) of addresses CrowdSec gave none, through DNS" },
-  geoipUpdate: { type: "boolean", description: "Download the DB-IP Lite GeoIP database once a month" },
-  honeypotScenarios: { type: "list", description: "Alerts whose scenario contains one of these words get the origin honeypot" },
-  honeypotStaleMinutes: { type: "number", min: 1, max: 1440, description: "Minutes without a report before the honeypot agent counts as stale" },
+  banNotifyEnabled: { type: "boolean", group: "notifications", description: "Send a message for every new ban (needs a webhook or Gotify set in the env file)" },
+  banNotifyOrigins: { type: "list", group: "notifications", description: "Only bans from these origins are announced (for example crowdsec, cscli, CAPI, lists)" },
+  banNotifyScenarios: { type: "list", group: "notifications", maxItems: SCENARIO_LIST_MAX_ITEMS, description: "Only these scenarios are announced; empty means all (same syntax as BAN_NOTIFY_SCENARIOS)" },
+  banNotifyExcludedScenarios: { type: "list", group: "notifications", maxItems: SCENARIO_LIST_MAX_ITEMS, description: "These scenarios are never announced; wins over the list above" },
+  banNotifySuccess: { type: "boolean", group: "notifications", description: "Send an own message when a request behind an alert was answered with 2xx (not affected by the scenario lists)" },
+  banNotifySuccessIgnoredScenarios: { type: "list", group: "notifications", maxItems: SCENARIO_LIST_MAX_ITEMS, description: "Scenarios whose 2xx answers are normal and never reported as possibly successful (* as wildcard)" },
+  banNotifyOutage: { type: "boolean", group: "notifications", description: "Send a message when CrowdSec (LAPI) does not answer or a bouncer stops pulling, and another when it is over (same channels as the ban messages)" },
+  banNotifyDigest: { type: "boolean", group: "notifications", description: "Send one summary of the last 24 hours per day (same channels as the ban messages)" },
+  banNotifyDigestHour: { type: "number", group: "notifications", min: 0, max: 23, description: "Hour of the daily summary, local time of the container" },
+  bouncerStaleMinutes: { type: "number", group: "features", min: 1, max: 1440, description: "Minutes without contact before a bouncer counts as stale" },
+  decisionsGroupable: { type: "boolean", group: "display", description: "Group decisions per IP in the Decisions view" },
+  decisionsGroupableOrigins: { type: "list", group: "display", description: "Origins whose decisions are grouped; empty means all" },
+  attacksCacheSeconds: { type: "number", group: "display", min: 0, max: 3600, description: "How long dashboard answers are cached, in seconds" },
+  updateCheckEnabled: { type: "boolean", group: "features", description: "Look for new releases on GitHub (badge and Gotify message)" },
+  asnLookupEnabled: { type: "boolean", group: "features", description: "Look up the provider (ASN) of addresses CrowdSec gave none, through DNS" },
+  geoipUpdate: { type: "boolean", group: "features", description: "Download the DB-IP Lite GeoIP database once a month" },
+  honeypotScenarios: { type: "list", group: "honeypot", description: "Alerts whose scenario contains one of these words get the origin honeypot" },
+  honeypotStaleMinutes: { type: "number", group: "honeypot", min: 1, max: 1440, description: "Minutes without a report before the honeypot agent counts as stale" },
+  // The public address of the app: links in messages, the sign-in address of the Claude connector and of single sign-on.
+  // Only changed in the app (Settings > AI access), never by an AI.
+  appUrl: { type: "url", appOnly: true, description: "Public address of this app (https://map.example.com), used in messages, the Claude connector and single sign-on" },
   // Lower values delete stored data, so these are changed in the app only (with a confirmation), never by an AI.
   historyRetentionDays: { type: "number", min: 1, max: 180, appOnly: true, shrinkDeletes: true, description: "Days of alert history to keep" },
   protectionRetentionDays: { type: "number", min: 1, max: 180, appOnly: true, shrinkDeletes: true, description: "Days of Protection statistics to keep" },
   honeypotRetentionDays: { type: "number", min: 1, max: 365, appOnly: true, shrinkDeletes: true, description: "Days of honeypot events to keep" }
 };
+
+// Groups of settings an AI may change. Each group has its own switch in Settings > AI access (set_config only touches enabled groups).
+export const SETTING_GROUPS = {
+  notifications: { label: "Notifications", description: "Ban messages, outage message, daily summary and their filters" },
+  honeypot: { label: "Honeypot", description: "Which scenarios count as honeypot and when the honeypot agent counts as stale" },
+  display: { label: "Display and cache", description: "Decision grouping and how long dashboard answers are cached" },
+  features: { label: "Features", description: "Bouncer stale time, update check, ASN lookup and GeoIP download" }
+};
+export const SETTING_GROUP_IDS = Object.keys(SETTING_GROUPS);
 
 export const SETTING_KEYS = Object.keys(SETTING_DEFS);
 // The settings an AI may change through set_config.
@@ -70,6 +83,20 @@ export function validateSetting(key, value) {
       throw fail(`${key} must be a number from ${def.min} to ${def.max}`);
     }
     return number;
+  }
+  if (def.type === "url") {
+    const text = String(value ?? "").trim();
+    if (!text) return "";
+    let url;
+    try {
+      url = new URL(text);
+    } catch {
+      throw fail(`${key} must be an address like https://map.example.com`);
+    }
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname.replace(/\/+$/, "")) {
+      throw fail(`${key} must be only the address (http:// or https://, host and optional port), without path, login or query`);
+    }
+    return url.origin;
   }
   const items = (Array.isArray(value) ? value : String(value ?? "").split(/[\n,;]/)).map((item) => String(item).trim()).filter(Boolean);
   const maxItems = def.maxItems || LIST_MAX_ITEMS;
@@ -119,6 +146,7 @@ export function listRuntimeSettings() {
   return SETTING_KEYS.map((key) => ({
     key,
     description: SETTING_DEFS[key].description,
+    group: SETTING_DEFS[key].group || "",
     value: structuredClone(config[key]),
     envValue: structuredClone(envValues[key]),
     // A value taken over from the env file and not changed since is not "overridden".

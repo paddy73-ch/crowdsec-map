@@ -1,4 +1,5 @@
 import { MAX_TIMELINE_COLUMNS, MAX_TIMELINE_ROWS } from "./constants.js";
+import { activeLocale, t } from "../i18n/index.js";
 
 // Active bans are only a reliable reference when the server could read them.
 // In demo mode or after a failed lookup the list is empty, so alerts must keep
@@ -10,14 +11,14 @@ export function activeBansKnown(data) {
 // An alert keeps its original decision type forever. If the ban is no longer
 // among the active bans, it was deleted (cscli decisions delete) or ran out.
 export function getEventStatus(item, banned, bansKnown, endedBans) {
-  if (banned.has(item.ip)) return { key: "blocked", label: "Blocked" };
-  if (item.decisionType !== "ban") return { key: "observed", label: "Observed" };
-  if (!bansKnown) return { key: "blocked", label: "Blocked" };
+  if (banned.has(item.ip)) return { key: "blocked", label: t("Blocked") };
+  if (item.decisionType !== "ban") return { key: "observed", label: t("Observed") };
   // The server watches the active bans: "deleted" = removed with this app, "expired" = ran out, otherwise removed some other way or before the app saw it.
   const ended = endedBans?.[item.ip];
-  if (ended === "deleted") return { key: "deleted", label: "Deleted" };
-  if (ended === "expired") return { key: "expired", label: "Expired" };
-  return { key: "expired", label: "Ended" };
+  if (!bansKnown && !ended) return { key: "blocked", label: t("Blocked") };
+  if (ended === "deleted") return { key: "deleted", label: t("Deleted") };
+  if (ended === "expired") return { key: "expired", label: t("Expired") };
+  return { key: "expired", label: t("Ended") };
 }
 
 export function groupEventSources(attacks) {
@@ -54,7 +55,7 @@ export function buildTrendBuckets(attacks, bucketCount) {
     const date = new Date(timestamp);
     return {
       key: timestamp,
-      label: date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      label: date.toLocaleTimeString(activeLocale(), { hour: "2-digit", minute: "2-digit" }),
       dateLabel: spansMultipleDays ? date.toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit" }) : "",
       count: 0,
       attacks: []
@@ -108,11 +109,11 @@ export function buildAnomaly(attacks) {
   const top = scenarios[0];
   const totalAttempts = attacks.reduce((total, item) => total + Number(item.count || 1), 0);
   if (!top || !totalAttempts || top.count / totalAttempts < 0.45) return "";
-  return `${readableScenario(top.label)} accounts for ${Math.round((top.count / totalAttempts) * 100)}% of the filtered attempts.`;
+  return t("{scenario} accounts for {percent}% of the filtered attempts.", { scenario: readableScenario(top.label), percent: Math.round((top.count / totalAttempts) * 100) });
 }
 
 export function readableScenario(value) {
-  return String(value || "Unknown").replace(/^crowdsecurity\//, "").replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return String(value || t("Unknown")).replace(/^crowdsecurity\//, "").replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export function buildRankings(attacks, activeBans) {

@@ -9,6 +9,7 @@ import { EventTable } from "./components/EventTable.jsx";
 import { EventCollectionDrawer, EventDetailDrawer } from "./components/EventDrawers.jsx";
 import { MetricDrilldownModal } from "./components/Metrics.jsx";
 import { DataSourceBanner, Toolbar } from "./components/Toolbar.jsx";
+import { applyDemoState } from "./lib/demoState.js";
 import { readStoredHideInternal, readStoredHoneypotMode, readStoredHome, readStoredRefreshSeconds, readStoredTheme, withoutInternalAlerts } from "./lib/storage.js";
 import { HiddenMenuModal } from "./components/HiddenMenuModal.jsx";
 import { ProtectionView } from "./views/ProtectionView.jsx";
@@ -22,6 +23,8 @@ import { IpDetailModal } from "./components/IpDetailModal.jsx";
 import { LazyModal } from "./components/ModalBoundary.jsx";
 import { MapPlaceholder } from "./map/MapPlaceholder.jsx";
 import { AgeLegend } from "./components/AgeLegend.jsx";
+import { loadAuthStatus } from "./lib/authStatus.js";
+import { t } from "./i18n/index.js";
 
 // Heavy or rarely opened parts load on demand: the world map (d3 + country shapes),
 // the settings modal (also draws the map) and the changelog (bundled CHANGELOG.md).
@@ -48,7 +51,14 @@ export function App() {
   const [theme, setTheme] = useState(readStoredTheme);
   const [view, setView] = useState("live");
   const [hiddenMenuOpen, setHiddenMenuOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  // Return from single sign-on: /?sso=<result>. A failure opens Settings so the reason is visible.
+  const [ssoResult] = useState(() => {
+    const result = new URLSearchParams(window.location.search).get("sso") || "";
+    if (result) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    return result;
+  });
+  const [settingsOpen, setSettingsOpen] = useState(() => Boolean(ssoResult) && ssoResult !== "ok");
+  const [settingsTab, setSettingsTab] = useState("settings");
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [updateStatus, setUpdateStatus] = useState(null);
   const [updateChecking, setUpdateChecking] = useState(false);
@@ -161,7 +171,19 @@ export function App() {
     return () => window.clearInterval(interval);
   }, [refreshSeconds, loadData]);
 
-  const data = useMemo(() => (hideInternal ? withoutInternalAlerts(rawData) : rawData), [rawData, hideInternal]);
+  const [auth, setAuth] = useState(null);
+  const refreshAuth = useCallback(() => { loadAuthStatus().then(setAuth).catch(() => {}); }, []);
+  useEffect(() => {
+    refreshAuth();
+    window.addEventListener("csm-auth-changed", refreshAuth);
+    return () => window.removeEventListener("csm-auth-changed", refreshAuth);
+  }, [refreshAuth]);
+  // Viewers (see Settings > Users) cannot ban or change allowlists, so those buttons are hidden for them.
+  const canOperate = auth ? auth.canOperate : true;
+  const data = useMemo(() => {
+    const base = applyDemoState(hideInternal ? withoutInternalAlerts(rawData) : rawData);
+    return base && !canOperate ? { ...base, actionsEnabled: false } : base;
+  }, [rawData, hideInternal, canOperate]);
   const attacks = data?.alerts || EMPTY_RANK_ITEMS;
   const totals = data?.totals || {};
   const filterOptions = useMemo(() => buildFilterOptions(attacks), [attacks]);
@@ -184,7 +206,7 @@ export function App() {
 
   return (
     <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
-      <Sidebar data={sidebarData} totals={sidebarData?.totals || totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => setSettingsOpen(true)} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} bouncers={bouncers} />
+      <Sidebar data={sidebarData} totals={sidebarData?.totals || totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => { setSettingsTab("settings"); setSettingsOpen(true); }} onOpenDiagnostics={() => { setSettingsTab("diagnostics"); setSettingsOpen(true); }} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} bouncers={bouncers} />
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
           // Until the first answer arrives the tab stays, so it does not blink away and back.
@@ -212,11 +234,11 @@ export function App() {
             <LiveFilterBar filters={filters} setFilters={setFilters} options={filterOptions} resultCount={filteredAttacks.length} totalCount={attacks.length} honeypotMode={honeypotMode} setHoneypotMode={setHoneypotMode} showHoneypot={hasHoneypot || honeypotMode !== "show"} />
             <div className="liveMapStack">
               <Suspense fallback={<MapPlaceholder />}><WorldMap attacks={filteredMapAttacks} home={homeOverride || data?.home} initialLoading={loading && !data} onExpand={() => { setSelectedMapGroup(null); setMapExpanded(true); }} /></Suspense>
-              <ActivityTrend attacks={filteredAttacks} onSelectBucket={(bucket) => setEventDrilldown({ title: `Attack activity · ${bucket.label}`, subtitle: `${bucket.count} attempts in this time segment`, attacks: bucket.attacks })} />
+              <ActivityTrend attacks={filteredAttacks} onSelectBucket={(bucket) => setEventDrilldown({ title: t("Attack activity · {label}", { label: bucket.label }), subtitle: t("{count} attempts in this time segment", { count: bucket.count }), attacks: bucket.attacks })} />
               <AgeLegend showHoneypot={hasHoneypot && !honeypotHiddenOnMap(honeypotMode)} />
             </div>
             <EventTable attacks={filteredAttacks} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} endedBans={data?.endedBans} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent} />
-            {selectedEvent && <EventDetailDrawer event={selectedEvent} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} endedBans={data?.endedBans} actions={data?.actionsEnabled ? { allowlist: Boolean(data.allowlistEnabled), onDone: loadData } : null} onClose={() => setSelectedEvent(null)} onInvestigate={(ip) => { setSelectedEvent(null); setSelectedIp(ip); }} />}
+            {selectedEvent && <EventDetailDrawer event={selectedEvent} activeBans={data?.activeBans || []} bansKnown={activeBansKnown(data)} endedBans={data?.endedBans} actions={data?.actionsEnabled ? { allowlist: Boolean(data.allowlistEnabled), demo: Boolean(data.demoMode), onDone: loadData } : null} onClose={() => setSelectedEvent(null)} onInvestigate={(ip) => { setSelectedEvent(null); setSelectedIp(ip); }} />}
             {eventDrilldown && <EventCollectionDrawer detail={eventDrilldown} activeBans={data?.activeBans || []} onClose={() => setEventDrilldown(null)} onInvestigate={(ip) => { setEventDrilldown(null); setSelectedIp(ip); }} />}
             {mapExpanded && <Suspense fallback={null}><ExpandedMapModal attacks={filteredMapAttacks} home={homeOverride || data?.home} error={error || data?.warning} selectedGroup={selectedMapGroup} onSelectGroup={setSelectedMapGroup} onClose={() => { setMapExpanded(false); setSelectedMapGroup(null); }} onInspect={(detail) => { setMapExpanded(false); setSelectedMapGroup(null); setEventDrilldown(detail); }} onInvestigate={(ip) => { setMapExpanded(false); setSelectedMapGroup(null); setSelectedIp(ip); }} /></Suspense>}
           </>
@@ -227,11 +249,11 @@ export function App() {
         ) : view === "honeypot" ? (
           <HoneypotView refreshSignal={viewRefreshSignals.honeypot} onSelectIp={setSelectedIp} />
         ) : view === "whitelists" ? (
-          <WhitelistsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.whitelists} />
+          <WhitelistsView canOperate={canOperate} onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.whitelists} />
         ) : (
-          <DecisionsView onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
+          <DecisionsView canBan={Boolean(data?.actionsEnabled && data?.allowlistEnabled)} demoMode={Boolean(data?.demoMode)} onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
-        {settingsOpen && <LazyModal onClose={() => setSettingsOpen(false)}><SettingsModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></LazyModal>}
+        {settingsOpen && <LazyModal onClose={() => setSettingsOpen(false)}><SettingsModal ssoResult={ssoResult} auth={auth} onAuthChanged={refreshAuth} initialTab={settingsTab} updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></LazyModal>}
         {changelogOpen && <LazyModal onClose={() => setChangelogOpen(false)}><ChangelogModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onClose={() => setChangelogOpen(false)} /></LazyModal>}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>

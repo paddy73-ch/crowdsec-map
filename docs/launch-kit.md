@@ -14,6 +14,9 @@ CrowdSec Map is an unofficial, open-source Docker dashboard that turns CrowdSec 
 - Rankings for countries, IPs, scenarios, and active bans.
 - Separate paginated decisions view, so blocklists are not confused with detected attacks.
 - On-demand IP investigation against read-only local logs.
+- Honeypot view: hits on your own honeypot get a separate origin, and a Honeypot tab shows attacker passwords and commands from a Cowrie log.
+- Optional AI access (MCP), off by default: ask Claude about bans and alerts, also from the Claude app through OAuth, with tokens and an audit log.
+- Ban notifications, Prometheus metrics with a Grafana dashboard, passkey login and a Diagnostics page.
 - Docker image plus setup paths for Docker, Proxmox/LXC, Unraid, and Home Assistant dashboards.
 
 ### Positioning guardrails
@@ -21,6 +24,8 @@ CrowdSec Map is an unofficial, open-source Docker dashboard that turns CrowdSec 
 - Say **unofficial community project**. It is not affiliated with or endorsed by CrowdSec.
 - Say **self-hosted dashboard**, not SIEM or replacement for CrowdSec.
 - Do not promise that every alert has accurate geolocation; it depends on the source data and GeoIP fallback.
+- When comparing with other dashboards, state only what you have checked in their documentation, and name their strengths too (for example crowdsec-web-ui: several instances, more languages).
+- Say that the project was built with AI assistance when asked; some communities require it.
 - Use a screenshot or recording with anonymized/public-safe data only.
 
 ## Launch checklist
@@ -31,6 +36,34 @@ CrowdSec Map is an unofficial, open-source Docker dashboard that turns CrowdSec 
 - [ ] Respond to every early question, especially setup and security questions.
 - [ ] Add recurring feedback to GitHub Issues with a short, clear title.
 - [ ] After one week, publish a short update: installs/stars if meaningful, most-requested feature, and what is next.
+
+## GitHub "About" box
+
+**Description:** Self-hosted CrowdSec dashboard: live attack map, honeypot view and optional AI access (MCP). Docker, Unraid, Proxmox.
+
+**Website:** https://crowdsec-map-demo.paddy73.ch
+
+**Topics:** `crowdsec`, `self-hosted`, `selfhosted`, `dashboard`, `homelab`, `unraid`, `docker`, `honeypot`, `mcp`, `security`, `world-map`, `cybersecurity`
+
+## Unraid forum post (support thread)
+
+Post in the Unraid forum under Docker Containers after the template is accepted into Community Applications (submit at <https://ca.unraid.net/submit>). The first post should be English, with a German part below it, as other apps there do.
+
+**Title:** [Support] CrowdSec Map: live attack map, honeypot view and AI access for CrowdSec
+
+**Body:**
+
+CrowdSec Map is an unofficial, open-source dashboard for CrowdSec. It shows alerts and decisions on a live world map, with filters, rankings, a timeline and an IP investigation against your own read-only logs.
+
+Also included: a separate origin and tab for your own honeypot (attacker passwords and commands from a Cowrie log), optional AI access through MCP (off by default, works with the Claude app), ban notifications, Prometheus metrics with a Grafana dashboard, and a Diagnostics page.
+
+- Template tested on Unraid 7.4, runs as a normal user, no extra parameters needed.
+- Needs a running CrowdSec with a reachable LAPI. The Docker socket is optional and only used for the allowlist and bouncer status.
+- Demo: https://crowdsec-map-demo.paddy73.ch
+- Setup: https://github.com/paddy73-ch/crowdsec-map/blob/main/docs/unraid.md
+- Bugs and ideas: https://github.com/paddy73-ch/crowdsec-map/issues
+
+Please set a login before exposing it beyond your LAN: the app shows attacker IPs and your own hosts.
 
 ## CrowdSec community post
 

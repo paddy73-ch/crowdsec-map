@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Copy, Info, XCircle } from "lucide-react";
+import { t } from "../i18n/index.js";
 
 const ICONS = { ok: CheckCircle2, warn: AlertTriangle, fail: XCircle, info: Info };
 
@@ -10,7 +11,7 @@ function toReport(result) {
 
 // Settings > Diagnostics: green/red checks of the connection to CrowdSec and the setup.
 export function DiagnosticsSettings() {
-  const [state, setState] = useState({ busy: false, result: null, error: "", copied: false });
+  const [state, setState] = useState({ busy: false, result: null, error: "", copied: false, confirm: false });
 
   async function run() {
     setState((current) => ({ ...current, busy: true, error: "", copied: false }));
@@ -28,30 +29,62 @@ export function DiagnosticsSettings() {
       await navigator.clipboard.writeText(toReport(state.result));
       setState((current) => ({ ...current, copied: true }));
     } catch {
-      setState((current) => ({ ...current, error: "Copy is not available here. Select the text instead." }));
+      setState((current) => ({ ...current, error: t("Copy is not available here. Select the text instead.") }));
     }
   }
 
-  const { busy, result, error, copied } = state;
+  async function cleanup(names) {
+    setState((current) => ({ ...current, busy: true, error: "", confirm: false }));
+    try {
+      const response = await fetch("/api/actions/bouncer-cleanup", { method: "POST", headers: { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" }, body: JSON.stringify({ names: names }) });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      if (payload.stuck?.length) throw new Error(t("CrowdSec still lists: {value}", { value: payload.stuck.join(", ") }));
+    } catch (error) {
+      setState((current) => ({ ...current, busy: false, error: error.message }));
+      return;
+    }
+    await run();
+  }
+
+  const { busy, result, error, copied, confirm } = state;
   return (
     <div className="settingsGroup diagnostics">
-      <strong>Diagnostics</strong>
-      <small>Checks the connection to CrowdSec, Docker, log files and login. No passwords or keys are shown.</small>
+      <strong>{t("Diagnostics")}</strong>
+      <small>{t("Checks the connection to CrowdSec, Docker, log files and login. No passwords or keys are shown.")}</small>
       <div className="homeInputs diagnosticsActions">
-        <button type="button" disabled={busy} onClick={run}>{busy ? "Checking…" : result ? "Run again" : "Run checks"}</button>
-        {result && <button type="button" onClick={copy}><Copy size={13} /> {copied ? "Copied" : "Copy report"}</button>}
+        <button type="button" disabled={busy} onClick={run}>{busy ? t("Checking…") : result ? t("Run again") : t("Run checks")}</button>
+        {result && <button type="button" onClick={copy}><Copy size={13} /> {copied ? t("Copied") : t("Copy report")}</button>}
       </div>
       {error && <small className="homeError">{error}</small>}
       {result && (
         <>
-          <small className="diagnosticsSummary">{result.summary.fail} failed · {result.summary.warn} warnings · {result.summary.ok} ok</small>
+          <small className="diagnosticsSummary">{t("{fail} failed · {warn} warnings · {ok} ok", { fail: result.summary.fail, warn: result.summary.warn, ok: result.summary.ok })}</small>
           <ul className="diagnosticsList">
             {result.checks.map((check) => {
               const Icon = ICONS[check.status] || Info;
               return (
                 <li key={check.id} className={`diagnostic ${check.status}`}>
                   <Icon size={16} aria-label={check.status} />
-                  <span><strong>{check.label}</strong><small>{check.detail}</small></span>
+                  <span>
+                    <strong>{check.label}</strong>
+                    <small>{check.detail}</small>
+                    {check.action && confirm && (
+                      <small>{t("cscli bouncers prune removes permanently:")} {check.action.entries.map((entry) => `${entry.name}${entry.own ? "" : ` ${t("(NOT from this app)")}`}`).join(", ")}
+                      </small>
+                    )}
+                    {check.action && (
+                      <span className="homeInputs diagnosticsActions">
+                        {!confirm
+                          ? <button type="button" disabled={busy || !check.action.enabled} title={check.action.hint} onClick={() => setState((current) => ({ ...current, confirm: true }))}>{check.action.label}</button>
+                          : <>
+                              <button type="button" disabled={busy} onClick={() => cleanup(check.action.entries.map((entry) => entry.name))}>{t("Yes, remove")}</button>
+                              <button type="button" disabled={busy} onClick={() => setState((current) => ({ ...current, confirm: false }))}>{t("Cancel")}</button>
+                            </>}
+                        {check.action.hint && <small>{check.action.hint}</small>}
+                      </span>
+                    )}
+                  </span>
                 </li>
               );
             })}

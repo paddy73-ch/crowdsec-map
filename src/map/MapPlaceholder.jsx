@@ -1,10 +1,11 @@
+import { t } from "../i18n/index.js";
 export function MapLoadingStatus() {
   return (
     <div className="mapLoadingStatus" role="status" aria-live="polite">
       <span className="mapLoadingSpinner" aria-hidden="true">
         {Array.from({ length: 8 }, (_, index) => <i key={index} style={{ "--dot": index }} />)}
       </span>
-      <span>Loading live data…</span>
+      <span>{t("Loading live data…")}</span>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { recordDemoAction } from "./demoState.js";
+import { loadAuthStatus } from "./authStatus.js";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 
 const ACTION_HEADERS = { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" };
@@ -26,17 +28,55 @@ export async function passkeyLogin() {
 export async function actionFetch(url, { method = "POST", body } = {}) {
   const send = (extraHeaders) => postJson(url, body, extraHeaders, method);
   let response = await send();
+  if (response.ok && url.startsWith("/api/actions/")) {
+    // Demo mode: the server only simulated the action, so this browser keeps the change.
+    const payload = await response.clone().json().catch(() => ({}));
+    if (payload.simulated) recordDemoAction(url, body);
+  }
   if (response.status !== 401) return response;
   const payload = await response.clone().json().catch(() => ({}));
   if (!payload.passkey) return response;
   response = (await passkeyLogin()) ? await send() : await send({ "X-Auth-Prompt": "1" });
+  // The login may have changed who is signed in (and so what the app offers).
+  if (response.status !== 401) window.dispatchEvent(new Event("csm-auth-changed"));
   return response;
 }
 
-export async function loadAuthStatus() {
-  const response = await fetch("/api/auth/status");
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.json();
+// Logs in with a user name and password; the server answers with a session cookie.
+// With two-factor on, the first try answers "totpRequired": ask for the code and send it along.
+export async function passwordLogin(username, password, code) {
+  const response = await postJson("/api/auth/login", { username, password, ...(code ? { code } : {}) });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(payload.error || `HTTP ${response.status}`), { totpRequired: Boolean(payload.totpRequired) });
+  return payload;
+}
+
+// Two-factor (TOTP) of the signed-in account: set up, confirm, turn off, new recovery codes.
+export async function totpCall(step, body) {
+  const response = await actionFetch(`/api/auth/totp/${step}`, { body });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+  return payload;
+}
+
+export async function changeOwnPassword(currentPassword, newPassword) {
+  const response = await actionFetch("/api/auth/password", { body: { currentPassword, newPassword } });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+}
+
+export async function usersCall(url, { method = "POST", body } = {}) {
+  const response = await actionFetch(url, { method, body });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+  return payload;
+}
+
+export async function loadUsers() {
+  const response = await fetch("/api/users");
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+  return payload;
 }
 
 export async function registerPasskey(name) {
@@ -58,3 +98,5 @@ export async function removePasskey(id) {
 export async function logoutSession() {
   await postJson("/api/auth/logout", {});
 }
+
+export { loadAuthStatus };

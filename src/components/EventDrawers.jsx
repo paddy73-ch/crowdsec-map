@@ -4,6 +4,7 @@ import { ScenarioLink } from "./ScenarioLink.jsx";
 import { getEventStatus, groupEventSources, readableScenario } from "../lib/events.js";
 import { formatRelativeTime } from "../lib/format.js";
 import { actionFetch } from "../lib/actionFetch.js";
+import { activeLocale, t, tp } from "../i18n/index.js";
 
 // Swipe-to-dismiss for side drawers: follows the pointer 1:1, projects the release
 // velocity to decide between closing and springing back, and can be grabbed mid-flight.
@@ -102,7 +103,7 @@ function useDrawerGesture(onClose) {
   };
 }
 
-const DURATION_LABELS = { permanent: "Permanent", "15m": "15 minutes", "1h": "1 hour", "24h": "24 hours" };
+const DURATION_LABELS = { permanent: t("Permanent"), "15m": t("15 minutes"), "1h": t("1 hour"), "24h": t("24 hours") };
 
 export function EventDetailDrawer({ event, activeBans, bansKnown, endedBans, actions, onClose, onInvestigate }) {
   const drawer = useDrawerGesture(onClose);
@@ -126,7 +127,7 @@ export function EventDetailDrawer({ event, activeBans, bansKnown, endedBans, act
       const response = await actionFetch(`/api/actions/${kind}`, { body: kind === "allowlist" ? { ip: event.ip, duration } : { ip: event.ip } });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-      setResult({ ok: true, text: kind === "allowlist" ? (duration === "permanent" ? "IP added to the allowlist and decisions removed." : `IP allowlisted for ${DURATION_LABELS[duration]} and decisions removed.`) : "Decisions deleted." });
+      setResult({ ok: true, text: kind === "allowlist" ? (duration === "permanent" ? t("IP added to the allowlist and decisions removed.") : t("IP allowlisted for {value} and decisions removed.", { value: DURATION_LABELS[duration] })) : t("Decisions deleted.") });
       actions.onDone?.();
     } catch (error) {
       setResult({ ok: false, text: error.message });
@@ -136,48 +137,49 @@ export function EventDetailDrawer({ event, activeBans, bansKnown, endedBans, act
     }
   };
   const confirmText = {
-    "delete-decision": `Delete all CrowdSec decisions for ${event.ip}? The IP can be banned again if it keeps attacking.`,
-    allowlist: `Add ${event.ip} to the CrowdSec allowlist and remove its decisions? ${duration === "permanent" ? "It will no longer be banned." : `It will not be banned for ${DURATION_LABELS[duration]}, then CrowdSec removes it from the list.`}`
+    "delete-decision": t("Delete all CrowdSec decisions for {ip}? The IP can be banned again if it keeps attacking.", { ip: event.ip }),
+    allowlist: `${t("Add {ip} to the CrowdSec allowlist and remove its decisions?", { ip: event.ip })} ${duration === "permanent" ? t("It will no longer be banned.") : t("It will not be banned for {value}, then CrowdSec removes it from the list.", { value: DURATION_LABELS[duration] })}`
   };
   return (
-    <aside className="eventDrawer" ref={drawer.ref} {...drawer.handlers} aria-label={`Event details for ${event.ip}`}>
-      <header><div><span>Selected event</span><h3>{event.ip}</h3><p>{event.country || "Unknown location"}{event.city ? ` · ${event.city}` : ""}</p></div><button type="button" onClick={closeDrawer} aria-label="Close event details"><X size={18} /></button></header>
+    <aside className="eventDrawer" ref={drawer.ref} {...drawer.handlers} aria-label={t("Event details for {ip}", { ip: event.ip })}>
+      <header><div><span>{t("Selected event")}</span><h3>{event.ip}</h3><p>{event.country || t("Unknown location")}{event.city ? ` · ${event.city}` : ""}</p></div><button type="button" onClick={closeDrawer} aria-label={t("Close event details")}><X size={18} /></button></header>
       <div className="eventDrawerStatus"><span className={`eventStatus ${status.key}`}>{status.label}</span><time>{formatRelativeTime(event.createdAt)}</time></div>
-      <dl><div><dt>Scenario</dt><dd><ScenarioLink value={event.scenario}>{readableScenario(event.scenario)}</ScenarioLink></dd></div><div><dt>Attempts</dt><dd>{event.count || 1}</dd></div><div><dt>Country</dt><dd>{event.country || "Unknown"}</dd></div><div><dt>ASN / provider</dt><dd>{event.asn || event.asName || "Not available"}</dd></div><div><dt>Decision</dt><dd>{ban?.type || event.decisionType || "observe"}</dd></div><div><dt>Detected</dt><dd>{new Date(event.createdAt).toLocaleString()}</dd></div></dl>
+      <dl><div><dt>{t("Scenario")}</dt><dd><ScenarioLink value={event.scenario}>{readableScenario(event.scenario)}</ScenarioLink></dd></div><div><dt>{t("Attempts")}</dt><dd>{event.count || 1}</dd></div><div><dt>{t("Country")}</dt><dd>{event.country || t("Unknown")}</dd></div><div><dt>{t("ASN / provider")}</dt><dd>{event.asn || event.asName || t("Not available")}</dd></div><div><dt>{t("Decision")}</dt><dd>{ban?.type || event.decisionType || "observe"}</dd></div><div><dt>{t("Detected")}</dt><dd>{new Date(event.createdAt).toLocaleString(activeLocale())}</dd></div></dl>
       {event.succeededCount > 0 && <div className="eventSucceeded" role="note">
-        <strong>Possibly successful: {event.succeededCount} request{event.succeededCount === 1 ? "" : "s"} answered with 2xx</strong>
+        <strong>{tp("Possibly successful: {count} request answered with 2xx", "Possibly successful: {count} requests answered with 2xx", event.succeededCount)}</strong>
         <ul>{event.succeeded.map((request, index) => <li key={index}><code>{request.status} {request.method || "GET"} {request.host}{request.path}</code></li>)}</ul>
-        {event.succeededCount > event.succeeded.length && <span>… and {event.succeededCount - event.succeeded.length} more (MCP get_alerts lists them all)</span>}
-        <span>Check whether the target really sent content for this path.</span>
+        {event.succeededCount > event.succeeded.length && <span>{t("… and {count} more (MCP get_alerts lists them all)", { count: event.succeededCount - event.succeeded.length })}</span>}
+        <span>{t("Check whether the target really sent content for this path.")}</span>
       </div>}
       {actions && (
         <div className="eventActions">
+          {actions.demo && <small className="passkeyNotice" role="note">{t("Demo: this is only simulated. Decisions and allowlist entries change in this browser only; nothing is sent to CrowdSec.")}</small>}
           {result && <p className={`eventActionResult ${result.ok ? "ok" : "error"}`} role="status">{result.text}</p>}
           {pending ? (
             <div className="eventActionConfirm">
               <p>{confirmText[pending]}</p>
               {pending === "allowlist" && (
                 <label className="allowlistDuration">
-                  <span>Duration</span>
+                  <span>{t("Duration")}</span>
                   <select value={duration} disabled={busy} onChange={(changeEvent) => setDuration(changeEvent.target.value)}>
                     {Object.entries(DURATION_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 </label>
               )}
               <div>
-                <button type="button" disabled={busy} onClick={() => setPending(null)}>Cancel</button>
-                <button type="button" className="danger" disabled={busy} onClick={() => runAction(pending)}>{busy ? "Working…" : "Confirm"}</button>
+                <button type="button" disabled={busy} onClick={() => setPending(null)}>{t("Cancel")}</button>
+                <button type="button" className="danger" disabled={busy} onClick={() => runAction(pending)}>{busy ? t("Working…") : t("Confirm")}</button>
               </div>
             </div>
           ) : (
             <div className="eventActionButtons">
-              <button type="button" onClick={() => { setResult(null); setPending("delete-decision"); }}>Delete decision</button>
-              {actions.allowlist && <button type="button" onClick={() => { setResult(null); setPending("allowlist"); }}>Add to allowlist</button>}
+              <button type="button" onClick={() => { setResult(null); setPending("delete-decision"); }}>{t("Delete decision")}</button>
+              {actions.allowlist && <button type="button" onClick={() => { setResult(null); setPending("allowlist"); }}>{t("Add to allowlist")}</button>}
             </div>
           )}
         </div>
       )}
-      <button type="button" className="investigateEvent" onClick={() => onInvestigate(event.ip)}>Investigate IP <ArrowUpRight size={16} /></button>
+      <button type="button" className="investigateEvent" onClick={() => onInvestigate(event.ip)}>{t("Investigate IP")} <ArrowUpRight size={16} /></button>
     </aside>
   );
 }
@@ -194,10 +196,10 @@ export function EventCollectionDrawer({ detail, activeBans, onClose, onInvestiga
   }, [closeDrawer]);
   return (
     <aside className="eventDrawer collectionDrawer" ref={drawer.ref} {...drawer.handlers} aria-label={detail.title}>
-      <header><div><span>Event drill-down</span><h3>{detail.title}</h3><p>{detail.subtitle}</p></div><button type="button" onClick={closeDrawer} aria-label="Close event details"><X size={18} /></button></header>
-      <div className="collectionSummary"><span><strong>{sources.length}</strong> source IPs</span><span><strong>{new Set(detail.attacks.map((item) => item.asn || item.asName).filter(Boolean)).size}</strong> ASNs</span><span><strong>{new Set(detail.attacks.map((item) => item.scenario).filter(Boolean)).size}</strong> scenarios</span></div>
+      <header><div><span>{t("Event drill-down")}</span><h3>{detail.title}</h3><p>{detail.subtitle}</p></div><button type="button" onClick={closeDrawer} aria-label={t("Close event details")}><X size={18} /></button></header>
+      <div className="collectionSummary"><span><strong>{sources.length}</strong> {t("source IPs")}</span><span><strong>{new Set(detail.attacks.map((item) => item.asn || item.asName).filter(Boolean)).size}</strong> {t("ASNs")}</span><span><strong>{new Set(detail.attacks.map((item) => item.scenario).filter(Boolean)).size}</strong> {t("scenarios")}</span></div>
       <div className="collectionSources">
-        {sources.map((source) => <article key={source.ip}><div><strong>{source.ip}</strong><span>{source.country || "Unknown"} · {source.asn || "ASN unavailable"}</span><small>{source.scenarios.join(" · ")}</small></div><div><span className={`eventStatus ${banned.has(source.ip) ? "blocked" : "observed"}`}>{banned.has(source.ip) ? "Blocked" : `${source.attempts} attempts`}</span><button type="button" onClick={() => onInvestigate(source.ip)}>Investigate IP <ArrowUpRight size={14} /></button></div></article>)}
+        {sources.map((source) => <article key={source.ip}><div><strong>{source.ip}</strong><span>{source.country || t("Unknown")} · {source.asn || t("ASN unavailable")}</span><small>{source.scenarios.join(" · ")}</small></div><div><span className={`eventStatus ${banned.has(source.ip) ? "blocked" : "observed"}`}>{banned.has(source.ip) ? t("Blocked") : t("{attempts} attempts", { attempts: source.attempts })}</span><button type="button" onClick={() => onInvestigate(source.ip)}>{t("Investigate IP")} <ArrowUpRight size={14} /></button></div></article>)}
       </div>
     </aside>
   );

@@ -95,7 +95,30 @@ async function readDemoSnapshot() {
 
 export async function readDemoDecisionOverview(options = {}) {
   const snapshot = await readDemoSnapshotFile();
-  return buildDecisionOverview(snapshot.decisions || [], options, snapshot.generatedAt || new Date().toISOString());
+  // excludeIps: IPs this visitor deleted or allowlisted in the simulated demo.
+  const decisions = (snapshot.decisions || []).filter((item) => !options.excludeIps?.has(item.ip || item.value));
+  return buildDecisionOverview(decisions, options, snapshot.generatedAt || new Date().toISOString());
+}
+
+// Demo mode: the snapshot decisions as active bans. The snapshot is static, so
+// the times are made relative to now (each ban has 1 to 4 hours left).
+export async function readDemoActiveBans(now = Date.now()) {
+  const snapshot = await readDemoSnapshotFile();
+  return (snapshot.decisions || []).map((item, index) => {
+    const remainingMs = (1 + (index % 4)) * 60 * 60 * 1000;
+    const ip = item.ip || item.value;
+    return {
+      id: String(item.id || `demo-ban-${index}`),
+      ip,
+      country: item.country || decisionCountry("", ip),
+      scenario: String(item.scenario || "ban").replace(/^crowdsecurity\//, ""),
+      duration: "4h",
+      createdAt: new Date(now - (4 * 60 * 60 * 1000 - remainingMs)).toISOString(),
+      until: new Date(now + remainingMs).toISOString(),
+      origin: resolveOrigin("crowdsec", item.scenario),
+      scope: item.scope || "Ip"
+    };
+  }).filter((ban) => ban.ip);
 }
 
 async function readDemoSnapshotFile() {
@@ -146,7 +169,37 @@ async function readCscliAlerts() {
   return normalizeCrowdSecPayload(payload, "cscli");
 }
 
-async function readLapiAlerts() {
+// The full alert list is the heaviest LAPI call (several seconds on a big history). The dashboard, the
+// decision country lookup and MCP all need it, so they share one answer for ATTACKS_CACHE_SECONDS
+// and callers that arrive during a running request wait for it instead of starting another one.
+let lapiAlertsCache = null;
+
+export function resetLapiAlertsCacheForTesting() {
+  lapiAlertsCache = null;
+}
+
+function readLapiAlerts() {
+  const ttl = Math.max(0, config.attacksCacheSeconds) * 1000;
+  if (lapiAlertsCache && (lapiAlertsCache.pending || lapiAlertsCache.expiresAt > Date.now())) {
+    return lapiAlertsCache.pending || Promise.resolve(lapiAlertsCache.value);
+  }
+  const entry = {};
+  entry.pending = fetchLapiAlerts()
+    .then((value) => {
+      entry.value = value;
+      entry.expiresAt = Date.now() + ttl;
+      entry.pending = null;
+      return value;
+    })
+    .catch((error) => {
+      if (lapiAlertsCache === entry) lapiAlertsCache = null;
+      throw error;
+    });
+  lapiAlertsCache = entry;
+  return entry.pending;
+}
+
+async function fetchLapiAlerts() {
   const url = new URL(`${config.lapiUrl}/v1/alerts`);
   url.searchParams.set("limit", String(config.lapiLimit));
 
@@ -217,10 +270,9 @@ async function fillCountriesFromAlerts(decisions) {
   }
 }
 
-export function buildDecisionOverview(decisions, options, cachedAt) {
+// Search, origin filter and sorting shared by the Decisions table and the JSON export.
+export function selectDecisions(decisions, options = {}) {
   const query = String(options.search || "").trim();
-  const limit = clampNumber(options.limit, 50, 1, 200);
-  const offset = clampNumber(options.offset, 0, 0, Number.MAX_SAFE_INTEGER);
   const predicates = buildDecisionPredicates(query);
   const searched = filterDecisions(decisions, predicates);
   // The origin tiles of the Decisions tab act as a filter. The per-origin counts stay based on the search alone,
@@ -232,6 +284,28 @@ export function buildDecisionOverview(decisions, options, cachedAt) {
   const sort = Object.hasOwn(DECISION_FIELDS, options.sort) ? options.sort : "";
   const direction = options.direction === "desc" ? "desc" : "asc";
   const sorted = sort ? sortDecisions(filtered, sort, direction) : filtered;
+  return { query, searched, originFilter, filtered, sort, direction, sorted };
+}
+
+// All decisions matching the search and origin filter, one entry per decision (not grouped, no paging).
+export async function readDecisionExport(options = {}) {
+  const now = Date.now();
+  if (!decisionCache || decisionCache.expiresAt <= now) await readLapiDecisionOverview({ limit: 1, refresh: true });
+  const { sorted } = selectDecisions(decisionCache.items, options);
+  return { cachedAt: decisionCache.cachedAt, total: decisionCache.items.length, items: sorted };
+}
+
+export async function readDemoDecisionExport(options = {}) {
+  const snapshot = await readDemoSnapshotFile();
+  const decisions = (snapshot.decisions || []).filter((item) => !options.excludeIps?.has(item.ip || item.value));
+  const { sorted } = selectDecisions(decisions, options);
+  return { cachedAt: snapshot.generatedAt || new Date().toISOString(), total: decisions.length, items: sorted };
+}
+
+export function buildDecisionOverview(decisions, options, cachedAt) {
+  const limit = clampNumber(options.limit, 50, 1, 200);
+  const offset = clampNumber(options.offset, 0, 0, Number.MAX_SAFE_INTEGER);
+  const { query, searched, originFilter, filtered, sort, direction, sorted } = selectDecisions(decisions, options);
   // One row per IP (or range): the decisions of the same address are folded into one group, so the table
   // and its pagination count addresses. Sorting orders the groups by their best-ranked decision.
   // With decisionsGroupable disabled, every decision is its own row (pre-grouping behavior).

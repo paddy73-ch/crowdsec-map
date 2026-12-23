@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { actionFetch } from "../lib/actionFetch.js";
+import { activeLocale, t } from "../i18n/index.js";
 
 const LOCAL_PREFIX = "crowdsec-map-";
 
@@ -24,7 +25,7 @@ function readLocalSettings() {
 function describe(file) {
   const tokens = Array.isArray(file.mcp?.tokens) ? file.mcp.tokens.length : 0;
   const entries = (file.allowlists || []).reduce((sum, list) => sum + (list.items?.length || 0), 0);
-  return `Backup from ${file.createdAt ? new Date(file.createdAt).toLocaleString() : "unknown date"}: ${Object.keys(file.settings || {}).length} browser settings, MCP ${file.mcp ? `with ${tokens} token(s)` : "not included"}, ${entries} allowlist entries.`;
+  return t("Backup from {date}: {settings} browser settings, MCP {mcp}, {entries} allowlist entries.", { date: file.createdAt ? new Date(file.createdAt).toLocaleString(activeLocale()) : t("unknown date"), settings: Object.keys(file.settings || {}).length, mcp: file.mcp ? t("with {tokens} token(s)", { tokens }) : t("not included"), entries });
 }
 
 // Settings > Backup: download all settings as one JSON file and restore them later.
@@ -46,7 +47,7 @@ export function BackupSettings() {
       link.download = `crowdsec-map-backup-${new Date().toISOString().slice(0, 10)}.json`;
       link.click();
       URL.revokeObjectURL(link.href);
-      setMessage({ ok: true, text: `Backup saved.${backup.allowlistsNote ? ` Allowlists not included: ${backup.allowlistsNote}` : ""}` });
+      setMessage({ ok: true, text: `${t("Backup saved.")}${backup.allowlistsNote ? ` ${t("Allowlists not included: {allowlistsNote}", { allowlistsNote: backup.allowlistsNote })}` : ""}` });
     } catch (error) {
       setMessage({ ok: false, text: error.message });
     } finally {
@@ -61,11 +62,11 @@ export function BackupSettings() {
     setMessage(null);
     try {
       const parsed = JSON.parse(await file.text());
-      if (parsed?.format !== "crowdsec-map-backup") throw new Error("This is not a CrowdSec Map backup file");
+      if (parsed?.format !== "crowdsec-map-backup") throw new Error(t("This is not a CrowdSec Map backup file"));
       setPending(parsed);
     } catch (error) {
       setPending(null);
-      setMessage({ ok: false, text: error instanceof SyntaxError ? "The file is not valid JSON" : error.message });
+      setMessage({ ok: false, text: error instanceof SyntaxError ? t("The file is not valid JSON") : error.message });
     }
   }
 
@@ -76,11 +77,11 @@ export function BackupSettings() {
       const result = await readJson(await actionFetch("/api/backup/import", { body: { file: pending, allowlists: withAllowlists } }));
       for (const [key, value] of Object.entries(result.settings || {})) window.localStorage.setItem(key, value);
       const parts = [];
-      if (result.mcp) parts.push(`MCP restored (${result.mcp.tokensAdded} token(s) added)`);
-      if (result.allowlists) parts.push(`allowlists: ${result.allowlists.added} added, ${result.allowlists.skipped} skipped${result.allowlists.failed ? `, ${result.allowlists.failed} failed` : ""}`);
-      parts.push(`${Object.keys(result.settings || {}).length} browser settings`);
+      if (result.mcp) parts.push(t("MCP restored ({tokensAdded} token(s) added)", { tokensAdded: result.mcp.tokensAdded }));
+      if (result.allowlists) parts.push(t("allowlists: {added} added, {skipped} skipped", { added: result.allowlists.added, skipped: result.allowlists.skipped }) + (result.allowlists.failed ? `, ${t("{failed} failed", { failed: result.allowlists.failed })}` : ""));
+      parts.push(t("{length} browser settings", { length: Object.keys(result.settings || {}).length }));
       setPending(null);
-      setMessage({ ok: true, text: `Restored: ${parts.join(", ")}. Reloading…` });
+      setMessage({ ok: true, text: t("Restored: {value}. Reloading…", { value: parts.join(", ") }) });
       setTimeout(() => window.location.reload(), 1500);
     } catch (error) {
       setMessage({ ok: false, text: error.message });
@@ -91,13 +92,11 @@ export function BackupSettings() {
 
   return (
     <div className="settingsGroup">
-      <strong>Backup and restore</strong>
-      <small>
-        One JSON file with your browser settings (theme, refresh, home pin, filters), the AI access (MCP) switches and tokens, and the allowlist entries with their notes. Tokens are saved as hashes only, so existing AI clients keep working after a restore, but nobody can read a token from the file. Needs a login (AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN). Passkeys, passwords and environment variables are not included.
-      </small>
+      <strong>{t("Backup and restore")}</strong>
+      <small>{t("One JSON file with your browser settings (theme, refresh, home pin, filters), the AI access (MCP) switches and tokens, and the allowlist entries with their notes. Tokens are saved as hashes only, so existing AI clients keep working after a restore, but nobody can read a token from the file. Needs a login (AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN). Passkeys, passwords and environment variables are not included.")}</small>
       <div className="homeInputs passkeyForm">
-        <button type="button" disabled={busy} onClick={exportBackup}><Download size={14} /> Download backup</button>
-        <button type="button" disabled={busy} onClick={() => input.current?.click()}><Upload size={14} /> Choose backup file…</button>
+        <button type="button" disabled={busy} onClick={exportBackup}><Download size={14} /> {t("Download backup")}</button>
+        <button type="button" disabled={busy} onClick={() => input.current?.click()}><Upload size={14} /> {t("Choose backup file…")}</button>
         <input ref={input} type="file" accept="application/json,.json" hidden onChange={chooseFile} />
       </div>
       {pending && (
@@ -105,10 +104,10 @@ export function BackupSettings() {
           <small>{describe(pending)}</small>
           <label className="settingsRow">
             <input type="checkbox" checked={withAllowlists} onChange={(event) => setWithAllowlists(event.target.checked)} />
-            <span><strong>Also restore allowlist entries</strong><small>Adds missing entries to CrowdSec, skips ones that exist or have expired. Needs ACTIONS_ENABLED=true and the Docker socket.</small></span>
+            <span><strong>{t("Also restore allowlist entries")}</strong><small>{t("Adds missing entries to CrowdSec, skips ones that exist or have expired. Needs ACTIONS_ENABLED=true and the Docker socket.")}</small></span>
           </label>
-          <button type="button" disabled={busy} onClick={restore}>Restore now</button>
-          <button type="button" disabled={busy} onClick={() => setPending(null)}>Cancel</button>
+          <button type="button" disabled={busy} onClick={restore}>{t("Restore now")}</button>
+          <button type="button" disabled={busy} onClick={() => setPending(null)}>{t("Cancel")}</button>
         </div>
       )}
       {message && <small className={message.ok ? "" : "homeError"} role="status">{message.text}</small>}

@@ -10,6 +10,8 @@ Alltag, Beispielfragen und Tipps: [CrowdsecMap-de.md](CrowdsecMap-de.md).
 
 Du schreibst normale Sätze, die KI wählt die passende Abfrage selbst. Die Antworten unten sind Beispiele mit erfundenen Daten. Der Wortlaut ist in jedem Chat anders, die Fakten kommen aus deiner Map.
 
+Du musst nicht tippen. **Diktieren** (Mikrofon-Symbol im Chatfeld) ist ein ganz normaler Weg: Du sprichst, die App macht daraus eine Textnachricht, und alles auf dieser Seite geht genauso. Der Sprachmodus (Claude antwortet laut) ist ebenfalls möglich, ob ein eigener Connector wie dieser dort verfügbar ist, hängt aber von App und Version ab, und einige Nutzer melden, dass er im Sprachmodus fehlt, obwohl er im Textchat funktioniert. Fehlt er, nimm das Diktieren.
+
 **1. «Welche Angriffe treffen mich in den letzten 7 Tagen am häufigsten?»**
 
 > In den letzten 7 Tagen hat CrowdSec Map 412 Alerts gesehen. Die drei häufigsten Szenarien:
@@ -35,6 +37,25 @@ Du schreibst normale Sätze, die KI wählt die passende Abfrage selbst. Die Antw
 
 In der Claude-App kann die Antwort als Diagramm kommen, über das du mit der Maus fahren und das du filtern kannst. [daily-stats.html](examples/daily-stats.html) ist ein solches Diagramm als einzelne Datei ohne externe Skripte. GitHub zeigt davon nur den Quelltext. Lade die Datei darum herunter (Datei öffnen, dann «Download raw file») und öffne sie im Browser: Maus über einen Balken zeigt die Zahlen, ein Klick auf «Honeypot» in der Legende blendet ihn aus. Mit `?lang=de` hinten in der Adresse erscheint sie deutsch.
 
+**5. «Vergleiche die Angriffe der letzten 7 Tage nach Land und mach mir eine Statistik daraus.»**
+
+> In den letzten 7 Tagen gab es 412 Alerts. Nach Land:
+>
+> | Land | Alerts | Anteil |
+> | --- | --- | --- |
+> | Niederlande | 131 | 32 % |
+> | Russland | 96 | 23 % |
+> | China | 74 | 18 % |
+> | USA | 48 | 12 % |
+> | Deutschland | 27 | 7 % |
+> | Übrige | 36 | 9 % |
+>
+> Die Niederlande liegen vorne, meist von wenigen Hosting-Anbietern. Zusammen mit Russland und China sind es fast drei Viertel aller Alerts.
+
+![Balkendiagramm der Alerts nach Land, letzte 7 Tage](images/mcp-countries-de.svg)
+
+Wenn Aktionen eingeschaltet sind (siehe [Aktionen](#aktionen-gefährlich)), geht das gleiche auch für Änderungen:
+
 **«Banne 203.0.113.7 für 24 Stunden wegen des SSH-Angriffs.»**
 
 > Erledigt: 203.0.113.7 ist für 24 Stunden gebannt (Grund «MCP: SSH-Angriff»). Sie steht auf keiner Allowlist und ist keine deiner eigenen Adressen.
@@ -56,12 +77,18 @@ Weitere Sätze zum Kopieren: [CrowdsecMap-de.md](CrowdsecMap-de.md).
 
 Nimm den Token-Weg, wenn die Map nur in deinem Netz erreichbar ist und du am Rechner arbeitest. Nimm den Connector, wenn du sie am Handy oder im Browser willst oder kein langlebiges Token auf dem Rechner haben möchtest. Beides gleichzeitig geht; ein Connector im Claude-Konto erscheint auch in Claude Desktop, der Eintrag in `claude_desktop_config.json` ist dann überflüssig.
 
+## Geführte Einrichtung in der App
+
+Einstellungen > KI-Zugriff beginnt mit **Tokens und verbundene Apps**, danach folgt das Feld **App-Adresse (APP_URL)** und darunter **KI-Assistent verbinden**. Der Assistent fragt, welchen Weg du willst (Claude-App am Handy oder im Web, oder Claude Desktop / Claude Code), prüft, was fehlt (Login, `MCP_OAUTH`, öffentliche `https://`-Adresse) und zeigt die einzelnen Schritte. Beim Token-Weg erstellt er das Token und setzt es direkt in den Befehl oder den Eintrag für `claude_desktop_config.json` ein.
+
+Das Feld App-Adresse ändert `APP_URL`, während die App läuft (gespeichert in `data/settings.json`, Teil des Backups). Es überschreibt die Env-Datei bis du «Use env file value» drückst, braucht den Login und lässt sich nur in der App ändern, nie durch eine KI.
+
 ## Einschalten
 
 1. Login einrichten (`AUTH_USER` + `AUTH_PASSWORD` oder `AUTH_TOKEN`). Ohne Login lässt sich der KI-Zugriff nicht einschalten, weil Tokens Lesezugriff auf das ganze Dashboard geben.
 2. Einstellungen > KI-Zugriff («AI access») öffnen und «Enable MCP server» anhaken.
-3. Einen Namen eingeben (z. B. «Claude Desktop») und «Create token» drücken. Das Token wird **nur einmal** angezeigt, also kopieren. In `data/mcp.json` wird nur ein Hash gespeichert.
-4. Das passende Snippet auf derselben Seite kopieren.
+3. «KI-Assistent verbinden» öffnen, «Claude Desktop oder Claude Code» wählen, einen Namen eingeben (z. B. «Claude Desktop») und «Token erstellen» drücken. Das Token wird **nur einmal** angezeigt, also kopieren. In `data/mcp.json` wird nur ein Hash gespeichert.
+4. Das darunter erscheinende Snippet kopieren, das Token ist schon eingesetzt.
 
 Claude Code:
 
@@ -81,8 +108,8 @@ Verwende eine `https://`-Adresse, sobald die Map von ausserhalb deines LANs erre
 
 Claude am Handy und auf claude.ai fügt MCP-Server als eigenen Connector hinzu und meldet sich per OAuth an, ohne eingefügtes Token. Das klappt ohne weitere Einstellung, sobald MCP an und ein Login gesetzt ist:
 
-1. Die Map muss aus dem Internet per `https://` erreichbar sein (Reverse Proxy; die Claude-Cloud verbindet sich, nicht dein Handy). Setze `APP_URL` auf diese öffentliche Adresse (z. B. `APP_URL=https://map.example.com`). Steht in `APP_URL` noch eine LAN-Adresse (für Links in Meldungen), nennen die Anmeldedaten diese Adresse, und Claude kann sich nicht verbinden. Hat der Proxy eine IP- oder Länder-Freigabe, lass die Claude-Cloud durch: Die ausgehenden Adressen von Anthropic stehen in deren Dokumentation (`160.79.104.0/21`, Stand heute). Besser nur für `/mcp`, `/oauth/*` und `/.well-known/*`, falls dein Proxy das pro Pfad kann.
-2. In Claude: Einstellungen > Connectors > Eigenen Connector hinzufügen, URL `https://map.example.com/mcp`. Unter den erweiterten OAuth-Einstellungen die dynamische Client-Registrierung (DCR) wählen. Client-ID-Metadaten-Dokumente (CIMD) und eine eigene Client-ID werden nicht unterstützt, und es braucht weder Client-ID noch Secret.
+1. Die Map muss aus dem Internet per `https://` erreichbar sein (Reverse Proxy; die Claude-Cloud verbindet sich, nicht dein Handy). Setze `APP_URL` auf diese öffentliche Adresse (z. B. `APP_URL=https://map.example.com`, oder trage sie im Feld App-Adresse unter Einstellungen > KI-Zugriff ein). Steht in `APP_URL` noch eine LAN-Adresse (für Links in Meldungen), nennen die Anmeldedaten diese Adresse, und Claude kann sich nicht verbinden. Hat der Proxy eine IP- oder Länder-Freigabe, lass die Claude-Cloud durch: Die ausgehenden Adressen von Anthropic stehen in deren Dokumentation (`160.79.104.0/21`, Stand heute). Besser nur für `/mcp`, `/oauth/*` und `/.well-known/*`, falls dein Proxy das pro Pfad kann.
+2. In Claude: Einstellungen > Connectors > Eigenen Connector hinzufügen, URL `https://map.example.com/mcp`. Unter den erweiterten Einstellungen als Anmeldemethode «OAuth» und als OAuth-Client «Automatische Registrierung (DCR)» wählen. Client-ID-Metadaten-Dokumente (CIMD) und eine eigene Client-ID werden nicht unterstützt, und es braucht weder Client-ID noch Secret.
 3. Claude öffnet die Zustimmungsseite der Map in deinem Browser. Lässt dein Proxy nur LAN oder VPN zur Map, mache diesen Schritt von dort. Einloggen (Passwort oder ein Passkey, den du in der App schon benutzt hast), «Read only» oder «Read + actions» wählen (Letzteres nur, wenn Aktionen eingeschaltet sind) und «Allow» drücken.
 4. Die verbundene App erscheint unter Einstellungen > KI-Zugriff mit dem Hinweis «connected app» und lässt sich dort sofort widerrufen.
 
@@ -101,6 +128,8 @@ Die Bearer-Tokens von oben funktionieren weiterhin neben OAuth. Technisches: OAu
 | `get_allowlists` | Allowlists und Einträge samt Ablauf (braucht `CROWDSEC_CONTAINER`) |
 | `run_diagnostics` | Die Checks aus der Diagnose (ohne Geheimnisse) |
 | `get_config` | Nicht geheime Einstellungen dieser Instanz |
+
+**Jede Lese-Funktion hat einen eigenen Schalter.** Einstellungen > AI access hat eine Gruppe «Allow actions (read only)» mit einem Schalter pro Funktion der Tabelle. Alle sind standardmässig an, wie das Lesen schon immer war. Eine ausgeschaltete Funktion wird der KI nicht mehr angeboten und mit einer Meldung abgelehnt, die den Schalter nennt. Ausschalten braucht keinen Login, wieder Einschalten schon. Diagnostics nennt die ausgeschalteten Lese-Funktionen. Die Gruppe «Allow actions (dangerous)» darunter ist nur für die Funktionen, die etwas ändern.
 
 ## Aktionen (gefährlich)
 
@@ -130,10 +159,11 @@ Die Funktion `set_config` (Schalter «Change settings», standardmässig aus, gl
 
 | Einstellung | Bedeutung |
 | --- | --- |
-| `banNotifyEnabled` | Ban-Meldungen an oder aus (Webhook oder Gotify muss in der env-Datei stehen) |
+| `banNotifyEnabled` | Ban-Meldungen an oder aus (mindestens ein Kanal muss in der env-Datei stehen) |
 | `banNotifyOrigins` | Origins, die gemeldet werden |
 | `banNotifyScenarios`, `banNotifyExcludedScenarios` | Szenarien, die gemeldet oder nie gemeldet werden |
 | `banNotifySuccess`, `banNotifySuccessIgnoredScenarios` | Eigene Meldung für mit 2xx beantwortete Anfragen und die Szenarien, bei denen 2xx normal ist |
+| `banNotifyOutage` | Meldung, wenn CrowdSec nicht antwortet oder ein Bouncer nichts mehr abholt, an oder aus |
 | `banNotifyDigest`, `banNotifyDigestHour` | Tägliche Zusammenfassung an oder aus und ihre Stunde (0 bis 23, Zeit des Containers) |
 | `bouncerStaleMinutes` | Minuten ohne Kontakt, bis ein Bouncer als veraltet gilt (1 bis 1440) |
 | `decisionsGroupable`, `decisionsGroupableOrigins` | Decisions pro IP gruppieren |
@@ -141,9 +171,20 @@ Die Funktion `set_config` (Schalter «Change settings», standardmässig aus, gl
 | `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` | Release-Prüfung, Anbieter-Abfrage (ASN) und monatlicher GeoIP-Download an oder aus |
 | `honeypotScenarios`, `honeypotStaleMinutes` | Wörter, die Honeypot-Szenarien kennzeichnen, und Minuten, bis der Honeypot-Agent als veraltet gilt (1 bis 1440) |
 
+**Jede Gruppe hat einen eigenen Schalter.** «Change settings» allein genügt nicht: Darunter hat Einstellungen > AI access pro Gruppe von Einstellungen einen weiteren Schalter, alle standardmässig aus. Eine Einstellung einer ausgeschalteten Gruppe wird abgelehnt, mit einer Meldung, die den Schalter nennt. Wird in einem Aufruf eine Einstellung abgelehnt, ändert sich gar nichts (auch `null` zum Zurücksetzen).
+
+| Schalter | Einstellungen |
+| --- | --- |
+| Notifications | `banNotify*` (Meldungen, Filter, Ausfall-Meldung, Tageszusammenfassung) |
+| Honeypot | `honeypotScenarios`, `honeypotStaleMinutes` |
+| Display and cache | `decisionsGroupable`, `decisionsGroupableOrigins`, `attacksCacheSeconds` |
+| Features | `bouncerStaleMinutes`, `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` |
+
+Beim Update von einer Version ohne Gruppenschalter bleibt genau erhalten, was vorher erlaubt war: War «Change settings» an, werden einmalig alle vier Gruppen eingeschaltet (nicht mehr als vorher), war es aus, bleiben alle aus. Eine Gruppe einzuschalten braucht den App-Login, wie die anderen Schalter. `get_config` nennt die eingeschalteten Gruppen (`switchedOnSettingGroups`) und die Gruppe jeder Einstellung.
+
 Die Aufbewahrungszeiten (`historyRetentionDays`, `protectionRetentionDays`, `honeypotRetentionDays`) löschen Daten, wenn sie gesenkt werden. Sie lassen sich nur von Hand unter Einstellungen > Settings («Server settings») mit Rückfrage ändern, nie über `set_config`.
 
-Alles andere lässt sich über MCP nicht ändern: Login, Passwörter, Tokens, Webhook- und Gotify-URLs und -Tokens, API-Keys, die MCP- und OAuth-Schalter, `ACTIONS_ENABLED`, Pfade und Aufbewahrungszeiten. So kann sich eine KI nie selbst mehr Rechte geben.
+Alles andere lässt sich über MCP nicht ändern: Login, Passwörter, Tokens, die Einstellungen für Webhook, Gotify, ntfy, Apprise, MQTT und E-Mail (URLs, Passwörter, Tokens), API-Keys, die MCP- und OAuth-Schalter, `ACTIONS_ENABLED`, Pfade und Aufbewahrungszeiten. So kann sich eine KI nie selbst mehr Rechte geben.
 
 - Die Änderungen wirken sofort und liegen in `data/settings.json` (`SETTINGS_FILE`). Beim ersten Start hat die App alle Werte aus der env-Datei übernommen; danach gilt die App. Ein Wert, der **in der env-Datei selbst geändert** wurde, wird beim nächsten Start oder Diagnose-Lauf erneut übernommen und gilt dann statt des App-Werts. Teilnamen von Szenarien, die `set_config` schreibt, werden zu Platzhaltern korrigiert (`honeypot` → `*honeypot*`); die Antwort nennt sie unter `corrected`. Unter Einstellungen > AI access steht jede überlagerte Einstellung mit dem Wert der env-Datei und einem Knopf «Reset». Die Benachrichtigungen lassen sich auch von Hand unter Einstellungen > Notifications ändern (gleiche Datei). `get_config` zeigt sie ebenfalls, und `set_config` mit dem Wert `null` stellt den Wert der env-Datei wieder her.
 - Falsche Werte werden abgelehnt, und ein falscher Wert in einem Aufruf ändert nichts.
@@ -156,7 +197,7 @@ Alles andere lässt sich über MCP nicht ändern: Login, Passwörter, Tokens, We
 - Token erstellen, widerrufen sowie MCP oder eine Aktion einschalten braucht das Login. Ausschalten nicht.
 - Jeder Tool-Aufruf landet im Audit-Log (`data/mcp-audit.jsonl`, die letzten 500 Aufrufe) und wird unter Einstellungen > KI-Zugriff angezeigt: Zeit, Token-Name, Tool und Argumente.
 - `POST /mcp` akzeptiert nur eigene MCP-Tokens. Das App-Login (`AUTH_SCOPE`) gilt dort nicht, und die App-Tokens funktionieren dort nicht.
-- Die Zustimmung bei OAuth braucht immer das Login, auch mit `AUTH_SCOPE=actions`. Freigegebene Apps bekommen die gewählte Stufe; «Read + actions» wird nur angeboten, solange Aktionen eingeschaltet sind.
+- Die Zustimmung bei OAuth braucht immer das Login eines Admins, auch mit `AUTH_SCOPE=actions`. Freigegebene Apps bekommen die gewählte Stufe; «Read + actions» wird nur angeboten, solange Aktionen eingeschaltet sind.
 - Die Antworten enthalten IP-Adressen und Angriffsdaten aus deinem Netz. Was der KI-Dienst damit macht, regeln dessen Bedingungen.
 
 Unter Einstellungen > Diagnostics gibt es die Zeile «AI access (MCP)»: an/aus, Anzahl Tokens nach Stufe, eingeschaltete Aktions-Funktionen und Warnungen bei allem, was eine Aktion verhindern würde (fehlendes `ACTIONS_ENABLED=true`, Docker-Socket, Login oder Token). Token-Werte erscheinen dort nicht. Ausserdem zeigt sie, wie die Clients eingerichtet sind: «.json config / token» (festes Token, auch für Claude Code) oder «connector / OAuth» (verbundene App), jeweils mit Anzahl. Ruft eine KI `run_diagnostics` auf, steht dort auch, über welchen der beiden Wege diese Anfrage kam.

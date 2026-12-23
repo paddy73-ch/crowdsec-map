@@ -3,20 +3,21 @@ import { BarChart3, Map as MapIcon, Moon, RefreshCcw, Settings, ShieldAlert, Shi
 import { APP_VERSION, REFRESH_OPTIONS } from "../lib/constants.js";
 import { formatRefreshInterval, formatTime } from "../lib/format.js";
 import { UpdateBadge } from "./UpdateBadge.jsx";
+import { t } from "../i18n/index.js";
 
 const SOURCE_OPTIONS = [
-  ["auto", "Auto"],
-  ["lapi-alerts", "LAPI alerts · detections"],
-  ["cscli", "cscli · fallback"],
-  ["sample", "Sample"]
+  ["auto", t("Auto")],
+  ["lapi-alerts", t("LAPI alerts · detections")],
+  ["cscli", t("cscli · fallback")],
+  ["sample", t("Sample")]
 ];
 
 // Makes a failing data source impossible to miss: a red banner for real errors
 // and an amber one when the app silently switched to sample data.
 export function DataSourceBanner({ error, sourceError, sampleFallback, warning, source }) {
-  if (error) return <div className="dataBanner dataBannerError" role="alert"><strong>Could not load data.</strong> {error}</div>;
-  if (sourceError) return <div className="dataBanner dataBannerError" role="alert"><strong>Data source "{source}" is not working, no live data is shown.</strong> {sourceError}</div>;
-  if (sampleFallback) return <div className="dataBanner dataBannerWarn" role="alert"><strong>Showing sample data, not live attacks.</strong> {warning}</div>;
+  if (error) return <div className="dataBanner dataBannerError" role="alert"><strong>{t("Could not load data.")}</strong> {error}</div>;
+  if (sourceError) return <div className="dataBanner dataBannerError" role="alert"><strong>{t("Data source \"{source}\" is not working, no live data is shown.", { source })}</strong> {sourceError}</div>;
+  if (sampleFallback) return <div className="dataBanner dataBannerWarn" role="alert"><strong>{t("Showing sample data, not live attacks.")}</strong> {warning}</div>;
   return null;
 }
 
@@ -50,18 +51,18 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
 
   useEffect(() => cancelHiddenMenuLongPress, []);
 
-  const title = view === "live" ? (data?.demoMode ? "Demo snapshot" : "Live attacks") : view === "history" ? "History" : view === "protection" ? "Protection" : view === "whitelists" ? "Whitelists" : view === "honeypot" ? "Honeypot" : "Block decisions";
-  const subtitle = view === "live" ? `${data?.demoMode ? "Sanitized snapshot updated" : "Last update"} ${formatTime(data?.generatedAt)}` : view === "history" ? `Repeated sources ${formatTime(data?.generatedAt)}` : view === "protection" ? "Proxy access logs · no Grafana or Prometheus required" : view === "whitelists" ? "CrowdSec allowlists · IPs that are never banned" : view === "honeypot" ? "Attacker passwords, commands and sessions" : "Enforcement data · not detected attacks";
+  const title = view === "live" ? (data?.demoMode ? t("Demo snapshot") : t("Live attacks")) : view === "history" ? t("History") : view === "protection" ? t("Protection") : view === "whitelists" ? t("Whitelists") : view === "honeypot" ? t("Honeypot") : t("Block decisions");
+  const subtitle = view === "live" ? `${data?.demoMode ? t("Sanitized snapshot updated") : t("Last update")} ${formatTime(data?.generatedAt)}` : view === "history" ? t("Repeated sources {value}", { value: formatTime(data?.generatedAt) }) : view === "protection" ? t("Proxy access logs · no Grafana or Prometheus required") : view === "whitelists" ? t("CrowdSec allowlists · IPs that are never banned") : view === "honeypot" ? t("Attacker passwords, commands and sessions") : t("Enforcement data · not detected attacks");
   return (
     <header className={`toolbar ${view === "live" ? "toolbarLive" : "toolbarHistory"}`}>
       <div className="toolbarTitleBlock">
         <div className="titleLine">
           <h2>{title}</h2>
-          {data?.publicTargetIp && <span title={`Public target IP: ${data.publicTargetIpSource || "unknown"}`}>{data.publicTargetIp}</span>}
+          {data?.publicTargetIp && <span title={t("Public target IP: {source}", { source: data.publicTargetIpSource || "unknown" })}>{data.publicTargetIp}</span>}
         </div>
         <p>{subtitle}</p>
         <div className="toolbarVersionRow">
-          <button type="button" className="versionLink toolbarVersion" onClick={onOpenChangelog} title="Show changelog">{APP_VERSION}</button>
+          <button type="button" className="versionLink toolbarVersion" onClick={onOpenChangelog} title={t("Show changelog")}>{APP_VERSION}</button>
           <UpdateBadge updateStatus={updateStatus} onClick={onOpenChangelog} size={16} />
         </div>
       </div>
@@ -69,7 +70,7 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
         {(view === "live" || view === "history") && <div className="toolbarStatus">
           {!data?.demoMode && <>
           <div className="toolbarMenuWrap">
-            <span>Source</span>
+            <span>{t("Source")}</span>
             <button
               type="button"
               className="toolbarMenuTrigger sourceTrigger"
@@ -79,7 +80,7 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
               }}
               aria-expanded={sourceOpen}
               aria-haspopup="menu"
-              title="Data source"
+              title={t("Data source")}
             >
               <strong>{displayedSource}</strong>
             </button>
@@ -104,7 +105,7 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
           </div>
           </>}
           <div className="toolbarMenuWrap">
-            <span>Intervall</span>
+            <span>{t("Interval")}</span>
             <button
               type="button"
               className="toolbarMenuTrigger intervalTrigger"
@@ -114,7 +115,7 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
               }}
               aria-expanded={intervalOpen}
               aria-haspopup="menu"
-              title="Refresh interval"
+              title={t("Refresh interval")}
             >
               <Timer size={13} /> <strong>{formatRefreshInterval(refreshSeconds)}</strong>
             </button>
@@ -138,68 +139,62 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
             )}
           </div>
         </div>}
-        <div className="viewSwitch" role="group" aria-label="Dashboard view">
+        <div className="viewSwitch" role="group" aria-label={t("Dashboard view")}>
           <button
             type="button"
             className={view === "live" ? "active" : ""}
             onClick={() => setView("live")}
-            title="Live map"
+            title={t("Live map")}
           >
-            <MapIcon size={15} /> Live
-          </button>
+            <MapIcon size={15} /> {t("Live")}</button>
           <button
             type="button"
             className={view === "history" ? "active" : ""}
             onClick={() => setView("history")}
-            title="History analysis"
+            title={t("History analysis")}
           >
-            <BarChart3 size={15} /> History
-          </button>
+            <BarChart3 size={15} /> {t("History")}</button>
           <button
             type="button"
             className={view === "protection" ? "active" : ""}
             onClick={() => setView("protection")}
-            title="Protection statistics from access logs"
+            title={t("Protection statistics from access logs")}
           >
-            <ShieldCheck size={15} /> Protection
-          </button>
+            <ShieldCheck size={15} /> {t("Protection")}</button>
           <button
             type="button"
             className={view === "decisions" ? "active" : ""}
             onClick={() => setView("decisions")}
-            title="Block decisions"
+            title={t("Block decisions")}
           >
-            <ShieldAlert size={15} /> Decisions
-          </button>
+            <ShieldAlert size={15} /> {t("Decisions")}</button>
           {showHoneypotTab && <button
             type="button"
             className={view === "honeypot" ? "active" : ""}
             onClick={() => setView("honeypot")}
-            title="Honeypot sessions"
+            title={t("Honeypot sessions")}
           >
-            <Bug size={15} /> Honeypot
-          </button>}
+            <Bug size={15} /> {t("Honeypot")}</button>}
           <button
             type="button"
             className={view === "whitelists" ? "active" : ""}
             onClick={() => setView("whitelists")}
-            title="Allowlisted IPs"
+            title={t("Allowlisted IPs")}
           >
-            <ShieldCheck size={15} /> Whitelists
-          </button>
+            <ShieldCheck size={15} /> {t("Whitelists")}</button>
         </div>
-        <button type="button" onClick={onRefresh} disabled={loading && (view === "live" || view === "history")} title="Refresh" aria-label="Refresh">
+        <button type="button" onClick={onRefresh} disabled={loading && (view === "live" || view === "history")} title={t("Refresh")} aria-label={t("Refresh")}>
           <RefreshCcw size={17} className={loading ? "spin" : ""} />
         </button>
-        <button type="button" className="settingsToggle" onClick={onOpenSettings} title="Settings" aria-label="Settings">
+        <button type="button" className="settingsToggle" onClick={onOpenSettings} title={t("Settings")} aria-label={t("Settings")}>
           <Settings size={17} />
         </button>
         <button
           type="button"
           className="themeToggle"
           onClick={() => setTheme((value) => value === "dark" ? "light" : "dark")}
-          title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          title={theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode")}
+          aria-label={theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode")}
         >
           {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
         </button>
@@ -214,8 +209,8 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
           onPointerCancel={cancelHiddenMenuLongPress}
           onPointerLeave={cancelHiddenMenuLongPress}
           onContextMenu={openHiddenMenu}
-          title="π - Ctrl+Shift click or touch and hold for 3 seconds"
-          aria-label="Hidden menu"
+          title={t("π - Ctrl+Shift click or touch and hold for 3 seconds")}
+          aria-label={t("Hidden menu")}
         >
           π
         </button>

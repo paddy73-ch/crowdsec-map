@@ -3,20 +3,25 @@ import { cacheKey, createReadCache } from "./readCache.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
-import { authMiddleware, isAuthEnabled, isAuthorized, isOpenRequest } from "./auth.js";
+import { authMiddleware, isAuthEnabled, isOpenRequest } from "./auth.js";
 import { authRouter } from "./authRoutes.js";
+import { oidcProblems, oidcRouter } from "./oidc.js";
+import { usersRouter } from "./usersRoutes.js";
 import { mcpRouter } from "./mcpRoutes.js";
 import { oauthRouter } from "./mcpOAuth.js";
 import { backupRouter } from "./backupRoutes.js";
-import { onMcpWrite } from "./mcpWrite.js";
+import { assertBanAllowed, onMcpWrite } from "./mcpWrite.js";
 import { loadRuntimeSettings } from "./runtimeSettings.js";
 import { runSettingsSync } from "./settingsSync.js";
 import { startAlertSuccessWatcher, successSummary } from "./alertSuccess.js";
 import { startDigestScheduler } from "./digest.js";
 import { notifySettingsRouter } from "./notifySettings.js";
 import { initPasskeys } from "./passkeys.js";
-import { actionError, allowlistIp, assertActionsAvailable, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
-import { readBouncers, startBouncerCleanup } from "./bouncers.js";
+import { BUILTIN_ID, listUsers, loadUsers } from "./users.js";
+import { totpEnabled } from "./totp.js";
+import { actionError, allowlistIp, assertActionsAvailable, banIp, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
+import { readBouncers, runBouncerCleanup } from "./bouncers.js";
+import { startOutageWatcher } from "./outageNotify.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
@@ -26,7 +31,9 @@ import { readInvestigationLogLines, readInvestigationLogSources, readIpInvestiga
 import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCredentials.js";
 import { groupCounts } from "./normalize.js";
 import { readPublicTargetIp } from "./publicIp.js";
-import { readActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
+import { seedDemoData } from "./demoData.js";
+import { demoAllowlists, excludedDemoIps, readDemoState, simulateDemoAction } from "./demoState.js";
+import { readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview, readDecisionExport, readDemoDecisionExport } from "./sources.js";
 import { trackBans } from "./banTracker.js";
 import { notifyNewBans } from "./banNotify.js";
 import { startBanNotifyWatcher } from "./banNotifyWatcher.js";
@@ -43,6 +50,8 @@ app.set("trust proxy", config.trustProxy);
 app.disable("x-powered-by");
 app.use(authMiddleware());
 app.use(authRouter);
+app.use(oidcRouter);
+app.use(usersRouter);
 app.use(oauthRouter);
 app.use(mcpRouter);
 app.use(backupRouter);
@@ -55,7 +64,7 @@ const attacksCache = new Map();
 
 app.get("/api/health", async (request, response) => {
   // Without a valid login only the liveness answer is given.
-  if (isAuthEnabled() && !isOpenRequest(request.method) && !isAuthorized(request.get("authorization"), request.get("x-auth-token"))) {
+  if (isAuthEnabled() && !isOpenRequest(request.method) && !request.user) {
     response.json({ ok: true });
     return;
   }
@@ -127,7 +136,7 @@ async function readAttacksResponse(source) {
 
 async function buildAttacksResponse(source) {
   const activeBansRequest = config.demoMode
-    ? Promise.resolve({ activeBans: [], warning: "" })
+    ? readDemoActiveBans().then((activeBans) => ({ activeBans, warning: "" })).catch(() => ({ activeBans: [], warning: "" }))
     : readActiveBans()
       .then((activeBans) => ({ activeBans, warning: "" }))
       .catch((error) => ({ activeBans: [], warning: `active-bans: ${error.message}` }));
@@ -166,8 +175,9 @@ async function buildAttacksResponse(source) {
     publicTargetIp: publicTargetIp.ip,
     publicTargetIpSource: publicTargetIp.source,
     demoMode: config.demoMode,
-    actionsEnabled: config.actionsEnabled && !config.demoMode,
-    allowlistEnabled: Boolean(config.crowdsecContainer),
+    // Demo mode offers the buttons, but the actions are only simulated (see demoState.js).
+    actionsEnabled: config.actionsEnabled || config.demoMode,
+    allowlistEnabled: Boolean(config.crowdsecContainer) || config.demoMode,
     // The Honeypot tab is shown when Cowrie logs are set up (or honeypot alerts arrive).
     honeypotLogs: honeypotLogsEnabled(),
     home: config.home,
@@ -201,9 +211,15 @@ onMcpWrite(() => {
 
 // Write actions: JSON body plus a custom header, so a plain cross-site form
 // post cannot trigger them. They stay off unless ACTIONS_ENABLED=true.
-function actionRoute(handler) {
+function actionRoute(handler, kind) {
   return async (request, response) => {
     try {
+      if (config.demoMode) {
+        // Demo mode: nothing is executed. The browser records the simulated change.
+        if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
+        response.json({ ok: true, simulated: true, ...simulateDemoAction(kind, request.body) });
+        return;
+      }
       assertActionsAvailable();
       if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
       const ip = validateIp(request.body?.ip);
@@ -217,11 +233,37 @@ function actionRoute(handler) {
     }
   };
 }
-app.post("/api/actions/delete-decision", express.json({ limit: "1kb" }), actionRoute(deleteDecisionsForIp));
-app.post("/api/actions/allowlist", express.json({ limit: "1kb" }), actionRoute(allowlistIp));
+app.post("/api/actions/delete-decision", express.json({ limit: "1kb" }), actionRoute(deleteDecisionsForIp, "delete-decision"));
+app.post("/api/actions/allowlist", express.json({ limit: "1kb" }), actionRoute(allowlistIp, "allowlist"));
+
+// Manual ban from the Decisions view. Same protection as the AI tool: never internal
+// addresses, this server's own address, the caller's own address or allowlisted IPs.
+app.post("/api/actions/ban", express.json({ limit: "1kb" }), async (request, response) => {
+  try {
+    if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
+    if (config.demoMode) {
+      response.json({ ok: true, simulated: true, ...simulateDemoAction("ban", request.body) });
+      return;
+    }
+    assertActionsAvailable();
+    const ip = validateIp(request.body?.ip);
+    await assertBanAllowed(ip, { ip: request.ip });
+    const result = await banIp(ip, request.body?.duration, request.body?.reason);
+    attacksCache.clear();
+    readCache.clear();
+    response.json({ ok: true, ...result });
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
+  }
+});
 
 app.post("/api/actions/allowlist-remove", express.json({ limit: "1kb" }), async (request, response) => {
   try {
+    if (config.demoMode) {
+      if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
+      response.json({ ok: true, simulated: true, ...simulateDemoAction("allowlist-remove", request.body) });
+      return;
+    }
     assertActionsAvailable();
     if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
     const result = await removeFromAllowlist(request.body?.list, request.body?.value);
@@ -234,6 +276,11 @@ app.post("/api/actions/allowlist-remove", express.json({ limit: "1kb" }), async 
 
 app.get("/api/allowlists", async (request, response) => {
   try {
+    if (config.demoMode) {
+      // Per-visitor view: the simulated changes arrive in a header, so nothing is cached or shared.
+      response.json({ ...demoAllowlists(readDemoState(request)), actionsEnabled: true });
+      return;
+    }
     const value = await cachedGet(cacheKey(request), config.attacksCacheSeconds, async () => ({
       ...(await readAllowlists()),
       actionsEnabled: config.actionsEnabled && !config.demoMode
@@ -276,6 +323,27 @@ function decisionRequestOptions(request) {
   };
 }
 
+// JSON download of all decisions matching the search and origin filter (every decision, no paging).
+app.get("/api/export/decisions", async (request, response) => {
+  try {
+    const options = { search: request.query.search, origin: request.query.origin, sort: request.query.sort, direction: request.query.direction };
+    const result = config.demoMode
+      ? await readDemoDecisionExport({ ...options, excludeIps: excludedDemoIps(readDemoState(request)) })
+      : await readDecisionExport(options);
+    response.set("Content-Disposition", `attachment; filename="crowdsec-decisions-${new Date().toISOString().slice(0, 10)}.json"`);
+    response.json({
+      exportedAt: new Date().toISOString(),
+      cachedAt: result.cachedAt,
+      filter: { search: String(options.search || ""), origin: String(options.origin || "") },
+      total: result.total,
+      count: result.items.length,
+      decisions: result.items
+    });
+  } catch (error) {
+    response.status(error.name === "DecisionQueryError" ? 400 : 500).json({ error: error.message });
+  }
+});
+
 app.get("/api/honeypot", async (request, response) => {
   try {
     response.json(await readHoneypotSessions({ days: request.query.days, limit: request.query.limit }));
@@ -285,8 +353,8 @@ app.get("/api/honeypot", async (request, response) => {
 });
 
 app.get("/api/decisions", async (request, response) => {
-  // A manual refresh bypasses the read cache.
-  if (request.query.refresh === "1") {
+  // A manual refresh bypasses the read cache. Demo mode does too: the answer depends on the visitor's simulated changes.
+  if (request.query.refresh === "1" || config.demoMode) {
     try {
       response.json(await buildDecisionResponse(request));
     } catch (error) {
@@ -304,7 +372,7 @@ app.get("/api/decisions", async (request, response) => {
 
 async function buildDecisionResponse(request) {
   if (config.demoMode) {
-    return readDemoDecisionOverview(decisionRequestOptions(request));
+    return readDemoDecisionOverview({ ...decisionRequestOptions(request), excludeIps: excludedDemoIps(readDemoState(request)) });
   }
   return readLapiDecisionOverview({ ...decisionRequestOptions(request), refresh: request.query.refresh === "1" });
 }
@@ -456,6 +524,22 @@ app.get("/api/protection/ips", async (request, response) => {
   }
 });
 
+// Diagnostics button: cscli bouncers prune for exactly the list the user confirmed.
+app.post("/api/actions/bouncer-cleanup", express.json({ limit: "8kb" }), async (request, response) => {
+  try {
+    assertActionsAvailable();
+    if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
+    if (!config.crowdsecContainer) throw actionError("Needs CROWDSEC_CONTAINER and the Docker socket.", 400);
+    const result = await runBouncerCleanup(request.body?.names);
+    readCache.clear();
+    attacksCache.clear();
+    if (result.error) throw actionError(result.error, result.status);
+    response.json({ ok: true, ...result });
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
+  }
+});
+
 app.get("/api/system/diagnostics", async (_request, response) => {
   try {
     response.json(await runDiagnostics());
@@ -498,6 +582,7 @@ app.get("/{*splat}", (_request, response) => {
 });
 
 await initPasskeys();
+await loadUsers();
 await loadRuntimeSettings();
 // Take changed env values over and fix partial scenario names; never stops the start.
 await runSettingsSync().then((result) => {
@@ -506,7 +591,7 @@ await runSettingsSync().then((result) => {
   for (const item of result.corrected) console.log(`Settings: ${item.key}: ${item.fixed.map((fix) => `${fix.entry} -> ${fix.suggestion}`).join(", ")}`);
 }).catch((error) => console.error(`Settings sync failed: ${error.message}`));
 
-app.listen(config.port, () => {
+app.listen(config.port, async () => {
   console.log(`CrowdSec Map listening on ${config.port}`);
   if (isAuthEnabled()) {
     console.log(config.authScope === "actions"
@@ -515,6 +600,14 @@ app.listen(config.port, () => {
   } else if (config.actionsEnabled) {
     console.warn("ACTIONS_ENABLED=true without AUTH_TOKEN or AUTH_USER/AUTH_PASSWORD: anyone who can reach this port can delete decisions. Set a login or put the app behind an authenticating proxy.");
   }
+  if (config.authScope === "all" && (totpEnabled(BUILTIN_ID) || (await listUsers()).some((user) => user.totp))) {
+    console.warn("Two-factor is on for an account, but AUTH_SCOPE=all asks for the login with the browser's password prompt, which cannot take a code. Set AUTH_SCOPE=actions, or switch two-factor off (docs/two-factor.md).");
+  }
+  if (config.oidcIssuer) {
+    const problems = oidcProblems();
+    if (problems.length) console.warn(`Single sign-on (OIDC_ISSUER is set) is off. Missing: ${problems.join("; ")}.`);
+    else console.log(`Single sign-on is on (${config.oidcIssuer}). Return address: ${config.oidcRedirectUrl || `${config.appUrl}/api/auth/oidc/callback`}`);
+  }
   if ((config.authUser && !config.authPassword) || (!config.authUser && config.authPassword)) {
     console.warn("AUTH_USER and AUTH_PASSWORD must both be set for Basic Auth; it is disabled.");
   }
@@ -522,11 +615,11 @@ app.listen(config.port, () => {
   startBanNotifyWatcher();
   startAlertSuccessWatcher();
   startDigestScheduler();
+  startOutageWatcher();
   startGeoDbUpdater();
   startHoneypotLogReader();
+  if (config.demoMode) seedDemoData().catch((error) => console.error(`Could not create demo sample data: ${error.message}`));
   autoConfigureLapiCredentials()
     .then((result) => result.configured && console.log(`LAPI automatic setup completed (alerts: ${result.alerts}, decisions: ${result.decisions})`))
     .catch((error) => console.error(`LAPI automatic setup failed: ${error.message}`));
-  // Old "crowdsec-map@<ip>" entries pile up with every container recreate.
-  startBouncerCleanup();
 });

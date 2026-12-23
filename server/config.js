@@ -18,9 +18,23 @@ export const config = {
   // Passkeys (WebAuthn) as a second way to log in, see server/passkeys.js.
   // RP ID and origin are taken from the request unless set here.
   passkeyFile: process.env.PASSKEY_FILE || "data/passkeys.json",
+  usersFile: process.env.USERS_FILE || "data/users.json",
   webauthnRpId: process.env.WEBAUTHN_RP_ID || "",
   webauthnOrigin: process.env.WEBAUTHN_ORIGIN || "",
   authScope: process.env.AUTH_SCOPE === "actions" ? "actions" : "all",
+  // Single sign-on through an OpenID Connect provider (Authelia, Authentik, Keycloak ...), see server/oidc.js.
+  // Off unless issuer, client and at least one group list are set.
+  oidcIssuer: process.env.OIDC_ISSUER || "",
+  oidcClientId: process.env.OIDC_CLIENT_ID || "",
+  oidcClientSecret: process.env.OIDC_CLIENT_SECRET || "",
+  oidcRedirectUrl: process.env.OIDC_REDIRECT_URL || "",
+  oidcScopes: process.env.OIDC_SCOPES || "openid profile email groups",
+  oidcGroupsClaim: process.env.OIDC_GROUPS_CLAIM || "groups",
+  oidcAdminGroups: parseList(process.env.OIDC_ADMIN_GROUPS || ""),
+  oidcOperatorGroups: parseList(process.env.OIDC_OPERATOR_GROUPS || ""),
+  oidcViewerGroups: parseList(process.env.OIDC_VIEWER_GROUPS || ""),
+  oidcButtonLabel: (process.env.OIDC_BUTTON_LABEL || "").slice(0, 40),
+  oidcAllowHttp: parseBoolean(process.env.OIDC_ALLOW_HTTP, false),
   // MCP server for AI assistants (read-only), see server/mcp.js. Switched on in Settings > AI access (MCP).
   mcpFile: process.env.MCP_FILE || "data/mcp.json",
   // OAuth for the MCP endpoint (Claude app as connector). Extra allowed return addresses, comma separated.
@@ -38,7 +52,6 @@ export const config = {
   // Warn when a bouncer has not pulled from the LAPI for this many minutes (0 = no warning).
   bouncerStaleMinutes: parseMinutes(process.env.BOUNCER_STALE_MINUTES, 10),
   // Removes leftover "crowdsec-map@<ip>" bouncer entries of this app at startup (needs CROWDSEC_CONTAINER).
-  bouncerCleanup: parseBoolean(process.env.BOUNCER_CLEANUP, true),
   // IP geolocation: monthly download of DB-IP Lite (CC BY 4.0) into this folder; geoip-lite is the fallback.
   geoipUpdate: parseBoolean(process.env.GEOIP_UPDATE, true),
   geoipDir: process.env.GEOIP_DIR || "data/geoip",
@@ -68,6 +81,22 @@ export const config = {
   banNotifyWebhookUrl: trimTrailingSlash(process.env.BAN_NOTIFY_WEBHOOK_URL || ""),
   banNotifyGotifyUrl: trimTrailingSlash(process.env.BAN_NOTIFY_GOTIFY_URL || ""),
   banNotifyGotifyToken: process.env.BAN_NOTIFY_GOTIFY_TOKEN || "",
+  // More channels, all optional and all set in the env file only (never through MCP or the UI).
+  banNotifyNtfyUrl: trimTrailingSlash(process.env.BAN_NOTIFY_NTFY_URL || ""),
+  banNotifyNtfyToken: process.env.BAN_NOTIFY_NTFY_TOKEN || "",
+  banNotifyAppriseUrl: trimTrailingSlash(process.env.BAN_NOTIFY_APPRISE_URL || ""),
+  banNotifyAppriseTag: process.env.BAN_NOTIFY_APPRISE_TAG || "",
+  banNotifyMqttUrl: process.env.BAN_NOTIFY_MQTT_URL || "",
+  banNotifyMqttUser: process.env.BAN_NOTIFY_MQTT_USER || "",
+  banNotifyMqttPassword: process.env.BAN_NOTIFY_MQTT_PASSWORD || "",
+  banNotifyMqttTopic: process.env.BAN_NOTIFY_MQTT_TOPIC || "crowdsec-map/events",
+  banNotifySmtpHost: process.env.BAN_NOTIFY_SMTP_HOST || "",
+  banNotifySmtpPort: Number(process.env.BAN_NOTIFY_SMTP_PORT || 587),
+  banNotifySmtpSecure: process.env.BAN_NOTIFY_SMTP_SECURE ? parseBoolean(process.env.BAN_NOTIFY_SMTP_SECURE, false) : undefined,
+  banNotifySmtpUser: process.env.BAN_NOTIFY_SMTP_USER || "",
+  banNotifySmtpPassword: process.env.BAN_NOTIFY_SMTP_PASSWORD || "",
+  banNotifyEmailFrom: process.env.BAN_NOTIFY_EMAIL_FROM || "",
+  banNotifyEmailTo: parseList(process.env.BAN_NOTIFY_EMAIL_TO || ""),
   banNotifyScenarios: parseList(process.env.BAN_NOTIFY_SCENARIOS || ""),
   banNotifyExcludedScenarios: parseList(process.env.BAN_NOTIFY_EXCLUDED_SCENARIOS || ""),
   // Own message when a request behind an alert was answered with 2xx (independent of the two lists above).
@@ -78,6 +107,9 @@ export const config = {
   banNotifyDigest: parseBoolean(process.env.BAN_NOTIFY_DIGEST, false),
   banNotifyDigestHour: clampHour(process.env.BAN_NOTIFY_DIGEST_HOUR, 7),
   digestFile: process.env.DIGEST_FILE || "data/digest.json",
+  // A message when the LAPI does not answer or a bouncer stops pulling (and another when it is over). Same channels as ban messages.
+  banNotifyOutage: parseBoolean(process.env.BAN_NOTIFY_OUTAGE, true),
+  outageStateFile: process.env.OUTAGE_STATE_FILE || "data/outage-state.json",
   // Origins whose new bans trigger a notification (default: crowdsec only).
   banNotifyOrigins: parseList(process.env.BAN_NOTIFY_ORIGINS || "crowdsec"),
   // Alerts and decisions of own honeypot scenarios (name contains one of these, case-insensitive) get the origin "honeypot".

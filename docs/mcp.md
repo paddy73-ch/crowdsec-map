@@ -10,6 +10,8 @@ Daily use, example questions and tips: [CrowdsecMap.md](CrowdsecMap.md).
 
 You write normal sentences, the AI picks the right query by itself. The answers below are examples with made-up data; the wording differs from chat to chat, the facts come from your map.
 
+You do not have to type. **Dictation** (microphone icon in the chat field) is a normal way to ask: you speak, the app turns it into a text message, and everything on this page works exactly the same. Voice mode (Claude answers aloud) is also possible, but whether a custom connector like this one is available there varies by app and version, and some users report it missing in voice mode although it works in text chat. If it is missing, use dictation.
+
 **1. "Which attacks hit me most in the last 7 days?"**
 
 > In the last 7 days CrowdSec Map saw 412 alerts. The top three scenarios:
@@ -35,6 +37,23 @@ You write normal sentences, the AI picks the right query by itself. The answers 
 
 In the Claude app the answer can come as a chart you can hover and filter. [daily-stats.html](examples/daily-stats.html) is such a chart as a single file without external scripts. GitHub only shows its source, so download it (open the file, then "Download raw file") and open it in your browser: hover a bar for the numbers, click "Honeypot" in the legend to hide it. Add `?lang=de` to the address for German.
 
+**5. "Compare the attacks of the last 7 days by country and make a statistic out of it."**
+
+> In the last 7 days there were 412 alerts. By country:
+>
+> | Country | Alerts | Share |
+> | --- | --- | --- |
+> | Netherlands | 131 | 32 % |
+> | Russia | 96 | 23 % |
+> | China | 74 | 18 % |
+> | United States | 48 | 12 % |
+> | Germany | 27 | 7 % |
+> | Other | 36 | 9 % |
+>
+> The Netherlands lead, mostly from a few hosting providers. Together with Russia and China they make up almost three quarters of all alerts.
+
+![Bar chart of alerts by country, last 7 days](images/mcp-countries.svg)
+
 With actions switched on (see [Actions](#actions-dangerous)) the same way works for changes:
 
 **"Ban 203.0.113.7 for 24 hours because of the SSH attack."**
@@ -58,12 +77,18 @@ More sentences to copy: [CrowdsecMap.md](CrowdsecMap.md).
 
 Use the token way if the map is only reachable inside your network and you work at your computer. Use the connector if you want it on the phone or in the browser, or do not want a long-lived token on your computer. You can use both; a connector in your Claude account also shows up in Claude Desktop, so the `claude_desktop_config.json` entry is then redundant.
 
+## Guided setup in the app
+
+Settings > AI access starts with **Tokens and connected apps**, then the **App address (APP_URL)** field, then **Connect an AI assistant**. The assistant asks which way you want (Claude app on phone or web, or Claude Desktop / Claude Code), checks what is missing (login, `MCP_OAUTH`, a public `https://` address) and shows the exact steps. For the token way it creates the token and puts it into the command or the `claude_desktop_config.json` entry for you.
+
+The App address field changes `APP_URL` while the app runs (kept in `data/settings.json`, part of the backup). It overrides the env file until you press "Use env file value", needs the login, and can only be changed in the app, never by an AI.
+
 ## Switch it on
 
 1. Set a login (`AUTH_USER` + `AUTH_PASSWORD`, or `AUTH_TOKEN`). AI access refuses to start without one, because tokens give read access to the whole dashboard.
 2. Open Settings > AI access, tick "Enable MCP server".
-3. Enter a name (for example "Claude Desktop") and press "Create token". The token is shown **once**; copy it. Only a hash is stored in `data/mcp.json`.
-4. Copy the matching snippet from the same page.
+3. Open "Connect an AI assistant", choose "Claude Desktop or Claude Code", enter a name (for example "Claude Desktop") and press "Create token". The token is shown **once**; copy it. Only a hash is stored in `data/mcp.json`.
+4. Copy the snippet that appears below, with the token filled in.
 
 Claude Code:
 
@@ -83,8 +108,8 @@ Use an `https://` address when the map is reachable from outside your LAN, becau
 
 Claude on the phone and on claude.ai adds MCP servers as a custom connector and signs in with OAuth instead of a pasted token. This works out of the box once MCP is on and a login is set:
 
-1. The map must be reachable from the internet over `https://` (reverse proxy; the Claude cloud connects to it, not your phone). Set `APP_URL` to this public address (for example `APP_URL=https://map.example.com`). If `APP_URL` still holds a LAN address (used for links in notifications), the sign-in data names that address and Claude cannot connect. If the proxy has an IP or country allowlist, let the Claude cloud through: Anthropic's outgoing addresses are published in its documentation (`160.79.104.0/21` at the time of writing). Better only for `/mcp`, `/oauth/*` and `/.well-known/*`, if your proxy can do that per path.
-2. In Claude: Settings > Connectors > Add custom connector, URL `https://map.example.com/mcp`. Under the advanced OAuth settings choose dynamic client registration (DCR). Client ID metadata documents (CIMD) and your own client ID are not supported, and no client ID or secret is needed.
+1. The map must be reachable from the internet over `https://` (reverse proxy; the Claude cloud connects to it, not your phone). Set `APP_URL` to this public address (for example `APP_URL=https://map.example.com`, or enter it in the App address field in Settings > AI access). If `APP_URL` still holds a LAN address (used for links in notifications), the sign-in data names that address and Claude cannot connect. If the proxy has an IP or country allowlist, let the Claude cloud through: Anthropic's outgoing addresses are published in its documentation (`160.79.104.0/21` at the time of writing). Better only for `/mcp`, `/oauth/*` and `/.well-known/*`, if your proxy can do that per path.
+2. In Claude: Settings > Connectors > Add custom connector, URL `https://map.example.com/mcp`. Under the advanced settings choose sign-in method “OAuth” and OAuth client “Automatic registration (DCR)”. Client ID metadata documents (CIMD) and your own client ID are not supported, and no client ID or secret is needed.
 3. Claude opens the map's consent page in your browser. If your proxy only lets your LAN or VPN reach the map, do this step from there. Log in (password, or a passkey you used in the app before), choose "Read only" or "Read + actions" (the latter only if actions are switched on) and press Allow.
 4. The connected app appears in Settings > AI access with the label "connected app" and can be revoked there at once.
 
@@ -103,6 +128,8 @@ Bearer tokens from above keep working next to OAuth. Technical notes: OAuth 2.1 
 | `get_allowlists` | Allowlists and entries, including expiry (needs `CROWDSEC_CONTAINER`) |
 | `run_diagnostics` | The Diagnostics checks (no secrets) |
 | `get_config` | Non-secret settings of this instance |
+
+**Every read function has its own switch.** Settings > AI access has a group "Allow actions (read only)" with one switch per function above. They are all on by default, as reading always was. A function you switch off is no longer listed for the AI and is refused with a message that names the switch. Switching one off needs no login, switching it on again does. Diagnostics lists the read functions that are off. The group "Allow actions (dangerous)" below it is only for the functions that change something.
 
 ## Actions (dangerous)
 
@@ -132,10 +159,11 @@ The function `set_config` (switch "Change settings", off by default, same master
 
 | Setting | Meaning |
 | --- | --- |
-| `banNotifyEnabled` | Ban messages on or off (a webhook or Gotify must be set in the env file) |
+| `banNotifyEnabled` | Ban messages on or off (at least one channel must be set in the env file) |
 | `banNotifyOrigins` | Origins that are announced |
 | `banNotifyScenarios`, `banNotifyExcludedScenarios` | Scenarios that are announced or never announced |
 | `banNotifySuccess`, `banNotifySuccessIgnoredScenarios` | Own message for requests answered with 2xx, and the scenarios where 2xx is normal |
+| `banNotifyOutage` | Message when CrowdSec does not answer or a bouncer stops pulling, on or off |
 | `banNotifyDigest`, `banNotifyDigestHour` | Daily summary on or off, and its hour (0 to 23, container time) |
 | `bouncerStaleMinutes` | Minutes without contact before a bouncer counts as stale (1 to 1440) |
 | `decisionsGroupable`, `decisionsGroupableOrigins` | Group decisions per IP |
@@ -143,9 +171,20 @@ The function `set_config` (switch "Change settings", off by default, same master
 | `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` | Release check, provider (ASN) lookup and monthly GeoIP download on or off |
 | `honeypotScenarios`, `honeypotStaleMinutes` | Words that mark honeypot scenarios, and minutes before the honeypot agent counts as stale (1 to 1440) |
 
+**Every group has its own switch.** "Change settings" alone is not enough: under it, Settings > AI access has one more switch per group of settings, all off by default. A setting of a switched-off group is refused with a message that names the switch, and one refused setting in a call changes nothing (this includes `null` to reset).
+
+| Switch | Settings |
+| --- | --- |
+| Notifications | `banNotify*` (messages, filters, outage message, daily summary) |
+| Honeypot | `honeypotScenarios`, `honeypotStaleMinutes` |
+| Display and cache | `decisionsGroupable`, `decisionsGroupableOrigins`, `attacksCacheSeconds` |
+| Features | `bouncerStaleMinutes`, `updateCheckEnabled`, `asnLookupEnabled`, `geoipUpdate` |
+
+Updating from a version without the group switches keeps exactly what was allowed before: if "Change settings" was on, all four groups are switched on once (nothing more than before); if it was off, all stay off. Switching a group on needs the app login, like the other switches. `get_config` lists the groups that are on (`switchedOnSettingGroups`) and the group of each setting.
+
 The retention times (`historyRetentionDays`, `protectionRetentionDays`, `honeypotRetentionDays`) delete data when lowered. They can be changed only by hand in Settings > Settings ("Server settings"), with a confirmation, never through `set_config`.
 
-Everything else cannot be changed through MCP: login, passwords, tokens, webhook and Gotify URLs and tokens, API keys, the MCP and OAuth switches, `ACTIONS_ENABLED`, paths and retention times. So an AI can never give itself more rights.
+Everything else cannot be changed through MCP: login, passwords, tokens, webhook, Gotify, ntfy, Apprise, MQTT and email settings (URLs, passwords, tokens), API keys, the MCP and OAuth switches, `ACTIONS_ENABLED`, paths and retention times. So an AI can never give itself more rights.
 
 - The changes take effect at once and are kept in `data/settings.json` (`SETTINGS_FILE`). The app took every value over from the env file at its first start; afterwards it is the source. A value **changed in the env file itself** is taken over again at the next start or Diagnostics run and then wins over the app value. Partial scenario names that `set_config` writes are corrected to wildcards (`honeypot` → `*honeypot*`); the answer lists them under `corrected`. Settings > AI access lists every overridden setting with the env file value and a "Reset" button. The notification settings can also be changed by hand in Settings > Notifications (same file). `get_config` shows them too, and `set_config` with the value `null` returns a setting to the env file value.
 - Wrong values are refused, and one wrong value in a call changes nothing.
@@ -158,7 +197,7 @@ Everything else cannot be changed through MCP: login, passwords, tokens, webhook
 - Creating or revoking tokens and switching MCP or any action on needs the login. Switching them off does not.
 - Every tool call is written to the audit log (`data/mcp-audit.jsonl`, the last 500 calls are kept) and shown in Settings > AI access: time, token name, tool and arguments.
 - The endpoint `POST /mcp` accepts only its own tokens. The app login (`AUTH_SCOPE`) does not apply to it, and the app tokens do not work there.
-- OAuth consent always needs the login, even with `AUTH_SCOPE=actions`. Approved apps get a token with the level you chose; "Read + actions" is offered only while actions are switched on.
+- OAuth consent always needs the login of an admin, even with `AUTH_SCOPE=actions`. Approved apps get a token with the level you chose; "Read + actions" is offered only while actions are switched on.
 - Answers contain IP addresses and attack data from your network. Whatever the AI service does with them is governed by that service's terms.
 
 Settings > Diagnostics has a line "AI access (MCP)": on/off, number of tokens by level, switched-on action functions, and warnings for things that would stop an action from running (missing `ACTIONS_ENABLED=true`, Docker socket, login or token). No token values appear there. It also shows how the clients are set up: ".json config / token" (a fixed token, also used by Claude Code) or "connector / OAuth" (a connected app), each with its number. When an AI runs `run_diagnostics`, the line also says which of the two ways this request used.

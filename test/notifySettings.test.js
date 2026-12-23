@@ -149,22 +149,36 @@ test("server settings: saving answers 409 with the settings to confirm", async (
 });
 
 test("the test message goes to each channel and reports how it answered", async () => {
-  const { sendTestMessage } = await import("../server/notifySettings.js");
+  const { sendTest } = await import("../server/notifyChannels.js");
   const saved = { ...config };
+  const original = globalThis.fetch;
   try {
     Object.assign(config, { banNotifyWebhookUrl: "http://hook.example/x", banNotifyGotifyUrl: "http://gotify.example", banNotifyGotifyToken: "t" });
     const calls = [];
-    const results = await sendTestMessage(async (url, init) => {
+    globalThis.fetch = async (url, init) => {
       calls.push([url, JSON.parse(init.body)]);
       if (String(url).startsWith("http://gotify")) return { ok: false, status: 401 };
       return { ok: true, status: 200 };
-    });
-    assert.deepEqual(results, [{ channel: "webhook", ok: true, detail: "delivered" }, { channel: "gotify", ok: false, detail: "HTTP 401" }]);
+    };
+    const results = await sendTest();
+    assert.deepEqual(results, [{ channel: "webhook", ok: true, detail: "delivered" }, { channel: "gotify", ok: false, detail: "gotify returned HTTP 401" }]);
     assert.equal(calls[0][1].event, "test");
     assert.equal(calls[1][1].title, "CrowdSec Map: test message");
-    const failing = await sendTestMessage(async () => { throw new TypeError("fetch failed"); });
-    assert.equal(failing[0].detail, "not reachable");
+    globalThis.fetch = async () => { throw new TypeError("fetch failed"); };
+    const failing = await sendTest();
+    assert.equal(failing[0].detail, "fetch failed");
   } finally {
+    globalThis.fetch = original;
     Object.assign(config, saved);
   }
+});
+
+test("appUrl: only an address is accepted, cleaned to its origin, and an AI may not change it", () => {
+  assert.equal(validateSetting("appUrl", " https://map.example.com/ "), "https://map.example.com");
+  assert.equal(validateSetting("appUrl", "http://192.168.1.5:8080"), "http://192.168.1.5:8080");
+  assert.equal(validateSetting("appUrl", ""), "");
+  assert.throws(() => validateSetting("appUrl", "map.example.com"), /address/);
+  assert.throws(() => validateSetting("appUrl", "ftp://map.example.com"), /only the address/);
+  assert.throws(() => validateSetting("appUrl", "https://user:pw@map.example.com"), /only the address/);
+  assert.throws(() => validateSetting("appUrl", "https://map.example.com/app?x=1"), /only the address/);
 });

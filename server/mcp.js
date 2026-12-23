@@ -9,7 +9,7 @@ import { readActiveBansForIp, readCrowdSecData, readDemoDecisionOverview, readLa
 import { enrichAsn } from "./asnLookup.js";
 import { appVersion } from "./version.js";
 import { oauthAvailable, resourceMetadataUrl } from "./mcpOAuth.js";
-import { isMcpEnabled, recordAudit, verifyToken } from "./mcpStore.js";
+import { getReadSettings, getWriteSettings, isMcpEnabled, recordAudit, verifyToken } from "./mcpStore.js";
 import { WRITE_TOOL_DEFS, runWriteTool, writeBlockReason } from "./mcpWrite.js";
 import { successfulRequests } from "./alertSuccess.js";
 
@@ -105,7 +105,7 @@ export const TOOLS = [
     name: "get_config",
     description: "Non-secret settings of this CrowdSec Map instance (data source, refresh, notification origins, features).",
     inputSchema: { type: "object", properties: {} },
-    run: () => readPublicConfig()
+    run: async () => ({ ...readPublicConfig(), switchedOnSettingGroups: Object.entries((await getWriteSettings()).settingGroups).filter(([, on]) => on).map(([id]) => id) })
   }
 ];
 
@@ -224,11 +224,13 @@ function toolText(value) {
 // Read tools for everyone; write tools only while they would be allowed for this token.
 async function visibleTools(token, tools) {
   if (tools !== TOOLS) return tools;
+  const read = (await getReadSettings()).tools;
+  const readable = TOOLS.filter((tool) => read[tool.name] !== false);
   const writable = [];
   for (const tool of WRITE_TOOL_DEFS) {
     if (!(await writeBlockReason(tool.name, token))) writable.push(tool);
   }
-  return [...TOOLS, ...writable];
+  return [...readable, ...writable];
 }
 
 // Handles one JSON-RPC message. Returns the response object, or null for notifications.
@@ -259,6 +261,9 @@ export async function handleMessage(message, token, tools = TOOLS, context = {})
       const args = params?.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const started = Date.now();
       try {
+        if (tools === TOOLS && TOOLS.includes(tool) && (await getReadSettings()).tools[tool.name] === false) {
+          throw new Error(`The function ${tool.name} is switched off in Settings > AI access.`);
+        }
         const isWrite = WRITE_TOOL_DEFS.includes(tool);
         const value = isWrite ? await runWriteTool(tool, args, token, context) : await tool.run(args, { ...context, token });
         await recordAudit({ tokenId: token?.id, token: token?.name, tool: tool.name, write: isWrite || undefined, args: summarizeArgs(args), ok: true, ms: Date.now() - started });

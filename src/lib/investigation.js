@@ -1,4 +1,5 @@
 import { formatYearMonth } from "./format.js";
+import { t } from "../i18n/index.js";
 
 export function clampLineLimit(value) {
   const number = Number(value);
@@ -17,8 +18,8 @@ export function buildZoraxyTimestampWarning(source, sources, timestamp) {
 
   const matchingSource = sources.find((candidate) => parseZoraxyLogMonth(candidate.name)?.key === timestampMonth.key);
   const message = matchingSource
-    ? `The timestamp is from ${formatYearMonth(timestampMonth)}, but ${source.name} is ${formatYearMonth(sourceMonth)}.`
-    : `The timestamp is from ${formatYearMonth(timestampMonth)}, but ${source.name} is ${formatYearMonth(sourceMonth)}. No matching Zoraxy log was found.`;
+    ? t("The timestamp is from {value}, but {name} is {value2}.", { value: formatYearMonth(timestampMonth), name: source.name, value2: formatYearMonth(sourceMonth) })
+    : t("The timestamp is from {value}, but {name} is {value2}. No matching Zoraxy log was found.", { value: formatYearMonth(timestampMonth), name: source.name, value2: formatYearMonth(sourceMonth) });
 
   return {
     message,

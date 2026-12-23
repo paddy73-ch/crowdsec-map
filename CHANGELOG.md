@@ -5,6 +5,82 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.24.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.24.1...v1.24.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* tell which sign-in method and OAuth client to choose when adding the Claude connector ([#253](https://github.com/paddy73-ch/crowdsec-map/issues/253)) ([4bc1ff8](https://github.com/paddy73-ch/crowdsec-map/commit/4bc1ff8d82a8e08d3f0aa8af8d675d6c782becef))
+
+## [1.24.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.24.0...v1.24.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* AI access starts with tokens, an editable app address and a guided setup for connector and token ([#251](https://github.com/paddy73-ch/crowdsec-map/issues/251)) ([7691d51](https://github.com/paddy73-ch/crowdsec-map/commit/7691d514b5fa6897441bbfab8117f4279728c619))
+
+## [1.24.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.23.0...v1.24.0) (2026-12-22)
+
+
+### Features
+
+* add optional two-factor sign-in (TOTP) with recovery codes ([#249](https://github.com/paddy73-ch/crowdsec-map/issues/249)) ([2981405](https://github.com/paddy73-ch/crowdsec-map/commit/2981405428c6000d43a6efc7cb45720b7c8f7639))
+* add users with viewer, operator and admin roles ([#247](https://github.com/paddy73-ch/crowdsec-map/issues/247)) ([032b5dc](https://github.com/paddy73-ch/crowdsec-map/commit/032b5dc2f03941bee9c7b7bcbba6abc5427cbf5a))
+* sign in through an OpenID Connect provider (single sign-on) ([#250](https://github.com/paddy73-ch/crowdsec-map/issues/250)) ([06af605](https://github.com/paddy73-ch/crowdsec-map/commit/06af605bcb52eba418ebabba8a62911f8adfad74))
+
+## [1.23.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.22.2...v1.23.0) (2026-12-22)
+
+
+### Features
+
+* add German interface language ([#246](https://github.com/paddy73-ch/crowdsec-map/issues/246)) ([806be0b](https://github.com/paddy73-ch/crowdsec-map/commit/806be0bcabea52c094b365f2e799966eff8b42d1))
+
+
+### Bug Fixes
+
+* explain "On demand" bouncers with a tooltip that links to Diagnostics ([#243](https://github.com/paddy73-ch/crowdsec-map/issues/243)) ([51f8fd6](https://github.com/paddy73-ch/crowdsec-map/commit/51f8fd674471798a14ad05488248b52e25c9e5ec))
+* style the sidebar bouncer list between 621 and 900 px ([#244](https://github.com/paddy73-ch/crowdsec-map/issues/244)) ([b50e849](https://github.com/paddy73-ch/crowdsec-map/commit/b50e84911cc8b0f2331b3cc4f9b4755849740ee0))
+
+## [1.22.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.22.1...v1.22.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* show honeypot settings in the third column and list ASN lookup and AI access before ban notifications in Diagnostics ([#241](https://github.com/paddy73-ch/crowdsec-map/issues/241)) ([1c06bb3](https://github.com/paddy73-ch/crowdsec-map/commit/1c06bb3e3e486292c0cb2d1fcc85f4512f688d2f))
+
+## [1.22.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.22.0...v1.22.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* add switches for read functions and settings groups of AI access and show Settings in wide columns ([#240](https://github.com/paddy73-ch/crowdsec-map/issues/240)) ([818f365](https://github.com/paddy73-ch/crowdsec-map/commit/818f3659404255c953a4c72036813b6b783c46d9))
+* remove old crowdsec-map bouncer entries from Diagnostics after confirmation ([#238](https://github.com/paddy73-ch/crowdsec-map/issues/238)) ([3752061](https://github.com/paddy73-ch/crowdsec-map/commit/3752061374cc1ed27604437b31b14c21489dc2af))
+
+## [1.22.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.21.3...v1.22.0) (2026-12-22)
+
+
+### Features
+
+* ban an IP by hand from the Decisions view ([#233](https://github.com/paddy73-ch/crowdsec-map/issues/233)) ([3ecfe51](https://github.com/paddy73-ch/crowdsec-map/commit/3ecfe51abf28117b563ac5f1ee92b3d3fb531833))
+* save Decisions searches and export decisions and alerts as JSON ([#236](https://github.com/paddy73-ch/crowdsec-map/issues/236)) ([1996f00](https://github.com/paddy73-ch/crowdsec-map/commit/1996f00f48bb030c89c2ab5138d3d63d9a747ad6))
+* send a message when CrowdSec or a bouncer stops working ([#234](https://github.com/paddy73-ch/crowdsec-map/issues/234)) ([833c929](https://github.com/paddy73-ch/crowdsec-map/commit/833c92930e898d84fb443fe9c8e2fe8bcbc2533d))
+* send messages to ntfy, Apprise, MQTT and email as well ([#237](https://github.com/paddy73-ch/crowdsec-map/issues/237)) ([78023e6](https://github.com/paddy73-ch/crowdsec-map/commit/78023e62c26c5a2b488d9031e7dbd9dd1d9e3713))
+
+## [1.21.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.21.2...v1.21.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* repair the Honeypot layout and fill Protection and Active Bans in the demo ([#230](https://github.com/paddy73-ch/crowdsec-map/issues/230)) ([4afe9cd](https://github.com/paddy73-ch/crowdsec-map/commit/4afe9cdd94264f6bbf2a1c8d422c7d1dc26731c0))
+
+## [1.21.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.21.1...v1.21.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* fill the public demo with sample data for honeypot, bouncers, trends, diagnostics and AI access ([#229](https://github.com/paddy73-ch/crowdsec-map/issues/229)) ([baee575](https://github.com/paddy73-ch/crowdsec-map/commit/baee575ea909e8fb7ed7a70f64a21f006724c766))
+* let demo visitors try deleting decisions and the allowlist as a simulation ([#227](https://github.com/paddy73-ch/crowdsec-map/issues/227)) ([b08f11d](https://github.com/paddy73-ch/crowdsec-map/commit/b08f11d2e7c6fdcfb2149ba8c9327b53a31190ef))
+
 ## [1.21.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.21.0...v1.21.1) (2026-12-22)
 
 

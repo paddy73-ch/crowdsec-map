@@ -3,11 +3,13 @@ import { access, constants } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { config } from "./config.js";
+import { CHANNEL_HELP, checkChannels } from "./notifyChannels.js";
 import { isAuthEnabled } from "./auth.js";
+import { checkOidc } from "./oidc.js";
 import { getServers } from "node:dns";
 import { asnCacheStats, lookupAsn } from "./asnLookup.js";
 import { isDockerUnavailable } from "./actions.js";
-import { readBouncers } from "./bouncers.js";
+import { previewBouncerCleanup, readBouncers } from "./bouncers.js";
 import { checkHoneypotAgent } from "./honeypotAgent.js";
 import { readInvestigationLogSources } from "./investigation.js";
 import { getWatcherToken, lapiHeaders } from "./lapiAuth.js";
@@ -15,7 +17,8 @@ import { getLapiApiKey, getLapiCredentials } from "./lapiCredentials.js";
 import { banNotificationsConfigured, unmatchedScenarioEntries } from "./banNotify.js";
 import { readHistoryScenarios } from "./history.js";
 import { checkSettingsSync } from "./settingsSync.js";
-import { WRITE_TOOLS, getWriteSettings, isMcpEnabled, listTokens } from "./mcpStore.js";
+import { READ_TOOLS, WRITE_TOOLS, getReadSettings, getWriteSettings, isMcpEnabled, listTokens } from "./mcpStore.js";
+import { demoDiagnostics } from "./demoData.js";
 import { appVersion } from "./version.js";
 
 const execFileAsync = promisify(execFile);
@@ -39,19 +42,22 @@ export const CHECKS = [
   { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
   { id: "data", label: "Data folder writable", run: checkDataFolder },
   { id: "auth", label: "Login and actions", run: checkAuth },
+  { id: "sso", label: "Single sign-on (OIDC)", run: () => checkOidc() },
   { id: "settings", label: "App settings (env file)", run: () => checkSettingsSync() },
-  { id: "banNotify", label: "Ban notifications", run: checkBanNotify },
+  { id: "asn", label: "ASN lookup (DNS)", run: checkAsn, timeoutMs: SLOW_CHECK_TIMEOUT_MS },
   { id: "mcp", label: "AI access (MCP)", run: checkMcp },
-  { id: "asn", label: "ASN lookup (DNS)", run: checkAsn, timeoutMs: SLOW_CHECK_TIMEOUT_MS }
+  { id: "banNotify", label: "Ban notifications", run: checkBanNotify }
 ];
 
 // context.mcpClient is the token entry of the calling AI client when the checks run through the MCP tool.
 export async function runDiagnostics(checks = CHECKS, context = {}) {
+  // The public demo shows example results instead of a list of "Demo mode." lines.
+  if (config.demoMode && checks === CHECKS) return demoDiagnostics(appVersion);
   const results = (await Promise.all(checks.map(async (check) => {
     try {
       const outcome = await withTimeout(check.run({}, context), check.timeoutMs || CHECK_TIMEOUT_MS);
       if (!outcome) return null; // the check does not apply (not configured): no line
-      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail };
+      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail, ...(outcome.action ? { action: outcome.action } : {}) };
     } catch (error) {
       return { id: check.id, label: check.label, status: "fail", detail: safeMessage(error) };
     }
@@ -168,10 +174,18 @@ async function checkBouncers() {
     return { status: "warn", detail: `${problems.map((item) => `${item.name}: ${item.status}`).join(", ")} (of ${info.bouncers.length}). A bouncer that does not pull enforces nothing.` };
   }
   const real = info.bouncers.filter((item) => !item.own).length;
-  const leftovers = info.bouncers.filter((item) => item.own && item.name.includes("@")).map((item) => item.name);
-  const note = leftovers.length ? ` crowdsec-map asks for decisions on demand, so its own entries are not flagged. ${leftovers.length} old "crowdsec-map@…" entr${leftovers.length === 1 ? "y is a leftover" : "ies are leftovers"} from container recreates; remove with docker exec ${config.crowdsecContainer} cscli bouncers delete <name>.` : "";
-  if (real === 0) return { status: "warn", detail: `Only crowdsec-map itself is registered, so nothing enforces the decisions. Add a bouncer (cscli bouncers add).${note}` };
-  return { status: "ok", detail: `${real} bouncer${real === 1 ? "" : "s"} pulling.${note}` };
+  const preview = await previewBouncerCleanup().catch(() => null);
+  const own = (preview?.entries || []).filter((entry) => entry.own);
+  const foreign = (preview?.entries || []).filter((entry) => !entry.own);
+  let note = "";
+  let action;
+  if (own.length) {
+    note = ` ${own.length} old "crowdsec-map@…" entr${own.length === 1 ? "y is a leftover" : "ies are leftovers"} from container recreates (${own.map((entry) => entry.name).join(", ")}). crowdsec-map asks for decisions on demand, so its own entries are not flagged. CrowdSec cannot delete them one by one; Clean up runs cscli bouncers prune -d 2m after you have confirmed the list.`;
+    action = { id: "bouncer-cleanup", label: "Remove old entries", entries: preview.entries, enabled: config.actionsEnabled, hint: config.actionsEnabled ? "" : "Needs ACTIONS_ENABLED=true." };
+    if (foreign.length) note += ` Careful: prune would also remove ${foreign.map((entry) => entry.name).join(", ")} (not from this app).`;
+  }
+  if (real === 0) return { status: "warn", detail: `Only crowdsec-map itself is registered, so nothing enforces the decisions. Add a bouncer (cscli bouncers add).${note}`, action };
+  return { status: "ok", detail: `${real} bouncer${real === 1 ? "" : "s"} pulling.${note}`, action };
 }
 
 async function checkLogPaths() {
@@ -231,24 +245,23 @@ export async function checkBanNotify(deps = {}) {
   if (config.demoMode) return { status: "info", detail: "Demo mode: ban notifications are off." };
   if (!config.banNotifyEnabled) return { status: "info", detail: "Disabled (set BAN_NOTIFY_ENABLED=true)." };
   if (!banNotificationsConfigured()) {
-    return { status: "warn", detail: "Enabled but no channel: set BAN_NOTIFY_WEBHOOK_URL or BAN_NOTIFY_GOTIFY_URL with BAN_NOTIFY_GOTIFY_TOKEN." };
+    return { status: "warn", detail: `Enabled but no channel: set ${CHANNEL_HELP}.` };
   }
   const origins = config.banNotifyOrigins.join(", ") || "crowdsec";
   const scenarios = config.banNotifyScenarios.length > 0 ? config.banNotifyScenarios.join(", ") : "all";
   const excludedList = config.banNotifyExcludedScenarios || [];
   const excluded = excludedList.length > 0 ? `, excluded [${excludedList.join(", ")}]` : "";
-  const channels = [];
-  if (config.banNotifyWebhookUrl) channels.push(await probeChannel("webhook", config.banNotifyWebhookUrl));
-  if (config.banNotifyGotifyUrl && config.banNotifyGotifyToken) channels.push(await probeChannel("gotify", `${config.banNotifyGotifyUrl}/message`));
+  const channels = await (deps.checkChannels || checkChannels)();
   if (channels.length > 0 && channels.some((channel) => !channel.ok)) {
-    return { status: "warn", detail: `Configured channel${channels.length > 1 ? "s" : ""} not reachable: ${channels.filter((channel) => !channel.ok).map((channel) => channel.name).join(", ")}. Fix BAN_NOTIFY_WEBHOOK_URL or BAN_NOTIFY_GOTIFY_URL.` };
+    return { status: "warn", detail: `Configured channel${channels.length > 1 ? "s" : ""} not reachable: ${channels.filter((channel) => !channel.ok).map((channel) => channel.name).join(", ")}. Check the BAN_NOTIFY_* settings of these channels.` };
   }
   const details = channels.map((channel) => `${channel.name}: ${channel.detail}`).join("; ");
   const success = config.banNotifySuccess
     ? ` Possibly successful requests (2xx) are reported separately${config.banNotifySuccessIgnoredScenarios.length ? `, except for [${config.banNotifySuccessIgnoredScenarios.join(", ")}]` : ""}.`
     : " Messages for possibly successful requests are off.";
   const digest = config.banNotifyDigest ? ` Daily summary at ${String(config.banNotifyDigestHour).padStart(2, "0")}:00 (container time).` : "";
-  const summary = `Enabled: origins [${origins}], scenarios [${scenarios}]${excluded}. ${details}.${success}${digest}`;
+  const outage = config.banNotifyOutage ? " Outage messages (LAPI down, bouncer stopped) are on." : " Outage messages are off.";
+  const summary = `Enabled: origins [${origins}], scenarios [${scenarios}]${excluded}. ${details}.${success}${outage}${digest}`;
   // List entries that never matched a scenario of the stored history are often typos or partial names.
   let seen = null;
   try {
@@ -272,6 +285,7 @@ export async function checkMcp(deps = {}, context = {}) {
   if (!enabled) return { status: "info", detail: "Off (switch it on in Settings > AI access)." };
   const tokens = await (deps.listTokens || listTokens)();
   const write = await (deps.getWriteSettings || getWriteSettings)();
+  const read = await (deps.getReadSettings || getReadSettings)();
   const actionsTokens = tokens.filter((token) => token.level === "actions").length;
   const summary = `On, ${tokens.length} token${tokens.length === 1 ? "" : "s"} (${tokens.length - actionsTokens} read only, ${actionsTokens} read + actions)`;
   const connectors = tokens.filter((token) => token.oauth).length;
@@ -283,6 +297,8 @@ export async function checkMcp(deps = {}, context = {}) {
   const problems = [];
   if (!(deps.isAuthEnabled || isAuthEnabled)()) problems.push("no login is set (AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN), so tokens cannot be created or changed");
   if (tokens.length === 0) problems.push("no token yet, so no AI client can connect");
+  const readOff = READ_TOOLS.filter((name) => read.tools[name] === false);
+  if (readOff.length > 0) setup += ` Read functions switched off: ${readOff.join(", ")}.`;
   const functions = WRITE_TOOLS.filter((name) => write.tools[name]);
   let actions = "actions off";
   if (write.enabled) {
@@ -293,16 +309,6 @@ export async function checkMcp(deps = {}, context = {}) {
   }
   if (problems.length > 0) return { status: "warn", detail: `${summary}; ${actions}. Check: ${problems.join("; ")}.${setup}` };
   return { status: "ok", detail: `${summary}; ${actions}.${setup}` };
-}
-
-// Reachability probe: a GET proves the endpoint exists; no ban message is sent.
-async function probeChannel(name, url) {
-  try {
-    const response = await fetch(url, { method: "GET", signal: AbortSignal.timeout(3000) });
-    return { name, ok: true, detail: `reachable (HTTP ${response.status})` };
-  } catch (error) {
-    return { name, ok: false, detail: `not reachable (${safeMessage(error)})` };
-  }
 }
 
 async function checkAsn() {

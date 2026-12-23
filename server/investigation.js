@@ -66,10 +66,10 @@ async function buildProtectionSummary(days, hideInternal = false) {
     days,
     hideInternal,
     generatedAt: new Date().toISOString(),
-    availableFiles: files.length,
+    availableFiles: config.demoMode ? 1 : files.length,
     parsedRequests: totals.processedRequests,
     timedOut: false,
-    warning: files.length === 0 ? "No readable proxy access logs found. Mount Zoraxy or Nginx Proxy Manager logs and configure PROTECTION_LOG_PATHS." : "",
+    warning: files.length === 0 && !config.demoMode ? "No readable proxy access logs found. Mount Zoraxy or Nginx Proxy Manager logs and configure PROTECTION_LOG_PATHS." : "",
     totals: {
       ...totals,
       blockRate: percentage(totals.httpBlockedRequests, totals.processedRequests)
@@ -91,6 +91,22 @@ export async function readProtectionIps(options = {}) {
   const items = rows.slice(0, 500).map((row) => ({ ip: row.ip, requests: row.requests, blockedRequests: row.blockedRequests, lastSeen: new Date(row.lastSeenMs).toISOString() }));
   const total = hideInternal ? { uniqueIps: rows.length } : database.prepare(`SELECT COUNT(DISTINCT ip) AS uniqueIps FROM protection_ip_hourly WHERE hostname = ? AND hour_ms >= ? ${blockedOnly ? "AND blocked_requests > 0" : ""}`).get(hostname, since);
   return { hostname, days, kind: blockedOnly ? "blocked" : "all", uniqueIps: total.uniqueIps, items };
+}
+
+// Demo mode: inserts invented hourly request counts (see demoData.js). Same hours give the same rows.
+export async function seedProtectionHours(hostRows, ipRows) {
+  const database = await getProtectionDatabase();
+  database.exec("BEGIN");
+  try {
+    const host = database.prepare("INSERT OR REPLACE INTO protection_hourly (source, hour_ms, hostname, internal, processed_requests, http_blocked_requests) VALUES ('demo', ?, ?, 0, ?, ?)");
+    for (const row of hostRows) host.run(row.hourMs, row.hostname, row.processed, row.blocked);
+    const ip = database.prepare("INSERT OR REPLACE INTO protection_ip_hourly (source, hour_ms, hostname, ip, requests, blocked_requests) VALUES ('demo', ?, ?, ?, ?, ?)");
+    for (const row of ipRows) ip.run(row.hourMs, row.hostname, row.ip, row.requests, row.blocked);
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 async function getProtectionDatabase() {

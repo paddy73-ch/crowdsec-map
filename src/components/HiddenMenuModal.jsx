@@ -3,6 +3,7 @@ import { Activity, Copy, Crosshair, Timer, X } from "lucide-react";
 import { Metric } from "./Metrics.jsx";
 import { formatRelativeTime } from "../lib/format.js";
 import { updateLabel } from "../lib/updateLabel.js";
+import { t, tp } from "../i18n/index.js";
 
 export function HiddenMenuModal({ onClose }) {
   const [summary, setSummary] = useState(null);
@@ -64,26 +65,26 @@ export function HiddenMenuModal({ onClose }) {
         <header className="modalHeader">
           <div>
             <h3 id="hidden-menu-title">π</h3>
-            <p>Demo visit log</p>
+            <p>{t("Demo visit log")}</p>
           </div>
-          <button type="button" onClick={onClose} title="Close" aria-label="Close">
+          <button type="button" onClick={onClose} title={t("Close")} aria-label={t("Close")}>
             <X size={18} />
           </button>
         </header>
-        {error && <div className="warning">access-log: {error}</div>}
-        {!error && !summary && <div className="modalLoading">Loading access log...</div>}
+        {error && <div className="warning">{t("access-log: {error}", { error })}</div>}
+        {!error && !summary && <div className="modalLoading">{t("Loading access log...")}</div>}
         {summary && (
           <div className="hiddenMenuContent">
             <div className="hiddenMenuStats">
-              <Metric icon={<Activity />} label="24h visits" value={summary.visits24h || 0} />
-              <Metric icon={<Crosshair />} label="Unique IPs" value={summary.uniqueIps || 0} />
-              <Metric icon={<Timer />} label="Retention" value={`${summary.retentionDays}d`} />
+              <Metric icon={<Activity />} label={t("24h visits")} value={summary.visits24h || 0} />
+              <Metric icon={<Crosshair />} label={t("Unique IPs")} value={summary.uniqueIps || 0} />
+              <Metric icon={<Timer />} label={t("Retention")} value={`${summary.retentionDays}d`} />
             </div>
-            {!summary.enabled && <div className="warning">Access log is disabled.</div>}
-            <HiddenMenuList title="Top IPs" items={summary.topIps || []} />
-            <HiddenMenuList title="Top countries" items={summary.topCountries || []} />
+            {!summary.enabled && <div className="warning">{t("Access log is disabled.")}</div>}
+            <HiddenMenuList title={t("Top IPs")} items={summary.topIps || []} />
+            <HiddenMenuList title={t("Top countries")} items={summary.topCountries || []} />
             <div className="hiddenRecent">
-              <h4>Recent visits</h4>
+              <h4>{t("Recent visits")}</h4>
               {(summary.recent || []).slice(0, 12).map((visit) => (
                 <div className="hiddenRecentRow" key={`${visit.ts}-${visit.ip}-${visit.path}`}>
                   <time>{formatRelativeTime(visit.ts)}</time>
@@ -92,33 +93,33 @@ export function HiddenMenuModal({ onClose }) {
                   <em title={visit.userAgent}>{visit.path}</em>
                 </div>
               ))}
-              {(summary.recent || []).length === 0 && <p>No visits logged yet.</p>}
+              {(summary.recent || []).length === 0 && <p>{t("No visits logged yet.")}</p>}
             </div>
             {lapiStatus && <div className="hiddenRecent lapiCredentials">
-              <h4>LAPI credentials</h4>
-              <p>{lapiStatus.watcherConfigured ? "Watcher credentials configured" : "Watcher credentials not configured"} · {lapiStatus.decisionsConfigured ? "Decisions key configured" : "No Decisions key"}</p>
+              <h4>{t("LAPI credentials")}</h4>
+              <p>{lapiStatus.watcherConfigured ? t("Watcher credentials configured") : t("Watcher credentials not configured")} · {lapiStatus.decisionsConfigured ? t("Decisions key configured") : t("No Decisions key")}</p>
               <div className="lapiCredentialsPath">
                 <code title={lapiStatus.file}>{lapiStatus.file}</code>
-                <button type="button" onClick={copyCredentialsPath} title="Copy container path"><Copy size={14} /> {pathCopied ? "Copied" : "Copy path"}</button>
+                <button type="button" onClick={copyCredentialsPath} title={t("Copy container path")}><Copy size={14} /> {pathCopied ? t("Copied") : t("Copy path")}</button>
               </div>
-              {lapiStatus.autoSetupEnabled && <p>Automatic setup runs on container start.</p>}
+              {lapiStatus.autoSetupEnabled && <p>{t("Automatic setup runs on container start.")}</p>}
             </div>}
             {investigationSources && <div className="hiddenRecent investigationSources">
-              <h4>Investigation log paths</h4>
-              <p>{investigationSources.sources.length} readable source{investigationSources.sources.length === 1 ? "" : "s"} · Auto detect {investigationSources.autoDetectEnabled ? "enabled" : "disabled"}</p>
+              <h4>{t("Investigation log paths")}</h4>
+              <p>{tp("{count} readable source", "{count} readable sources", investigationSources.sources.length)} {investigationSources.autoDetectEnabled ? t("· Auto detect enabled") : t("· Auto detect disabled")}</p>
               {investigationSources.sources.map((source) => (
                 <div className="investigationSourcePath" key={`${source.location}-${source.path}`}>
                   <span>{source.location}</span>
                   <code title={source.path}>{source.path}</code>
                 </div>
               ))}
-              {investigationSources.sources.length === 0 && <p>No readable log sources. Configured: {investigationSources.configuredPaths.join(", ") || "none"}</p>}
+              {investigationSources.sources.length === 0 && <p>{t("No readable log sources. Configured: {paths}", { paths: investigationSources.configuredPaths.join(", ") || t("none") })}</p>}
             </div>}
             {updateStatus && <div className="hiddenRecent updateStatus">
-              <h4>Updates · GitHub releases</h4>
+              <h4>{t("Updates · GitHub releases")}</h4>
               <p className={`updateState ${updateStatus.state}`}>{updateLabel(updateStatus)}</p>
               {updateStatus.message && <p>{updateStatus.message}</p>}
-              <p>Running: <code>v{updateStatus.currentVersion}</code>{updateStatus.latestVersion && <> · Latest: <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer"><code>v{updateStatus.latestVersion}</code></a></>}</p>
+              <p>{t("Running:")} <code>v{updateStatus.currentVersion}</code>{updateStatus.latestVersion && <> · {t("Latest:")} <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer"><code>v{updateStatus.latestVersion}</code></a></>}</p>
             </div>}
           </div>
         )}
@@ -137,7 +138,7 @@ function HiddenMenuList({ title, items }) {
           <strong>{item.count}</strong>
         </div>
       ))}
-      {items.length === 0 && <p>No data.</p>}
+      {items.length === 0 && <p>{t("No data.")}</p>}
     </div>
   );
 }

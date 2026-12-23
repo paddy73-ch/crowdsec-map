@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { appendFile, chmod, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { config } from "./config.js";
+import { SETTING_GROUP_IDS } from "./runtimeSettings.js";
 
 // Settings, access tokens and audit log of the MCP server (server/mcp.js).
 // Everything is off until someone switches it on in Settings > AI access (MCP).
@@ -15,14 +16,24 @@ const LEVELS = ["read", "actions"];
 // Every write tool has its own switch; all are off until someone turns them on.
 export const WRITE_TOOLS = ["ban_ip", "delete_decisions", "allowlist_ip", "allowlist_permanent", "allowlist_remove", "set_config"];
 
+// The read tools. Each has its own switch; all are on by default (reading was always on), switching one off hides and refuses it.
+export const READ_TOOLS = ["get_decisions", "get_alerts", "get_stats", "get_ip_info", "get_history", "get_bouncers", "get_allowlists", "run_diagnostics", "get_config"];
+
+function normalizeRead(value) {
+  return { tools: Object.fromEntries(READ_TOOLS.map((name) => [name, value?.tools?.[name] !== false])) };
+}
+
 function defaultWrite() {
-  return { enabled: false, tools: Object.fromEntries(WRITE_TOOLS.map((name) => [name, false])) };
+  return { enabled: false, tools: Object.fromEntries(WRITE_TOOLS.map((name) => [name, false])), settingGroups: Object.fromEntries(SETTING_GROUP_IDS.map((id) => [id, false])) };
 }
 
 function normalizeWrite(value) {
   const base = defaultWrite();
   base.enabled = value?.enabled === true;
   for (const name of WRITE_TOOLS) base.tools[name] = value?.tools?.[name] === true;
+  // Before the groups existed, "Change settings" allowed every setting: keep exactly that for an old file, never more.
+  const legacy = value && value.settingGroups === undefined && value.tools?.set_config === true;
+  for (const id of SETTING_GROUP_IDS) base.settingGroups[id] = legacy || value?.settingGroups?.[id] === true;
   return base;
 }
 
@@ -56,10 +67,11 @@ async function load(file = config.mcpFile) {
       enabled: parsed.enabled === true,
       tokens: Array.isArray(parsed.tokens) ? parsed.tokens.filter((item) => item && item.id && item.hash) : [],
       write: normalizeWrite(parsed.write),
+      read: normalizeRead(parsed.read),
       oauth: normalizeOAuth(parsed.oauth)
     };
   } catch {
-    state = { enabled: false, tokens: [], write: defaultWrite(), oauth: normalizeOAuth() };
+    state = { enabled: false, tokens: [], write: defaultWrite(), read: normalizeRead(), oauth: normalizeOAuth() };
   }
   return state;
 }
@@ -94,7 +106,23 @@ export async function setMcpEnabled(enabled) {
 
 export async function getWriteSettings() {
   const { write } = await load();
-  return { enabled: write.enabled, tools: { ...write.tools } };
+  return { enabled: write.enabled, tools: { ...write.tools }, settingGroups: { ...write.settingGroups } };
+}
+
+export async function getReadSettings() {
+  const { read } = await load();
+  return { tools: { ...read.tools } };
+}
+
+// Partial update of the read switches. Unknown tool names are rejected.
+export async function setReadSettings(update) {
+  const current = await load();
+  for (const [name, value] of Object.entries(update?.tools || {})) {
+    if (!READ_TOOLS.includes(name)) throw Object.assign(new Error(`Unknown tool: ${name}`), { status: 400 });
+    current.read.tools[name] = value !== false;
+  }
+  await save();
+  return { tools: { ...current.read.tools } };
 }
 
 // Partial update: only the given keys change. Unknown tool names are rejected.
@@ -105,8 +133,12 @@ export async function setWriteSettings(update) {
     if (!WRITE_TOOLS.includes(name)) throw Object.assign(new Error(`Unknown tool: ${name}`), { status: 400 });
     current.write.tools[name] = value === true;
   }
+  for (const [id, value] of Object.entries(update?.settingGroups || {})) {
+    if (!SETTING_GROUP_IDS.includes(id)) throw Object.assign(new Error(`Unknown settings group: ${id}`), { status: 400 });
+    current.write.settingGroups[id] = value === true;
+  }
   await save();
-  return { enabled: current.write.enabled, tools: { ...current.write.tools } };
+  return { enabled: current.write.enabled, tools: { ...current.write.tools }, settingGroups: { ...current.write.settingGroups } };
 }
 
 // Backup: all settings and the token hashes (never a usable token).
@@ -114,7 +146,8 @@ export async function exportMcpState() {
   const current = await load();
   return {
     enabled: current.enabled,
-    write: { enabled: current.write.enabled, tools: { ...current.write.tools } },
+    write: { enabled: current.write.enabled, tools: { ...current.write.tools }, settingGroups: { ...current.write.settingGroups } },
+    read: { tools: { ...current.read.tools } },
     tokens: current.tokens.map((item) => ({ id: item.id, name: item.name, level: item.level, hash: item.hash, createdAt: item.createdAt }))
   };
 }
@@ -124,6 +157,7 @@ export async function importMcpState(data) {
   const current = await load();
   current.enabled = data?.enabled === true;
   current.write = normalizeWrite(data?.write);
+  current.read = normalizeRead(data?.read);
   if (!current.enabled) current.write.enabled = false;
   let added = 0;
   let skipped = 0;

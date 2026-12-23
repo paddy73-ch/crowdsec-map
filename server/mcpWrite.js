@@ -4,7 +4,7 @@ import { config } from "./config.js";
 import { isInternalIp } from "./internalIp.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { getWriteSettings } from "./mcpStore.js";
-import { MCP_SETTING_KEYS, listRuntimeSettings, updateRuntimeSettings } from "./runtimeSettings.js";
+import { MCP_SETTING_KEYS, SETTING_DEFS, SETTING_GROUPS, listRuntimeSettings, updateRuntimeSettings } from "./runtimeSettings.js";
 import { correctScenarioLists } from "./settingsSync.js";
 
 // Write tools of the MCP server. Each one only runs when ALL of these hold:
@@ -114,7 +114,7 @@ export const WRITE_TOOL_DEFS = [
   },
   {
     name: "set_config",
-    description: `Change settings of this instance while it runs. Only these can be changed: ${MCP_SETTING_KEYS.join(", ")}. Login, tokens, passwords, webhook and Gotify URLs, API keys and the MCP switches can never be changed here. A value of null goes back to the value of the env file. Call get_config first to see the current values.`,
+    description: `Change settings of this instance while it runs. Only these can be changed: ${MCP_SETTING_KEYS.join(", ")}. Login, tokens, passwords, webhook and Gotify URLs, API keys and the MCP switches can never be changed here. The settings are in groups and every group has its own switch in Settings > AI access; a setting of a switched-off group is refused. A value of null goes back to the value of the env file. Call get_config first to see the current values and which groups are switched on.`,
     inputSchema: {
       type: "object",
       properties: { settings: { type: "object", description: "Setting name to new value, for example {\"banNotifyOrigins\": [\"crowdsec\", \"CAPI\"]}", additionalProperties: true } },
@@ -122,6 +122,13 @@ export const WRITE_TOOL_DEFS = [
     },
     run: async (args) => {
       if (!args.settings || typeof args.settings !== "object" || Array.isArray(args.settings)) throw actionError("settings must be an object");
+      // Only settings of groups that are switched on in Settings > AI access. One blocked key changes nothing.
+      const write = await getWriteSettings();
+      const blocked = Object.keys(args.settings).filter((key) => SETTING_DEFS[key]?.group && !write.settingGroups[SETTING_DEFS[key].group]);
+      if (blocked.length > 0) {
+        const names = [...new Set(blocked.map((key) => SETTING_GROUPS[SETTING_DEFS[key].group].label))].join(", ");
+        throw actionError(`Changing ${blocked.join(", ")} is switched off: the settings group "${names}" has its own switch in Settings > AI access. Nothing was changed.`, 403);
+      }
       await updateRuntimeSettings(args.settings, undefined, { mcp: true });
       const corrected = await correctScenarioLists();
       return { settings: listRuntimeSettings(), ...(corrected.length ? { corrected: corrected.map((item) => ({ key: item.key, fixed: item.fixed })) } : {}) };

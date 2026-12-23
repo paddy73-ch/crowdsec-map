@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCcw, X } from "lucide-react";
 import { buildZoraxyTimestampWarning } from "../lib/investigation.js";
 import { formatBanSinceExact } from "../lib/format.js";
+import { t } from "../i18n/index.js";
 
 export function InvestigationLogModal({ ip, days, source, sources, activeBans, onSelectSource, onClose }) {
   const [lines, setLines] = useState([]);
@@ -100,18 +101,16 @@ export function InvestigationLogModal({ ip, days, source, sources, activeBans, o
           <div>
             <h3 id="investigation-log-title">{source.name}</h3>
             <div className="logModalMeta">
-              <span>{ip} · {days}d window · {summary?.filteredHits ?? source.hits} matching lines</span>
+              <span>{t("{ip} · {days}d window · {hits} matching lines", { ip, days, hits: summary?.filteredHits ?? source.hits })}</span>
               {banSinceSearch && (
                 <>
-                  <span>· ban since: {banSinceSearch}</span>
-                  <button type="button" onClick={() => applyBanSinceSearch()}>
-                    Use timestamp
-                  </button>
+                  <span>{t("· ban since: {value}", { value: banSinceSearch })}</span>
+                  <button type="button" onClick={() => applyBanSinceSearch()}>{t("Use timestamp")}</button>
                 </>
               )}
             </div>
           </div>
-          <button type="button" onClick={onClose} title="Close" aria-label="Close">
+          <button type="button" onClick={onClose} title={t("Close")} aria-label={t("Close")}>
             <X size={18} />
           </button>
         </header>
@@ -119,60 +118,55 @@ export function InvestigationLogModal({ ip, days, source, sources, activeBans, o
         {timestampWarning && (
           <div className="logTimestampWarning" role="alert">
             <div>
-              <strong>Timestamp does not match this Zoraxy log.</strong>
+              <strong>{t("Timestamp does not match this Zoraxy log.")}</strong>
               <span>{timestampWarning.message}</span>
             </div>
             <div>
               {timestampWarning.matchingSource && (
-                <button type="button" onClick={openMatchingZoraxyLog}>
-                  Open {timestampWarning.matchingSource.name}
+                <button type="button" onClick={openMatchingZoraxyLog}>{t("Open")} {timestampWarning.matchingSource.name}
                 </button>
               )}
-              <button type="button" onClick={() => applyBanSinceSearch({ force: true })}>
-                Filter anyway
-              </button>
-              <button type="button" onClick={clearTimestampSearch}>
-                Clear timestamp
-              </button>
+              <button type="button" onClick={() => applyBanSinceSearch({ force: true })}>{t("Filter anyway")}</button>
+              <button type="button" onClick={clearTimestampSearch}>{t("Clear timestamp")}</button>
             </div>
           </div>
         )}
 
         <form className="logLineControls" onSubmit={applySearch}>
           <label>
-            <span>Search</span>
-            <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="path, router, origin..." />
+            <span>{t("Search")}</span>
+            <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("path, router, origin...")} />
           </label>
           <label>
-            <span>Filter</span>
+            <span>{t("Filter")}</span>
             <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-              <option value="all">All</option>
-              <option value="forbidden">403 only</option>
-              <option value="non-forbidden">Non-403</option>
+              <option value="all">{t("All")}</option>
+              <option value="forbidden">{t("403 only")}</option>
+              <option value="non-forbidden">{t("Non-403")}</option>
             </select>
           </label>
           <label>
-            <span>Sort</span>
+            <span>{t("Sort")}</span>
             <select value={sort} onChange={(event) => setSort(event.target.value)}>
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
+              <option value="newest">{t("Newest first")}</option>
+              <option value="oldest">{t("Oldest first")}</option>
             </select>
           </label>
-          <button type="submit">Apply</button>
+          <button type="submit">{t("Apply")}</button>
         </form>
 
-        {error && <div className="warning">log-lines: {error}</div>}
+        {error && <div className="warning">{t("log-lines: {error}", { error })}</div>}
         {summary && (
           <div className="logLineMeta">
-            <span>{summary.totalHits} hits</span>
-            <span>{summary.totalForbidden} '403 (Forbidden)'</span>
-            <span>{summary.filteredHits} after filter</span>
-            <span>showing {lines.length}</span>
+            <span>{t("{count} hits", { count: summary.totalHits })}</span>
+            <span>{t("{count} × 403 (Forbidden)", { count: summary.totalForbidden })}</span>
+            <span>{t("{count} after filter", { count: summary.filteredHits })}</span>
+            <span>{t("showing {count}", { count: lines.length })}</span>
           </div>
         )}
 
         <div className="logLineList">
-          {lines.length === 0 && !loading && <p>No log lines match the current filters.</p>}
+          {lines.length === 0 && !loading && <p>{t("No log lines match the current filters.")}</p>}
           {lines.map((item, index) => (
             <div className={item.forbidden ? "logLineRow forbidden" : "logLineRow"} key={`${item.timestamp}-${index}-${item.line}`}>
               <span>{item.forbidden ? "403" : "OK"}</span>
@@ -183,7 +177,7 @@ export function InvestigationLogModal({ ip, days, source, sources, activeBans, o
 
         <div className="logLineFooter">
           <button type="button" onClick={() => loadLines({ offset: nextOffset || 0 })} disabled={loading || nextOffset === null}>
-            <RefreshCcw size={14} className={loading ? "spin" : ""} /> {nextOffset === null ? "All loaded" : "Load more"}
+            <RefreshCcw size={14} className={loading ? "spin" : ""} /> {nextOffset === null ? t("All loaded") : t("Load more")}
           </button>
         </div>
       </section>

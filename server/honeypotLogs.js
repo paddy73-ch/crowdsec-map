@@ -31,7 +31,25 @@ let lastPrunedAt = 0;
 const status = { lastIngestAt: null, lastError: "", lastEventAt: null };
 
 export function honeypotLogsEnabled(dir = config.honeypotLogDir) {
-  return Boolean(dir);
+  // Demo mode shows invented sessions (see demoData.js) and reads no log files.
+  return Boolean(dir) || (config.demoMode && dir === config.honeypotLogDir);
+}
+
+// Demo mode: inserts the invented events. Same keys give the same rows, so a restart adds nothing.
+export async function seedHoneypotEvents(rows) {
+  const database = await getDatabase();
+  const insert = database.prepare(`
+    INSERT OR IGNORE INTO events (key, ts_ms, session, ip, country, kind, success, username, password, text, protocol, duration)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  database.exec("BEGIN");
+  try {
+    for (const row of rows) insert.run(row.key, row.tsMs, row.session, row.ip, row.country, row.kind, row.success, row.username, row.password, row.text, row.protocol, row.duration);
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 function clip(value) {
@@ -157,7 +175,7 @@ async function readNewLines(file, offset) {
 }
 
 export async function ingestHoneypotLogs({ dir = config.honeypotLogDir } = {}) {
-  if (!honeypotLogsEnabled(dir)) return { inserted: 0 };
+  if (!dir || !honeypotLogsEnabled(dir)) return { inserted: 0 };
   const database = await getDatabase();
   let inserted = 0;
   try {
@@ -206,7 +224,7 @@ export async function ingestHoneypotLogs({ dir = config.honeypotLogDir } = {}) {
 
 // Ingest at most every few seconds, concurrent callers share one run.
 export async function ingestHoneypotLogsThrottled() {
-  if (!honeypotLogsEnabled()) return;
+  if (!config.honeypotLogDir || !honeypotLogsEnabled()) return;
   if (ingestPromise) return ingestPromise;
   if (Date.now() - lastIngestStartedAt < MIN_INGEST_GAP_MS) return;
   lastIngestStartedAt = Date.now();
@@ -217,7 +235,7 @@ export async function ingestHoneypotLogsThrottled() {
 }
 
 export function startHoneypotLogReader() {
-  if (!honeypotLogsEnabled()) return;
+  if (!config.honeypotLogDir || !honeypotLogsEnabled()) return;
   ingestHoneypotLogsThrottled();
   setInterval(() => ingestHoneypotLogsThrottled(), 60 * 1000).unref();
 }
