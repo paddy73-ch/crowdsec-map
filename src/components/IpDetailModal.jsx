@@ -5,10 +5,11 @@ import { InvestigationLogModal } from "./InvestigationLogModal.jsx";
 import { clampLineLimit } from "../lib/investigation.js";
 import { buildActiveBanTitle, formatBanRemaining, formatBanSince, formatRelativeTime } from "../lib/format.js";
 import { IpLookupBlock } from "./IpLookup.jsx";
+import { IpQuickActions } from "./IpQuickActions.jsx";
 import { t } from "../i18n/index.js";
 import { authedGet } from "../lib/actionFetch.js";
 
-export function IpDetailModal({ ip, days, onClose }) {
+export function IpDetailModal({ ip, days, onClose, banned = false, actions = null }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -83,6 +84,8 @@ export function IpDetailModal({ ip, days, onClose }) {
         {loading && <div className="modalLoading">{t("Loading IP details...")}</div>}
         {!loading && detail && (
           <>
+            {actions && <IpQuickActions ip={ip} banned={banned} actions={actions} />}
+
             <div className="ipSummaryGrid">
               <Metric icon={<Activity />} label={t("Log Events")} value={detail.alerts || 0} />
               <Metric icon={<BarChart3 />} label={t("Recorded Alerts")} value={detail.events || 0} />
