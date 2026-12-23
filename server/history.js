@@ -36,6 +36,17 @@ export async function recordHistory(alerts) {
   }
 }
 
+// Time up to which the background recorder has seen every alert (metadata of the history database).
+export async function readRecorderMark() {
+  const row = (await getHistoryDatabase()).prepare("SELECT value FROM metadata WHERE key = 'recorder_ok_ms'").get();
+  const value = Number(row?.value);
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+export async function writeRecorderMark(ms) {
+  (await getHistoryDatabase()).prepare("INSERT OR REPLACE INTO metadata (key, value) VALUES ('recorder_ok_ms', ?)").run(String(Math.floor(ms)));
+}
+
 export async function readHistorySummary(options = {}) {
   const days = clampNumber(options.days, 7, 1, MAX_HISTORY_DAYS);
   const groupBy = normalizeGroupBy(options.groupBy);
