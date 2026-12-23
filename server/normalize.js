@@ -38,6 +38,7 @@ function normalizeItem(item, index, sourceLabel) {
     createdAt,
     count: Number(item.events_count || item.events?.length || item.count || 1),
     asName: source.as_name || source.asName || "",
+    asNumber: String(source.as_number ?? source.asNumber ?? "").replace(/^AS/i, "").trim(),
     origin: resolveOrigin(item.origin || firstDecision.origin || "", scenario),
     scope: item.scope || firstDecision.scope || source.scope || "Ip",
     duration: item.duration || firstDecision.duration || "",
