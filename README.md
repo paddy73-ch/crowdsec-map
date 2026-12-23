@@ -92,7 +92,7 @@ The maintainer's setup on `.101` uses separate host ports:
 
 | Environment | Source | URL |
 | --- | --- | --- |
-| Production | image `ghcr.io/paddy73-ch/crowdsec-map:latest` (built from `main`) | `http://192.168.xxx.xxx:8088` |
+| Production | image `ghcr.io/paddy73-ch/crowdsec-map:latest` (newest release) | `http://192.168.xxx.xxx:8088` |
 | Demo | `docker-compose.demo.yml` | `http://192.168.xxx.xxx:8090` |
 
 The demo container runs as the unprivileged `node` user (uid 1000), so `demo-snapshot.json` must be readable by it (`chmod 644`). A root-owned file with mode `0600` fails with `EACCES: permission denied`.
@@ -318,10 +318,11 @@ An optional published image setup is available:
 docker compose -f docker-compose.image.yml up -d
 ```
 
-GitHub Actions builds the image on every push to `main` and on releases:
+GitHub Actions builds the image on every push to `main` and on releases. `latest` moves only with a release; the tag `main` is the newest build of `main`, which may include changes that are merged but not yet released:
 
 ```text
-ghcr.io/paddy73-ch/crowdsec-map:latest   # newest build of main
+ghcr.io/paddy73-ch/crowdsec-map:latest   # newest release
+ghcr.io/paddy73-ch/crowdsec-map:main     # newest build of main (unreleased changes included)
 ghcr.io/paddy73-ch/crowdsec-map:0.4.0    # a specific release
 ghcr.io/paddy73-ch/crowdsec-map:0.4      # newest patch of a minor version
 ghcr.io/paddy73-ch/crowdsec-map:sha-<id> # exact commit
