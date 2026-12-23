@@ -108,12 +108,43 @@ Verwende eine `https://`-Adresse, sobald die Map von ausserhalb deines LANs erre
 
 Claude am Handy und auf claude.ai fügt MCP-Server als eigenen Connector hinzu und meldet sich per OAuth an, ohne eingefügtes Token. Das klappt ohne weitere Einstellung, sobald MCP an und ein Login gesetzt ist:
 
-1. Die Map muss aus dem Internet per `https://` erreichbar sein (Reverse Proxy; die Claude-Cloud verbindet sich, nicht dein Handy). Setze `APP_URL` auf diese öffentliche Adresse (z. B. `APP_URL=https://map.example.com`, oder trage sie im Feld App-Adresse unter Einstellungen > KI-Zugriff ein). Steht in `APP_URL` noch eine LAN-Adresse (für Links in Meldungen), nennen die Anmeldedaten diese Adresse, und Claude kann sich nicht verbinden. Hat der Proxy eine IP- oder Länder-Freigabe, lass die Claude-Cloud durch: Die ausgehenden Adressen von Anthropic stehen in deren Dokumentation (`160.79.104.0/21`, Stand heute). Besser nur für `/mcp`, `/oauth/*` und `/.well-known/*`, falls dein Proxy das pro Pfad kann.
+1. Die Map muss aus dem Internet per `https://` erreichbar sein (Reverse Proxy; die Claude-Cloud verbindet sich, nicht dein Handy). Setze `APP_URL` auf diese öffentliche Adresse (z. B. `APP_URL=https://map.example.com`, oder trage sie im Feld App-Adresse unter Einstellungen > KI-Zugriff ein). Steht in `APP_URL` noch eine LAN-Adresse (für Links in Meldungen), nennen die Anmeldedaten diese Adresse, und Claude kann sich nicht verbinden. Hat der Proxy eine IP- oder Länder-Freigabe, lass die Claude-Cloud durch: Die ausgehenden Adressen von Anthropic stehen in deren Dokumentation (`160.79.104.0/21`, Stand heute). Besser nur für die Connector-Pfade: mit dem Nginx Proxy Manager siehe [Claude nur an den MCP-Endpunkt lassen](#nginx-proxy-manager-claude-nur-an-den-mcp-endpunkt-lassen).
 2. In Claude: Einstellungen > Connectors > Eigenen Connector hinzufügen, URL `https://map.example.com/mcp`. Unter den erweiterten Einstellungen als Anmeldemethode «OAuth» und als OAuth-Client «Automatische Registrierung (DCR)» wählen. Client-ID-Metadaten-Dokumente (CIMD) und eine eigene Client-ID werden nicht unterstützt, und es braucht weder Client-ID noch Secret.
 3. Claude öffnet die Zustimmungsseite der Map in deinem Browser. Lässt dein Proxy nur LAN oder VPN zur Map, mache diesen Schritt von dort. Einloggen (Passwort oder ein Passkey, den du in der App schon benutzt hast), «Read only» oder «Read + actions» wählen (Letzteres nur, wenn Aktionen eingeschaltet sind) und «Allow» drücken.
 4. Die verbundene App erscheint unter Einstellungen > KI-Zugriff mit dem Hinweis «connected app» und lässt sich dort sofort widerrufen.
 
 Die Bearer-Tokens von oben funktionieren weiterhin neben OAuth. Technisches: OAuth 2.1 mit PKCE (S256 Pflicht), dynamische Client-Registrierung für öffentliche Clients, Access-Tokens gelten eine Stunde, Refresh-Tokens 30 Tage und werden bei jeder Nutzung ersetzt (ein wiederverwendetes beendet die Freigabe). Erlaubt sind nur die Rücksprung-Adressen von Claude (`https://claude.ai/api/mcp/auth_callback`, `https://claude.com/api/mcp/auth_callback`) und Loopback-Adressen (`http://127.0.0.1`, `http://localhost`); weitere, kommagetrennt, mit `MCP_OAUTH_REDIRECTS`. `MCP_OAUTH=false` schaltet OAuth ab. Ohne Login ist OAuth aus. Mit `AUTH_SCOPE=actions` ist das Lesen des Dashboards ohne Login offen, eine Proxy-Freigabe für die Claude-Cloud lässt also auch andere Claude-Nutzer die Dashboard-Seiten lesen; mit `AUTH_SCOPE=all` vermeidest du das. Ein Token bekommen andere ohne dein Login trotzdem nicht. Hast du bisher ein Token in `claude_desktop_config.json` benutzt, entferne den Eintrag, sobald der Connector läuft, und widerrufe das Token.
+
+## Nginx Proxy Manager: Claude nur an den MCP-Endpunkt lassen
+
+Die Claude-Cloud braucht nur wenige Pfade. Lässt du ihre Adressen für den ganzen Host durch, kann sie auch das Dashboard laden. Mit dem Nginx Proxy Manager (NPM) öffnest du nur diese Pfade:
+
+1. Bearbeite den Proxy Host der Map. Wähle bei **Access List** eine Liste, die nur deine eigenen Netze erlaubt (z. B. «LAN only»: Heimnetz und eigene öffentliche IP; das Dashboard bleibt damit für alle anderen zu, auch für Claude).
+2. Öffne den Tab **Advanced** und füge dies unter «Custom Nginx Configuration» ein. Ersetze `192.168.1.0/24` und `203.0.113.7` durch dein Heimnetz und deine öffentliche IP:
+
+```nginx
+location ~ ^/(mcp|oauth/register|oauth/token|\.well-known/oauth-protected-resource(/mcp)?|\.well-known/oauth-authorization-server(/mcp)?|\.well-known/openid-configuration)$ {
+    allow 192.168.1.0/24;   # dein Heimnetz
+    allow 203.0.113.7;      # deine öffentliche IP
+    allow 160.79.104.0/21;  # Claude
+    allow 153.61.208.0/20;  # Claude
+    deny all;
+    include conf.d/include/proxy.conf;
+}
+```
+
+3. Speichern. In Claude den Connector wie oben beschrieben hinzufügen oder neu verbinden.
+
+So funktioniert es: Eine Regex-Location hat Vorrang vor der normalen `/`-Location des Hosts. Diese Pfade folgen deshalb der `allow`/`deny`-Liste im Block, alles andere der Access List. Die Pfade sind die, welche die Map für den Connector ausliefert: `/mcp` (die Werkzeuge), `/oauth/register` und `/oauth/token` (Anmelde-Ablauf der Claude-Cloud) und die Metadaten unter `/.well-known/...`. `/oauth/authorize` (die Zustimmungsseite, auf der du dich anmeldest) steht **absichtlich nicht** drin: Du öffnest sie im eigenen Browser, deshalb bleibt sie auf dein Netz oder VPN beschränkt. Ergebnis: MCP-Fragen funktionieren von überall, Dashboard und API antworten Claude mit `403`, und der Connector lässt sich nur von zu Hause oder per VPN verbinden oder neu verbinden.
+
+Hinweise:
+
+- Prüfe die Adressbereiche ab und zu gegen die [IP-Adressen-Liste von Anthropic](https://platform.claude.com/docs/en/api/ip-addresses) (Abschnitt «Outbound», gilt für Connectors inkl. MCP); sie können sich ändern. Stand heute: `160.79.104.0/21` und `153.61.208.0/20`.
+- Diese Adressen teilen sich alle Claude-Nutzer. Sie identifizieren dich nicht. Der eigentliche Schutz bleibt das MCP-Token oder die OAuth-Anmeldung. Mit dieser Freigabe erreichen andere Claude-Nutzer nur die Anmelde- und Metadaten-Pfade und den MCP-Endpunkt, der ohne Token `401` antwortet.
+- Seit v1.25.4 brauchen Logs, Diagnose und Export ein Login, auch mit `AUTH_SCOPE=actions`; der Rest der Map bleibt dort lesbar. Darum lohnt es sich, die übrigen Pfade für Claude zu sperren.
+- Die Zeile `include conf.d/include/proxy.conf;` setzt die Header und macht das `proxy_pass` zum eingetragenen Host; NPM definiert die nötigen Variablen für den ganzen Host, darum geht das auch in einer eigenen Location. Zusätzliche WebSocket-Einstellungen braucht der Block nicht.
+- Steht NPM selbst hinter einem weiteren Proxy oder Load Balancer, sieht `allow` dessen Adresse statt der des Clients. Das zuerst beheben (echte IP aus dem Header), sonst greift die Liste nicht.
+- **Von uns noch nicht getestet** mit der Claude-App. Adressbereiche und NPM-Variablen wurden gegen die Dokumentation geprüft, die Pfade gegen die Routen der Map. Test: aus dem Mobilnetz ohne VPN `https://map.example.com/` öffnen (erwartet `403`), dann Claude über den Connector etwas fragen (erwartet eine Antwort).
 
 ## Was die KI fragen kann
 
