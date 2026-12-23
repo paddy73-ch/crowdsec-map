@@ -4,6 +4,7 @@ import { Metric } from "./Metrics.jsx";
 import { formatRelativeTime } from "../lib/format.js";
 import { updateLabel } from "../lib/updateLabel.js";
 import { t, tp } from "../i18n/index.js";
+import { authedGet } from "../lib/actionFetch.js";
 
 export function HiddenMenuModal({ onClose }) {
   const [summary, setSummary] = useState(null);
@@ -16,10 +17,11 @@ export function HiddenMenuModal({ onClose }) {
   const loadSummary = useCallback(async () => {
     setError("");
     try {
-      const [summaryResponse, lapiResponse, investigationResponse, updateResponse] = await Promise.all([
-        fetch("/api/access-log/summary?days=7"),
+      // The two that need a login go one after the other, so the login is asked for only once.
+      const summaryResponse = await authedGet("/api/access-log/summary?days=7");
+      const investigationResponse = await authedGet("/api/investigation/sources");
+      const [lapiResponse, updateResponse] = await Promise.all([
         fetch("/api/lapi/credentials/status"),
-        fetch("/api/investigation/sources"),
         fetch("/api/system/update-status")
       ]);
       if (!summaryResponse.ok || !lapiResponse.ok || !investigationResponse.ok || !updateResponse.ok) {

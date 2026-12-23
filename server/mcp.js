@@ -242,12 +242,17 @@ export async function handleMessage(message, token, tools = TOOLS, context = {})
   switch (method) {
     case "initialize": {
       const asked = params?.protocolVersion;
+      // Say what this token can really do: the write tools show up only while the switches and the token level allow them.
+      const writable = (await visibleTools(token, tools)).filter((tool) => WRITE_TOOL_DEFS.some((item) => item.name === tool.name)).map((tool) => tool.name);
+      const instructions = writable.length
+        ? `Access to a CrowdSec Map instance: decisions (bans), alerts, IP history, bouncers, allowlists and diagnostics can be read. This token can also change things: ${writable.join(", ")}. These change bans and allowlists on the real CrowdSec; use them only when the user asked for exactly that.`
+        : "Read-only access to a CrowdSec Map instance: decisions (bans), alerts, IP history, bouncers, allowlists and diagnostics. This token cannot change anything.";
       return {
         jsonrpc: "2.0", id, result: {
           protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: "crowdsec-map", version: appVersion },
-          instructions: "Read-only access to a CrowdSec Map instance: decisions (bans), alerts, IP history, bouncers, allowlists and diagnostics. Nothing can be changed through this server."
+          instructions
         }
       };
     }

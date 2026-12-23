@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Crosshair, Download, Globe2, Search, ShieldA
 import { ScenarioLink } from "../components/ScenarioLink.jsx";
 import { Metric } from "../components/Metrics.jsx";
 import { demoHeaders } from "../lib/demoState.js";
-import { actionFetch } from "../lib/actionFetch.js";
+import { actionFetch, authedGet } from "../lib/actionFetch.js";
 import { SortButton } from "../lib/tableSort.jsx";
 import { DECISIONS_FILTER_STORAGE_KEY, DECISIONS_LIMIT_OPTIONS, DECISIONS_LIMIT_STORAGE_KEY } from "../lib/constants.js";
 import { ColumnMenu, useColumnDrag, useTableColumns } from "../lib/tableColumns.jsx";
@@ -217,7 +217,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
         params.set("sort", sort);
         params.set("direction", direction);
       }
-      const response = await fetch(`/api/export/decisions?${params}`, { headers: demoHeaders() });
+      const response = await authedGet(`/api/export/decisions?${params}`, { headers: demoHeaders() });
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `HTTP ${response.status}`);
       saveBlob(await response.blob(), `crowdsec-decisions-${todayStamp()}.json`);
     } catch (failure) {

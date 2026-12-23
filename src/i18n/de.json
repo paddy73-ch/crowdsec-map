@@ -153,6 +153,7 @@
  "Copy command": "Befehl kopieren",
  "Copy container path": "Container-Pfad kopieren",
  "Copy cscli command": "cscli-Befehl kopieren",
+ "Login required. Sign in under Settings > Account, then try again.": "Anmeldung nötig. Melde dich unter Einstellungen > Konto an und versuche es dann erneut.",
  "Copy is not available here. Select the text instead.": "Kopieren ist hier nicht möglich. Markiere den Text stattdessen.",
  "Copy path": "Pfad kopieren",
  "Copy raw output": "Rohausgabe kopieren",

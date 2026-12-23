@@ -24,11 +24,11 @@ Admins können die Rolle jederzeit ändern (gilt sofort), ein neues Passwort set
 
 ## Anmelden
 
-- **Mit `AUTH_SCOPE=actions`** darf weiterhin jeder ohne Anmeldung ansehen. Angemeldet wird mit dem Formular unter `Einstellungen > Einstellungen > Konto`, mit einem Passkey oder mit der Passwortabfrage des Browsers, die beim Drücken eines Änderungsknopfs erscheint. Eine Sitzung aus Formular oder Passkey dauert 12 Stunden und endet mit `Abmelden`.
+- **Mit `AUTH_SCOPE=actions`** darf weiterhin jeder die Karte ohne Anmeldung ansehen (Logzeilen, Diagnose, Honeypot-Sitzungen und Exporte brauchen immer eine Anmeldung). Angemeldet wird mit dem Formular unter `Einstellungen > Einstellungen > Konto`, mit einem Passkey oder mit der Passwortabfrage des Browsers, die beim Drücken eines Änderungsknopfs erscheint. Eine Sitzung aus Formular oder Passkey dauert 12 Stunden und endet mit `Abmelden`.
 - **Mit `AUTH_SCOPE=all`** (Standard) zeigt der Browser seine Passwortabfrage, bevor die Seite lädt. Dort lassen sich beliebige Benutzernamen und Passwörter eingeben, auch die der angelegten Benutzer. Dafür müssen `AUTH_USER` und `AUTH_PASSWORD` gesetzt sein. Aus dieser Abfrage kann sich ein Browser nicht abmelden; für einen anderen Benutzer ein privates Fenster nutzen.
 - **Passkeys** gehören dem Benutzer, der sie hinzugefügt hat (`Einstellungen > Einstellungen > Passkeys`). Sie brauchen HTTPS mit Domainnamen, siehe [README](../README.md#login).
 - **Skripte** nutzen weiterhin `AUTH_TOKEN` (immer Admin). Ein Benutzer funktioniert auch mit HTTP Basic Auth.
-- Zu viele falsche Passwörter von einer Adresse sperren diese Adresse für fünf Minuten. Hinter einem Reverse Proxy `TRUST_PROXY=true` (Standard) lassen, damit die echte Adresse gilt; ohne Proxy auf `false` setzen, sonst umgeht ein gefälschter `X-Forwarded-For`-Header die Sperre (die Sperre pro Benutzername, 40 Fehlversuche, gilt weiterhin).
+- Zu viele falsche Passwörter von einer Adresse sperren diese Adresse für fünf Minuten. Die Sperre gilt auch für das Passwort des eingebauten `AUTH_USER`: Eine gesperrte Adresse wird auch mit dem richtigen Passwort abgewiesen, bis die fünf Minuten vorbei sind. Hinter einem Reverse Proxy mit privater Adresse `TRUST_PROXY=true` (Standard) lassen: Als echte Adresse gilt die erste von rechts, die nicht dein Proxy ist, ein gefälschter `X-Forwarded-For`-Header hilft also nicht. Hat dein Proxy eine öffentliche Adresse, trage sie in `TRUST_PROXY` ein (zum Beispiel `203.0.113.10`). Ohne Proxy `false` setzen, sonst kann jeder in deinem LAN den Header fälschen. Die Sperre pro Benutzername (40 Fehlversuche) gilt in jedem Fall.
 
 ## Gut zu wissen
 

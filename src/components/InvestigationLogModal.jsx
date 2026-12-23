@@ -3,6 +3,7 @@ import { RefreshCcw, X } from "lucide-react";
 import { buildZoraxyTimestampWarning } from "../lib/investigation.js";
 import { formatBanSinceExact } from "../lib/format.js";
 import { t } from "../i18n/index.js";
+import { authedGet } from "../lib/actionFetch.js";
 
 export function InvestigationLogModal({ ip, days, source, sources, activeBans, onSelectSource, onClose }) {
   const [lines, setLines] = useState([]);
@@ -29,7 +30,7 @@ export function InvestigationLogModal({ ip, days, source, sources, activeBans, o
         sort,
         search: appliedSearch
       });
-      const response = await fetch(`/api/investigation/ip/${encodeURIComponent(ip)}/log-lines?${params}`);
+      const response = await authedGet(`/api/investigation/ip/${encodeURIComponent(ip)}/log-lines?${params}`);
       const payload = await response.json();
       if (!response.ok) {
         throw new Error(payload.error || `HTTP ${response.status}`);

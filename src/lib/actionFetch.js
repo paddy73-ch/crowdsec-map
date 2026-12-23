@@ -1,5 +1,6 @@
 import { recordDemoAction } from "./demoState.js";
 import { loadAuthStatus } from "./authStatus.js";
+import { t } from "../i18n/index.js";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 
 const ACTION_HEADERS = { "Content-Type": "application/json", "X-CrowdSec-Map-Action": "1" };
@@ -25,8 +26,8 @@ export async function passkeyLogin() {
 // POST for write actions. If the server wants a login and passkeys exist, the
 // passkey is tried first; if that fails or is cancelled, the browser's
 // password prompt is shown instead.
-export async function actionFetch(url, { method = "POST", body } = {}) {
-  const send = (extraHeaders) => postJson(url, body, extraHeaders, method);
+export async function actionFetch(url, { method = "POST", body, headers = {} } = {}) {
+  const send = (extraHeaders) => postJson(url, body, { ...headers, ...extraHeaders }, method);
   let response = await send();
   if (response.ok && url.startsWith("/api/actions/")) {
     // Demo mode: the server only simulated the action, so this browser keeps the change.
@@ -39,6 +40,15 @@ export async function actionFetch(url, { method = "POST", body } = {}) {
   response = (await passkeyLogin()) ? await send() : await send({ "X-Auth-Prompt": "1" });
   // The login may have changed who is signed in (and so what the app offers).
   if (response.status !== 401) window.dispatchEvent(new Event("csm-auth-changed"));
+  return response;
+}
+
+// GET for reads that always need a login (log lines, diagnostics, exports): asks for the login the
+// same way as actionFetch (passkey, then the browser's password prompt) and throws a readable
+// error when there is still no login, e.g. with only the login form set up.
+export async function authedGet(url, { headers } = {}) {
+  const response = await actionFetch(url, { method: "GET", headers });
+  if (response.status === 401) throw new Error(t("Login required. Sign in under Settings > Account, then try again."));
   return response;
 }
 

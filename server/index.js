@@ -66,7 +66,7 @@ const attacksCache = new Map();
 
 app.get("/api/health", async (request, response) => {
   // Without a valid login only the liveness answer is given.
-  if (isAuthEnabled() && !isOpenRequest(request.method) && !request.user) {
+  if (isAuthEnabled() && !isOpenRequest(request.method, undefined, request.path) && !request.user) {
     response.json({ ok: true });
     return;
   }

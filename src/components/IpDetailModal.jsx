@@ -6,6 +6,7 @@ import { clampLineLimit } from "../lib/investigation.js";
 import { buildActiveBanTitle, formatBanRemaining, formatBanSince, formatRelativeTime } from "../lib/format.js";
 import { IpLookupBlock } from "./IpLookup.jsx";
 import { t } from "../i18n/index.js";
+import { authedGet } from "../lib/actionFetch.js";
 
 export function IpDetailModal({ ip, days, onClose }) {
   const [detail, setDetail] = useState(null);
@@ -175,7 +176,7 @@ function InvestigationBlock({ ip, days }) {
         days: String(days),
         maxLines: String(clampLineLimit(lineLimit))
       });
-      const response = await fetch(`/api/investigation/ip/${encodeURIComponent(ip)}?${params}`);
+      const response = await authedGet(`/api/investigation/ip/${encodeURIComponent(ip)}?${params}`);
       const payload = await response.json();
       if (!response.ok) {
         throw new Error(payload.error || `HTTP ${response.status}`);
