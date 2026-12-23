@@ -196,6 +196,7 @@ Everything else cannot be changed through MCP: login, passwords, tokens, webhook
 - Tokens can be revoked at any time in Settings > AI access. Revoked tokens stop working at once.
 - Creating or revoking tokens and switching MCP or any action on needs the login. Switching them off does not.
 - Every tool call is written to the audit log (`data/mcp-audit.jsonl`, the last 500 calls are kept) and shown in Settings > AI access: time, token name, tool and arguments.
+- The instructions the server sends to the AI say what the token can really do: "read-only" while no action is available to it, otherwise the names of the actions it may use.
 - The endpoint `POST /mcp` accepts only its own tokens. The app login (`AUTH_SCOPE`) does not apply to it, and the app tokens do not work there.
 - OAuth consent always needs the login of an admin, even with `AUTH_SCOPE=actions`. Approved apps get a token with the level you chose; "Read + actions" is offered only while actions are switched on.
 - Answers contain IP addresses and attack data from your network. Whatever the AI service does with them is governed by that service's terms.

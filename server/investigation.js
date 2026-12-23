@@ -1,5 +1,6 @@
 import net from "node:net";
 import { isInternalIp } from "./internalIp.js";
+import { maskSecrets } from "./logMask.js";
 import { createReadStream } from "node:fs";
 import { access, mkdir, readdir, stat } from "node:fs/promises";
 import { execFile } from "node:child_process";
@@ -343,13 +344,15 @@ export async function readInvestigationLogLines(ip, options = {}) {
       if (filter === "non-forbidden" && forbidden) {
         continue;
       }
-      if (search && !line.toLowerCase().includes(search)) {
+      // Search in what is shown, so a search cannot be used to guess a masked secret.
+      const shown = maskSecrets(line);
+      if (search && !shown.toLowerCase().includes(search)) {
         continue;
       }
 
       filteredHits += 1;
       entries.push({
-        line: truncateLine(line),
+        line: truncateLine(shown),
         forbidden,
         timestamp: extractTimestamp(line)
       });
@@ -815,7 +818,8 @@ function globBasenameToRegex(value) {
   return new RegExp(`^${value.split("*").map(escapeRegex).join(".*")}$`);
 }
 
-function truncateLine(line) {
+function truncateLine(rawLine) {
+  const line = maskSecrets(rawLine);
   return line.length > MAX_LINE_LENGTH ? `${line.slice(0, MAX_LINE_LENGTH)}...` : line;
 }
 

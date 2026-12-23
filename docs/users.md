@@ -24,11 +24,11 @@ Admins can change a role at any time (it applies at once), set a new password (t
 
 ## Signing in
 
-- **With `AUTH_SCOPE=actions`** everyone can still look without logging in. Sign in with the form under `Settings > Settings > Account`, with a passkey, or with the browser's password prompt that appears when you press a change button. A session from the form or a passkey lasts 12 hours and can be ended with `Sign out`.
+- **With `AUTH_SCOPE=actions`** everyone can still look at the map without logging in (log lines, diagnostics, honeypot sessions and exports always need a login). Sign in with the form under `Settings > Settings > Account`, with a passkey, or with the browser's password prompt that appears when you press a change button. A session from the form or a passkey lasts 12 hours and can be ended with `Sign out`.
 - **With `AUTH_SCOPE=all`** (default) the browser shows its password prompt before the page loads. Type any user name and password there, including those of the users you added, so `AUTH_USER` and `AUTH_PASSWORD` must be set. A browser cannot sign out of that prompt; use a private window to try another user.
 - **Passkeys** belong to the user who added them (`Settings > Settings > Passkeys`). They need HTTPS with a domain name, see the [README](../README.md#login).
 - **Scripts** keep using `AUTH_TOKEN` (always admin). A user can also be used with HTTP Basic Auth.
-- Too many wrong passwords from one address lock that address for five minutes. Keep `TRUST_PROXY=true` (default) behind a reverse proxy, so the real address is used; without a proxy set it to `false`, otherwise a forged `X-Forwarded-For` header sidesteps the lock (the lock per user name, 40 failures, still applies).
+- Too many wrong passwords from one address lock that address for five minutes. The lock also applies to the built-in `AUTH_USER` password: a locked address is refused even with the right password until the five minutes are over. Behind a reverse proxy on a private address keep `TRUST_PROXY=true` (default): the real address is the first one from the right that is not your proxy, so a forged `X-Forwarded-For` header does not help. If your proxy has a public address, list it in `TRUST_PROXY` (for example `203.0.113.10`). Without a proxy set `false`, otherwise anyone on your LAN can forge the header. The lock per user name (40 failures) applies in every case.
 
 ## Good to know
 

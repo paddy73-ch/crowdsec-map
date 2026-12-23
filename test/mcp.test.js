@@ -134,6 +134,23 @@ test("every write function is off by default and has its own switch", async () =
   await assert.rejects(() => setWriteSettings({ tools: { format_disk: true } }), /Unknown tool/);
 });
 
+test("the server instructions say what the token can really do", async () => {
+  const saved = config.actionsEnabled;
+  try {
+    const ask = (token) => handleMessage({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }, token);
+    let token = await writeSetup({ tools: ["ban_ip"], level: "read" });
+    assert.match((await ask(token)).result.instructions, /^Read-only access.*cannot change anything/);
+    token = await writeSetup({ actions: false, tools: ["ban_ip"] });
+    assert.match((await ask(token)).result.instructions, /^Read-only/);
+    token = await writeSetup({ tools: ["ban_ip"] });
+    const text = (await ask(token)).result.instructions;
+    assert.match(text, /can also change things: ban_ip\./);
+    assert.doesNotMatch(text, /Read-only|allowlist_ip/);
+  } finally {
+    config.actionsEnabled = saved;
+  }
+});
+
 test("a write tool needs ACTIONS_ENABLED, the master, its own switch and an actions token", async () => {
   const saved = config.actionsEnabled;
   try {

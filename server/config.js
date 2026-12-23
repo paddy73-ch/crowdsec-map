@@ -3,6 +3,8 @@ function clampHour(value, fallback) {
   return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : fallback;
 }
 
+export const DEFAULT_TRUSTED_PROXIES = "loopback, linklocal, uniquelocal, 100.64.0.0/10";
+
 export const config = {
   port: Number(process.env.PORT || 8088),
   dataSource: process.env.DATA_SOURCE || "auto",
@@ -35,7 +37,7 @@ export const config = {
   oidcViewerGroups: parseList(process.env.OIDC_VIEWER_GROUPS || ""),
   oidcButtonLabel: (process.env.OIDC_BUTTON_LABEL || "").slice(0, 40),
   oidcAllowHttp: parseBoolean(process.env.OIDC_ALLOW_HTTP, false),
-  // MCP server for AI assistants (read-only), see server/mcp.js. Switched on in Settings > AI access (MCP).
+  // MCP server for AI assistants (read tools; write tools only with the switches and token level), see server/mcp.js. Switched on in Settings > AI access (MCP).
   mcpFile: process.env.MCP_FILE || "data/mcp.json",
   // OAuth for the MCP endpoint (Claude app as connector). Extra allowed return addresses, comma separated.
   mcpOauth: parseBoolean(process.env.MCP_OAUTH, true),
@@ -134,7 +136,7 @@ export const config = {
   ctiApiUrl: trimTrailingSlash(process.env.CTI_API_URL || "https://cti.api.crowdsec.net/v2"),
   ctiCacheFile: process.env.CTI_CACHE_FILE || "data/cti-cache.json",
   ctiCacheHours: Number(process.env.CTI_CACHE_HOURS || 72),
-  trustProxy: parseBoolean(process.env.TRUST_PROXY, true),
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   accessLogEnabled: parseBoolean(process.env.ACCESS_LOG_ENABLED, false),
   accessLogFile: process.env.ACCESS_LOG_FILE || "data/access-log.jsonl",
   accessLogRetentionDays: Number(process.env.ACCESS_LOG_RETENTION_DAYS || 30),
@@ -154,6 +156,22 @@ export const config = {
 
 function trimTrailingSlash(value) {
   return value.replace(/\/+$/, "");
+}
+
+// TRUST_PROXY: which hops may tell us the visitor's address (X-Forwarded-For).
+//   true / unset  only proxies on a private, loopback or VPN address (default). Express then takes the
+//                 first address from the right that is not such a proxy, so a header the visitor
+//                 forged does not count.
+//   false         never; the address of the connection is used (no reverse proxy in front).
+//   anything else a list of addresses or networks (CIDR) of the proxies, e.g. "172.18.0.2, 10.0.0.0/8".
+
+export function parseTrustProxy(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return DEFAULT_TRUSTED_PROXIES;
+  const lower = text.toLowerCase();
+  if (["1", "true", "yes", "on"].includes(lower)) return DEFAULT_TRUSTED_PROXIES;
+  if (["false", "no", "off", "0"].includes(lower)) return false;
+  return text;
 }
 
 function parseBoolean(value, fallback) {

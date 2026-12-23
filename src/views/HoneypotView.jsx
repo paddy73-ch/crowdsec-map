@@ -3,6 +3,7 @@ import { Activity, KeyRound, RefreshCcw, TerminalSquare, UserRoundSearch } from 
 import { Metric } from "../components/Metrics.jsx";
 import { formatRelativeTime } from "../lib/format.js";
 import { t } from "../i18n/index.js";
+import { authedGet } from "../lib/actionFetch.js";
 
 const DAYS_OPTIONS = [1, 7, 30, 90];
 
@@ -43,7 +44,7 @@ export function HoneypotView({ refreshSignal, onSelectIp }) {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`/api/honeypot?days=${days}`);
+      const response = await authedGet(`/api/honeypot?days=${days}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setData(payload);

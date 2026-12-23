@@ -12,9 +12,10 @@ import { totpEnabled } from "./totp.js";
 //   - Users with a role (Settings > Users, see server/users.js), by Basic Auth,
 //     by the login form (session cookie) or by passkey
 // AUTH_USER/AUTH_PASSWORD and AUTH_TOKEN always count as admin.
-// AUTH_SCOPE=actions keeps reading open (handy on a trusted LAN) and asks for
-// the login only for requests that change something (every method except
-// GET, HEAD and OPTIONS), e.g. deleting a decision or editing the allowlist.
+// AUTH_SCOPE=actions keeps reading the map open (handy on a trusted LAN) and asks for
+// the login for requests that change something (every method except GET, HEAD and
+// OPTIONS), e.g. deleting a decision or editing the allowlist, and for reads of log
+// lines, diagnostics, the honeypot sessions and exports (isSensitiveRead).
 // This does not replace a reverse proxy with real authentication (Authelia etc.)
 // and should be combined with HTTPS.
 
@@ -175,11 +176,12 @@ export function identify(request, settings = config) {
   }
   const basic = parseBasic(authorization);
   if (!basic) return {};
+  // A locked address or name gets no answer at all, not even for the right password.
+  if (isLocked(`ip:${request.ip || ""}`, `user:${basic.name.toLowerCase()}`)) return {};
   if (settings.authUser && settings.authPassword && isAuthorized(authorization, "", { authUser: settings.authUser, authPassword: settings.authPassword })) {
     // With two-factor on, the browser's password prompt is not enough: the code is asked by the login form.
     return totpEnabled(BUILTIN_ID) ? {} : { user: builtinAdmin(settings, "password") };
   }
-  if (isLocked(`ip:${request.ip || ""}`, `user:${basic.name.toLowerCase()}`)) return {};
   const user = findUserByName(basic.name);
   if (user && totpEnabled(user.id)) return {};
   if (user && cachedPassword(user, basic.password)) return { user: managedUser(user, "password") };
@@ -203,9 +205,23 @@ export function requiredRole(method, requestPath) {
   return "admin";
 }
 
+// Reads that show raw log lines, system details or bulk data. They always need a login when a login
+// is set up, also with AUTH_SCOPE=actions (which only keeps the map and its tables open).
+const SENSITIVE_READS = [
+  /^\/api\/investigation(\/|$)/,
+  /^\/api\/system\/diagnostics$/,
+  /^\/api\/export(\/|$)/,
+  /^\/api\/honeypot$/,
+  /^\/api\/access-log(\/|$)/
+];
+
+export function isSensitiveRead(requestPath) {
+  return SENSITIVE_READS.some((pattern) => pattern.test(requestPath));
+}
+
 // True when this request may be answered without a login.
-export function isOpenRequest(method, settings = config) {
-  return settings.authScope === "actions" && READ_METHODS.has(String(method).toUpperCase());
+export function isOpenRequest(method, settings = config, requestPath = "") {
+  return settings.authScope === "actions" && READ_METHODS.has(String(method).toUpperCase()) && !isSensitiveRead(requestPath);
 }
 
 // Passkey login, the login form and logout must work before there is a login.
@@ -230,7 +246,7 @@ export function authMiddleware(settings = config) {
       if (roleRank(user.role) >= roleRank(needed)) return next();
       return response.status(403).json({ error: `Your role (${user.role}) is not allowed to do this. It needs ${needed}.`, role: user.role, needs: needed });
     }
-    if (needed === "viewer" && isOpenRequest(request.method, settings)) return next();
+    if (needed === "viewer" && isOpenRequest(request.method, settings, request.path)) return next();
 
     // The app asks for a passkey first (action header, no "X-Auth-Prompt") and
     // only shows the browser's password prompt when it sends X-Auth-Prompt: 1.

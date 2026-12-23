@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Copy, Info, RefreshCw, XCircle } from "lucide-react";
 import { t } from "../i18n/index.js";
+import { authedGet } from "../lib/actionFetch.js";
 
 const ICONS = { ok: CheckCircle2, warn: AlertTriangle, fail: XCircle, info: Info };
 
@@ -49,7 +50,7 @@ export function DiagnosticsSettings() {
   async function run() {
     setState((current) => ({ ...current, busy: true, error: "", copied: false }));
     try {
-      const response = await fetch("/api/system/diagnostics");
+      const response = await authedGet("/api/system/diagnostics");
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       setState({ busy: false, result: await response.json(), error: "", copied: false });
     } catch (error) {

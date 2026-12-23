@@ -196,6 +196,7 @@ Alles andere lässt sich über MCP nicht ändern: Login, Passwörter, Tokens, di
 - Tokens lassen sich jederzeit unter Einstellungen > KI-Zugriff widerrufen und sind sofort ungültig.
 - Token erstellen, widerrufen sowie MCP oder eine Aktion einschalten braucht das Login. Ausschalten nicht.
 - Jeder Tool-Aufruf landet im Audit-Log (`data/mcp-audit.jsonl`, die letzten 500 Aufrufe) und wird unter Einstellungen > KI-Zugriff angezeigt: Zeit, Token-Name, Tool und Argumente.
+- Die Hinweise, die der Server an die KI schickt, nennen, was das Token wirklich darf: «nur lesen», solange keine Aktion verfügbar ist, sonst die Namen der erlaubten Aktionen.
 - `POST /mcp` akzeptiert nur eigene MCP-Tokens. Das App-Login (`AUTH_SCOPE`) gilt dort nicht, und die App-Tokens funktionieren dort nicht.
 - Die Zustimmung bei OAuth braucht immer das Login eines Admins, auch mit `AUTH_SCOPE=actions`. Freigegebene Apps bekommen die gewählte Stufe; «Read + actions» wird nur angeboten, solange Aktionen eingeschaltet sind.
 - Die Antworten enthalten IP-Adressen und Angriffsdaten aus deinem Netz. Was der KI-Dienst damit macht, regeln dessen Bedingungen.
