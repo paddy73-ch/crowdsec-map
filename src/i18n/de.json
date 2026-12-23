@@ -927,5 +927,12 @@
  "No provider sent many different IPs with the same scenario in this period.": "In diesem Zeitraum hat kein Anbieter viele verschiedene IPs mit demselben Szenario geschickt.",
  "Provider": "Anbieter",
  "First seen": "Erstmals gesehen",
- "e.g. {examples}": "z. B. {examples}"
+ "e.g. {examples}": "z. B. {examples}",
+ "Action": "Aktion",
+ "Ban wave": "Welle sperren",
+ "{count} IPs banned.": "{count} IPs gesperrt.",
+ "{count} IPs banned, {failed} failed: {error}": "{count} IPs gesperrt, {failed} fehlgeschlagen: {error}",
+ "Nothing to ban: all {total} IPs are already banned or protected.": "Nichts zu sperren: alle {total} IPs sind schon gesperrt oder geschützt.",
+ "Ban {count} IPs of {provider} for {duration}?": "{count} IPs von {provider} für {duration} sperren?",
+ "Skipped: {banned} already banned, {protected} protected.": "Übersprungen: {banned} schon gesperrt, {protected} geschützt."
 }
