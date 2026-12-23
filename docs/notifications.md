@@ -22,7 +22,7 @@ BAN_NOTIFY_NTFY_URL=https://ntfy.sh/my-secret-topic
 BAN_NOTIFY_NTFY_TOKEN=            # only for a protected topic on your own server
 ```
 
-The URL ends with the topic. Pick a topic name that is hard to guess when you use the public ntfy.sh. Bans and outages arrive with higher priority than the daily summary, and a tap opens CrowdSec Map when `APP_URL` is set.
+The URL ends with the topic. Pick a topic name that is hard to guess when you use the public ntfy.sh. Bans and outages arrive with higher priority than the daily summary, and a tap opens CrowdSec Map when `APP_URL` is set. A ban message opens the details of the banned IP (link `APP_URL/#/ban/<ip>`).
 
 ## Apprise
 
