@@ -927,5 +927,15 @@
  "No provider sent many different IPs with the same scenario in this period.": "In diesem Zeitraum hat kein Anbieter viele verschiedene IPs mit demselben Szenario geschickt.",
  "Provider": "Anbieter",
  "First seen": "Erstmals gesehen",
- "e.g. {examples}": "z. B. {examples}"
+ "e.g. {examples}": "z. B. {examples}",
+ "Weekly report": "Wochenbericht",
+ "Weekday of the weekly report": "Wochentag des Wochenberichts",
+ "Attacks, banned IPs, top scenarios, countries and providers of the last 7 days, and providers seen for the first time. Sent at the hour of the daily summary.": "Angriffe, gesperrte IPs, häufigste Szenarien, Länder und Anbieter der letzten 7 Tage sowie neu aufgetauchte Anbieter. Wird zur Stunde der Tageszusammenfassung gesendet.",
+ "Monday": "Montag",
+ "Tuesday": "Dienstag",
+ "Wednesday": "Mittwoch",
+ "Thursday": "Donnerstag",
+ "Friday": "Freitag",
+ "Saturday": "Samstag",
+ "Sunday": "Sonntag"
 }

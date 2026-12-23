@@ -17,6 +17,7 @@ import { runSettingsSync } from "./settingsSync.js";
 import { startAlertSuccessWatcher, successSummary } from "./alertSuccess.js";
 import { readWhyBanned } from "./whyBanned.js";
 import { startDigestScheduler } from "./digest.js";
+import { startWeeklyReportScheduler } from "./weeklyReport.js";
 import { startHistoryRecorder } from "./historyRecorder.js";
 import { notifySettingsRouter } from "./notifySettings.js";
 import { initPasskeys } from "./passkeys.js";
@@ -733,6 +734,7 @@ app.listen(config.port, async () => {
   startBanNotifyWatcher();
   startAlertSuccessWatcher();
   startDigestScheduler();
+  startWeeklyReportScheduler();
   startHistoryRecorder();
   startOutageWatcher();
   startHaMqtt({ readData: () => readAttacksResponse("auto"), version: appVersion });

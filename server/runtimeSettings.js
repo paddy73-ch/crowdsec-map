@@ -24,6 +24,8 @@ export const SETTING_DEFS = {
   banNotifyOutage: { type: "boolean", group: "notifications", description: "Send a message when CrowdSec (LAPI) does not answer or a bouncer stops pulling, and another when it is over (same channels as the ban messages)" },
   banNotifyDigest: { type: "boolean", group: "notifications", description: "Send one summary of the last 24 hours per day (same channels as the ban messages)" },
   banNotifyDigestHour: { type: "number", group: "notifications", min: 0, max: 23, description: "Hour of the daily summary, local time of the container" },
+  banNotifyWeekly: { type: "boolean", group: "notifications", description: "Send one report of the last 7 days per week, from the stored history (same channels as the ban messages)" },
+  banNotifyWeeklyDay: { type: "number", group: "notifications", min: 1, max: 7, description: "Weekday of the weekly report, 1 = Monday to 7 = Sunday, at the hour of the daily summary" },
   bouncerStaleMinutes: { type: "number", group: "features", min: 1, max: 1440, description: "Minutes without contact before a bouncer counts as stale" },
   decisionsGroupable: { type: "boolean", group: "display", description: "Group decisions per IP in the Decisions view" },
   decisionsGroupableOrigins: { type: "list", group: "display", description: "Origins whose decisions are grouped; empty means all" },
