@@ -383,6 +383,68 @@ export async function readGroupIps(options = {}) {
   };
 }
 
+const WAVE_GAP_MS = 6 * 60 * 60 * 1000;
+const WAVE_ROW_LIMIT = 200000;
+
+// Attack waves: many different IPs of one provider (AS number) with the same scenario, close in time.
+// Computed only from the local history database (no CrowdSec request); a pause of more than
+// 6 hours starts a new wave. A wave needs at least `minIps` different addresses.
+export async function readAttackWaves(options = {}) {
+  const days = clampNumber(options.days, 7, 1, MAX_HISTORY_DAYS);
+  const minIps = clampNumber(options.minIps, 5, 3, 100);
+  const now = Number(options.now) || Date.now();
+  const since = now - days * 24 * 60 * 60 * 1000;
+  const database = await getHistoryDatabase();
+  const rows = database.prepare(`
+    SELECT seen_at_ms, ip, as_name, as_number, country, scenario, event_count
+    FROM alerts
+    WHERE seen_at_ms >= ? AND as_number != ''
+    ORDER BY as_number, scenario, seen_at_ms
+    LIMIT ?
+  `).all(since, WAVE_ROW_LIMIT);
+
+  const waves = [];
+  let current = null;
+  const finish = () => {
+    if (current && current.ips.size >= minIps) waves.push(current);
+    current = null;
+  };
+  for (const row of rows) {
+    const key = `${row.as_number}\u0000${row.scenario}`;
+    const time = Number(row.seen_at_ms);
+    if (!current || current.key !== key || time - current.lastMs > WAVE_GAP_MS) {
+      finish();
+      current = { key, asNumber: row.as_number, scenario: row.scenario, firstMs: time, lastMs: time, alerts: 0, ips: new Map(), names: new Map(), countries: new Map() };
+    }
+    const count = Number(row.event_count || 1);
+    current.lastMs = Math.max(current.lastMs, time);
+    current.alerts += count;
+    current.ips.set(row.ip, (current.ips.get(row.ip) || 0) + count);
+    const name = stripAsPrefix(row.as_name);
+    if (name) current.names.set(name, (current.names.get(name) || 0) + count);
+    current.countries.set(row.country || "??", (current.countries.get(row.country || "??") || 0) + count);
+  }
+  finish();
+
+  const items = waves
+    .map((wave) => ({
+      asNumber: wave.asNumber,
+      provider: asLabel(`AS${wave.asNumber}`, wave.names),
+      scenario: wave.scenario,
+      ips: wave.ips.size,
+      alerts: wave.alerts,
+      firstSeen: new Date(wave.firstMs).toISOString(),
+      lastSeen: new Date(wave.lastMs).toISOString(),
+      active: now - wave.lastMs <= WAVE_GAP_MS,
+      topCountry: topCount(wave.countries),
+      examples: [...wave.ips.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([ip]) => ip)
+    }))
+    .sort((a, b) => new Date(b.lastSeen) - new Date(a.lastSeen) || b.ips - a.ips)
+    .slice(0, 50);
+
+  return { generatedAt: new Date(now).toISOString(), days, minIps, items };
+}
+
 function normalizeHistoryEntry(alert, now) {
   const ip = String(alert.ip || "").trim();
   const seenAt = new Date(alert.createdAt || now).toISOString();
