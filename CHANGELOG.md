@@ -5,6 +5,19 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.26.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.25.5...v1.26.0) (2026-12-23)
+
+
+### Features
+
+* allow a whole network temporarily in the Whitelists view ([#293](https://github.com/paddy73-ch/crowdsec-map/issues/293)) ([00ebaf7](https://github.com/paddy73-ch/crowdsec-map/commit/00ebaf7ccc376ab851b8ea4f534b16878ba65b23))
+
+
+### Bug Fixes
+
+* record alert history even when the map is not open ([#291](https://github.com/paddy73-ch/crowdsec-map/issues/291)) ([e12fa0a](https://github.com/paddy73-ch/crowdsec-map/commit/e12fa0a4b299e3159692a801ba5dfc49974b3f2d))
+* unban or allow for 1 hour from the IP window opened by a ban message ([#292](https://github.com/paddy73-ch/crowdsec-map/issues/292)) ([3bc0543](https://github.com/paddy73-ch/crowdsec-map/commit/3bc05433e380d9ce91b65e07f66566c58ecebdb8))
+
 ## [1.25.5](https://github.com/paddy73-ch/crowdsec-map/compare/v1.25.4...v1.25.5) (2026-12-23)
 
 
