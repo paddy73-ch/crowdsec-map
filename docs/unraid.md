@@ -69,7 +69,7 @@ If you run Watchtower anyway, Unraid did not restart the container itself, so it
 - `ACCESS_LOG_FILE`: `/app/data/access-log.jsonl`
 - `ACCESS_LOG_RETENTION_DAYS`: `30`
 - `INVESTIGATION_LOG_PATHS`: optional log paths or globs for the IP Investigation panel.
-- `PROTECTION_LOG_PATHS`: access logs for the Protection view, Zoraxy or Nginx Proxy Manager, several paths allowed (default `/opt/security-stack/zoraxy/config/log/*.log`). For NPM mount its `/data/logs` read-only, e.g. to `/host-logs`, and set `/host-logs/*_access.log`. HTTP 403/429 (NPM also 444) count as blocked.
+- `PROTECTION_LOG_PATHS`: access logs for the Protection view, Zoraxy or Nginx Proxy Manager, several paths allowed (default `/opt/security-stack/zoraxy/config/log/*.log`). For NPM mount its `/data/logs` read-only, e.g. to `/host-logs`, and set `/host-logs/*_access.log`. HTTP 403/429 (NPM also 444) count as blocked. NPMplus (a fork of NPM) writes `access.log` in the same data folder (`nginx/logs`); mount that folder and set `/host-logs/access.log`; its format is read too.
 - `INVESTIGATION_AUTO_DETECT`: automatically read file acquisitions from the configured CrowdSec container, default `true`. Requires `CROWDSEC_CONTAINER` and the Docker socket mount.
 - `INVESTIGATION_MAX_LINES`: default sampled lines per log source, default `50`, UI limit `1-200`.
 - `INVESTIGATION_TIMEOUT_MS`: maximum scan time, default `8000`.
