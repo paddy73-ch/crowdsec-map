@@ -209,6 +209,7 @@ export function requiredRole(method, requestPath) {
 // is set up, also with AUTH_SCOPE=actions (which only keeps the map and its tables open).
 const SENSITIVE_READS = [
   /^\/api\/investigation(\/|$)/,
+  /^\/api\/ip\/[^/]+\/why$/,
   /^\/api\/system\/diagnostics$/,
   /^\/api\/export(\/|$)/,
   /^\/api\/honeypot$/,
