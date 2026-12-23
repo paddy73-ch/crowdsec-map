@@ -99,7 +99,7 @@ Wenn die Decisions-Ansicht ebenfalls LAPI statt `cscli` verwenden soll, zusätzl
 
 ## Diagnose
 
-Wenn nichts erscheint: Einstellungen (Zahnrad) > Diagnostics öffnen und «Run checks» drücken (die Oberfläche ist englisch). Rote Zeilen sagen, was zu beheben ist: LAPI-Adresse oder Login falsch, Docker-Socket nicht eingebunden, Containername falsch, Log-Ordner nicht lesbar oder `/app/data` (der Appdata-Pfad) nicht beschreibbar.
+Wenn nichts erscheint: Einstellungen (Zahnrad) > Diagnostics öffnen, die Prüfungen laufen automatisch (die runden Pfeile oben starten sie neu). Rote Zeilen sagen, was zu beheben ist: LAPI-Adresse oder Login falsch, Docker-Socket nicht eingebunden, Containername falsch, Log-Ordner nicht lesbar oder `/app/data` (der Appdata-Pfad) nicht beschreibbar.
 
 ## Quellmodi
 
