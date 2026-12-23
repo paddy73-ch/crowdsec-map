@@ -1,3 +1,4 @@
+import { normalizeAcquisition } from "./acquisition.js";
 import { config } from "./config.js";
 import { recordHistory } from "./history.js";
 import { seedHoneypotEvents } from "./honeypotLogs.js";
@@ -161,6 +162,17 @@ export function demoBouncerPayload(now = Date.now()) {
   ];
 }
 
+export function demoAcquisition() {
+  return {
+    acquisition: {
+      "file:/var/log/nginx/access.log": { reads: 18423, parsed: 17990, unparsed: 433, pour: 2210 },
+      "file:/var/log/auth.log": { reads: 2307, parsed: 2301, unparsed: 6, pour: 1840 },
+      "docker:authelia": { reads: 412, parsed: 0, unparsed: 412 },
+      "file:/var/log/zoraxy/zr.log": { reads: 0, parsed: 0, unparsed: 0 }
+    }
+  };
+}
+
 // Diagnostics as they could look on a healthy example setup. Marked as demo values.
 export function demoDiagnostics(version = "") {
   const checks = [
@@ -171,6 +183,7 @@ export function demoDiagnostics(version = "") {
     ["docker", "Docker socket and CrowdSec container", "ok", "Example: container crowdsec reachable (simulated in the demo)."],
     ["bouncers", "Bouncers pulling decisions", "warn", "Example: 1 of 3 bouncers has not pulled for a day (old-test-bouncer)."],
     ["honeypot", "Honeypot agent reporting", "ok", "Example: the honeypot agent reported a minute ago."],
+    ["acquisition", "Log sources read by CrowdSec", "info", "Example: 4 log sources, 21,142 lines read since CrowdSec started. 2 without parsed lines: docker:authelia, file:/var/log/zoraxy/zr.log. The counters restart with CrowdSec, so quiet logs are normal; a log that is read but never parsed needs a matching parser.", normalizeAcquisition(demoAcquisition())],
     ["logs", "Log files (Investigation)", "info", "Example: no log files in the demo."],
     ["data", "Data folder writable", "ok", "Example: data folder writable."],
     ["auth", "Login and actions", "info", "Demo: no login. Delete and allowlist actions are only simulated in your browser."],
@@ -178,7 +191,7 @@ export function demoDiagnostics(version = "") {
     ["asn", "ASN lookup (DNS)", "info", "Demo: addresses are examples, no DNS lookup."],
     ["mcp", "AI access (MCP)", "info", "Demo: example tokens and audit log, nothing is connected."],
     ["banNotify", "Ban notifications", "info", "Demo: ban notifications are off."]
-  ].map(([id, label, status, detail]) => ({ id, label, status, detail }));
+  ].map(([id, label, status, detail, sources]) => ({ id, label, status, detail, ...(sources ? { sources } : {}) }));
   const count = (status) => checks.filter((item) => item.status === status).length;
   return { generatedAt: new Date().toISOString(), version, summary: { ok: count("ok"), warn: count("warn"), fail: count("fail"), info: count("info") }, checks };
 }

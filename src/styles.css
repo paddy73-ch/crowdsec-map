@@ -3871,6 +3871,15 @@ p {
 .diagnostic span { min-width: 0; }
 .diagnostic strong { display: block; font-size: 13px; }
 .diagnostic small { display: block; margin-top: 2px; color: #8da39f; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.diagnosticsList > li.wide { column-span: all; }
+.acquisitionTable { margin-top: 6px; overflow-x: auto; }
+.acquisitionTable table { width: 100%; min-width: 440px; border-collapse: collapse; font-size: 12px; }
+.acquisitionTable th { text-align: right; color: #8da39f; font-weight: 600; padding: 3px 6px; white-space: nowrap; }
+.acquisitionTable td { text-align: right; padding: 3px 6px; border-top: 1px solid rgba(151, 181, 176, 0.12); font-variant-numeric: tabular-nums; }
+.acquisitionTable th:first-child, .acquisitionTable td:first-child { text-align: left; }
+.acquisitionTable td:first-child { min-width: 170px; overflow-wrap: anywhere; }
+.acquisitionTable td em { margin-left: 6px; color: #8da39f; font-style: normal; }
+.acquisitionTable td b { white-space: nowrap; margin-left: 6px; color: #ffb85c; font-weight: 600; }
 .diagnostic.ok svg { color: #68ddc6; }
 .diagnostic.warn svg { color: #ffb85c; }
 .diagnostic.fail svg { color: #ff6b6b; }
