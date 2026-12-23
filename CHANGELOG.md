@@ -5,6 +5,17 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.25.4](https://github.com/paddy73-ch/crowdsec-map/compare/v1.25.3...v1.25.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* count a provider once when it has several names, grouped by AS number ([#284](https://github.com/paddy73-ch/crowdsec-map/issues/284)) ([7e5d5a8](https://github.com/paddy73-ch/crowdsec-map/commit/7e5d5a80ea8f5a25a200f5e74c1d982e37a5e1bd))
+* Keep wrong-password lock, logs and exports behind the login ([#282](https://github.com/paddy73-ch/crowdsec-map/issues/282)) ([ff17d94](https://github.com/paddy73-ch/crowdsec-map/commit/ff17d94aa59a5a169b49814cfe606348c15361c3))
+* open the banned IP when tapping the link in a ban message ([#283](https://github.com/paddy73-ch/crowdsec-map/issues/283)) ([c3572e1](https://github.com/paddy73-ch/crowdsec-map/commit/c3572e1109f1f6505205fff3a7ea48bac04268c2))
+* publish the latest image only with a release ([#285](https://github.com/paddy73-ch/crowdsec-map/issues/285)) ([8f8423a](https://github.com/paddy73-ch/crowdsec-map/commit/8f8423ad6ee6da2f28db61e26e1524b9b48e7ef8))
+* stop version and data source overlapping and show the Columns button on phones ([#286](https://github.com/paddy73-ch/crowdsec-map/issues/286)) ([0b24b70](https://github.com/paddy73-ch/crowdsec-map/commit/0b24b70d4148e115124f8a52c664e6f817b47ebc))
+
 ## [1.25.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.25.2...v1.25.3) (2026-12-23)
 
 
