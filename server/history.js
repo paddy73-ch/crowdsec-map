@@ -4,6 +4,7 @@ import path from "node:path";
 import readline from "node:readline";
 import { DatabaseSync } from "node:sqlite";
 import { config } from "./config.js";
+import { alertKind } from "./normalize.js";
 
 const MAX_HISTORY_DAYS = 180;
 let databasePromise = null;
@@ -14,8 +15,8 @@ export async function recordHistory(alerts) {
   const now = new Date();
   const insert = database.prepare(`
     INSERT OR IGNORE INTO alerts
-      (id, seen_at, seen_at_ms, ip, cidr24, as_name, as_number, country, scenario, event_count)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, seen_at, seen_at_ms, ip, cidr24, as_name, as_number, country, scenario, event_count, origin)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   database.exec("BEGIN");
   try {
@@ -119,6 +120,43 @@ export async function readHistorySummary(options = {}) {
     totalEvents,
     matchedEvents,
     items
+  };
+}
+
+// Totals and top lists from the stored history for the last N days. Manual bans
+// and tests are counted on their own and left out of the top lists.
+export async function readHistoryStats(options = {}) {
+  const days = clampNumber(options.days, 7, 1, MAX_HISTORY_DAYS);
+  const now = Date.now();
+  const since = now - days * 24 * 60 * 60 * 1000;
+  const detected = [];
+  const counts = { detected: 0, manual: 0, test: 0 };
+  const ips = new Set();
+  let first = Infinity;
+  let last = 0;
+  await forEachHistoryEntry((entry) => {
+    const kind = alertKind(entry);
+    counts[kind] += 1;
+    const at = new Date(entry.seenAt).getTime();
+    first = Math.min(first, at);
+    last = Math.max(last, at);
+    if (kind === "detected") {
+      detected.push(entry);
+      ips.add(entry.ip);
+    }
+  }, { since });
+  const database = await getHistoryDatabase();
+  const recorded = database.prepare("SELECT MIN(seen_at_ms) AS first FROM alerts").get().first;
+  return {
+    counts,
+    detectedIps: ips.size,
+    detected,
+    from: new Date(since).toISOString(),
+    to: new Date(now).toISOString(),
+    firstAlertAt: Number.isFinite(first) ? new Date(first).toISOString() : null,
+    lastAlertAt: last ? new Date(last).toISOString() : null,
+    recordedSince: recorded ? new Date(Number(recorded)).toISOString() : null,
+    retentionDays: config.historyRetentionDays
   };
 }
 
@@ -345,6 +383,68 @@ export async function readGroupIps(options = {}) {
   };
 }
 
+const WAVE_GAP_MS = 6 * 60 * 60 * 1000;
+const WAVE_ROW_LIMIT = 200000;
+
+// Attack waves: many different IPs of one provider (AS number) with the same scenario, close in time.
+// Computed only from the local history database (no CrowdSec request); a pause of more than
+// 6 hours starts a new wave. A wave needs at least `minIps` different addresses.
+export async function readAttackWaves(options = {}) {
+  const days = clampNumber(options.days, 7, 1, MAX_HISTORY_DAYS);
+  const minIps = clampNumber(options.minIps, 5, 3, 100);
+  const now = Number(options.now) || Date.now();
+  const since = now - days * 24 * 60 * 60 * 1000;
+  const database = await getHistoryDatabase();
+  const rows = database.prepare(`
+    SELECT seen_at_ms, ip, as_name, as_number, country, scenario, event_count
+    FROM alerts
+    WHERE seen_at_ms >= ? AND as_number != ''
+    ORDER BY as_number, scenario, seen_at_ms
+    LIMIT ?
+  `).all(since, WAVE_ROW_LIMIT);
+
+  const waves = [];
+  let current = null;
+  const finish = () => {
+    if (current && current.ips.size >= minIps) waves.push(current);
+    current = null;
+  };
+  for (const row of rows) {
+    const key = `${row.as_number}\u0000${row.scenario}`;
+    const time = Number(row.seen_at_ms);
+    if (!current || current.key !== key || time - current.lastMs > WAVE_GAP_MS) {
+      finish();
+      current = { key, asNumber: row.as_number, scenario: row.scenario, firstMs: time, lastMs: time, alerts: 0, ips: new Map(), names: new Map(), countries: new Map() };
+    }
+    const count = Number(row.event_count || 1);
+    current.lastMs = Math.max(current.lastMs, time);
+    current.alerts += count;
+    current.ips.set(row.ip, (current.ips.get(row.ip) || 0) + count);
+    const name = stripAsPrefix(row.as_name);
+    if (name) current.names.set(name, (current.names.get(name) || 0) + count);
+    current.countries.set(row.country || "??", (current.countries.get(row.country || "??") || 0) + count);
+  }
+  finish();
+
+  const items = waves
+    .map((wave) => ({
+      asNumber: wave.asNumber,
+      provider: asLabel(`AS${wave.asNumber}`, wave.names),
+      scenario: wave.scenario,
+      ips: wave.ips.size,
+      alerts: wave.alerts,
+      firstSeen: new Date(wave.firstMs).toISOString(),
+      lastSeen: new Date(wave.lastMs).toISOString(),
+      active: now - wave.lastMs <= WAVE_GAP_MS,
+      topCountry: topCount(wave.countries),
+      examples: [...wave.ips.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([ip]) => ip)
+    }))
+    .sort((a, b) => new Date(b.lastSeen) - new Date(a.lastSeen) || b.ips - a.ips)
+    .slice(0, 50);
+
+  return { generatedAt: new Date(now).toISOString(), days, minIps, items };
+}
+
 function normalizeHistoryEntry(alert, now) {
   const ip = String(alert.ip || "").trim();
   const seenAt = new Date(alert.createdAt || now).toISOString();
@@ -363,7 +463,8 @@ function normalizeHistoryEntry(alert, now) {
     asNumber: asNumberOf(alert.asName, alert.asNumber),
     country: alert.country || "??",
     scenario: alert.scenario || "unknown",
-    count: Number(alert.count || 1)
+    count: Number(alert.count || 1),
+    origin: String(alert.origin || "")
   };
 }
 
@@ -400,6 +501,9 @@ async function initializeHistoryDatabase() {
   if (!database.prepare("PRAGMA table_info(alerts)").all().some((column) => column.name === "as_number")) {
     database.exec("ALTER TABLE alerts ADD COLUMN as_number TEXT NOT NULL DEFAULT ''");
   }
+  if (!database.prepare("PRAGMA table_info(alerts)").all().some((column) => column.name === "origin")) {
+    database.exec("ALTER TABLE alerts ADD COLUMN origin TEXT NOT NULL DEFAULT ''");
+  }
   await migrateJsonlHistory(database);
   const cutoff = Date.now() - config.historyRetentionDays * 24 * 60 * 60 * 1000;
   database.prepare("DELETE FROM alerts WHERE seen_at_ms < ?").run(cutoff);
@@ -415,8 +519,8 @@ async function migrateJsonlHistory(database) {
   let damaged = 0;
   const insert = database.prepare(`
     INSERT OR IGNORE INTO alerts
-      (id, seen_at, seen_at_ms, ip, cidr24, as_name, as_number, country, scenario, event_count)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, seen_at, seen_at_ms, ip, cidr24, as_name, as_number, country, scenario, event_count, origin)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   database.exec("BEGIN");
   try {
@@ -483,7 +587,8 @@ async function forEachHistoryEntry(callback, options = {}) {
     asNumber: asNumberOf(row.as_name, row.as_number),
     country: row.country,
     scenario: row.scenario,
-    count: Number(row.event_count)
+    count: Number(row.event_count),
+    origin: row.origin || ""
   }));
 }
 
@@ -502,7 +607,8 @@ function entryValues(entry) {
     asNumberOf(entry.asName, entry.asNumber),
     entry.country || "??",
     entry.scenario || "unknown",
-    Number(entry.count || 1)
+    Number(entry.count || 1),
+    String(entry.origin || "")
   ];
 }
 

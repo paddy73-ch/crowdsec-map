@@ -87,3 +87,24 @@ test("get_alerts marks and filters possibly successful alerts", async () => {
     restore();
   }
 });
+
+test("a start page answered for every path is not a hit, a real file still is", () => {
+  const restore = setup();
+  try {
+    const page = (path, size) => ({ ...ok, path, size });
+    // same size for different paths: one catch-all page
+    assert.deepEqual(successfulRequests(alert(1, "http-sensitive-files", [page("/.env", 5120), page("/.git/config", 5120), page("/admin", 5120)])), []);
+    // one path differs in size: only that one is reported
+    assert.deepEqual(successfulRequests(alert(2, "http-sensitive-files", [page("/.env", 5120), page("/.git/config", 5120), page("/wp-config.php", 812)])).map((r) => r.path), ["/wp-config.php"]);
+    // a single 2xx is kept
+    assert.equal(successfulRequests(alert(3, "http-sensitive-files", [page("/.env", 5120)])).length, 1);
+    // no sizes: many different paths, all 2xx, nothing refused
+    const many = ["/a", "/b", "/c", "/d"].map((path) => ({ ...ok, path }));
+    assert.deepEqual(successfulRequests(alert(4, "http-probing", many)), []);
+    // no sizes, but a refused request in the mix: kept
+    assert.equal(successfulRequests(alert(5, "http-probing", [...many, missing])).length, 4);
+    assert.equal(successfulRequests(alert(6, "http-probing", many.slice(0, 3))).length, 3);
+  } finally {
+    restore();
+  }
+});

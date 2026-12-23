@@ -152,7 +152,7 @@ Hinweise:
 | --- | --- |
 | `get_decisions` | Aktive Decisions pro IP gruppiert, mit Suche, Origin-Filter, Sortierung und Seiten |
 | `get_alerts` | Aktuelle Alerts, gefiltert nach IP, Szenario, Land, AS-Name, Origin, Alter sowie angefragtem Host, Pfad oder HTTP-Status. Jeder Alert listet bis zu 10 seiner HTTP-Anfragen (Zeit, Methode, Host, Pfad, Status), so wie CrowdSec sie mit dem Alert schickt; `requestsKnown: false` heisst, CrowdSec hat keine mitgeschickt, etwa bei SSH- oder Honeypot-Alerts; `possiblySucceeded: true` markiert eine mit 2xx beantwortete Anfrage, wo das nicht normal ist (Filter `possiblySucceeded`) |
-| `get_stats` | Summen sowie Top-Länder, -Szenarien, -AS-Namen und -Origins |
+| `get_stats` | Summen sowie Top-Länder, -Szenarien, -AS-Namen und -Origins. Die Antwort nennt ihren Zeitraum (`period.from`/`to`). Ohne `days` gilt sie für die Alerts, die CrowdSec gerade listet; mit `days` (1-180) kommt sie aus dem gespeicherten Verlauf. Manuelle Sperren (`cscli`, Ban-Button, KI-Assistent) und Tests (Szenario oder Origin enthält "test", oder eine Dokumentationsadresse wie 203.0.113.x) werden getrennt in `counts` gezählt und nicht in Summen und Top-Listen mitgerechnet |
 | `get_ip_info` | Alert-Verlauf und aktive Decisions einer IP |
 | `get_history` | Gespeicherter Verlauf nach IP, /24, ASN, Land oder Szenario |
 | `get_bouncers` | Bouncer-Status (braucht `CROWDSEC_CONTAINER`) |

@@ -116,6 +116,9 @@ export const config = {
   // A message when the LAPI does not answer or a bouncer stops pulling (and another when it is over). Same channels as ban messages.
   banNotifyOutage: parseBoolean(process.env.BAN_NOTIFY_OUTAGE, true),
   outageStateFile: process.env.OUTAGE_STATE_FILE || "data/outage-state.json",
+  // Regular ping (GET) to an external service such as healthchecks.io or an Uptime Kuma push monitor, so a total outage of this server is noticed. Off while empty. The URL is a secret.
+  heartbeatUrl: (process.env.HEARTBEAT_URL || "").trim(),
+  heartbeatIntervalSeconds: Number(process.env.HEARTBEAT_INTERVAL_SECONDS) > 0 ? Number(process.env.HEARTBEAT_INTERVAL_SECONDS) : 60,
   // Origins whose new bans trigger a notification (default: crowdsec only).
   banNotifyOrigins: parseList(process.env.BAN_NOTIFY_ORIGINS || "crowdsec"),
   // Alerts and decisions of own honeypot scenarios (name contains one of these, case-insensitive) get the origin "honeypot".
@@ -148,6 +151,7 @@ export const config = {
   protectionLogPaths: parseList(process.env.PROTECTION_LOG_PATHS || "/opt/security-stack/zoraxy/config/log/*.log"),
   protectionDatabaseFile: process.env.PROTECTION_DATABASE_FILE || "data/protection.sqlite",
   protectionRetentionDays: Number(process.env.PROTECTION_RETENTION_DAYS || 7),
+  proxySilentHours: Number(process.env.PROXY_SILENT_HOURS ?? 48),
   investigationAutoDetect: parseBoolean(process.env.INVESTIGATION_AUTO_DETECT, true),
   investigationMaxLines: Number(process.env.INVESTIGATION_MAX_LINES || 50),
   investigationTimeoutMs: Number(process.env.INVESTIGATION_TIMEOUT_MS || 8000),

@@ -11,7 +11,7 @@ CrowdSec Map can send its messages to six channels. You can use several at once:
 | MQTT | `BAN_NOTIFY_MQTT_URL` (+ `_USER`, `_PASSWORD`, `_TOPIC`) | Home Assistant, Node-RED, any broker |
 | Email | `BAN_NOTIFY_SMTP_HOST` + `BAN_NOTIFY_EMAIL_TO` | Plain email through your SMTP server |
 
-Messages are sent when `BAN_NOTIFY_ENABLED=true` and at least one channel is set. The message types are the same for every channel: new bans, possibly successful requests (2xx), the daily summary, outage messages (CrowdSec not reachable, bouncer stopped) and the test message. What is reported (origins, scenarios, summary hour, outage on or off) is set as before with the `BAN_NOTIFY_*` settings and in Settings > Notifications.
+Messages are sent when `BAN_NOTIFY_ENABLED=true` and at least one channel is set. The message types are the same for every channel: new bans, possibly successful requests (2xx; answers of a catch-all start page, i.e. several paths with the same size, are not counted), the daily summary, outage messages (CrowdSec not reachable, bouncer stopped) and the test message. What is reported (origins, scenarios, summary hour, outage on or off) is set as before with the `BAN_NOTIFY_*` settings and in Settings > Notifications.
 
 Channel settings (URLs, tokens, passwords) live only in the env file. They cannot be changed in the app or through AI access (MCP). `BAN_NOTIFY_*_TOKEN` and password values are never shown.
 
@@ -59,6 +59,18 @@ BAN_NOTIFY_EMAIL_TO=me@example.org, other@example.org
 ```
 
 The subject is the title of the message, the body the text with the link to the app. Without `BAN_NOTIFY_EMAIL_FROM` the SMTP user is used as sender.
+
+## Heartbeat: notice when the whole server is down
+
+Outage messages cannot tell you that the server running CrowdSec Map itself is down: nothing is left to send them. For that the app can ping an external service regularly. The service raises the alarm when the pings stop.
+
+1. Create a check at a service that offers a ping URL: [healthchecks.io](https://healthchecks.io), an Uptime Kuma "Push" monitor, Better Stack heartbeats or similar. Set its period to a few minutes (the app pings every 60 seconds).
+2. Set `HEARTBEAT_URL` to the ping URL. The app sends a plain `GET` every `HEARTBEAT_INTERVAL_SECONDS` (default `60`, minimum `10`). A 2xx answer counts as success.
+3. Restart the container. Off while `HEARTBEAT_URL` is empty; never active in demo mode.
+
+The URL works like a password: anyone who has it can fake a ping. Keep it in the env file, not in a public compose file. The app logs only the host name, never the path. A failed ping (monitor not reachable, HTTP error) is logged once when it starts and once when it works again; the app keeps trying.
+
+The ping shows that the process is running, not that CrowdSec works: the LAPI and bouncer messages above cover that. Not tested against a real healthchecks.io or Uptime Kuma, only against a mocked server.
 
 ## Check it works
 

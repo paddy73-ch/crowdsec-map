@@ -913,5 +913,13 @@
  "CrowdSec has no alert for this IP.": "CrowdSec hat keinen Alert zu dieser IP.",
  "CrowdSec sent no request details for this alert.": "CrowdSec hat zu diesem Alert keine Anfragedetails geliefert.",
  "Not an attack? Use \"Lift ban\" or \"Allow for 1 hour\" above.": "Kein Angriff? Oben „Sperre aufheben“ oder „1 Stunde erlauben“ nutzen.",
- "Not an attack? Use \"Allow for 1 hour\" above.": "Kein Angriff? Oben „1 Stunde erlauben“ nutzen."
+ "Not an attack? Use \"Allow for 1 hour\" above.": "Kein Angriff? Oben „1 Stunde erlauben“ nutzen.",
+ "Waves": "Wellen",
+ "Refresh waves": "Wellen aktualisieren",
+ "One provider, one scenario, at least {minIps} different IPs, no pause longer than 6 hours. Computed from the recorded history.": "Ein Anbieter, ein Szenario, mindestens {minIps} verschiedene IPs, keine Pause über 6 Stunden. Berechnet aus dem aufgezeichneten Verlauf.",
+ "No attack waves": "Keine Angriffswellen",
+ "No provider sent many different IPs with the same scenario in this period.": "In diesem Zeitraum hat kein Anbieter viele verschiedene IPs mit demselben Szenario geschickt.",
+ "Provider": "Anbieter",
+ "First seen": "Erstmals gesehen",
+ "e.g. {examples}": "z. B. {examples}"
 }
