@@ -60,12 +60,6 @@ function isPublicHttps(address) {
   }
 }
 
-const EXAMPLE_SHORTCUTS = [
-  { name: "weekly-report", title: "Weekly report", text: "Write a weekly report for the last 7 days: number of attacks, bans, the countries, providers and scenarios that stand out and which providers are new this week. Use get_stats and get_history with days=7 and compare with the 7 days before. Keep it short." },
-  { name: "ban-wave", title: "Ban the current attack wave", text: "Call get_waves and pick the active wave with the most addresses. Tell me provider, scenario and number of addresses, then preview with ban_wave (dryRun true) for 24h and show me how many would be banned and which addresses are protected. Only after I answer yes, call ban_wave again with dryRun false. Never ban without my yes." },
-  { name: "check-ip", title: "Check an IP", text: "I will give you an IP address. Look it up with get_ip_info, say why it is banned or not, how dangerous it looks and what you would do. Change nothing." }
-];
-
 // Settings > AI access (MCP): switch the read-only MCP server on, create and revoke tokens, see what an AI did.
 export function McpSettings() {
   const [status, setStatus] = useState(null);
@@ -308,7 +302,7 @@ export function McpSettings() {
             ))}
             <div className="notifyActions">
               <button type="button" className="secondaryButton" disabled={locked || busy || shortcuts.length >= (status.maxShortcuts || 20)} onClick={() => setShortcutDraft([...shortcuts, { name: "", title: "", text: "" }])}>{t("Add shortcut")}</button>
-              {shortcuts.length === 0 && <button type="button" className="secondaryButton" disabled={locked || busy} onClick={() => setShortcutDraft(EXAMPLE_SHORTCUTS)}>{t("Add examples")}</button>}
+              <button type="button" className="secondaryButton" disabled={locked || busy} onClick={() => setShortcutDraft(status.defaultShortcuts || [])}>{t("Restore default shortcuts")}</button>
               <button type="button" disabled={locked || busy || shortcutDraft === null || status.loginMissing} onClick={saveShortcuts}>{t("Save")}</button>
               {shortcutDraft !== null && <button type="button" className="secondaryButton" disabled={busy} onClick={() => setShortcutDraft(null)}>{t("Discard changes")}</button>}
             </div>

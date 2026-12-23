@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { authMiddleware } from "../server/auth.js";
 import { config } from "../server/config.js";
 import { TOOLS, handleMessage, readAlerts } from "../server/mcp.js";
-import { WRITE_TOOLS, createToken, getShortcuts, getWriteSettings, setShortcuts, isMcpEnabled, listTokens, readAudit, recordAudit, resetMcpState, revokeToken, setMcpEnabled, setWriteSettings, verifyToken } from "../server/mcpStore.js";
+import { WRITE_TOOLS, DEFAULT_SHORTCUTS, createToken, getShortcuts, getWriteSettings, setShortcuts, isMcpEnabled, listTokens, readAudit, recordAudit, resetMcpState, revokeToken, setMcpEnabled, setWriteSettings, verifyToken } from "../server/mcpStore.js";
 import { WRITE_TOOL_DEFS, assertBanAllowed, resetWriteLimits, writeBlockReason } from "../server/mcpWrite.js";
 
 async function freshStore() {
@@ -235,7 +235,8 @@ test("write tokens can be created with the actions level only", async () => {
 
 test("shortcuts: saved, validated, offered as prompts and readable with get_shortcut", async () => {
   await freshStore();
-  assert.deepEqual((await handleMessage({ jsonrpc: "2.0", id: 1, method: "prompts/list" }, null)).result.prompts, []);
+  // Ready to use from the start: the defaults, until something is saved.
+  assert.deepEqual((await handleMessage({ jsonrpc: "2.0", id: 1, method: "prompts/list" }, null)).result.prompts.map((item) => item.name), DEFAULT_SHORTCUTS.map((item) => item.name));
   await setShortcuts([{ name: "Weekly-Report", title: "Weekly report", text: "Summarise the week." }]);
   assert.equal((await getShortcuts())[0].name, "weekly-report");
   const init = await handleMessage({ jsonrpc: "2.0", id: 2, method: "initialize", params: {} }, null);
@@ -267,4 +268,11 @@ test("ban_wave is off by default, previews unless dryRun is false, and get_waves
   } finally {
     config.actionsEnabled = saved;
   }
+});
+
+test("shortcuts: saving an empty list removes the defaults for good", async () => {
+  await freshStore();
+  await setShortcuts([]);
+  resetMcpState();
+  assert.deepEqual(await getShortcuts(), []);
 });

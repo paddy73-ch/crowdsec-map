@@ -166,7 +166,7 @@ Notes:
 
 ## Shortcuts
 
-Shortcuts are your own saved instructions for the AI, for example "weekly report: attacks, bans and new providers of the last 7 days". You define them yourself in Settings > AI access > Shortcuts: a name (letters, digits, `-`, `_`), an optional title and the instruction text (up to 4000 characters, at most 20 shortcuts). Saving needs the login. "Add examples" fills in a weekly report, banning the current attack wave (with preview and a question first) and an IP check to start from. They are part of the backup.
+Shortcuts are your own saved instructions for the AI, for example "weekly report: attacks, bans and new providers of the last 7 days". You define them yourself in Settings > AI access > Shortcuts: a name (letters, digits, `-`, `_`), an optional title and the instruction text (up to 4000 characters, at most 20 shortcuts). Saving needs the login. Three shortcuts are there from the start and ready to use: `weekly-report`, `ban-wave` (ban the current attack wave, with preview and a question first) and `check-ip`. Change or delete them and add your own; "Restore default shortcuts" resets the list (it is saved only with "Save"). They are part of the backup.
 
 How you start one depends on the client:
 

@@ -166,7 +166,7 @@ Hinweise:
 
 ## Kurzbefehle
 
-Kurzbefehle sind deine eigenen gespeicherten Anweisungen an die KI, zum Beispiel «Wochenbericht: Angriffe, Sperren und neue Anbieter der letzten 7 Tage». Du definierst sie selbst unter Einstellungen > AI access > Shortcuts: ein Name (Buchstaben, Ziffern, `-`, `_`), ein optionaler Titel und der Anweisungstext (bis 4000 Zeichen, höchstens 20 Kurzbefehle). Speichern braucht den Login. «Beispiele hinzufügen» füllt einen Wochenbericht, die Sperre der aktuellen Angriffswelle (mit Vorschau und Rückfrage) und eine IP-Prüfung als Vorlage ein. Sie gehören zum Backup.
+Kurzbefehle sind deine eigenen gespeicherten Anweisungen an die KI, zum Beispiel «Wochenbericht: Angriffe, Sperren und neue Anbieter der letzten 7 Tage». Du definierst sie selbst unter Einstellungen > AI access > Shortcuts: ein Name (Buchstaben, Ziffern, `-`, `_`), ein optionaler Titel und der Anweisungstext (bis 4000 Zeichen, höchstens 20 Kurzbefehle). Speichern braucht den Login. Von Anfang an sind drei Kurzbefehle drin und sofort nutzbar: `weekly-report` (Wochenbericht), `ban-wave` (aktuelle Angriffswelle sperren, mit Vorschau und Rückfrage) und `check-ip` (IP prüfen). Du kannst sie ändern, löschen und eigene hinzufügen; «Standard-Kurzbefehle wiederherstellen» setzt die Liste zurück (gespeichert wird erst mit «Speichern»). Sie gehören zum Backup.
 
 Wie du einen startest, hängt vom Client ab:
 
