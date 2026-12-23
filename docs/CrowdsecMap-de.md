@@ -36,7 +36,7 @@ Du musst sie nie tippen, sie zeigen aber, was Claude sehen kann.
 | --- | --- |
 | `get_decisions` | `search`, `origin`, `sort`, `limit` (max. 200), `offset` |
 | `get_alerts` | `ip`, `scenario`, `country` (Code, zum Beispiel `CH`), `asn`, `origin`, `hours` (max. 4320), `limit` |
-| `get_stats` | keine: Summen und Top-Listen |
+| `get_stats` | `days` (optional, 1-180): Summen und Top-Listen; manuelle Sperren und Tests getrennt gezählt |
 | `get_ip_info` | `ip`, `days` |
 | `get_history` | `days`, `groupBy`: `ip`, `cidr24`, `asn`, `country` oder `scenario` |
 | `get_bouncers`, `get_allowlists`, `run_diagnostics`, `get_config` | keine |

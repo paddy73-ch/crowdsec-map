@@ -61,3 +61,9 @@ test("normalized alerts carry the requests and get_alerts filters by host, path 
   assert.equal((await readAlerts({ host: "map.example" }, loader)).matched, 1);
   await assert.rejects(() => readAlerts({ status: "abc" }, loader), /status must be/);
 });
+
+test("the answer size is kept when the parser provides it", () => {
+  const [request] = extractAlertRequests({ events: [event("/.env", 200, { body_bytes_sent: "5120" })] });
+  assert.equal(request.size, 5120);
+  assert.equal("size" in extractAlertRequests({ events: [event("/.env", 200)] })[0], false);
+});

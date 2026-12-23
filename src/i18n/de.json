@@ -909,5 +909,13 @@
  "Warning: {name} is one of your own devices. You may lock yourself out.": "Achtung: {name} ist eines deiner eigenen Geräte. Du sperrst dich eventuell selbst aus.",
  "Your own addresses, one IP or network each, then a name: 203.0.113.7 Home, 198.51.100.0/24 Phone. They are marked in the tables, and a manual ban of them asks again. Bans by CrowdSec itself are not stopped; for that use an allowlist.": "Deine eigenen Adressen, je eine IP oder ein Netz, dann ein Name: 203.0.113.7 Zuhause, 198.51.100.0/24 Handy. Sie werden in den Tabellen markiert, und vor einem manuellen Ban wird nochmals gefragt. Bans durch CrowdSec selbst werden nicht aufgehalten; dafür gibt es die Allowlist.",
  "Your own device: {name}": "Dein eigenes Gerät: {name}",
- "mine": "meins"
+ "mine": "meins",
+ "Waves": "Wellen",
+ "Refresh waves": "Wellen aktualisieren",
+ "One provider, one scenario, at least {minIps} different IPs, no pause longer than 6 hours. Computed from the recorded history.": "Ein Anbieter, ein Szenario, mindestens {minIps} verschiedene IPs, keine Pause über 6 Stunden. Berechnet aus dem aufgezeichneten Verlauf.",
+ "No attack waves": "Keine Angriffswellen",
+ "No provider sent many different IPs with the same scenario in this period.": "In diesem Zeitraum hat kein Anbieter viele verschiedene IPs mit demselben Szenario geschickt.",
+ "Provider": "Anbieter",
+ "First seen": "Erstmals gesehen",
+ "e.g. {examples}": "z. B. {examples}"
 }

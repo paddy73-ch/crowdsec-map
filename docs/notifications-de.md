@@ -11,7 +11,7 @@ CrowdSec Map schickt seine Meldungen an bis zu sechs Kanäle. Du kannst mehrere 
 | MQTT | `BAN_NOTIFY_MQTT_URL` (+ `_USER`, `_PASSWORD`, `_TOPIC`) | Home Assistant, Node-RED, jeder Broker |
 | E-Mail | `BAN_NOTIFY_SMTP_HOST` + `BAN_NOTIFY_EMAIL_TO` | Einfache Mail über den eigenen SMTP-Server |
 
-Gesendet wird, wenn `BAN_NOTIFY_ENABLED=true` gilt und mindestens ein Kanal gesetzt ist. Die Meldungsarten sind für alle Kanäle gleich: neue Bans, möglicherweise erfolgreiche Anfragen (2xx), die Tageszusammenfassung, Ausfall-Meldungen (CrowdSec nicht erreichbar, Bouncer steht still) und die Testmeldung. Was gemeldet wird (Origins, Szenarien, Uhrzeit der Zusammenfassung, Ausfall-Meldungen an oder aus), stellst du wie bisher mit den `BAN_NOTIFY_*`-Einstellungen und unter Einstellungen > Benachrichtigungen ein.
+Gesendet wird, wenn `BAN_NOTIFY_ENABLED=true` gilt und mindestens ein Kanal gesetzt ist. Die Meldungsarten sind für alle Kanäle gleich: neue Bans, möglicherweise erfolgreiche Anfragen (2xx; Antworten einer Catch-all-Startseite, also mehrere Pfade mit gleicher Grösse, zählen nicht), die Tageszusammenfassung, Ausfall-Meldungen (CrowdSec nicht erreichbar, Bouncer steht still) und die Testmeldung. Was gemeldet wird (Origins, Szenarien, Uhrzeit der Zusammenfassung, Ausfall-Meldungen an oder aus), stellst du wie bisher mit den `BAN_NOTIFY_*`-Einstellungen und unter Einstellungen > Benachrichtigungen ein.
 
 Die Kanal-Einstellungen (URLs, Tokens, Passwörter) stehen nur in der env-Datei. Sie lassen sich weder in der App noch über den KI-Zugang (MCP) ändern.
 
@@ -59,6 +59,18 @@ BAN_NOTIFY_EMAIL_TO=ich@example.org, andere@example.org
 ```
 
 Der Betreff ist der Titel der Meldung, der Text die Meldung mit dem Link zur App. Ohne `BAN_NOTIFY_EMAIL_FROM` dient der SMTP-Benutzer als Absender.
+
+## Heartbeat: merken, wenn der ganze Server ausfällt
+
+Ausfallmeldungen können nicht melden, dass der Server mit CrowdSec Map selbst down ist: Es ist niemand mehr da, der sie sendet. Dafür kann die App regelmäßig einen externen Dienst anpingen. Der Dienst schlägt Alarm, wenn die Pings ausbleiben.
+
+1. Lege bei einem Dienst mit Ping-URL einen Check an: [healthchecks.io](https://healthchecks.io), ein Uptime-Kuma-Monitor vom Typ "Push", Better Stack Heartbeats o. ä. Stelle die Periode auf einige Minuten (die App pingt jede Minute).
+2. Setze `HEARTBEAT_URL` auf die Ping-URL. Die App sendet ein einfaches `GET` alle `HEARTBEAT_INTERVAL_SECONDS` (Standard `60`, mindestens `10`). Eine 2xx-Antwort gilt als Erfolg.
+3. Starte den Container neu. Aus, solange `HEARTBEAT_URL` leer ist; im Demo-Modus nie aktiv.
+
+Die URL ist wie ein Passwort: Wer sie kennt, kann einen Ping vortäuschen. Lege sie in die Env-Datei, nicht in eine öffentliche Compose-Datei. Die App schreibt nur den Hostnamen ins Log, nie den Pfad. Ein fehlgeschlagener Ping (Monitor nicht erreichbar, HTTP-Fehler) wird einmal beim Beginn und einmal beim Wiederfunktionieren geloggt; die App versucht es weiter.
+
+Der Ping zeigt, dass der Prozess läuft, nicht dass CrowdSec funktioniert: Dafür sind die LAPI- und Bouncer-Meldungen oben da. Nicht gegen ein echtes healthchecks.io oder Uptime Kuma getestet, nur gegen einen nachgebauten Server.
 
 ## Prüfen, ob es funktioniert
 

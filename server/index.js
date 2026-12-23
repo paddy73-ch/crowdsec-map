@@ -24,11 +24,12 @@ import { totpEnabled } from "./totp.js";
 import { actionError, allowlistIp, assertActionsAvailable, banIp, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readBouncers, refreshOwnBouncerVersion, runBouncerCleanup } from "./bouncers.js";
 import { startOutageWatcher } from "./outageNotify.js";
+import { startHeartbeat } from "./heartbeat.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
 import { honeypotLogsEnabled, readHoneypotSessions, startHoneypotLogReader } from "./honeypotLogs.js";
-import { isIpAddress, readGroupIps, readHistorySummary, readHistoryTrends, readIpHistory, recordHistory } from "./history.js";
+import { isIpAddress, readAttackWaves, readGroupIps, readHistorySummary, readHistoryTrends, readIpHistory, recordHistory } from "./history.js";
 import { assertOwnDeviceConfirmed, listOwnDevices } from "./ownDevices.js";
 import { readInvestigationLogLines, readInvestigationLogSources, readIpInvestigation, readProtectionIps, readProtectionSummary } from "./investigation.js";
 import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCredentials.js";
@@ -205,6 +206,7 @@ setInterval(() => readCache.sweep(), 5 * 60 * 1000).unref();
 const DECISION_PARAMS = ["search", "origin", "sort", "direction", "offset", "limit"];
 const HISTORY_PARAMS = ["days", "groupBy"];
 const HISTORY_TRENDS_PARAMS = ["days", "bucket"];
+const HISTORY_WAVES_PARAMS = ["days", "minIps"];
 const HISTORY_GROUP_PARAMS = ["days", "groupBy", "label"];
 
 // A change made by an AI assistant through MCP: drop the caches like the buttons do.
@@ -462,6 +464,18 @@ app.get("/api/history/trends", async (request, response) => {
   }
 });
 
+app.get("/api/history/waves", async (request, response) => {
+  try {
+    const value = await cachedGet(cacheKey(request, HISTORY_WAVES_PARAMS), config.attacksCacheSeconds, async () => await readAttackWaves({
+      days: request.query.days,
+      minIps: request.query.minIps
+    }));
+    response.json(value);
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
+  }
+});
+
 app.get("/api/history/group", async (request, response) => {
   try {
     const value = await cachedGet(cacheKey(request, HISTORY_GROUP_PARAMS), config.attacksCacheSeconds, async () => await readGroupIps({
@@ -705,6 +719,7 @@ app.listen(config.port, async () => {
   startDigestScheduler();
   startHistoryRecorder();
   startOutageWatcher();
+  startHeartbeat();
   startGeoDbUpdater();
   startHoneypotLogReader();
   refreshOwnBouncerVersion().catch(() => {});

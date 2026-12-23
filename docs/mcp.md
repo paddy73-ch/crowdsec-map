@@ -152,7 +152,7 @@ Notes:
 | --- | --- |
 | `get_decisions` | Active decisions grouped per IP, with search, origin filter, sorting and paging |
 | `get_alerts` | Recent alerts, filtered by IP, scenario, country, AS name, origin, age and the requested host, path or HTTP status. Each alert lists up to 10 of its HTTP requests (time, method, host, path, status) as CrowdSec sent them with the alert; `requestsKnown: false` means CrowdSec sent none, for example for SSH or honeypot alerts; `possiblySucceeded: true` marks a request answered with 2xx where that is not normal (filter with `possiblySucceeded`) |
-| `get_stats` | Totals and top countries, scenarios, AS names and origins |
+| `get_stats` | Totals and top countries, scenarios, AS names and origins. The answer states its period (`period.from`/`to`). Without `days` it covers the alerts CrowdSec currently lists; with `days` (1-180) it uses the stored history. Manual bans (`cscli`, Ban button, AI assistant) and tests (scenario or origin contains "test", or a documentation address such as 203.0.113.x) are counted separately in `counts` and are not part of the totals and top lists |
 | `get_ip_info` | Alert history and active decisions of one IP |
 | `get_history` | Stored history grouped by IP, /24, ASN, country or scenario |
 | `get_bouncers` | Bouncer status (needs `CROWDSEC_CONTAINER`) |
