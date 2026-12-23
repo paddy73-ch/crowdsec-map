@@ -2,6 +2,8 @@ import { config } from "./config.js";
 import { demoAcquisition } from "./demoData.js";
 import { DOCKER_HINT, SOCKET_SETUP_HINT, isDockerUnavailable, runCscli } from "./actions.js";
 
+// Field names checked against CrowdSec v1.8.2 (cmd/crowdsec-cli/climetrics/statacquis.go):
+// reads, parsed, unparsed, pour, whitelisted; the key is "<datasource type>:<source>".
 // Log sources CrowdSec reads, from `cscli metrics show acquisition -o json`:
 // per source (file, docker container, journald ...) the lines read, parsed,
 // not parsed and poured into scenario buckets. The counters start at zero
@@ -22,13 +24,14 @@ export function normalizeAcquisition(payload) {
       const parsed = num(value.parsed ?? value.lines_parsed);
       const unparsed = num(value.unparsed ?? value.lines_unparsed);
       const poured = num(value.pour ?? value.poured ?? value.lines_poured_to_bucket);
+      const whitelisted = num(value.whitelisted);
       const separator = source.indexOf(":");
       const type = separator > 0 ? source.slice(0, separator) : "";
       const name = separator > 0 ? source.slice(separator + 1) : source;
       let flag = "";
       if (reads === 0) flag = "nothing-read";
-      else if (parsed === 0) flag = "nothing-parsed";
-      return { source, type, name, reads, parsed, unparsed, poured, flag };
+      else if (parsed === 0 && whitelisted === 0) flag = "nothing-parsed";
+      return { source, type, name, reads, parsed, unparsed, poured, whitelisted, flag };
     })
     .sort((a, b) => b.reads - a.reads || a.source.localeCompare(b.source));
 }

@@ -226,10 +226,11 @@ test("normalizeAcquisition reads cscli metrics and flags quiet or unparsed sourc
     acquisition: {
       "file:/var/log/a.log": { reads: 10, parsed: 9, unparsed: 1, pour: 4 },
       "docker:web": { reads: 5, parsed: 0, unparsed: 5 },
-      "file:/var/log/idle.log": { reads: 0 }
+      "file:/var/log/idle.log": { reads: 0 },
+      "file:/var/log/wl.log": { reads: 3, parsed: 0, unparsed: 0, whitelisted: 3 }
     }
   });
-  assert.deepEqual(rows.map((row) => [row.source, row.flag]), [["file:/var/log/a.log", ""], ["docker:web", "nothing-parsed"], ["file:/var/log/idle.log", "nothing-read"]]);
+  assert.deepEqual(rows.map((row) => [row.source, row.flag]), [["file:/var/log/a.log", ""], ["docker:web", "nothing-parsed"], ["file:/var/log/wl.log", ""], ["file:/var/log/idle.log", "nothing-read"]]);
   assert.equal(rows[0].type, "file");
   assert.equal(rows[0].name, "/var/log/a.log");
   assert.equal(rows[0].poured, 4);
