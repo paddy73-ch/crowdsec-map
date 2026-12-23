@@ -14,10 +14,10 @@ const AUDIT_KEEP_LINES = 500;
 // "read": query tools only. "actions": may also use the write tools that are switched on.
 const LEVELS = ["read", "actions"];
 // Every write tool has its own switch; all are off until someone turns them on.
-export const WRITE_TOOLS = ["ban_ip", "delete_decisions", "allowlist_ip", "allowlist_permanent", "allowlist_remove", "set_config"];
+export const WRITE_TOOLS = ["ban_ip", "delete_decisions", "allowlist_ip", "allowlist_permanent", "allowlist_remove", "ban_wave", "set_config"];
 
 // The read tools. Each has its own switch; all are on by default (reading was always on), switching one off hides and refuses it.
-export const READ_TOOLS = ["get_decisions", "get_alerts", "get_stats", "get_ip_info", "get_history", "get_bouncers", "get_allowlists", "run_diagnostics", "get_config", "get_shortcut"];
+export const READ_TOOLS = ["get_decisions", "get_alerts", "get_stats", "get_ip_info", "get_history", "get_bouncers", "get_allowlists", "run_diagnostics", "get_config", "get_shortcut", "get_waves"];
 
 function normalizeRead(value) {
   return { tools: Object.fromEntries(READ_TOOLS.map((name) => [name, value?.tools?.[name] !== false])) };

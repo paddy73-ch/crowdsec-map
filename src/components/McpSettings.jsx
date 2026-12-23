@@ -19,11 +19,13 @@ const READ_LABELS = {
   get_allowlists: [t("Read the allowlists"), t("Allowlists and their entries, with expiry.")],
   run_diagnostics: [t("Run the diagnostics"), t("The Diagnostics checks (no secrets).")],
   get_config: [t("Read the settings"), t("Non-secret settings of this instance and which switches are on.")],
+  get_waves: [t("Read the attack waves"), t("Waves from the history: many addresses of one provider with the same scenario.")],
   get_shortcut: [t("Use the shortcuts"), t("Lets the AI list and read the shortcuts you defined below. Shortcuts add no rights.")]
 };
 
 const WRITE_LABELS = {
   ban_ip: [t("Ban an IP (15 min to 7 days)"), t("Never permanent. Refuses internal addresses, this server's own address, the AI client's address and anything on an allowlist. Needs the Docker socket.")],
+  ban_wave: [t("Ban a whole attack wave (15 min to 7 days)"), t("Bans every address of one wave from the history. Skips internal, own, allowlisted and already banned addresses; at most 300 addresses; the AI previews first. Needs the Docker socket.")],
   delete_decisions: [t("Remove the bans of an IP"), t("Deletes every decision of one address.")],
   allowlist_ip: [t("Allowlist an IP temporarily (15 min, 1 h, 24 h)"), t("Also unbans it. The entry expires by itself. Needs the Docker socket.")],
   allowlist_permanent: [t("Allowlist an IP permanently"), t("Most dangerous: an attacker stays unblocked until someone removes the entry. Needs the Docker socket.")],
@@ -60,6 +62,7 @@ function isPublicHttps(address) {
 
 const EXAMPLE_SHORTCUTS = [
   { name: "weekly-report", title: "Weekly report", text: "Write a weekly report for the last 7 days: number of attacks, bans, the countries, providers and scenarios that stand out and which providers are new this week. Use get_stats and get_history with days=7 and compare with the 7 days before. Keep it short." },
+  { name: "ban-wave", title: "Ban the current attack wave", text: "Call get_waves and pick the active wave with the most addresses. Tell me provider, scenario and number of addresses, then preview with ban_wave (dryRun true) for 24h and show me how many would be banned and which addresses are protected. Only after I answer yes, call ban_wave again with dryRun false. Never ban without my yes." },
   { name: "check-ip", title: "Check an IP", text: "I will give you an IP address. Look it up with get_ip_info, say why it is banned or not, how dangerous it looks and what you would do. Change nothing." }
 ];
 

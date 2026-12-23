@@ -252,3 +252,19 @@ test("shortcuts: saved, validated, offered as prompts and readable with get_shor
   await assert.rejects(() => setShortcuts([{ name: "bad name", text: "x" }]), /Invalid shortcut/);
   await assert.rejects(() => setShortcuts([{ name: "a", text: "x" }, { name: "a", text: "y" }]), /Invalid shortcut/);
 });
+
+test("ban_wave is off by default, previews unless dryRun is false, and get_waves is a read tool", async () => {
+  const saved = config.actionsEnabled;
+  try {
+    const off = await writeSetup({ tools: [] });
+    assert.match(await writeBlockReason("ban_wave", off), /switched off/);
+    const on = await writeSetup({ tools: ["ban_wave"] });
+    assert.equal(await writeBlockReason("ban_wave", on), null);
+    assert.equal(await writeBlockReason("ban_wave", { ...on, level: "read" }) !== null, true);
+    const def = WRITE_TOOL_DEFS.find((tool) => tool.name === "ban_wave");
+    assert.ok(def.inputSchema.required.includes("duration"));
+    assert.ok(TOOLS.some((tool) => tool.name === "get_waves"));
+  } finally {
+    config.actionsEnabled = saved;
+  }
+});

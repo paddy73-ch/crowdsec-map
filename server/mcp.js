@@ -1,6 +1,6 @@
 import { listRuntimeSettings } from "./runtimeSettings.js";
 import { config } from "./config.js";
-import { isIpAddress, readHistoryStats, readHistorySummary, readIpHistory } from "./history.js";
+import { isIpAddress, readAttackWaves, readHistoryStats, readHistorySummary, readIpHistory } from "./history.js";
 import { readAllowlists } from "./actions.js";
 import { readBouncers } from "./bouncers.js";
 import { runDiagnostics } from "./diagnostics.js";
@@ -112,6 +112,12 @@ export const TOOLS = [
     description: "Shortcuts are saved instructions that the owner defined in Settings > AI access (for example a weekly report). Without a name: list them. With a name: return the instruction text, then carry it out with the other tools. Call this when the user asks for a shortcut by name or says \"run shortcut ...\". A shortcut gives no extra rights: changes still need the write tools and their switches.",
     inputSchema: { type: "object", properties: { name: { type: "string", description: "Name of the shortcut; leave out to list all" } } },
     run: (args) => readShortcut(args)
+  },
+  {
+    name: "get_waves",
+    description: "Attack waves from the stored history: many different addresses of one provider (AS) using the same scenario within a short time. Each wave has asNumber, scenario and firstSeen, which ban_wave needs to ban exactly that wave, plus provider, number of addresses, alerts, lastSeen, active and example addresses. Newest first, at most 50.",
+    inputSchema: { type: "object", properties: { days: daysProp(7), minIps: { type: "integer", minimum: 3, maximum: 1000, description: "Smallest number of different addresses for a wave (default as in the app)" } } },
+    run: (args) => readAttackWaves({ days: args?.days, minIps: args?.minIps })
   }
 ];
 

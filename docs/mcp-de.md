@@ -159,13 +159,14 @@ Hinweise:
 | `get_allowlists` | Allowlists und Einträge samt Ablauf (braucht `CROWDSEC_CONTAINER`) |
 | `run_diagnostics` | Die Checks aus der Diagnose (ohne Geheimnisse) |
 | `get_config` | Nicht geheime Einstellungen dieser Instanz |
+| `get_waves` | Angriffswellen aus dem Verlauf (viele Adressen eines Anbieters, gleiches Szenario) mit allem, was `ban_wave` braucht |
 | `get_shortcut` | Listet deine [Kurzbefehle](#kurzbefehle) oder liefert die Anweisung eines Kurzbefehls |
 
 **Jede Lese-Funktion hat einen eigenen Schalter.** Einstellungen > AI access hat eine Gruppe «Allow actions (read only)» mit einem Schalter pro Funktion der Tabelle. Alle sind standardmässig an, wie das Lesen schon immer war. Eine ausgeschaltete Funktion wird der KI nicht mehr angeboten und mit einer Meldung abgelehnt, die den Schalter nennt. Ausschalten braucht keinen Login, wieder Einschalten schon. Diagnostics nennt die ausgeschalteten Lese-Funktionen. Die Gruppe «Allow actions (dangerous)» darunter ist nur für die Funktionen, die etwas ändern.
 
 ## Kurzbefehle
 
-Kurzbefehle sind deine eigenen gespeicherten Anweisungen an die KI, zum Beispiel «Wochenbericht: Angriffe, Sperren und neue Anbieter der letzten 7 Tage». Du definierst sie selbst unter Einstellungen > AI access > Shortcuts: ein Name (Buchstaben, Ziffern, `-`, `_`), ein optionaler Titel und der Anweisungstext (bis 4000 Zeichen, höchstens 20 Kurzbefehle). Speichern braucht den Login. «Beispiele hinzufügen» füllt einen Wochenbericht und eine IP-Prüfung als Vorlage ein. Sie gehören zum Backup.
+Kurzbefehle sind deine eigenen gespeicherten Anweisungen an die KI, zum Beispiel «Wochenbericht: Angriffe, Sperren und neue Anbieter der letzten 7 Tage». Du definierst sie selbst unter Einstellungen > AI access > Shortcuts: ein Name (Buchstaben, Ziffern, `-`, `_`), ein optionaler Titel und der Anweisungstext (bis 4000 Zeichen, höchstens 20 Kurzbefehle). Speichern braucht den Login. «Beispiele hinzufügen» füllt einen Wochenbericht, die Sperre der aktuellen Angriffswelle (mit Vorschau und Rückfrage) und eine IP-Prüfung als Vorlage ein. Sie gehören zum Backup.
 
 Wie du einen startest, hängt vom Client ab:
 
@@ -173,7 +174,7 @@ Wie du einen startest, hängt vom Client ab:
 - **Claude-Web-App:** Prompts von eigenen Connectoren sollen im «+»-Menü unter dem Connector erscheinen, Anthropic dokumentiert das aber nicht verlässlich und sie fehlten zeitweise.
 - **Claude-App auf dem Handy:** Prompts sind dort nicht dokumentiert. Es funktioniert immer, wenn du schreibst «Führe Kurzbefehl weekly-report aus»: Claude ruft dann `get_shortcut` auf und folgt der Anweisung.
 
-Ein Kurzbefehl ist nur Text. Er gibt der KI keine zusätzlichen Rechte: Ein Kurzbefehl «Sperre die Angriffswelle» wirkt nur, wenn die Sperr-Funktion, der Hauptschalter und ein «actions»-Token an sind, und jeder Aufruf landet weiter im Audit-Log. Die Funktion `get_shortcut` hat wie die anderen Lese-Funktionen einen eigenen Schalter.
+Ein Kurzbefehl ist nur Text. Er gibt der KI keine zusätzlichen Rechte: Ein Kurzbefehl «Sperre die Angriffswelle» wirkt nur, wenn die Sperr-Funktion, der Hauptschalter und ein «actions»-Token an sind (für eine Welle der Schalter `ban_wave`), und jeder Aufruf landet weiter im Audit-Log. Die Funktion `get_shortcut` hat wie die anderen Lese-Funktionen einen eigenen Schalter.
 
 ## Aktionen (gefährlich)
 
@@ -182,6 +183,7 @@ Eine KI, die etwas ändern darf, kann dich aussperren oder Angreifer durchlassen
 | Tool | Was es tut | Zusätzlicher Schutz |
 | --- | --- | --- |
 | `ban_ip` | Bannt eine IP für 15m, 1h, 4h, 24h oder 7d | Nie dauerhaft. Verweigert interne Adressen (LAN, Loopback, VPN), die eigene öffentliche Adresse des Servers, die Adresse des KI-Clients selbst und alles, was auf einer Allowlist steht |
+| `ban_wave` | Bannt alle Adressen einer Angriffswelle (aus `get_waves`) für 15m, 1h, 4h, 24h oder 7d | Wie `ban_ip` pro Adresse: interne, eigene und auf einer Allowlist stehende Adressen werden übersprungen, ebenso bereits gesperrte. Höchstens 300 Adressen, grössere Wellen werden abgelehnt. `dryRun` ist standardmässig an und zeigt nur die Vorschau; echt gesperrt wird erst mit `dryRun: false`. Zählt für das Limit als eine Änderung |
 | `delete_decisions` | Entfernt alle Decisions einer IP | |
 | `allowlist_ip` | Setzt eine IP für 15m, 1h oder 24h auf die Allowlist und hebt den Bann auf | Läuft von selbst ab |
 | `allowlist_permanent` | Setzt eine IP ohne Ablauf auf die Allowlist | Eigener Schalter, weil am gefährlichsten |
