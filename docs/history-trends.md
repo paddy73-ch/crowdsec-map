@@ -12,7 +12,7 @@ Shows how the activity develops over the selected window (7, 30 or 90 days):
 
 - **Log events per day or week.** One bar per day or per calendar week (Monday to Sunday, UTC). Empty days stay visible as gaps. Hover a bar for the exact numbers. The choice "Per day / Per week" is remembered in the browser.
 - **Totals.** Log events and distinct IPs in the window, and the change compared with the previous period of the same length.
-- **New countries and new ASNs.** Countries and ASNs whose first recorded sighting falls inside the window, with log events, IPs and when they first appeared. Alerts without a country or AS name are left out.
+- **New countries and new ASNs.** Countries and ASNs whose first recorded sighting falls inside the window, with log events, IPs and when they first appeared. Alerts without a country or AS name are left out. Providers are grouped by AS number, so one provider that CrowdSec reports under two names (for example `GOOGLE-CLOUD-PLATFORM` and `Google LLC`) counts once and an old provider is not reported as new. Entries stored before this change count by name until they age out of the history.
 
 Everything is computed from the local history database (`HISTORY_DATABASE_FILE`). It only knows what CrowdSec Map recorded and still keeps (`HISTORY_RETENTION_DAYS`, default 90). A country or ASN seen before that range counts as new again, and when recording started less than a window ago, "new" means "first seen after the first recorded day". The view says so when this applies.
 

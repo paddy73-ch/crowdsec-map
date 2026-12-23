@@ -14,8 +14,8 @@ export async function recordHistory(alerts) {
   const now = new Date();
   const insert = database.prepare(`
     INSERT OR IGNORE INTO alerts
-      (id, seen_at, seen_at_ms, ip, cidr24, as_name, country, scenario, event_count)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, seen_at, seen_at_ms, ip, cidr24, as_name, as_number, country, scenario, event_count)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   database.exec("BEGIN");
   try {
@@ -56,6 +56,10 @@ export async function readHistorySummary(options = {}) {
     const count = Number(entry.count || 1);
     const day = entry.seenAt.slice(0, 10);
     const group = groups.get(key) || createHistoryGroup(key);
+    if (groupBy === "asn") {
+      const name = stripAsPrefix(entry.asName);
+      if (name) group.names.set(name, (group.names.get(name) || 0) + count);
+    }
 
     group.alerts += count;
     group.events += 1;
@@ -76,7 +80,7 @@ export async function readHistorySummary(options = {}) {
 
   const items = [...groups.values()]
     .map((group) => ({
-      label: group.label,
+      label: groupBy === "asn" ? asLabel(group.label, group.names) : group.label,
       alerts: group.alerts,
       events: group.events,
       daysSeen: group.daysSeen.size,
@@ -193,7 +197,7 @@ export async function readHistoryTrends(options = {}) {
     },
     buckets,
     newCountries: firstSeenQuery("country", ["", "??"]),
-    newAsns: firstSeenQuery("as_name", ["", "unknown"])
+    newAsns: firstSeenAsns(database, newSince)
   };
 }
 
@@ -345,6 +349,7 @@ function normalizeHistoryEntry(alert, now) {
     ip,
     cidr24: toCidr24(ip),
     asName: alert.asName || "",
+    asNumber: asNumberOf(alert.asName, alert.asNumber),
     country: alert.country || "??",
     scenario: alert.scenario || "unknown",
     count: Number(alert.count || 1)
@@ -369,6 +374,7 @@ async function initializeHistoryDatabase() {
       ip TEXT NOT NULL,
       cidr24 TEXT NOT NULL,
       as_name TEXT NOT NULL DEFAULT '',
+      as_number TEXT NOT NULL DEFAULT '',
       country TEXT NOT NULL DEFAULT '??',
       scenario TEXT NOT NULL DEFAULT 'unknown',
       event_count INTEGER NOT NULL DEFAULT 1
@@ -380,6 +386,9 @@ async function initializeHistoryDatabase() {
     CREATE INDEX IF NOT EXISTS alerts_scenario_seen_at_idx ON alerts(scenario, seen_at_ms DESC);
     CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
+  if (!database.prepare("PRAGMA table_info(alerts)").all().some((column) => column.name === "as_number")) {
+    database.exec("ALTER TABLE alerts ADD COLUMN as_number TEXT NOT NULL DEFAULT ''");
+  }
   await migrateJsonlHistory(database);
   const cutoff = Date.now() - config.historyRetentionDays * 24 * 60 * 60 * 1000;
   database.prepare("DELETE FROM alerts WHERE seen_at_ms < ?").run(cutoff);
@@ -395,8 +404,8 @@ async function migrateJsonlHistory(database) {
   let damaged = 0;
   const insert = database.prepare(`
     INSERT OR IGNORE INTO alerts
-      (id, seen_at, seen_at_ms, ip, cidr24, as_name, country, scenario, event_count)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, seen_at, seen_at_ms, ip, cidr24, as_name, as_number, country, scenario, event_count)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   database.exec("BEGIN");
   try {
@@ -441,9 +450,16 @@ async function forEachHistoryEntry(callback, options = {}) {
     values.push(options.ip);
   }
   if (options.groupBy && options.label) {
-    const column = { ip: "ip", cidr24: "cidr24", asn: "as_name", country: "country", scenario: "scenario" }[options.groupBy];
-    clauses.push(`${column} = ?`);
-    values.push(options.label);
+    const asMatch = options.groupBy === "asn" ? /^AS(\d+)\b/i.exec(options.label) : null;
+    if (asMatch) {
+      // Older rows have no as_number value, only the name "AS<number> ...".
+      clauses.push("(as_number = ? OR as_name = ? OR as_name LIKE ?)");
+      values.push(asMatch[1], `AS${asMatch[1]}`, `AS${asMatch[1]} %`);
+    } else {
+      const column = { ip: "ip", cidr24: "cidr24", asn: "as_name", country: "country", scenario: "scenario" }[options.groupBy];
+      clauses.push(`${column} = ?`);
+      values.push(options.label);
+    }
   }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const rows = database.prepare(`SELECT * FROM alerts ${where} ORDER BY seen_at_ms DESC`).all(...values);
@@ -453,6 +469,7 @@ async function forEachHistoryEntry(callback, options = {}) {
     ip: row.ip,
     cidr24: row.cidr24,
     asName: row.as_name,
+    asNumber: asNumberOf(row.as_name, row.as_number),
     country: row.country,
     scenario: row.scenario,
     count: Number(row.event_count)
@@ -471,6 +488,7 @@ function entryValues(entry) {
     String(entry.ip),
     entry.cidr24 || toCidr24(String(entry.ip)),
     entry.asName || "",
+    asNumberOf(entry.asName, entry.asNumber),
     entry.country || "??",
     entry.scenario || "unknown",
     Number(entry.count || 1)
@@ -486,6 +504,7 @@ function createHistoryGroup(label) {
     ips: new Set(),
     scenarioCounts: new Map(),
     countryCounts: new Map(),
+    names: new Map(),
     firstSeen: "",
     lastSeen: ""
   };
@@ -512,7 +531,7 @@ function getHistoryKey(entry, groupBy) {
     return entry.cidr24 || "unknown";
   }
   if (groupBy === "asn") {
-    return entry.asName || "unknown";
+    return asKey(entry.asName, entry.asNumber);
   }
   if (groupBy === "country") {
     return entry.country || "??";
@@ -560,4 +579,58 @@ export async function readHistoryScenarios() {
 export function isIpAddress(value) {
   const parts = String(value || "").split(".");
   return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
+}
+
+// One provider is known under several names (GOOGLE-CLOUD-PLATFORM, Google LLC),
+// so providers are grouped by AS number whenever it is known.
+function asNumberOf(asName, asNumber) {
+  const direct = String(asNumber ?? "").replace(/^AS/i, "").trim();
+  if (/^\d+$/.test(direct)) return direct;
+  const match = /^AS(\d+)\b/i.exec(String(asName || "").trim());
+  return match ? match[1] : "";
+}
+
+function asKey(asName, asNumber) {
+  const number = asNumberOf(asName, asNumber);
+  return number ? `AS${number}` : asName || "unknown";
+}
+
+function stripAsPrefix(asName) {
+  return String(asName || "").trim().replace(/^AS\d+\s*/i, "");
+}
+
+function asLabel(key, names) {
+  if (!/^AS\d+$/.test(key)) return key;
+  const best = [...names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return best ? `${key} ${best}` : key;
+}
+
+function firstSeenAsns(database, newSince) {
+  const rows = database.prepare(`
+    SELECT as_name, as_number, ip, MIN(seen_at_ms) AS first, SUM(event_count) AS alerts
+    FROM alerts
+    WHERE as_name NOT IN ('', 'unknown') OR as_number <> ''
+    GROUP BY as_name, as_number, ip
+  `).all();
+  const groups = new Map();
+  for (const row of rows) {
+    const key = asKey(row.as_name, row.as_number);
+    const group = groups.get(key) || { key, first: Infinity, alerts: 0, ips: new Set(), names: new Map() };
+    group.first = Math.min(group.first, Number(row.first));
+    group.alerts += Number(row.alerts);
+    group.ips.add(row.ip);
+    const name = stripAsPrefix(row.as_name);
+    if (name) group.names.set(name, (group.names.get(name) || 0) + Number(row.alerts));
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .filter((group) => group.first >= newSince)
+    .sort((a, b) => b.first - a.first)
+    .slice(0, 30)
+    .map((group) => ({
+      label: asLabel(group.key, group.names),
+      firstSeen: new Date(group.first).toISOString(),
+      alerts: group.alerts,
+      ips: group.ips.size
+    }));
 }
