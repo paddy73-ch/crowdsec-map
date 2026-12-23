@@ -15,6 +15,7 @@ import { allowlistNetwork, banNetwork, checkNetworkBan, deleteNetworkDecisions, 
 import { loadRuntimeSettings } from "./runtimeSettings.js";
 import { runSettingsSync } from "./settingsSync.js";
 import { startAlertSuccessWatcher, successSummary } from "./alertSuccess.js";
+import { readWhyBanned } from "./whyBanned.js";
 import { startDigestScheduler } from "./digest.js";
 import { startHistoryRecorder } from "./historyRecorder.js";
 import { notifySettingsRouter } from "./notifySettings.js";
@@ -535,6 +536,20 @@ app.get("/api/reputation/ip/:ip", async (request, response) => {
 
   try {
     response.json(await readIpReputation(request.params.ip, { force: request.query.refresh === "1" }));
+  } catch (error) {
+    response.status(502).json({ error: error.message });
+  }
+});
+
+// Why an IP was banned: the alerts with the requests behind them (needs a login, like the log lines).
+app.get("/api/ip/:ip/why", async (request, response) => {
+  if (!isIpAddress(request.params.ip)) {
+    response.status(400).json({ error: "Invalid IP address" });
+    return;
+  }
+
+  try {
+    response.json(await readWhyBanned(request.params.ip));
   } catch (error) {
     response.status(502).json({ error: error.message });
   }
