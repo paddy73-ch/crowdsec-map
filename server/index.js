@@ -41,6 +41,7 @@ import { notifyNewBans } from "./banNotify.js";
 import { startBanNotifyWatcher } from "./banNotifyWatcher.js";
 import { enrichAsn } from "./asnLookup.js";
 import { renderMetrics } from "./metrics.js";
+import { startHaMqtt } from "./haMqtt.js";
 import { appVersion } from "./version.js";
 import { runDiagnostics } from "./diagnostics.js";
 import { setScenarioSimulation } from "./simulation.js";
@@ -699,6 +700,7 @@ app.listen(config.port, async () => {
   startDigestScheduler();
   startHistoryRecorder();
   startOutageWatcher();
+  startHaMqtt({ readData: () => readAttacksResponse("auto"), version: appVersion });
   startGeoDbUpdater();
   startHoneypotLogReader();
   refreshOwnBouncerVersion().catch(() => {});

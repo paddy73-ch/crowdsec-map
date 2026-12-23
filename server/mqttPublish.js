@@ -41,8 +41,15 @@ const CONNACK_ERRORS = {
   5: "not authorised"
 };
 
+const publishPacket = (topic, payload, retain, id) =>
+  packet(0x32 | (retain ? 1 : 0), Buffer.concat([encodeString(topic), Buffer.from([id >> 8, id & 255]), Buffer.from(String(payload), "utf8")]));
+
 // connectOnly: log in and leave again without publishing (used to check the settings).
-export function mqttPublish({ url, user = "", password = "", topic, payload = "", retain = false, timeoutMs = 8000, connectOnly = false }) {
+// messages: [{ topic, payload, retain }] sends several messages over one connection (used for the Home Assistant sensors);
+// without it the single topic/payload/retain is sent.
+export function mqttPublish({ url, user = "", password = "", topic, payload = "", retain = false, messages, timeoutMs = 8000, connectOnly = false }) {
+  const queue = messages ? messages.map((item) => ({ topic: item.topic, payload: item.payload ?? "", retain: Boolean(item.retain) })) : [{ topic, payload, retain }];
+  const waiting = new Set();
   return new Promise((resolve, reject) => {
     let target;
     try {
@@ -104,9 +111,14 @@ export function mqttPublish({ url, user = "", password = "", topic, payload = ""
           const code = body[1];
           if (code !== 0) return finish(new Error(`broker refused the login: ${CONNACK_ERRORS[code] || `code ${code}`}`));
           if (connectOnly) return finish();
-          socket.write(packet(0x32 | (retain ? 1 : 0), Buffer.concat([encodeString(topic), Buffer.from([0x00, 0x01]), Buffer.from(String(payload), "utf8")])));
+          if (!queue.length) return finish();
+          queue.forEach((item, index) => {
+            waiting.add(index + 1);
+            socket.write(publishPacket(item.topic, item.payload, item.retain, index + 1));
+          });
         } else if (type === 4) {
-          return finish();
+          waiting.delete(body.length >= 2 ? (body[0] << 8) | body[1] : 1);
+          if (!waiting.size) return finish();
         }
       }
     });
