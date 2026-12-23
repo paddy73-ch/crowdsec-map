@@ -187,7 +187,10 @@ async function checkBouncers() {
     if (foreign.length) note += ` Careful: prune would also remove ${foreign.map((entry) => entry.name).join(", ")} (not from this app).`;
   }
   if (real === 0) return { status: "warn", detail: `Only crowdsec-map itself is registered, so nothing enforces the decisions. Add a bouncer (cscli bouncers add).${note}`, action };
-  return { status: "ok", detail: `${real} bouncer${real === 1 ? "" : "s"} pulling.${note}`, action };
+  // The live entry of the map itself is shown in the sidebar, so say why it is not in the count.
+  const self = info.bouncers.filter((item) => item.own && item.status === "ok").length;
+  const selfText = self ? ` (crowdsec-map itself asks on demand and is not counted${self > 1 ? `, ${self} entries` : ""})` : "";
+  return { status: "ok", detail: `${real} bouncer${real === 1 ? "" : "s"} pulling${selfText}.${note}`, action };
 }
 
 async function checkLogPaths() {
