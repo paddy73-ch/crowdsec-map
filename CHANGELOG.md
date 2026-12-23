@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.25.5](https://github.com/paddy73-ch/crowdsec-map/compare/v1.25.4...v1.25.5) (2026-12-23)
+
+
+### Bug Fixes
+
+* show the sidebar on phones as a drawer ([#288](https://github.com/paddy73-ch/crowdsec-map/issues/288)) ([04c08f7](https://github.com/paddy73-ch/crowdsec-map/commit/04c08f765dba5b28ced86f0a24581db93b023624))
+
 ## [1.25.4](https://github.com/paddy73-ch/crowdsec-map/compare/v1.25.3...v1.25.4) (2026-12-23)
 
 
