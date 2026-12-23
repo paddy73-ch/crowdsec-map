@@ -114,6 +114,8 @@ export function IpDetailModal({ ip, days, onClose, banned = false, actions = nul
 
             <IpLookupBlock ip={ip} />
 
+            <WhyBannedBlock ip={ip} actions={actions} banned={banned} />
+
             <InvestigationBlock ip={ip} days={days} />
 
             <div className="recentEvents">
@@ -161,6 +163,67 @@ export function IpDetailModal({ ip, days, onClose, banned = false, actions = nul
           </>
         )}
       </section>
+    </div>
+  );
+}
+
+// The alerts of this IP with the requests behind them, so it is clear what triggered the ban.
+function WhyBannedBlock({ ip, banned, actions }) {
+  const [why, setWhy] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await authedGet(`/api/ip/${encodeURIComponent(ip)}/why`);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      setWhy(payload);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [ip]);
+
+  return (
+    <div className="investigationBlock whyBanned">
+      <div className="investigationHeader">
+        <div>
+          <h4><Search size={15} /> {t("Why was this IP banned?")}</h4>
+          <p>{t("The requests CrowdSec saw behind each alert.")}</p>
+        </div>
+        <div className="investigationRunControls">
+          <button type="button" onClick={load} disabled={loading}>
+            <RefreshCcw size={14} className={loading ? "spin" : ""} /> {why ? t("Reload") : t("Show")}</button>
+        </div>
+      </div>
+      {error && <div className="warning">{error}</div>}
+      {why && why.appBanHint && (
+        <div className="warning" role="note">
+          <strong>{t("Possibly banned by the app itself.")}</strong>{" "}
+          {t("Every request was answered with 403. Apps like Home Assistant ban an address after failed logins (ip_bans.yaml) and then refuse all its requests; CrowdSec then sees an attack. If this is your own device: remove the address in the app, then allow it here.")}
+        </div>
+      )}
+      {why && why.alerts.length === 0 && <p className="investigationHint">{t("CrowdSec has no alert for this IP.")}</p>}
+      {why && why.alerts.map((alert) => (
+        <details key={alert.id} open>
+          <summary>
+            <strong title={alert.scenario}>{alert.scenario}</strong>
+            <span>{formatRelativeTime(alert.createdAt)} · {t("{count} events", { count: alert.count })}</span>
+          </summary>
+          {alert.requests.length > 0 ? (
+            <pre>{alert.requests.map((request) => `${request.status ?? "---"} ${request.method} ${request.host}${request.path}`.replace(/\s+/g, " ")).join("\n")}</pre>
+          ) : (
+            <p>{t("CrowdSec sent no request details for this alert.")}</p>
+          )}
+        </details>
+      ))}
+      {why && actions && (
+        <p className="investigationHint">{banned ? t("Not an attack? Use \"Lift ban\" or \"Allow for 1 hour\" above.") : t("Not an attack? Use \"Allow for 1 hour\" above.")}</p>
+      )}
     </div>
   );
 }

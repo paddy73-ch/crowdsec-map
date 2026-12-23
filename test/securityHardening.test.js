@@ -36,7 +36,7 @@ test("a locked address gets no access, not even with the right built-in password
 
 test("with AUTH_SCOPE=actions logs, diagnostics and exports still need a login", () => {
   const good = { authorization: basic("admin", "pa:ss") };
-  for (const path of ["/api/investigation/ip/1.2.3.4/log-lines", "/api/investigation/sources", "/api/investigation/ip/1.2.3.4", "/api/system/diagnostics", "/api/export/decisions", "/api/honeypot", "/api/access-log/summary"]) {
+  for (const path of ["/api/investigation/ip/1.2.3.4/log-lines", "/api/investigation/sources", "/api/investigation/ip/1.2.3.4", "/api/ip/1.2.3.4/why", "/api/system/diagnostics", "/api/export/decisions", "/api/honeypot", "/api/access-log/summary"]) {
     assert.equal(isSensitiveRead(path), true, path);
     const open = run(scoped, { path });
     assert.equal(open.passed, false, path);

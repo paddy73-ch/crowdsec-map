@@ -1,0 +1,15 @@
+# Why was this IP banned?
+
+Open the details of an IP (click it in a table, or tap the link in a ban message). The block **Why was this IP banned?** has a **Show** button. It lists the alerts CrowdSec has for that IP and, for each alert, the HTTP requests behind it: status, method, host and path. This is what CrowdSec sent along with the alert; no log files are read. Up to 10 requests per alert are shown, and some scenarios send none.
+
+- Tokens, webhook ids and passwords in paths are masked (`/api/webhook/***`), like in the log viewer.
+- It needs a login whenever a login is set up, also with `AUTH_SCOPE=actions` (the requests can reveal private paths). Reading is allowed for every role.
+- If it was not an attack, the buttons **Lift ban** and **Allow for 1 hour** at the top of the same window take care of it (they need `ACTIONS_ENABLED` and an operator login, see [notifications](notifications.md)).
+
+API: `GET /api/ip/<ip>/why`.
+
+## Banned by the app itself (Home Assistant)
+
+Some apps ban an address on their own after failed logins. Home Assistant writes it to `ip_bans.yaml` and never lifts the ban; from then on every request of that device gets `403`. A phone app that keeps retrying then looks like an attack and CrowdSec bans the address too.
+
+When every request behind an IP's alerts was answered with `403` (at least two), the block shows the note **Possibly banned by the app itself**. It is a hint from the 403 pattern only: the map cannot read the app's ban list. If it is your own device, remove the address from `ip_bans.yaml` (or Settings > System > Repairs in Home Assistant, depending on the version), restart Home Assistant, and allow the IP here for an hour. Honeypot alerts never trigger the note.
