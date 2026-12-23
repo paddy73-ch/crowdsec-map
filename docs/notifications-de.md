@@ -13,6 +13,18 @@ CrowdSec Map schickt seine Meldungen an bis zu sechs Kanäle. Du kannst mehrere 
 
 Gesendet wird, wenn `BAN_NOTIFY_ENABLED=true` gilt und mindestens ein Kanal gesetzt ist. Die Meldungsarten sind für alle Kanäle gleich: neue Bans, möglicherweise erfolgreiche Anfragen (2xx; Antworten einer Catch-all-Startseite, also mehrere Pfade mit gleicher Grösse, zählen nicht), die Tageszusammenfassung, Ausfall-Meldungen (CrowdSec nicht erreichbar, Bouncer steht still) und die Testmeldung. Was gemeldet wird (Origins, Szenarien, Uhrzeit der Zusammenfassung, Ausfall-Meldungen an oder aus), stellst du wie bisher mit den `BAN_NOTIFY_*`-Einstellungen und unter Einstellungen > Benachrichtigungen ein.
 
+## Wochenbericht
+
+```
+BAN_NOTIFY_WEEKLY=true
+BAN_NOTIFY_WEEKLY_DAY=1           # 1 = Montag ... 7 = Sonntag
+BAN_NOTIFY_DIGEST_HOUR=7          # gleiche Stunde wie die Tageszusammenfassung, Containerzeit (TZ)
+```
+
+Eine Meldung pro Woche über die letzten 7 Tage: Angriffe und angreifende IPs (im Vergleich zur Vorwoche), gesperrte IPs, häufigste Szenarien, Länder und Anbieter (nach AS-Nummer gruppiert) sowie neu aufgetauchte Anbieter. Auch unter Einstellungen > Benachrichtigungen. Sie geht an alle eingerichteten Kanäle; der Webhook bekommt `event: "weekly"` mit denselben Zahlen als JSON.
+
+Die Zahlen kommen aus dem gespeicherten Alert-Verlauf, der Bericht fragt CrowdSec also nie nach der Alert-Liste. Honeypot-Alerts zählen mit, manuelle Sperren und Tests nicht. Hinweise: Der Verlauf muss älter als zwei Wochen sein, damit „neue Anbieter“ und der Vergleich erscheinen. Gesperrte IPs werden aus Alerts gezählt, die nach dem Update mit dem Bericht aufgezeichnet wurden (ältere Zeilen kennen ihre Entscheidung nicht); in der ersten Woche nach dem Update kann die Zahl daher zu klein sein, die Meldung weist darauf hin. Ein Neustart wiederholt keinen schon gesendeten Bericht (`data/weekly.json`, `WEEKLY_FILE`).
+
 Die Kanal-Einstellungen (URLs, Tokens, Passwörter) stehen nur in der env-Datei. Sie lassen sich weder in der App noch über den KI-Zugang (MCP) ändern.
 
 ## ntfy
@@ -44,7 +56,7 @@ BAN_NOTIFY_MQTT_PASSWORD=
 BAN_NOTIFY_MQTT_TOPIC=crowdsec-map/events
 ```
 
-Jede Meldung wird einmal (QoS 1, nicht retained) als JSON veröffentlicht, mit derselben Payload wie beim Webhook: `event` ist `ban`, `possible_success`, `digest`, `outage` oder `test`, dazu die Felder des Ereignisses. In Home Assistant trennt ein MQTT-Trigger auf das Topic mit `{{ trigger.payload_json.event }}` die Arten.
+Jede Meldung wird einmal (QoS 1, nicht retained) als JSON veröffentlicht, mit derselben Payload wie beim Webhook: `event` ist `ban`, `possible_success`, `digest`, `weekly`, `outage` oder `test`, dazu die Felder des Ereignisses. In Home Assistant trennt ein MQTT-Trigger auf das Topic mit `{{ trigger.payload_json.event }}` die Arten.
 
 ## E-Mail
 

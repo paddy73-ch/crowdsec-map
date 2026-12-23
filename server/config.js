@@ -3,6 +3,11 @@ function clampHour(value, fallback) {
   return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : fallback;
 }
 
+function clampWeekday(value, fallback) {
+  const day = Number.parseInt(String(value ?? ""), 10);
+  return Number.isInteger(day) && day >= 1 && day <= 7 ? day : fallback;
+}
+
 export const DEFAULT_TRUSTED_PROXIES = "loopback, linklocal, uniquelocal, 100.64.0.0/10";
 
 export const config = {
@@ -118,6 +123,10 @@ export const config = {
   banNotifyDigest: parseBoolean(process.env.BAN_NOTIFY_DIGEST, false),
   banNotifyDigestHour: clampHour(process.env.BAN_NOTIFY_DIGEST_HOUR, 7),
   digestFile: process.env.DIGEST_FILE || "data/digest.json",
+  // Weekly report (last 7 days, from the stored history) on this weekday (1 = Monday ... 7 = Sunday), at the digest hour.
+  banNotifyWeekly: parseBoolean(process.env.BAN_NOTIFY_WEEKLY, false),
+  banNotifyWeeklyDay: clampWeekday(process.env.BAN_NOTIFY_WEEKLY_DAY, 1),
+  weeklyFile: process.env.WEEKLY_FILE || "data/weekly.json",
   // A message when the LAPI does not answer or a bouncer stops pulling (and another when it is over). Same channels as ban messages.
   banNotifyOutage: parseBoolean(process.env.BAN_NOTIFY_OUTAGE, true),
   outageStateFile: process.env.OUTAGE_STATE_FILE || "data/outage-state.json",

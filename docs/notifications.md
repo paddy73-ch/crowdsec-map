@@ -13,6 +13,18 @@ CrowdSec Map can send its messages to six channels. You can use several at once:
 
 Messages are sent when `BAN_NOTIFY_ENABLED=true` and at least one channel is set. The message types are the same for every channel: new bans, possibly successful requests (2xx; answers of a catch-all start page, i.e. several paths with the same size, are not counted), the daily summary, outage messages (CrowdSec not reachable, bouncer stopped) and the test message. What is reported (origins, scenarios, summary hour, outage on or off) is set as before with the `BAN_NOTIFY_*` settings and in Settings > Notifications.
 
+## Weekly report
+
+```
+BAN_NOTIFY_WEEKLY=true
+BAN_NOTIFY_WEEKLY_DAY=1           # 1 = Monday ... 7 = Sunday
+BAN_NOTIFY_DIGEST_HOUR=7          # same hour as the daily summary, container time (TZ)
+```
+
+One message per week with the last 7 days: attacks and attacking IPs (compared with the week before), banned IPs, top scenarios, top countries, top providers (grouped by AS number) and providers seen for the first time. Also in Settings > Notifications. It goes to all configured channels; the webhook gets `event: "weekly"` with the same numbers as JSON.
+
+The numbers come from the stored alert history, so the report never asks CrowdSec for its alert list. Honeypot alerts are included; manual bans and tests are not. Notes: the history needs to be older than two weeks before "new providers" and the comparison are shown. Banned IPs are counted from alerts recorded after the update that added the report (older rows do not know their decision), so the first week after the update can show fewer than the real number; the message says so. A restart does not repeat a report already sent (`data/weekly.json`, `WEEKLY_FILE`).
+
 Channel settings (URLs, tokens, passwords) live only in the env file. They cannot be changed in the app or through AI access (MCP). `BAN_NOTIFY_*_TOKEN` and password values are never shown.
 
 ## ntfy
@@ -44,7 +56,7 @@ BAN_NOTIFY_MQTT_PASSWORD=
 BAN_NOTIFY_MQTT_TOPIC=crowdsec-map/events
 ```
 
-Every message is published once (QoS 1, not retained) as JSON, the same payload as the webhook: `event` is `ban`, `possible_success`, `digest`, `outage` or `test`, plus the fields of that event. In Home Assistant, an MQTT trigger on the topic with `{{ trigger.payload_json.event }}` picks them apart.
+Every message is published once (QoS 1, not retained) as JSON, the same payload as the webhook: `event` is `ban`, `possible_success`, `digest`, `weekly`, `outage` or `test`, plus the fields of that event. In Home Assistant, an MQTT trigger on the topic with `{{ trigger.payload_json.event }}` picks them apart.
 
 ## Email
 

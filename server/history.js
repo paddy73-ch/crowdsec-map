@@ -15,8 +15,8 @@ export async function recordHistory(alerts) {
   const now = new Date();
   const insert = database.prepare(`
     INSERT OR IGNORE INTO alerts
-      (id, seen_at, seen_at_ms, ip, cidr24, as_name, as_number, country, scenario, event_count, origin)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, seen_at, seen_at_ms, ip, cidr24, as_name, as_number, country, scenario, event_count, origin, decision_type)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   database.exec("BEGIN");
   try {
@@ -484,7 +484,8 @@ function normalizeHistoryEntry(alert, now) {
     country: alert.country || "??",
     scenario: alert.scenario || "unknown",
     count: Number(alert.count || 1),
-    origin: String(alert.origin || "")
+    origin: String(alert.origin || ""),
+    decisionType: String(alert.decisionType || "")
   };
 }
 
@@ -524,6 +525,10 @@ async function initializeHistoryDatabase() {
   if (!database.prepare("PRAGMA table_info(alerts)").all().some((column) => column.name === "origin")) {
     database.exec("ALTER TABLE alerts ADD COLUMN origin TEXT NOT NULL DEFAULT ''");
   }
+  // Empty for rows recorded before this column existed.
+  if (!database.prepare("PRAGMA table_info(alerts)").all().some((column) => column.name === "decision_type")) {
+    database.exec("ALTER TABLE alerts ADD COLUMN decision_type TEXT NOT NULL DEFAULT ''");
+  }
   await migrateJsonlHistory(database);
   const cutoff = Date.now() - config.historyRetentionDays * 24 * 60 * 60 * 1000;
   database.prepare("DELETE FROM alerts WHERE seen_at_ms < ?").run(cutoff);
@@ -539,8 +544,8 @@ async function migrateJsonlHistory(database) {
   let damaged = 0;
   const insert = database.prepare(`
     INSERT OR IGNORE INTO alerts
-      (id, seen_at, seen_at_ms, ip, cidr24, as_name, as_number, country, scenario, event_count, origin)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, seen_at, seen_at_ms, ip, cidr24, as_name, as_number, country, scenario, event_count, origin, decision_type)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   database.exec("BEGIN");
   try {
@@ -628,7 +633,8 @@ function entryValues(entry) {
     entry.country || "??",
     entry.scenario || "unknown",
     Number(entry.count || 1),
-    String(entry.origin || "")
+    String(entry.origin || ""),
+    String(entry.decisionType || "")
   ];
 }
 
@@ -770,4 +776,71 @@ function firstSeenAsns(database, newSince) {
       alerts: group.alerts,
       ips: group.ips.size
     }));
+}
+
+// Numbers for the weekly report, straight from the stored history (no call to CrowdSec).
+// Bans are counted from the rows that know their decision type; rows recorded before
+// the column existed are not counted, so `bansComplete` says whether every row knew it.
+export async function readWeeklyHistory(options = {}) {
+  const days = clampNumber(options.days, 7, 1, MAX_HISTORY_DAYS);
+  const now = Number.isFinite(options.now) ? options.now : Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+  const since = now - days * dayMs;
+  const database = await getHistoryDatabase();
+  const detected = "origin NOT IN ('cscli', 'cscli-import') AND scenario NOT LIKE '%test%'";
+  const totals = (from, to) => database.prepare(`
+    SELECT COALESCE(SUM(event_count), 0) AS alerts, COUNT(DISTINCT ip) AS ips,
+           COUNT(DISTINCT CASE WHEN decision_type = 'ban' THEN ip END) AS banned,
+           SUM(CASE WHEN decision_type = '' THEN 1 ELSE 0 END) AS unknown
+    FROM alerts WHERE seen_at_ms >= ? AND seen_at_ms < ? AND ${detected}
+  `).get(from, to);
+  const current = totals(since, now + 1);
+  const previous = totals(since - days * dayMs, since);
+  const top = (column, label, limit = 5) => database.prepare(`
+    SELECT ${column} AS label, SUM(event_count) AS alerts, COUNT(DISTINCT ip) AS ips
+    FROM alerts WHERE seen_at_ms >= ? AND seen_at_ms < ? AND ${detected} AND ${column} NOT IN ('', '??')
+    GROUP BY ${column} ORDER BY alerts DESC, label LIMIT ${limit}
+  `).all(since, now + 1).map((row) => ({ [label]: row.label, alerts: Number(row.alerts), ips: Number(row.ips) }));
+  const providerRows = database.prepare(`
+    SELECT as_name, as_number, ip, SUM(event_count) AS alerts
+    FROM alerts WHERE seen_at_ms >= ? AND seen_at_ms < ? AND ${detected} AND (as_name NOT IN ('', 'unknown') OR as_number <> '')
+    GROUP BY as_name, as_number, ip
+  `).all(since, now + 1);
+  const providers = new Map();
+  for (const row of providerRows) {
+    const key = asKey(row.as_name, row.as_number);
+    const group = providers.get(key) || { key, alerts: 0, ips: new Set(), names: new Map() };
+    group.alerts += Number(row.alerts);
+    group.ips.add(row.ip);
+    const name = stripAsPrefix(row.as_name);
+    if (name) group.names.set(name, (group.names.get(name) || 0) + Number(row.alerts));
+    providers.set(key, group);
+  }
+  const topProviders = [...providers.values()]
+    .sort((a, b) => b.alerts - a.alerts || a.key.localeCompare(b.key))
+    .slice(0, 5)
+    .map((group) => ({ provider: asLabel(group.key, group.names), alerts: group.alerts, ips: group.ips.size }));
+
+  const dataStart = database.prepare("SELECT MIN(seen_at_ms) AS first FROM alerts").get().first;
+  const recordedSince = dataStart === null || dataStart === undefined ? null : Number(dataStart);
+  // Providers first seen in the window; the first recorded day is no baseline, as in the trends view.
+  const comparable = recordedSince !== null && recordedSince + dayMs <= since;
+  const newSince = recordedSince === null ? since : Math.max(since, recordedSince + dayMs);
+  const newProviders = firstSeenAsns(database, newSince).filter((item) => new Date(item.firstSeen).getTime() <= now);
+  return {
+    from: new Date(since).toISOString(),
+    to: new Date(now).toISOString(),
+    days,
+    alerts: Number(current.alerts),
+    ips: Number(current.ips),
+    bannedIps: Number(current.banned),
+    bansComplete: Number(current.unknown) === 0,
+    previousAlerts: Number(previous.alerts),
+    previousIps: Number(previous.ips),
+    comparable,
+    scenarios: top("scenario", "scenario"),
+    countries: top("country", "country"),
+    providers: topProviders,
+    newProviders: comparable ? newProviders : []
+  };
 }

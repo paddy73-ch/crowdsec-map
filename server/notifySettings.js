@@ -21,7 +21,9 @@ export const NOTIFY_KEYS = [
   "banNotifySuccessIgnoredScenarios",
   "banNotifyOutage",
   "banNotifyDigest",
-  "banNotifyDigestHour"
+  "banNotifyDigestHour",
+  "banNotifyWeekly",
+  "banNotifyWeeklyDay"
 ];
 // Settings > Settings, "Server settings": the other runtime settings, including the
 // retention times that an AI may not change (appOnly).

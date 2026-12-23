@@ -80,6 +80,8 @@ services:
       HEARTBEAT_INTERVAL_SECONDS: "${HEARTBEAT_INTERVAL_SECONDS:-60}"
       BAN_NOTIFY_DIGEST: "${BAN_NOTIFY_DIGEST:-false}"
       BAN_NOTIFY_DIGEST_HOUR: "${BAN_NOTIFY_DIGEST_HOUR:-7}"
+      BAN_NOTIFY_WEEKLY: "${BAN_NOTIFY_WEEKLY:-false}"
+      BAN_NOTIFY_WEEKLY_DAY: "${BAN_NOTIFY_WEEKLY_DAY:-1}"
       # Scenarios whose name contains one of these get the origin "honeypot", see docs/honeypot.md.
       HONEYPOT_SCENARIOS: "${HONEYPOT_SCENARIOS:-honeypot}"
       # Honeypot tab: folder with the Cowrie cowrie.json (mount it read-only, e.g. "/honeypot-logs:/honeypot-logs:ro"). Empty = off.
