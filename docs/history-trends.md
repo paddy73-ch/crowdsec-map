@@ -14,6 +14,14 @@ Waves are computed from the local history database only; CrowdSec is not asked f
 
 API: `GET /api/history/waves?days=7&minIps=5` (`minIps` 3 to 100).
 
+### Ban a wave with one button
+
+With `ACTIONS_ENABLED=true`, a CrowdSec container and an operator login, every wave row has a **Ban wave** button. It bans the IP addresses that were seen in that wave, not the whole address space of the provider (a wave can come from a big provider such as Google). The click first asks the server what would happen and shows it: "Ban 23 IPs of AS15169 for 24 hours?" with the duration (15 minutes to 7 days, never permanent) and how many addresses are skipped. Only after "Confirm" the bans are made.
+
+Skipped, with the reason on hover: addresses that are already banned, internal addresses (LAN, loopback, VPN), this server's own address, your own devices (Settings > My devices), the address you are working from, and everything on an allowlist. The server finds the addresses itself from the recorded history; the browser only names the wave. A wave with more than 300 addresses is refused instead of cut. The bans carry the reason "Attack wave: provider / scenario" in CrowdSec.
+
+API: `POST /api/actions/ban-wave` with `asNumber`, `scenario`, `firstSeen` (as in the wave list), `duration` and optionally `dryRun: true` (only counts). Needs the operator role like the other ban actions. In demo mode it is only simulated.
+
 ## Trends
 
 Shows how the activity develops over the selected window (7, 30 or 90 days):

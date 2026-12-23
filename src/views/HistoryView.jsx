@@ -41,7 +41,7 @@ function HistoryCells({ column, item, days, maxAlerts }) {
   }
 }
 
-export function HistoryView() {
+export function HistoryView({ canBan = false }) {
   const [mode, setMode] = useState("recurring");
   const [days, setDays] = useState(30);
   const [groupBy, setGroupBy] = useState("cidr24");
@@ -119,7 +119,7 @@ export function HistoryView() {
         )}
       </div>
 
-      {mode === "trends" ? <HistoryTrends days={days} /> : mode === "waves" ? <HistoryWaves days={days} /> : (
+      {mode === "trends" ? <HistoryTrends days={days} /> : mode === "waves" ? <HistoryWaves days={days} canBan={canBan} /> : (
         <>
 
       <div className="historySummary">

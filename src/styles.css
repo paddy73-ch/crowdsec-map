@@ -4933,3 +4933,8 @@ html:lang(de) .homeInputs.passkeyForm button { justify-self: start; }
 .simulationConfirm { display: grid; gap: 6px; }
 .simulationConfirm .danger { color: #fff; border-color: #d1453b; background: #d1453b; }
 .ipQuickActions { margin: 0 18px 12px; }
+
+.waveBan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.waveBanButton { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 6px; padding: 0 10px; color: inherit; background: transparent; cursor: pointer; font-size: 12px; font-weight: 700; }
+.waveBanButton:disabled { opacity: .55; cursor: default; }
+.waveBan .whitelistConfirm { flex-wrap: wrap; }

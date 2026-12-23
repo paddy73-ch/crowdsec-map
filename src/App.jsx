@@ -277,7 +277,7 @@ export function App() {
             {mapExpanded && <Suspense fallback={null}><ExpandedMapModal attacks={filteredMapAttacks} home={homeOverride || data?.home} error={error || data?.warning} selectedGroup={selectedMapGroup} onSelectGroup={setSelectedMapGroup} onClose={() => { setMapExpanded(false); setSelectedMapGroup(null); }} onInspect={(detail) => { setMapExpanded(false); setSelectedMapGroup(null); setEventDrilldown(detail); }} onInvestigate={(ip) => { setMapExpanded(false); setSelectedMapGroup(null); setSelectedIp(ip); }} /></Suspense>}
           </>
         ) : view === "history" ? (
-          <HistoryView />
+          <HistoryView canBan={Boolean(data?.actionsEnabled && data?.allowlistEnabled)} />
         ) : view === "protection" ? (
           <ProtectionView refreshSignal={viewRefreshSignals.protection} onSelectIp={setSelectedIp} hideInternal={hideInternal} />
         ) : view === "honeypot" ? (
