@@ -1,5 +1,6 @@
 import { normalizeAcquisition } from "./acquisition.js";
 import { config } from "./config.js";
+import { describeHub } from "./hubStatus.js";
 import { recordHistory } from "./history.js";
 import { seedHoneypotEvents } from "./honeypotLogs.js";
 import { seedProtectionHours } from "./investigation.js";
@@ -173,8 +174,27 @@ export function demoAcquisition() {
   };
 }
 
+// Example hub items for the demo: installed collections/scenarios/parsers, one outdated, one edited, two own.
+export function demoHub() {
+  const item = (type, name, state, version) => ({ type, name, state, version });
+  const items = [
+    item("collections", "crowdsecurity/linux", "up-to-date", "0.2"),
+    item("collections", "crowdsecurity/nginx", "up-to-date", "0.2"),
+    item("collections", "crowdsecurity/http-cve", "outdated", "2.6"),
+    item("scenarios", "crowdsecurity/ssh-bf", "up-to-date", "0.3"),
+    item("scenarios", "crowdsecurity/http-probing", "up-to-date", "0.6"),
+    item("scenarios", "crowdsecurity/http-crawl-non_statics", "modified", "0.7"),
+    item("scenarios", "example/honeypot-contact", "local", "?"),
+    item("parsers", "crowdsecurity/nginx-logs", "up-to-date", "1.3"),
+    item("parsers", "crowdsecurity/sshd-logs", "up-to-date", "2.8"),
+    item("parsers", "example/app-logs", "local", "?")
+  ];
+  return { items, indexAgeDays: 2 };
+}
+
 // Diagnostics as they could look on a healthy example setup. Marked as demo values.
 export function demoDiagnostics(version = "") {
+  const hubExample = describeHub({ available: true, ...demoHub() });
   const checks = [
     ["version", "Version and runtime", "info", `v${version || "demo"}, demo mode (no CrowdSec connection)`],
     ["lapi", "CrowdSec LAPI reachable", "ok", "Example: lapi.example answered (HTTP 200)"],
@@ -184,6 +204,7 @@ export function demoDiagnostics(version = "") {
     ["bouncers", "Bouncers pulling decisions", "warn", "Example: 1 of 3 bouncers has not pulled for a day (old-test-bouncer)."],
     ["honeypot", "Honeypot agent reporting", "ok", "Example: the honeypot agent reported a minute ago."],
     ["acquisition", "Log sources read by CrowdSec", "info", "Example: 4 log sources, 21,142 lines read since CrowdSec started. 2 without parsed lines: docker:authelia, file:/var/log/zoraxy/zr.log. The counters restart with CrowdSec, so quiet logs are normal; a log that is read but never parsed needs a matching parser.", normalizeAcquisition(demoAcquisition())],
+    ["hub", "CrowdSec hub (collections, scenarios, parsers)", "warn", `Example: ${hubExample.detail}`, undefined, hubExample.hub],
     ["logs", "Log files (Investigation)", "info", "Example: no log files in the demo."],
     ["data", "Data folder writable", "ok", "Example: data folder writable."],
     ["auth", "Login and actions", "info", "Demo: no login. Delete and allowlist actions are only simulated in your browser."],
@@ -191,7 +212,7 @@ export function demoDiagnostics(version = "") {
     ["asn", "ASN lookup (DNS)", "info", "Demo: addresses are examples, no DNS lookup."],
     ["mcp", "AI access (MCP)", "info", "Demo: example tokens and audit log, nothing is connected."],
     ["banNotify", "Ban notifications", "info", "Demo: ban notifications are off."]
-  ].map(([id, label, status, detail, sources]) => ({ id, label, status, detail, ...(sources ? { sources } : {}) }));
+  ].map(([id, label, status, detail, sources, hub]) => ({ id, label, status, detail, ...(sources ? { sources } : {}), ...(hub ? { hub } : {}) }));
   const count = (status) => checks.filter((item) => item.status === status).length;
   return { generatedAt: new Date().toISOString(), version, summary: { ok: count("ok"), warn: count("warn"), fail: count("fail"), info: count("info") }, checks };
 }

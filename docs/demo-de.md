@@ -24,7 +24,7 @@ Damit jede Seite etwas zeigt, erzeugt der Demo-Modus beim Start erfundene Daten.
 - **Aktive Bans:** Der Zähler in der Seitenleiste und die Liste Bans zeigen die Entscheidungen aus dem Snapshot mit Zeiten relativ zu jetzt. Deine simulierten Löschungen und Allowlist-Einträge nehmen sie im Browser aus Zähler und Liste.
 - **Notifications:** Die Seite wird so gezeigt, wie sie aussähe, mit einem Hinweis; Speichern ist aus.
 - **Bouncer:** vier Beispiel-Bouncer, einer davon absichtlich veraltet.
-- **Diagnostics:** ein Beispielergebnis eines gesunden Setups, mit einer Beispieltabelle der Log-Quellen; die Zeilen sagen, dass es Beispiele sind.
+- **Diagnostics:** ein Beispielergebnis eines gesunden Setups, mit einer Beispieltabelle der Log-Quellen und einem Beispiel-Hub-Status; die Zeilen sagen, dass es Beispiele sind.
 - **AI access (MCP):** zwei Beispiel-Tokens (eines davon eine verbundene App) und ein kurzes Audit-Log. Alles ist nur lesbar: Es lässt sich nichts einschalten oder anlegen, und `/mcp` selbst bleibt zu (HTTP 403).
 
 Weiterhin gesperrt im Demo-Modus: Sicherung und Wiederherstellung, der Update-Knopf, Ban-Benachrichtigungen, die Schreibfunktionen von MCP und alles, was eine Anmeldung oder Zugangsdaten braucht.
