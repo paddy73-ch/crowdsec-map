@@ -1,8 +1,23 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Copy, Info, RefreshCw, XCircle } from "lucide-react";
 import { t } from "../i18n/index.js";
 
 const ICONS = { ok: CheckCircle2, warn: AlertTriangle, fail: XCircle, info: Info };
+
+function unitLabel(unit) {
+  if (unit === "packet") return t("packets");
+  if (unit === "byte") return t("bytes");
+  return t("requests");
+}
+
+// Where a block came from: CrowdSec's own origin names, explained.
+function originLabel(origin) {
+  if (origin === "CAPI") return t("CAPI (community blocklist)");
+  if (origin === "crowdsec") return t("crowdsec (own detections)");
+  if (origin === "cscli") return t("cscli (manual bans)");
+  if (origin.startsWith("lists:")) return t("{name} (blocklist)", { name: origin.slice(6) });
+  return origin;
+}
 
 function toReport(result) {
   const lines = result.checks.map((check) => `[${check.status.toUpperCase()}] ${check.label}: ${check.detail}`);
@@ -74,7 +89,7 @@ export function DiagnosticsSettings() {
             {result.checks.map((check) => {
               const Icon = ICONS[check.status] || Info;
               return (
-                <li key={check.id} className={`diagnostic ${check.status}${check.sources?.length ? " wide" : ""}`}>
+                <li key={check.id} className={`diagnostic ${check.status}${check.sources?.length || check.bouncerMetrics?.length ? " wide" : ""}`}>
                   <Icon size={16} aria-label={check.status} />
                   <span>
                     <strong>{check.label}</strong>
@@ -98,6 +113,35 @@ export function DiagnosticsSettings() {
                                 <td>{item.unparsed.toLocaleString()}</td>
                                 <td>{item.poured.toLocaleString()}</td>
                               </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                    {check.bouncerMetrics?.length > 0 && (
+                      <div className="acquisitionTable bouncerTable" role="region" aria-label={check.label} tabIndex={0}>
+                        <table>
+                          <thead>
+                            <tr><th>{t("Bouncer")}</th><th>{t("Blocked")}</th><th>{t("Checked")}</th><th>{t("Active bans")}</th></tr>
+                          </thead>
+                          <tbody>
+                            {check.bouncerMetrics.map((item) => (
+                              <Fragment key={item.name}>
+                                <tr>
+                                  <td title={item.name}><span>{item.name}</span><em>{unitLabel(item.unit)}</em></td>
+                                  <td>{item.blocked.toLocaleString()}</td>
+                                  <td>{item.processed === null ? "–" : item.processed.toLocaleString()}</td>
+                                  <td>{item.active.toLocaleString()}</td>
+                                </tr>
+                                {item.origins.map((row) => (
+                                  <tr key={row.origin} className="subrow">
+                                    <td>{originLabel(row.origin)}</td>
+                                    <td>{row.blocked.toLocaleString()}</td>
+                                    <td></td>
+                                    <td>{row.active.toLocaleString()}</td>
+                                  </tr>
+                                ))}
+                              </Fragment>
                             ))}
                           </tbody>
                         </table>

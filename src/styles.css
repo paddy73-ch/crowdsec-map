@@ -3886,6 +3886,12 @@ p {
 .acquisitionTable th:first-child, .acquisitionTable td:first-child { text-align: left; }
 .acquisitionTable td:first-child { min-width: 170px; overflow-wrap: anywhere; }
 .acquisitionTable td em { margin-left: 6px; color: #8da39f; font-style: normal; }
+.bouncerTable table { min-width: 400px; }
+.bouncerTable td:first-child { min-width: 150px; }
+.bouncerTable td { white-space: nowrap; }
+.bouncerTable td:first-child { white-space: normal; }
+.bouncerTable tr.subrow td { color: #b9cbc8; }
+.bouncerTable tr.subrow td:first-child { padding-left: 18px; }
 .acquisitionTable td b { white-space: nowrap; margin-left: 6px; color: #ffb85c; font-weight: 600; }
 .diagnostic.ok svg { color: #68ddc6; }
 .diagnostic.warn svg { color: #ffb85c; }

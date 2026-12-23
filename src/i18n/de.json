@@ -856,5 +856,15 @@
  "{count} banned addresses, e.g. {examples}": "{count} gesperrte Adressen, z. B. {examples}",
  "{count} IPs": "{count} IPs",
  "Lift ban": "Sperre aufheben",
- "Lift the ban of {ip}?": "Die Sperre von {ip} aufheben?"
+ "Lift the ban of {ip}?": "Die Sperre von {ip} aufheben?",
+ "Checked": "Geprüft",
+ "Active bans": "Aktive Sperren",
+ "packets": "Pakete",
+ "bytes": "Bytes",
+ "requests": "Anfragen",
+ "CAPI (community blocklist)": "CAPI (Community-Blockliste)",
+ "crowdsec (own detections)": "crowdsec (eigene Erkennung)",
+ "cscli (manual bans)": "cscli (manuelle Sperren)",
+ "{name} (blocklist)": "{name} (Blockliste)",
+ "Bouncer": "Bouncer"
 }
