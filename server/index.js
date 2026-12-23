@@ -24,6 +24,7 @@ import { totpEnabled } from "./totp.js";
 import { actionError, allowlistIp, assertActionsAvailable, banIp, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readBouncers, refreshOwnBouncerVersion, runBouncerCleanup } from "./bouncers.js";
 import { startOutageWatcher } from "./outageNotify.js";
+import { startHeartbeat } from "./heartbeat.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
@@ -701,6 +702,7 @@ app.listen(config.port, async () => {
   startHistoryRecorder();
   startOutageWatcher();
   startHaMqtt({ readData: () => readAttacksResponse("auto"), version: appVersion });
+  startHeartbeat();
   startGeoDbUpdater();
   startHoneypotLogReader();
   refreshOwnBouncerVersion().catch(() => {});

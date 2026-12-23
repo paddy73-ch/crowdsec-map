@@ -60,6 +60,18 @@ BAN_NOTIFY_EMAIL_TO=ich@example.org, andere@example.org
 
 Der Betreff ist der Titel der Meldung, der Text die Meldung mit dem Link zur App. Ohne `BAN_NOTIFY_EMAIL_FROM` dient der SMTP-Benutzer als Absender.
 
+## Heartbeat: merken, wenn der ganze Server ausfällt
+
+Ausfallmeldungen können nicht melden, dass der Server mit CrowdSec Map selbst down ist: Es ist niemand mehr da, der sie sendet. Dafür kann die App regelmäßig einen externen Dienst anpingen. Der Dienst schlägt Alarm, wenn die Pings ausbleiben.
+
+1. Lege bei einem Dienst mit Ping-URL einen Check an: [healthchecks.io](https://healthchecks.io), ein Uptime-Kuma-Monitor vom Typ "Push", Better Stack Heartbeats o. ä. Stelle die Periode auf einige Minuten (die App pingt jede Minute).
+2. Setze `HEARTBEAT_URL` auf die Ping-URL. Die App sendet ein einfaches `GET` alle `HEARTBEAT_INTERVAL_SECONDS` (Standard `60`, mindestens `10`). Eine 2xx-Antwort gilt als Erfolg.
+3. Starte den Container neu. Aus, solange `HEARTBEAT_URL` leer ist; im Demo-Modus nie aktiv.
+
+Die URL ist wie ein Passwort: Wer sie kennt, kann einen Ping vortäuschen. Lege sie in die Env-Datei, nicht in eine öffentliche Compose-Datei. Die App schreibt nur den Hostnamen ins Log, nie den Pfad. Ein fehlgeschlagener Ping (Monitor nicht erreichbar, HTTP-Fehler) wird einmal beim Beginn und einmal beim Wiederfunktionieren geloggt; die App versucht es weiter.
+
+Der Ping zeigt, dass der Prozess läuft, nicht dass CrowdSec funktioniert: Dafür sind die LAPI- und Bouncer-Meldungen oben da. Nicht gegen ein echtes healthchecks.io oder Uptime Kuma getestet, nur gegen einen nachgebauten Server.
+
 ## Prüfen, ob es funktioniert
 
 - Einstellungen > Benachrichtigungen > "Send test message" schickt eine Testmeldung an jeden eingerichteten Kanal und zeigt, wie jeder geantwortet hat. Dafür braucht es den Login, wie bei jeder Änderung.
