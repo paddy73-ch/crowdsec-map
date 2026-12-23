@@ -16,7 +16,7 @@ import { DOCKER_HINT, SOCKET_SETUP_HINT, isDockerUnavailable, runCscli } from ".
 // engine is not listed or processed none yet (not loaded, or the proxy does not ask it).
 // red: the metrics cannot be read. The reading is only taken when an AppSec key is listed.
 export function parseAppsecMetrics(payload) {
-  const engines = payload && typeof payload === "object" ? payload.appsec_engine || payload.appsec_engines : null;
+  const engines = payload && typeof payload === "object" ? payload["appsec-engine"] || payload.appsec_engine || payload.appsec_engines : null;
   let processed = 0;
   let blocked = 0;
   for (const entry of Object.values(engines && typeof engines === "object" ? engines : {})) {
@@ -29,7 +29,7 @@ export function parseAppsecMetrics(payload) {
 
 async function readAppsecState() {
   try {
-    const { stdout } = await runCscli(["metrics", "show", "appsec", "-o", "json"]);
+    const { stdout } = await runCscli(["metrics", "show", "appsec-engine", "-o", "json"]);
     return parseAppsecMetrics(JSON.parse(stdout || "{}"));
   } catch (error) {
     if (isDockerUnavailable(error)) return null;
