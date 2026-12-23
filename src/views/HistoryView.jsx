@@ -4,6 +4,7 @@ import { HISTORY_GROUP_OPTIONS } from "../lib/constants.js";
 import { Metric } from "../components/Metrics.jsx";
 import { SortableHeader, sortTableItems, useTableSort } from "../lib/tableSort.jsx";
 import { HistoryTrends } from "../components/HistoryTrends.jsx";
+import { HistoryWaves } from "../components/HistoryWaves.jsx";
 import { IpDetailModal } from "../components/IpDetailModal.jsx";
 import { ColumnMenu, useColumnDrag, useTableColumns } from "../lib/tableColumns.jsx";
 import { formatRelativeTime, getHistoryGroupLabel, isIpv4 } from "../lib/format.js";
@@ -78,7 +79,7 @@ export function HistoryView() {
   const sortedItems = useMemo(() => sortTableItems(history?.items || [], sort, HISTORY_SORT_COLUMNS), [history, sort]);
 
   return (
-    <section className={`historyView${mode === "trends" ? " trendsMode" : ""}`}>
+    <section className={`historyView${mode !== "recurring" ? " trendsMode" : ""}`}>
       <div className="historyControls">
         <div className="segmented" role="group" aria-label={t("History time range")}>
           {HISTORY_DAYS_OPTIONS.map((value) => (
@@ -95,6 +96,7 @@ export function HistoryView() {
         <div className="segmented" role="group" aria-label={t("History mode")}>
           <button type="button" className={mode === "recurring" ? "active" : ""} onClick={() => setMode("recurring")}>{t("Recurring")}</button>
           <button type="button" className={mode === "trends" ? "active" : ""} onClick={() => setMode("trends")}>{t("Trends")}</button>
+          <button type="button" className={mode === "waves" ? "active" : ""} onClick={() => setMode("waves")}>{t("Waves")}</button>
         </div>
         {mode === "recurring" && (
           <>
@@ -117,7 +119,7 @@ export function HistoryView() {
         )}
       </div>
 
-      {mode === "trends" ? <HistoryTrends days={days} /> : (
+      {mode === "trends" ? <HistoryTrends days={days} /> : mode === "waves" ? <HistoryWaves days={days} /> : (
         <>
 
       <div className="historySummary">

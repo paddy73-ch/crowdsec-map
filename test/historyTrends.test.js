@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { config } from "../server/config.js";
-import { readGroupIps, readHistorySummary, readHistoryTrends, recordHistory } from "../server/history.js";
+import { readAttackWaves, readGroupIps, readHistorySummary, readHistoryTrends, recordHistory } from "../server/history.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -56,4 +56,35 @@ test("one provider under several names counts once, grouped by AS number", async
   assert.equal(google[0].ipCount, 2);
   const ips = await readGroupIps({ days: 60, groupBy: "asn", label: google[0].label });
   assert.equal(ips.items.length, 2);
+});
+
+test("attack waves group many IPs of one provider and scenario and split on long pauses", async () => {
+  const now = Date.now();
+  const HOUR = 60 * 60 * 1000;
+  const at = (hoursAgo) => new Date(now - hoursAgo * HOUR).toISOString();
+  const wave = [];
+  for (let index = 0; index < 6; index += 1) {
+    wave.push({ id: `w${index}`, ip: `35.1.1.${index + 1}`, createdAt: at(2 + index * 0.1), asName: index % 2 ? "Google LLC" : "GOOGLE-CLOUD-PLATFORM", asNumber: "15169", scenario: "http-probing", country: "US" });
+  }
+  // A second burst of the same provider two days earlier is its own wave.
+  for (let index = 0; index < 5; index += 1) {
+    wave.push({ id: `v${index}`, ip: `35.2.2.${index + 1}`, createdAt: at(50 + index * 0.1), asName: "Google LLC", asNumber: "15169", scenario: "http-probing", country: "US" });
+  }
+  // Too few IPs, and another scenario: no wave.
+  wave.push({ id: "x1", ip: "9.9.9.1", createdAt: at(1), asNumber: "64501", scenario: "ssh-bf" }, { id: "x2", ip: "9.9.9.2", createdAt: at(1), asNumber: "64501", scenario: "ssh-bf" });
+  wave.push({ id: "y1", ip: "35.1.1.1", createdAt: at(1), asNumber: "15169", scenario: "ssh-bf" });
+  await recordHistory(wave);
+
+  const result = await readAttackWaves({ days: 7, now });
+  const probing = result.items.filter((item) => item.scenario === "http-probing");
+  assert.equal(probing.length, 2);
+  assert.equal(probing[0].ips, 6);
+  assert.equal(probing[0].active, true);
+  assert.equal(probing[1].ips, 5);
+  assert.equal(probing[1].active, false);
+  assert.ok(probing[0].provider.startsWith("AS15169"));
+  assert.ok(!result.items.some((item) => item.scenario === "ssh-bf"));
+
+  const strict = await readAttackWaves({ days: 7, minIps: 6, now });
+  assert.equal(strict.items.filter((item) => item.scenario === "http-probing").length, 1);
 });

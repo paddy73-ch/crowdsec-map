@@ -1,10 +1,18 @@
 # History: recurring attackers and trends
 
-The History view has two modes, switched at the top.
+The History view has three modes, switched at the top.
 
 ## Recurring
 
 Groups the recorded alerts by IP, /24, ASN, country or scenario and shows on how many days each group appeared. Click a row to see its IPs and the details of one IP.
+
+## Waves
+
+Summarises attack waves: many different IPs of one provider (grouped by AS number) with the same scenario, close in time. A wave needs at least 5 different IPs, and a pause of more than 6 hours starts a new wave. Each row shows the provider, scenario, number of IPs and log events, the main country, first and last sighting, and "active" while the last sighting is less than 6 hours old. Hover a row for example IPs. The window follows the 7/30/90 day selection. Alerts without an AS number are not considered.
+
+Waves are computed from the local history database only; CrowdSec is not asked for anything and the result is cached like the other history answers, so the view does not process all alerts again every minute.
+
+API: `GET /api/history/waves?days=7&minIps=5` (`minIps` 3 to 100).
 
 ## Trends
 

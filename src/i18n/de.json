@@ -903,5 +903,13 @@
  "Lift the ban on {ip}? The IP can be banned again if it keeps attacking.": "Die Sperre von {ip} aufheben? Die IP kann wieder gesperrt werden, wenn sie weiter angreift.",
  "Allow {ip} for 1 hour and remove its decisions? After that CrowdSec removes it from the allowlist.": "{ip} für 1 Stunde erlauben und ihre Entscheidungen entfernen? Danach nimmt CrowdSec sie wieder von der Allowlist.",
  "Allow for 1 hour": "1 Stunde erlauben",
- "No active ban for this IP": "Keine aktive Sperre für diese IP"
+ "No active ban for this IP": "Keine aktive Sperre für diese IP",
+ "Waves": "Wellen",
+ "Refresh waves": "Wellen aktualisieren",
+ "One provider, one scenario, at least {minIps} different IPs, no pause longer than 6 hours. Computed from the recorded history.": "Ein Anbieter, ein Szenario, mindestens {minIps} verschiedene IPs, keine Pause über 6 Stunden. Berechnet aus dem aufgezeichneten Verlauf.",
+ "No attack waves": "Keine Angriffswellen",
+ "No provider sent many different IPs with the same scenario in this period.": "In diesem Zeitraum hat kein Anbieter viele verschiedene IPs mit demselben Szenario geschickt.",
+ "Provider": "Anbieter",
+ "First seen": "Erstmals gesehen",
+ "e.g. {examples}": "z. B. {examples}"
 }
