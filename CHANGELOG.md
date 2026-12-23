@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.25.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.25.2...v1.25.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* Read the AppSec status from the correct cscli metrics key ([#280](https://github.com/paddy73-ch/crowdsec-map/issues/280)) ([88f4a8b](https://github.com/paddy73-ch/crowdsec-map/commit/88f4a8be1a20216d587a3e45ff12af64265bc6c1))
+
 ## [1.25.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.25.1...v1.25.2) (2026-12-23)
 
 
