@@ -849,5 +849,15 @@
  "Put this into claude_desktop_config.json": "Das in claude_desktop_config.json eintragen",
  "The token is filled in. It is shown only once, so copy it now.": "Der Token ist eingesetzt. Er wird nur einmal angezeigt, also jetzt kopieren.",
  "Replace <TOKEN> with your token, or create one in the step above.": "Ersetze <TOKEN> durch deinen Token oder erstelle oben einen.",
- "Settings > Connectors > Add custom connector. Paste this address. Under the advanced settings choose sign-in method “OAuth” and OAuth client “Automatic registration (DCR)”. Leave client ID and secret empty.": "Einstellungen > Connectors > Eigenen Connector hinzufügen. Füge diese Adresse ein. Wähle unter den erweiterten Einstellungen als Anmeldemethode «OAuth» und als OAuth-Client «Automatische Registrierung (DCR)». Client-ID und Secret bleiben leer."
+ "Settings > Connectors > Add custom connector. Paste this address. Under the advanced settings choose sign-in method “OAuth” and OAuth client “Automatic registration (DCR)”. Leave client ID and secret empty.": "Einstellungen > Connectors > Eigenen Connector hinzufügen. Füge diese Adresse ein. Wähle unter den erweiterten Einstellungen als Anmeldemethode «OAuth» und als OAuth-Client «Automatische Registrierung (DCR)». Client-ID und Secret bleiben leer.",
+ "Checked": "Geprüft",
+ "Active bans": "Aktive Sperren",
+ "packets": "Pakete",
+ "bytes": "Bytes",
+ "requests": "Anfragen",
+ "CAPI (community blocklist)": "CAPI (Community-Blockliste)",
+ "crowdsec (own detections)": "crowdsec (eigene Erkennung)",
+ "cscli (manual bans)": "cscli (manuelle Sperren)",
+ "{name} (blocklist)": "{name} (Blockliste)",
+ "Bouncer": "Bouncer"
 }
