@@ -155,7 +155,7 @@ export function isDockerUnavailable(error) {
   return error?.code === "ENOENT" || /docker\.sock|Cannot connect to the Docker daemon|docker daemon|permission denied while trying to connect/i.test(text);
 }
 
-function cscliError(error) {
+export function cscliError(error) {
   if (isDockerUnavailable(error)) return actionError(DOCKER_HINT, 501);
   const detail = String(error.stderr || error.stdout || error.message).trim().split("\n").slice(-1)[0];
   return actionError(`cscli failed: ${detail}`, 502);

@@ -11,6 +11,7 @@ import { asnCacheStats, lookupAsn } from "./asnLookup.js";
 import { isDockerUnavailable } from "./actions.js";
 import { previewBouncerCleanup, readBouncers } from "./bouncers.js";
 import { checkAcquisition } from "./acquisition.js";
+import { checkSimulation } from "./simulation.js";
 import { checkHub } from "./hubStatus.js";
 import { checkBouncerMetrics } from "./bouncerMetrics.js";
 import { checkHoneypotAgent } from "./honeypotAgent.js";
@@ -45,6 +46,7 @@ export const CHECKS = [
   { id: "honeypot", label: "Honeypot agent reporting", run: checkHoneypotAgent },
   { id: "acquisition", label: "Log sources read by CrowdSec", run: checkAcquisition },
   { id: "hub", label: "CrowdSec hub (collections, scenarios, parsers)", run: checkHub },
+  { id: "simulation", label: "Scenarios in simulation mode", run: checkSimulation },
   { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
   { id: "data", label: "Data folder writable", run: checkDataFolder },
   { id: "auth", label: "Login and actions", run: checkAuth },
@@ -63,7 +65,7 @@ export async function runDiagnostics(checks = CHECKS, context = {}) {
     try {
       const outcome = await withTimeout(check.run({}, context), check.timeoutMs || CHECK_TIMEOUT_MS);
       if (!outcome) return null; // the check does not apply (not configured): no line
-      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail, ...(outcome.action ? { action: outcome.action } : {}), ...(outcome.sources ? { sources: outcome.sources } : {}), ...(outcome.bouncerMetrics ? { bouncerMetrics: outcome.bouncerMetrics } : {}), ...(outcome.hub ? { hub: outcome.hub } : {}) };
+      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail, ...(outcome.action ? { action: outcome.action } : {}), ...(outcome.sources ? { sources: outcome.sources } : {}), ...(outcome.bouncerMetrics ? { bouncerMetrics: outcome.bouncerMetrics } : {}), ...(outcome.simulation ? { simulation: outcome.simulation } : {}), ...(outcome.hub ? { hub: outcome.hub } : {}) };
     } catch (error) {
       return { id: check.id, label: check.label, status: "fail", detail: safeMessage(error) };
     }
