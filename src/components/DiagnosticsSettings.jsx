@@ -64,11 +64,35 @@ export function DiagnosticsSettings() {
             {result.checks.map((check) => {
               const Icon = ICONS[check.status] || Info;
               return (
-                <li key={check.id} className={`diagnostic ${check.status}`}>
+                <li key={check.id} className={`diagnostic ${check.status}${check.sources?.length ? " wide" : ""}`}>
                   <Icon size={16} aria-label={check.status} />
                   <span>
                     <strong>{check.label}</strong>
                     <small>{check.detail}</small>
+                    {check.sources?.length > 0 && (
+                      <div className="acquisitionTable" role="region" aria-label={check.label} tabIndex={0}>
+                        <table>
+                          <thead>
+                            <tr><th>{t("Log source")}</th><th>{t("Read")}</th><th>{t("Parsed")}</th><th>{t("Not parsed")}</th><th>{t("Poured")}</th></tr>
+                          </thead>
+                          <tbody>
+                            {check.sources.map((item) => (
+                              <tr key={item.source} className={item.flag ? "flagged" : ""}>
+                                <td title={item.source}>
+                                  <span>{item.name}</span>
+                                  {item.type && <em>{item.type}</em>}
+                                  {item.flag && <b>{item.flag === "nothing-read" ? t("nothing read") : t("nothing parsed")}</b>}
+                                </td>
+                                <td>{item.reads.toLocaleString()}</td>
+                                <td>{item.parsed.toLocaleString()}</td>
+                                <td>{item.unparsed.toLocaleString()}</td>
+                                <td>{item.poured.toLocaleString()}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                     {check.action && confirm && (
                       <small>{t("cscli bouncers prune removes permanently:")} {check.action.entries.map((entry) => `${entry.name}${entry.own ? "" : ` ${t("(NOT from this app)")}`}`).join(", ")}
                       </small>

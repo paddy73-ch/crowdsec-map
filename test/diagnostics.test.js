@@ -219,3 +219,20 @@ test("banNotify diagnostic points out list entries that match no stored scenario
     Object.assign(config, saved);
   }
 });
+
+test("normalizeAcquisition reads cscli metrics and flags quiet or unparsed sources", async () => {
+  const { normalizeAcquisition } = await import("../server/acquisition.js");
+  const rows = normalizeAcquisition({
+    acquisition: {
+      "file:/var/log/a.log": { reads: 10, parsed: 9, unparsed: 1, pour: 4 },
+      "docker:web": { reads: 5, parsed: 0, unparsed: 5 },
+      "file:/var/log/idle.log": { reads: 0 }
+    }
+  });
+  assert.deepEqual(rows.map((row) => [row.source, row.flag]), [["file:/var/log/a.log", ""], ["docker:web", "nothing-parsed"], ["file:/var/log/idle.log", "nothing-read"]]);
+  assert.equal(rows[0].type, "file");
+  assert.equal(rows[0].name, "/var/log/a.log");
+  assert.equal(rows[0].poured, 4);
+  assert.deepEqual(normalizeAcquisition(null), []);
+  assert.deepEqual(normalizeAcquisition({ acquisition: {} }), []);
+});
