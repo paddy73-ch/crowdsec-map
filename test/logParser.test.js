@@ -47,3 +47,33 @@ test("parseDurationSeconds understands CrowdSec durations", () => {
   assert.ok(Number.isNaN(parseDurationSeconds("")));
   assert.ok(Number.isNaN(parseDurationSeconds("forever")));
 });
+
+test("parses Traefik JSON access logs", () => {
+  const line = JSON.stringify({ ClientAddr: "203.0.113.9:51234", ClientHost: "203.0.113.9", RequestHost: "app.example.com", RequestMethod: "GET", DownstreamStatus: 403, OriginStatus: 0, StartUTC: "2026-12-23T14:00:00.123456789Z", RouterName: "app@docker" });
+  assert.deepEqual(parseAccessLogLine(line), { hostname: "app.example.com", ip: "203.0.113.9", timestamp: Date.parse("2026-12-23T14:00:00.123Z"), blocked: true });
+  const forwarded = JSON.parse(line);
+  forwarded.ClientHost = "198.51.100.7, 10.0.0.1";
+  forwarded.DownstreamStatus = 200;
+  const entry = parseAccessLogLine(JSON.stringify(forwarded));
+  assert.equal(entry.ip, "198.51.100.7");
+  assert.equal(entry.blocked, false);
+});
+
+test("parses Caddy JSON access logs with Unix-seconds timestamps", () => {
+  const line = JSON.stringify({ level: "info", ts: 1798034400.5, logger: "http.log.access.log0", msg: "handled request", request: { remote_ip: "10.0.0.2", remote_port: "4000", client_ip: "203.0.113.9", proto: "HTTP/2.0", method: "GET", host: "App.Example.com", uri: "/.env" }, status: 403 });
+  const entry = parseAccessLogLine(line);
+  assert.equal(entry.hostname, "app.example.com");
+  assert.equal(entry.ip, "203.0.113.9");
+  assert.equal(entry.timestamp, 1798034400500);
+  assert.equal(entry.blocked, true);
+  const direct = parseAccessLogLine(JSON.stringify({ ts: "2026-12-23T14:00:00Z", request: { remote_ip: "2001:db8::5", host: "a.example.com" }, status: 200 }));
+  assert.equal(direct.ip, "2001:db8::5");
+  assert.equal(direct.timestamp, Date.parse("2026-12-23T14:00:00Z"));
+});
+
+test("parses the Traefik CLF and the Nginx/Apache combined format (no host name)", () => {
+  const traefik = parseAccessLogLine('203.0.113.9 - - [23/Dec/2026:14:00:00 +0000] "GET /.env HTTP/1.1" 403 12 "-" "curl/8.0" 42 "app@docker" "http://10.0.0.5:80" 3ms');
+  assert.deepEqual(traefik, { hostname: "", ip: "203.0.113.9", timestamp: Date.parse("2026-12-23T14:00:00Z"), blocked: true });
+  const combined = parseAccessLogLine('2001:db8::5 - bob [23/Dec/2026:15:00:00 +0100] "GET / HTTP/2.0" 200 1460 "https://a.example/" "Mozilla/5.0 (X11; Linux x86_64)"');
+  assert.deepEqual(combined, { hostname: "", ip: "2001:db8::5", timestamp: Date.parse("2026-12-23T15:00:00+01:00"), blocked: false });
+});
