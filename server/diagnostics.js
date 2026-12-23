@@ -10,6 +10,7 @@ import { getServers } from "node:dns";
 import { asnCacheStats, lookupAsn } from "./asnLookup.js";
 import { isDockerUnavailable } from "./actions.js";
 import { previewBouncerCleanup, readBouncers } from "./bouncers.js";
+import { checkAcquisition } from "./acquisition.js";
 import { checkHoneypotAgent } from "./honeypotAgent.js";
 import { readInvestigationLogSources } from "./investigation.js";
 import { getWatcherToken, lapiHeaders } from "./lapiAuth.js";
@@ -39,6 +40,7 @@ export const CHECKS = [
   { id: "docker", label: "Docker socket and CrowdSec container", run: checkDocker },
   { id: "bouncers", label: "Bouncers pulling decisions", run: checkBouncers },
   { id: "honeypot", label: "Honeypot agent reporting", run: checkHoneypotAgent },
+  { id: "acquisition", label: "Log sources read by CrowdSec", run: checkAcquisition },
   { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
   { id: "data", label: "Data folder writable", run: checkDataFolder },
   { id: "auth", label: "Login and actions", run: checkAuth },
@@ -57,7 +59,7 @@ export async function runDiagnostics(checks = CHECKS, context = {}) {
     try {
       const outcome = await withTimeout(check.run({}, context), check.timeoutMs || CHECK_TIMEOUT_MS);
       if (!outcome) return null; // the check does not apply (not configured): no line
-      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail, ...(outcome.action ? { action: outcome.action } : {}) };
+      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail, ...(outcome.action ? { action: outcome.action } : {}), ...(outcome.sources ? { sources: outcome.sources } : {}) };
     } catch (error) {
       return { id: check.id, label: check.label, status: "fail", detail: safeMessage(error) };
     }
@@ -185,7 +187,10 @@ async function checkBouncers() {
     if (foreign.length) note += ` Careful: prune would also remove ${foreign.map((entry) => entry.name).join(", ")} (not from this app).`;
   }
   if (real === 0) return { status: "warn", detail: `Only crowdsec-map itself is registered, so nothing enforces the decisions. Add a bouncer (cscli bouncers add).${note}`, action };
-  return { status: "ok", detail: `${real} bouncer${real === 1 ? "" : "s"} pulling.${note}`, action };
+  // The live entry of the map itself is shown in the sidebar, so say why it is not in the count.
+  const self = info.bouncers.filter((item) => item.own && item.status === "ok").length;
+  const selfText = self ? ` (crowdsec-map itself asks on demand and is not counted${self > 1 ? `, ${self} entries` : ""})` : "";
+  return { status: "ok", detail: `${real} bouncer${real === 1 ? "" : "s"} pulling${selfText}.${note}`, action };
 }
 
 async function checkLogPaths() {
