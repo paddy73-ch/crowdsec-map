@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { OwnDeviceChip } from "../lib/ownDevices.jsx";
 import { Activity, BarChart3, Copy, RefreshCcw, Search, Timer, X } from "lucide-react";
 import { Metric } from "./Metrics.jsx";
 import { InvestigationLogModal } from "./InvestigationLogModal.jsx";
@@ -72,7 +73,7 @@ export function IpDetailModal({ ip, days, onClose, banned = false, actions = nul
       <section className="ipModal" role="dialog" aria-modal="true" aria-labelledby="ip-detail-title" onClick={(event) => event.stopPropagation()}>
         <header className="modalHeader">
           <div>
-            <h3 id="ip-detail-title">{ip}</h3>
+            <h3 id="ip-detail-title">{ip} <OwnDeviceChip ip={ip} /></h3>
             <p>{t("{days}d history window · CrowdSec raw details", { days })}</p>
           </div>
           <button type="button" onClick={onClose} title={t("Close")} aria-label={t("Close")}>

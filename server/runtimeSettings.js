@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { config } from "./config.js";
+import { assertOwnDeviceEntry } from "./ownDevices.js";
 
 // Settings that can be changed while the app runs (through MCP, tool set_config).
 // Values are kept in data/settings.json and laid over the env values at startup.
@@ -32,6 +33,8 @@ export const SETTING_DEFS = {
   geoipUpdate: { type: "boolean", group: "features", description: "Download the DB-IP Lite GeoIP database once a month" },
   honeypotScenarios: { type: "list", group: "honeypot", description: "Alerts whose scenario contains one of these words get the origin honeypot" },
   honeypotStaleMinutes: { type: "number", group: "honeypot", min: 1, max: 1440, description: "Minutes without a report before the honeypot agent counts as stale" },
+  // Only changed in the app: an AI must not decide which addresses count as the owner's own.
+  ownDevices: { type: "list", appOnly: true, check: assertOwnDeviceEntry, description: "Own addresses (IP or network, then a name) that are marked and warned about before a ban" },
   // The public address of the app: links in messages, the sign-in address of the Claude connector and of single sign-on.
   // Only changed in the app (Settings > AI access), never by an AI.
   appUrl: { type: "url", appOnly: true, description: "Public address of this app (https://map.example.com), used in messages, the Claude connector and single sign-on" },
@@ -102,6 +105,11 @@ export function validateSetting(key, value) {
   const maxItems = def.maxItems || LIST_MAX_ITEMS;
   if (items.length > maxItems || items.some((item) => item.length > LIST_MAX_LENGTH)) {
     throw fail(`${key}: at most ${maxItems} entries of ${LIST_MAX_LENGTH} characters`);
+  }
+  if (def.check) {
+    for (const item of items) {
+      try { def.check(item); } catch (error) { throw fail(`${key}: ${error.message}`); }
+    }
   }
   return [...new Set(items)];
 }

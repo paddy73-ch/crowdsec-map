@@ -2,6 +2,7 @@ import { BlockList, isIP } from "node:net";
 import { BAN_DURATIONS, actionError, allowlistIp, banIp, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { config } from "./config.js";
 import { isInternalIp } from "./internalIp.js";
+import { findOwnDevice, ownDeviceWarning } from "./ownDevices.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { getWriteSettings } from "./mcpStore.js";
 import { MCP_SETTING_KEYS, SETTING_DEFS, SETTING_GROUPS, listRuntimeSettings, updateRuntimeSettings } from "./runtimeSettings.js";
@@ -55,6 +56,8 @@ export async function assertBanAllowed(ip, context = {}, deps = {}) {
   if (isInternalIp(ip)) throw actionError("Refused: internal addresses (LAN, loopback, VPN) are protected.", 403);
   const caller = String(context.ip || "").replace(/^::ffff:/, "");
   if (caller && caller === ip) throw actionError("Refused: this is the address the request came from.", 403);
+  const own = findOwnDevice(ip);
+  if (own) throw actionError(`Refused: ${ownDeviceWarning(own)}`, 403);
   const target = (await (deps.readPublicTargetIp || readPublicTargetIp)()).ip;
   if (target && target === ip) throw actionError("Refused: this is this server's own public address.", 403);
   try {
