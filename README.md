@@ -280,6 +280,8 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 
 CrowdSec Map stores its recorded alert history in SQLite. On the first v0.2.0 start, an existing `history.jsonl` is imported transactionally and deduplicated by alert ID. The original JSONL file is renamed with a `.migrated-<timestamp>` suffix and retained as a backup. New installations write directly to `history.sqlite`.
 
+**Recording without an open map.** The history is also filled while nobody has the map open: every minute the server asks CrowdSec only for the alerts of the last 15 minutes (never the whole alert list) and stores them; this request is shared with the "possible success" messages. If the map was stopped or CrowdSec was unreachable for a while, the next successful run asks once for the missed time (at most 24 hours back). Alerts are stored by their ID, so overlaps add nothing twice. It is off in demo mode and when `DATA_SOURCE` is not `auto` or `lapi-alerts`; it needs the watcher login (`LAPI_LOGIN`/`LAPI_PASSWORD`) like the rest of the alert reading. A failure is logged once per kind of error.
+
 The History view has a **Trends** mode: log events per day or week, the change against the previous period, and countries and ASNs that appeared for the first time in the window. Details: [docs/history-trends.md](docs/history-trends.md) (German: [docs/history-trends-de.md](docs/history-trends-de.md)).
 
 ### Protection view: Zoraxy and Nginx Proxy Manager
