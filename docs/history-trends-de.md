@@ -14,6 +14,14 @@ Die Wellen werden nur aus der lokalen History-Datenbank berechnet; CrowdSec wird
 
 API: `GET /api/history/waves?days=7&minIps=5` (`minIps` 3 bis 100).
 
+### Eine Welle mit einem Knopf sperren
+
+Mit `ACTIONS_ENABLED=true`, einem CrowdSec-Container und einem Operator-Login hat jede Wellenzeile einen Knopf **Welle sperren**. Er sperrt die IP-Adressen, die in dieser Welle gesehen wurden, nicht den ganzen Adressraum des Anbieters (eine Welle kann von einem grossen Anbieter wie Google kommen). Der Klick fragt zuerst den Server, was passieren würde, und zeigt es an: «23 IPs von AS15169 für 24 Stunden sperren?» mit der Dauer (15 Minuten bis 7 Tage, nie dauerhaft) und der Zahl der übersprungenen Adressen. Erst nach «Bestätigen» wird gesperrt.
+
+Übersprungen werden (Grund beim Überfahren): schon gesperrte Adressen, interne Adressen (LAN, Loopback, VPN), die Adresse dieses Servers, deine eigenen Geräte (Einstellungen > Meine Geräte), die Adresse, von der du arbeitest, und alles auf einer Allowlist. Der Server findet die Adressen selbst in der gespeicherten History; der Browser nennt nur die Welle. Eine Welle mit mehr als 300 Adressen wird abgelehnt statt abgeschnitten. Die Sperren tragen in CrowdSec den Grund «Attack wave: Anbieter / Szenario».
+
+API: `POST /api/actions/ban-wave` mit `asNumber`, `scenario`, `firstSeen` (wie in der Wellenliste), `duration` und optional `dryRun: true` (zählt nur). Braucht wie die anderen Sperr-Aktionen die Operator-Rolle. Im Demo-Modus nur simuliert.
+
 ## Trends
 
 Zeigt die Entwicklung im gewählten Zeitraum (7, 30 oder 90 Tage):

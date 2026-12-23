@@ -192,7 +192,7 @@ export function identify(request, settings = config) {
 // ---- what may each role do? ------------------------------------------------
 
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-const OPERATOR_POSTS = new Set(["/api/actions/delete-decision", "/api/actions/allowlist", "/api/actions/ban", "/api/actions/delete-network", "/api/actions/allowlist-network", "/api/actions/allowlist-remove"]);
+const OPERATOR_POSTS = new Set(["/api/actions/delete-decision", "/api/actions/allowlist", "/api/actions/ban", "/api/actions/ban-wave", "/api/actions/delete-network", "/api/actions/allowlist-network", "/api/actions/allowlist-remove"]);
 // Everyone who is logged in manages their own passkeys and password.
 const OWN_ACCOUNT = /^\/api\/auth\/(passkey\/|password$|totp\/)/;
 
