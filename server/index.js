@@ -29,6 +29,7 @@ import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
 import { honeypotLogsEnabled, readHoneypotSessions, startHoneypotLogReader } from "./honeypotLogs.js";
 import { isIpAddress, readGroupIps, readHistorySummary, readHistoryTrends, readIpHistory, recordHistory } from "./history.js";
+import { assertOwnDeviceConfirmed, listOwnDevices } from "./ownDevices.js";
 import { readInvestigationLogLines, readInvestigationLogSources, readIpInvestigation, readProtectionIps, readProtectionSummary } from "./investigation.js";
 import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCredentials.js";
 import { groupCounts } from "./normalize.js";
@@ -252,6 +253,7 @@ app.post("/api/actions/ban", express.json({ limit: "1kb" }), async (request, res
     // A value with a slash is a network (CIDR range), with stricter size and protection rules.
     if (String(request.body?.ip || "").includes("/")) {
       const range = await checkNetworkBan(request.body.ip, { ip: request.ip });
+      assertOwnDeviceConfirmed(range, request.body);
       const result = await banNetwork(range, request.body?.duration, request.body?.reason);
       attacksCache.clear();
       readCache.clear();
@@ -260,14 +262,18 @@ app.post("/api/actions/ban", express.json({ limit: "1kb" }), async (request, res
     }
     const ip = validateIp(request.body?.ip);
     await assertBanAllowed(ip, { ip: request.ip });
+    assertOwnDeviceConfirmed(ip, request.body);
     const result = await banIp(ip, request.body?.duration, request.body?.reason);
     attacksCache.clear();
     readCache.clear();
     response.json({ ok: true, ...result });
   } catch (error) {
-    response.status(error.status || 500).json({ error: error.message });
+    response.status(error.status || 500).json({ error: error.message, ...(error.ownDevice ? { ownDevice: error.ownDevice } : {}) });
   }
 });
+
+// Own addresses (Settings > "My devices"), so the app can mark them.
+app.get("/api/own-devices", (_request, response) => response.json({ devices: listOwnDevices() }));
 
 // Lifts a ban of exactly one network (not the single IP bans inside it).
 app.post("/api/actions/delete-network", express.json({ limit: "1kb" }), async (request, response) => {

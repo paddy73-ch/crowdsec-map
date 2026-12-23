@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
+import { OwnDeviceChip, findOwnDevice, ownDeviceName, useOwnDevices } from "../lib/ownDevices.jsx";
 import { ChevronDown, ChevronRight, Crosshair, Download, Globe2, Search, ShieldAlert, ShieldBan } from "lucide-react";
 import { ScenarioLink } from "../components/ScenarioLink.jsx";
 import { Metric } from "../components/Metrics.jsx";
@@ -65,12 +66,15 @@ function BanIpForm({ demo, onDone }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+  const ownDevices = useOwnDevices();
+  // One of the own devices is (or lies in) what is being banned: warn first, then "Ban anyway".
+  const ownDevice = ip.trim() ? findOwnDevice(ip.trim(), ownDevices) : null;
 
   const submit = async () => {
     setBusy(true);
     setResult(null);
     try {
-      const response = await actionFetch("/api/actions/ban", { body: { ip: ip.trim(), duration, reason: reason.trim() } });
+      const response = await actionFetch("/api/actions/ban", { body: { ip: ip.trim(), duration, reason: reason.trim(), confirmOwnDevice: Boolean(ownDevice) } });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setResult({ ok: true, text: t("{ip} banned for {duration}.", { ip: ip.trim(), duration: BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1] || duration }) });
@@ -96,9 +100,9 @@ function BanIpForm({ demo, onDone }) {
         <input value={reason} maxLength={120} onChange={(event) => setReason(event.target.value)} placeholder={t("Reason (optional)")} aria-label={t("Ban reason")} />
         {!confirming && <button type="submit" disabled={busy || !ip.trim()}>{t("Ban IP")}</button>}
         {confirming && (
-          <span className="whitelistConfirm">{ip.includes("/") ? t("Ban the whole network {ip} for {duration}? Every address in it is blocked.", { ip: ip.trim(), duration: BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1] }) : t("Ban {ip} for {duration}?", { ip: ip.trim(), duration: BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1] })}
+          <span className="whitelistConfirm">{ownDevice && <strong className="ownDeviceWarning" role="alert">{t("Warning: {name} is one of your own devices. You may lock yourself out.", { name: ownDeviceName(ownDevice) })} </strong>}{ip.includes("/") ? t("Ban the whole network {ip} for {duration}? Every address in it is blocked.", { ip: ip.trim(), duration: BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1] }) : t("Ban {ip} for {duration}?", { ip: ip.trim(), duration: BAN_DURATION_OPTIONS.find(([value]) => value === duration)?.[1] })}
             <button type="button" disabled={busy} onClick={() => setConfirming(false)}>{t("Cancel")}</button>
-            <button type="button" className="danger" disabled={busy} onClick={submit}>{busy ? t("Banning…") : t("Confirm")}</button>
+            <button type="button" className="danger" disabled={busy} onClick={submit}>{busy ? t("Banning…") : ownDevice ? t("Ban anyway") : t("Confirm")}</button>
           </span>
         )}
       </form>
@@ -289,7 +293,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
   // Cells of a flat decision row.
   const flatCell = (key, item) => {
     switch (key) {
-      case "value": return <td><strong>{item.ip || item.value || t("unknown")}</strong>{liftControl(item)}</td>;
+      case "value": return <td><strong>{item.ip || item.value || t("unknown")}</strong><OwnDeviceChip ip={item.ip || item.value} />{liftControl(item)}</td>;
       case "scope": return <td>{formatScope(item.scope)}</td>;
       case "country": return <td>{item.country || "??"}</td>;
       case "scenario": return <td title={item.scenario}><ScenarioLink value={item.scenario} /></td>;
@@ -304,6 +308,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
       case "value": return (
         <td>
           <strong>{item.ip || item.value || t("unknown")}</strong>
+          <OwnDeviceChip ip={item.ip || item.value} />
           {liftControl(item)}
           {multiple && (
             <button type="button" className="decisionExpand" aria-expanded={open} aria-label={open ? t("Collapse {count} scenarios of {ip}", { count: item.scenarioCount, ip: item.ip || item.value }) : t("Expand {count} scenarios of {ip}", { count: item.scenarioCount, ip: item.ip || item.value })} onClick={(event) => { event.stopPropagation(); setExpanded((value) => ({ ...value, [item.key]: !open })); }}>

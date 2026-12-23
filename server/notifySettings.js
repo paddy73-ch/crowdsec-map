@@ -27,6 +27,7 @@ export const NOTIFY_KEYS = [
 // retention times that an AI may not change (appOnly).
 export const APP_KEYS = [
   "appUrl",
+  "ownDevices",
   "updateCheckEnabled",
   "asnLookupEnabled",
   "geoipUpdate",

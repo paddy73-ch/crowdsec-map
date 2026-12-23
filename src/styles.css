@@ -3560,6 +3560,8 @@ p {
 .eventTable td strong { color: #e8f3f1; }
 .eventStatus { display: inline-flex; align-items: center; min-height: 20px; border-radius: 4px; padding: 0 6px; font-size: 10px; font-weight: 800; }
 .originChip.honeypot { color: #f5b8ff; font-weight: 800; }
+.originChip.ownDevice { margin-left: 6px; padding: 1px 6px; border: 1px solid #6ee7a8; border-radius: 999px; color: #6ee7a8; font-size: 11px; font-weight: 800; }
+.ownDeviceWarning { color: #ffd37a; }
 .decisionOrigin--honeypot span { color: #f5b8ff; }
 .eventStatus.blocked { color: #77e19c; background: rgba(36, 142, 76, 0.2); }
 .eventStatus.observed { color: #ffcf6e; background: rgba(171, 111, 22, 0.22); }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { actionFetch } from "../lib/actionFetch.js";
+import { reloadOwnDevices } from "../lib/ownDevices.jsx";
 import { t } from "../i18n/index.js";
 
 async function send(url, body) {
@@ -9,6 +10,7 @@ async function send(url, body) {
 }
 
 const FIELDS = [
+  { key: "ownDevices", type: "list", label: t("My devices"), help: t("Your own addresses, one IP or network each, then a name: 203.0.113.7 Home, 198.51.100.0/24 Phone. They are marked in the tables, and a manual ban of them asks again. Bans by CrowdSec itself are not stopped; for that use an allowlist.") },
   { key: "updateCheckEnabled", type: "boolean", label: t("Look for new releases"), help: t("Update badge and Gotify message for new versions.") },
   { key: "asnLookupEnabled", type: "boolean", label: t("Look up providers (ASN)"), help: t("For addresses CrowdSec gave no provider, through DNS.") },
   { key: "geoipUpdate", type: "boolean", label: t("Update the GeoIP database"), help: t("Monthly download of DB-IP Lite.") },
@@ -66,6 +68,7 @@ export function ServerSettings({ onUnsaved }) {
       }
       if (!result.ok) throw new Error(result.payload.error || `HTTP ${result.status}`);
       apply(result.payload);
+      reloadOwnDevices();
       setMessage({ ok: true, text: t("Saved. It applies at once.") });
       return true;
     } catch (error) {

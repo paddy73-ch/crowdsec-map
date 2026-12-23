@@ -6,6 +6,7 @@ import { alertOrigin, getEventStatus, readableScenario } from "../lib/events.js"
 import { SortableHeader, sortTableItems, useTableSort } from "../lib/tableSort.jsx";
 import { formatTime } from "../lib/format.js";
 import { ColumnMenu, useColumnDrag, useTableColumns } from "../lib/tableColumns.jsx";
+import { OwnDeviceChip } from "../lib/ownDevices.jsx";
 import { t, tp } from "../i18n/index.js";
 
 const EVENT_SORT_COLUMNS = [
@@ -21,7 +22,7 @@ const EVENT_SORT_COLUMNS = [
 
 const EVENT_CELLS = {
   createdAt: (item) => <td>{formatTime(item.createdAt)}</td>,
-  ip: (item) => <td><strong>{item.ip || t("unknown")}</strong></td>,
+  ip: (item) => <td><strong>{item.ip || t("unknown")}</strong><OwnDeviceChip ip={item.ip} /></td>,
   country: (item) => <td>{item.country || t("Unknown")}</td>,
   scenario: (item) => <td title={item.scenario}><ScenarioLink value={item.scenario}>{readableScenario(item.scenario)}</ScenarioLink></td>,
   asn: (item) => <td>{item.asn || item.asName || "—"}</td>,

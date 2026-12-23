@@ -120,6 +120,8 @@ export const config = {
   banNotifyOrigins: parseList(process.env.BAN_NOTIFY_ORIGINS || "crowdsec"),
   // Alerts and decisions of own honeypot scenarios (name contains one of these, case-insensitive) get the origin "honeypot".
   honeypotScenarios: parseList(process.env.HONEYPOT_SCENARIOS ?? "honeypot"),
+  // Own addresses ("203.0.113.7 Home, 198.51.100.0/24 Phone"): marked in the map, warned about before a ban.
+  ownDevices: parseList(process.env.OWN_DEVICES ?? ""),
   // Machine name(s) or IP address(es) of the honeypot's CrowdSec agent on the LAPI. Empty: no agent check in Diagnostics.
   honeypotMachine: parseList(process.env.HONEYPOT_MACHINE || ""),
   honeypotStaleMinutes: parseMinutes(process.env.HONEYPOT_STALE_MINUTES, 30),
