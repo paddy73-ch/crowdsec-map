@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.24.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.24.2...v1.24.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* reduce CrowdSec load from repeated alert queries and stop ban-state save errors ([#260](https://github.com/paddy73-ch/crowdsec-map/issues/260)) ([26a7d06](https://github.com/paddy73-ch/crowdsec-map/commit/26a7d06de5ab1b5be495ce99e809d8b4946f12c6))
+
 ## [1.24.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.24.1...v1.24.2) (2026-12-22)
 
 
