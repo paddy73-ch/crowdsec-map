@@ -23,7 +23,7 @@ import { notifySettingsRouter } from "./notifySettings.js";
 import { initPasskeys } from "./passkeys.js";
 import { BUILTIN_ID, listUsers, loadUsers } from "./users.js";
 import { totpEnabled } from "./totp.js";
-import { actionError, allowlistIp, assertActionsAvailable, banIp, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
+import { BAN_DURATIONS, actionError, allowlistIp, assertActionsAvailable, banIp, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
 import { readBouncers, refreshOwnBouncerVersion, runBouncerCleanup } from "./bouncers.js";
 import { startOutageWatcher } from "./outageNotify.js";
 import { startHeartbeat } from "./heartbeat.js";
@@ -31,7 +31,7 @@ import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
 import { honeypotLogsEnabled, readHoneypotSessions, startHoneypotLogReader } from "./honeypotLogs.js";
-import { isIpAddress, readAttackWaves, readGroupIps, readHistorySummary, readHistoryTrends, readIpHistory, recordHistory } from "./history.js";
+import { isIpAddress, readAttackWaves, readGroupIps, readWaveIps, readHistorySummary, readHistoryTrends, readIpHistory, recordHistory } from "./history.js";
 import { assertOwnDeviceConfirmed, listOwnDevices } from "./ownDevices.js";
 import { readInvestigationLogLines, readInvestigationLogSources, readIpInvestigation, readProtectionIps, readProtectionSummary } from "./investigation.js";
 import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCredentials.js";
@@ -40,6 +40,7 @@ import { readPublicTargetIp } from "./publicIp.js";
 import { seedDemoData } from "./demoData.js";
 import { demoAllowlists, excludedDemoIps, readDemoState, simulateDemoAction } from "./demoState.js";
 import { readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview, readDecisionExport, readDemoDecisionExport } from "./sources.js";
+import { banWave } from "./waveBan.js";
 import { trackBans } from "./banTracker.js";
 import { notifyNewBans } from "./banNotify.js";
 import { startBanNotifyWatcher } from "./banNotifyWatcher.js";
@@ -274,6 +275,31 @@ app.post("/api/actions/ban", express.json({ limit: "1kb" }), async (request, res
     response.json({ ok: true, ...result });
   } catch (error) {
     response.status(error.status || 500).json({ error: error.message, ...(error.ownDevice ? { ownDevice: error.ownDevice } : {}) });
+  }
+});
+
+// Bans the addresses of one attack wave (History > Waves). The server finds the addresses itself from the
+// recorded history; protected, own and already banned addresses are skipped. `dryRun` only counts.
+app.post("/api/actions/ban-wave", express.json({ limit: "1kb" }), async (request, response) => {
+  try {
+    if (request.get("x-crowdsec-map-action") !== "1") throw actionError("Missing action header", 403);
+    if (config.demoMode) {
+      const wave = await readWaveIps(request.body);
+      if (!wave) throw actionError("This wave is no longer in the history. Refresh the list.", 404);
+      const duration = String(request.body?.duration || "");
+      if (!BAN_DURATIONS.includes(duration)) throw actionError(`Duration must be one of ${BAN_DURATIONS.join(", ")}`);
+      const base = { simulated: true, provider: wave.provider, scenario: wave.scenario, total: wave.ips.length, alreadyBanned: 0, protected: [] };
+      response.json({ ok: true, ...(request.body?.dryRun === true ? { ...base, dryRun: true, wouldBan: wave.ips.length } : { ...base, duration, banned: wave.ips.length, failed: [] }) });
+      return;
+    }
+    const result = await banWave(request.body, { ip: request.ip });
+    if (!result.dryRun) {
+      attacksCache.clear();
+      readCache.clear();
+    }
+    response.json({ ok: true, ...result });
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
   }
 });
 

@@ -389,7 +389,7 @@ const WAVE_ROW_LIMIT = 200000;
 // Attack waves: many different IPs of one provider (AS number) with the same scenario, close in time.
 // Computed only from the local history database (no CrowdSec request); a pause of more than
 // 6 hours starts a new wave. A wave needs at least `minIps` different addresses.
-export async function readAttackWaves(options = {}) {
+async function computeAttackWaves(options = {}) {
   const days = clampNumber(options.days, 7, 1, MAX_HISTORY_DAYS);
   const minIps = clampNumber(options.minIps, 5, 3, 100);
   const now = Number(options.now) || Date.now();
@@ -425,7 +425,11 @@ export async function readAttackWaves(options = {}) {
     current.countries.set(row.country || "??", (current.countries.get(row.country || "??") || 0) + count);
   }
   finish();
+  return { waves, days, minIps, now };
+}
 
+export async function readAttackWaves(options = {}) {
+  const { waves, days, minIps, now } = await computeAttackWaves(options);
   const items = waves
     .map((wave) => ({
       asNumber: wave.asNumber,
@@ -443,6 +447,22 @@ export async function readAttackWaves(options = {}) {
     .slice(0, 50);
 
   return { generatedAt: new Date(now).toISOString(), days, minIps, items };
+}
+
+// The addresses of one wave, found again on the server by provider, scenario and first sighting
+// (the wave list shows these three). The browser never sends the addresses itself.
+export async function readWaveIps({ asNumber, scenario, firstSeen } = {}, options = {}) {
+  const first = new Date(firstSeen).getTime();
+  if (!asNumber || !scenario || Number.isNaN(first)) throw new Error("asNumber, scenario and firstSeen are required");
+  const { waves } = await computeAttackWaves({ days: MAX_HISTORY_DAYS, minIps: 3, ...options });
+  const wave = waves.find((item) => String(item.asNumber) === String(asNumber) && item.scenario === scenario && item.firstMs === first);
+  if (!wave) return null;
+  return {
+    asNumber: wave.asNumber,
+    provider: asLabel(`AS${wave.asNumber}`, wave.names),
+    scenario: wave.scenario,
+    ips: [...wave.ips.keys()]
+  };
 }
 
 function normalizeHistoryEntry(alert, now) {

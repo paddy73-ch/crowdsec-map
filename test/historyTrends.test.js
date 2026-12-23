@@ -88,3 +88,14 @@ test("attack waves group many IPs of one provider and scenario and split on long
   const strict = await readAttackWaves({ days: 7, minIps: 6, now });
   assert.equal(strict.items.filter((item) => item.scenario === "http-probing").length, 1);
 });
+
+test("a wave is found again by provider, scenario and first sighting and lists its addresses", async () => {
+  const { readWaveIps } = await import("../server/history.js");
+  const result = await readAttackWaves({ days: 7 });
+  const wave = result.items.find((item) => item.scenario === "http-probing" && item.ips === 6);
+  const found = await readWaveIps({ asNumber: wave.asNumber, scenario: wave.scenario, firstSeen: wave.firstSeen });
+  assert.equal(found.ips.length, 6);
+  assert.ok(found.ips.every((ip) => ip.startsWith("35.1.1.")));
+  assert.equal(await readWaveIps({ asNumber: wave.asNumber, scenario: wave.scenario, firstSeen: "2020-01-01T00:00:00Z" }), null);
+  await assert.rejects(() => readWaveIps({ scenario: "x" }), /required/);
+});
