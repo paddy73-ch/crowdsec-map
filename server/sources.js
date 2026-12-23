@@ -213,12 +213,28 @@ async function fetchLapiAlerts() {
 }
 
 // Alerts of the last minutes only (LAPI "since", for example "15m"): small enough to ask often.
+// "limit=0" asks for all alerts of that window; without it LAPI stops at 100.
 export async function readRecentLapiAlerts(since) {
   const url = new URL(`${config.lapiUrl}/v1/alerts`);
   url.searchParams.set("since", since);
+  url.searchParams.set("limit", "0");
   const response = await fetchWithWatcherToken(url);
   if (!response.ok) throw new Error(`LAPI alerts failed with HTTP ${response.status}`);
   return normalizeCrowdSecPayload(await response.json(), "lapi-alerts").alerts;
+}
+
+// The background jobs (success notices, history recorder) ask for the same recent window every minute.
+// Within SHARED_RECENT_MS they share one request instead of each asking CrowdSec.
+const SHARED_RECENT_MS = 30_000;
+const sharedRecent = new Map();
+export function readSharedRecentLapiAlerts(since, now = Date.now()) {
+  const cached = sharedRecent.get(since);
+  if (cached && now - cached.at < SHARED_RECENT_MS) return cached.pending;
+  const pending = readRecentLapiAlerts(since);
+  const entry = { at: now, pending };
+  sharedRecent.set(since, entry);
+  pending.catch(() => { if (sharedRecent.get(since) === entry) sharedRecent.delete(since); });
+  return pending;
 }
 
 export async function readLapiDecisionOverview(options = {}) {

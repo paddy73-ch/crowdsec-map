@@ -16,6 +16,7 @@ import { loadRuntimeSettings } from "./runtimeSettings.js";
 import { runSettingsSync } from "./settingsSync.js";
 import { startAlertSuccessWatcher, successSummary } from "./alertSuccess.js";
 import { startDigestScheduler } from "./digest.js";
+import { startHistoryRecorder } from "./historyRecorder.js";
 import { notifySettingsRouter } from "./notifySettings.js";
 import { initPasskeys } from "./passkeys.js";
 import { BUILTIN_ID, listUsers, loadUsers } from "./users.js";
@@ -696,6 +697,7 @@ app.listen(config.port, async () => {
   startBanNotifyWatcher();
   startAlertSuccessWatcher();
   startDigestScheduler();
+  startHistoryRecorder();
   startOutageWatcher();
   startGeoDbUpdater();
   startHoneypotLogReader();

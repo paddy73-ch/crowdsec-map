@@ -3,7 +3,7 @@ import path from "node:path";
 import { config } from "./config.js";
 import { deliver } from "./notifyChannels.js";
 import { banNotificationsConfigured, scenarioMatches } from "./banNotify.js";
-import { readRecentLapiAlerts } from "./sources.js";
+import { readSharedRecentLapiAlerts } from "./sources.js";
 
 // An attack "may have worked" when one of the HTTP requests behind its alert was
 // answered with 2xx: the path existed, for example a .env file or an admin page.
@@ -62,7 +62,7 @@ export async function checkAlertSuccess(deps = {}) {
   if (!successNotificationsActive()) return [];
   const file = config.successNotifyFile;
   const seen = await loadNotified(file);
-  const alerts = await (deps.readAlerts || (() => readRecentLapiAlerts(LOOKBACK)))();
+  const alerts = await (deps.readAlerts || (() => readSharedRecentLapiAlerts(LOOKBACK)))();
   const fresh = alerts.filter((alert) => !seen.has(String(alert.id)) && successfulRequests(alert).length > 0);
   if (!fresh.length) return [];
   const send = deps.send || sendSuccessNotification;
