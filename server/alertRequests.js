@@ -16,6 +16,18 @@ function statusOf(value) {
   return status >= 100 && status <= 599 ? status : null;
 }
 
+// Size of the answer in bytes, when the log parser provides it (key names differ per parser).
+const SIZE_KEYS = ["http_response_size", "body_bytes_sent", "bytes_sent", "response_size", "http_bytes", "size"];
+
+function sizeOf(map) {
+  for (const key of SIZE_KEYS) {
+    if (!map.has(key)) continue;
+    const size = Number.parseInt(String(map.get(key) ?? ""), 10);
+    if (size >= 0) return size;
+  }
+  return null;
+}
+
 function metaMap(meta) {
   const map = new Map();
   for (const entry of Array.isArray(meta) ? meta : []) {
@@ -33,6 +45,8 @@ function fromEvent(event) {
     path: text(meta.get("http_path") || meta.get("target_uri")),
     status: statusOf(meta.get("http_status"))
   };
+  const size = sizeOf(meta);
+  if (size !== null) request.size = size;
   return request.path || request.status ? request : null;
 }
 
