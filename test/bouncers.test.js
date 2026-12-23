@@ -112,6 +112,11 @@ test("refreshOwnBouncerVersion gives up without a key or LAPI", async () => {
 });
 
 test("parseAppsecMetrics: green with requests, orange without, tolerant of other shapes", () => {
+  // The key cscli uses (metric store name "appsec-engine"), engine name as the next level.
+  const real = parseAppsecMetrics({ "appsec-engine": { "0.0.0.0:7422/": { processed: 7, blocked: 1, challenge_requested: 0 } } });
+  assert.equal(real.state, "ok");
+  assert.equal(real.processed, 7);
+  assert.equal(real.blocked, 1);
   const ok = parseAppsecMetrics({ appsec_engine: { "10.0.0.1:7422/": { processed: 40, blocked: 3 }, other: { processed: 2, blocked: 0 } } });
   assert.equal(ok.state, "ok");
   assert.equal(ok.processed, 42);
