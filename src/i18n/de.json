@@ -568,6 +568,7 @@
  "Settings": "Einstellungen",
  "Settings: {group}": "Einstellungen: {group}",
  "Show changelog": "Changelog anzeigen",
+ "Show sidebar": "Seitenleiste anzeigen",
  "Show client IPs of all requests for {hostname}": "Client-IPs aller Anfragen für {hostname} anzeigen",
  "Show client IPs of blocked requests for {hostname}": "Client-IPs blockierter Anfragen für {hostname} anzeigen",
  "Show fewer timeline rows": "Weniger Zeilen der Zeitleiste anzeigen",

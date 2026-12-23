@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { Activity, AlertTriangle, Globe2, Settings, ShieldAlert, UserRoundSearch } from "lucide-react";
 import { APP_VERSION } from "../lib/constants.js";
 import { buildAnomaly, buildRankings } from "../lib/events.js";
@@ -7,13 +7,25 @@ import { Metric, Panel } from "./Metrics.jsx";
 import { UpdateBadge } from "./UpdateBadge.jsx";
 import { t } from "../i18n/index.js";
 
-export function Sidebar({ data, totals, attacks, onOpenMetric, onOpenSettings, onOpenDiagnostics, onOpenChangelog, updateStatus, bouncers }) {
+export function Sidebar({ data, totals, attacks, open = false, onClose, onOpenMetric, onOpenSettings, onOpenDiagnostics, onOpenChangelog, updateStatus, bouncers }) {
   const rankings = useMemo(() => buildRankings(data?.alerts || [], data?.activeBans || []), [data?.alerts, data?.activeBans]);
   const uniqueAttackers = useMemo(() => new Set((data?.alerts || []).map((item) => item.ip).filter(Boolean)).size, [data?.alerts]);
   const anomaly = useMemo(() => buildAnomaly(attacks), [attacks]);
 
+  // Phones: the sidebar is a drawer, a swipe to the left closes it.
+  const touchStart = useRef(null);
+  const onTouchStart = (event) => { const touch = event.touches[0]; touchStart.current = { x: touch.clientX, y: touch.clientY }; };
+  const onTouchEnd = (event) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || !open || !onClose) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    if (dx < -60 && Math.abs(dx) > Math.abs(touch.clientY - start.y) * 2) onClose();
+  };
+
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar${open ? " sidebarOpen" : ""}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div className="brand">
         <span className="brandMark"><ShieldAlert size={22} /></span>
         <div>

@@ -60,6 +60,23 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(() => Boolean(ssoResult) && ssoResult !== "ok");
   const [settingsTab, setSettingsTab] = useState("settings");
   const [changelogOpen, setChangelogOpen] = useState(false);
+  // Phones: the sidebar is a drawer. Opening adds a history entry so the Android back gesture closes it.
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const openSidebar = useCallback(() => {
+    window.history.pushState({ csmSidebar: true }, "");
+    setSidebarOpen(true);
+  }, []);
+  const closeSidebar = useCallback(() => {
+    if (window.history.state?.csmSidebar) window.history.back();
+    else setSidebarOpen(false);
+  }, []);
+  useEffect(() => {
+    const onPop = () => setSidebarOpen(false);
+    const onKey = (event) => { if (event.key === "Escape") setSidebarOpen(false); };
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("popstate", onPop); window.removeEventListener("keydown", onKey); };
+  }, []);
   const [updateStatus, setUpdateStatus] = useState(null);
   const [updateChecking, setUpdateChecking] = useState(false);
   const bouncers = useBouncers();
@@ -221,7 +238,8 @@ export function App() {
 
   return (
     <main className={`appShell theme${theme === "light" ? "Light" : "Dark"}`}>
-      <Sidebar data={sidebarData} totals={sidebarData?.totals || totals} attacks={filteredAttacks} onOpenMetric={setMetricMode} onOpenSettings={() => { setSettingsTab("settings"); setSettingsOpen(true); }} onOpenDiagnostics={() => { setSettingsTab("diagnostics"); setSettingsOpen(true); }} onOpenChangelog={() => setChangelogOpen(true)} updateStatus={updateStatus} bouncers={bouncers} />
+      <Sidebar data={sidebarData} totals={sidebarData?.totals || totals} attacks={filteredAttacks} open={sidebarOpen} onClose={closeSidebar} onOpenMetric={(mode) => { closeSidebar(); setMetricMode(mode); }} onOpenSettings={() => { closeSidebar(); setSettingsTab("settings"); setSettingsOpen(true); }} onOpenDiagnostics={() => { closeSidebar(); setSettingsTab("diagnostics"); setSettingsOpen(true); }} onOpenChangelog={() => { closeSidebar(); setChangelogOpen(true); }} updateStatus={updateStatus} bouncers={bouncers} />
+      {sidebarOpen && <div className="sidebarBackdrop" onClick={closeSidebar} aria-hidden="true" />}
       <section className={`mapStage mapStage--${view}`}>
         <Toolbar
           // Until the first answer arrives the tab stays, so it does not blink away and back.
@@ -238,6 +256,7 @@ export function App() {
           loading={loading}
           onRefresh={refreshCurrentView}
           onOpenHiddenMenu={() => setHiddenMenuOpen(true)}
+          onOpenSidebar={openSidebar}
           onOpenSettings={() => setSettingsOpen(true)}
           updateStatus={updateStatus}
           onOpenChangelog={() => setChangelogOpen(true)}

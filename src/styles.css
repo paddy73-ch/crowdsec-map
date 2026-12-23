@@ -3663,7 +3663,32 @@ p {
 }
 
 @media (max-width: 620px) {
-  .sidebar { display: none; }
+  /* The sidebar is a drawer on phones: button top left or swipe right on the title line opens it. */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    width: min(86vw, 340px);
+    padding-top: calc(18px + env(safe-area-inset-top));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-bottom: 0;
+    border-right: 1px solid rgba(151, 181, 176, 0.2);
+    visibility: hidden;
+    transform: translateX(-102%);
+    transition: transform .24s cubic-bezier(.32, .72, 0, 1), visibility 0s .24s;
+  }
+  .sidebar.sidebarOpen { visibility: visible; transform: none; box-shadow: 8px 0 30px rgba(0, 0, 0, .45); transition: transform .24s cubic-bezier(.32, .72, 0, 1), visibility 0s; }
+  .sidebar .metricGrid { grid-template-columns: 1fr; }
+  .sidebarBackdrop { position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, .5); }
+  .toolbar .sidebarToggle { display: grid; position: absolute; top: 8px; left: 14px; width: 36px; height: 36px; min-height: 36px; margin: 0; }
+  .toolbar .titleLine { padding-left: 46px; }
+  .toolbar .titleLine h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .themeLight .sidebar.sidebarOpen { box-shadow: 8px 0 30px rgba(0, 0, 0, .25); }
   body,
   .appShell,
   .mapStage { max-width: 100vw; overflow-x: hidden; }
@@ -4213,6 +4238,11 @@ button:not(:disabled):active,
   .toolbarVersionRow { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
   /* Undo the generic ".toolbar button" box so the version reads as a text link. */
   .toolbar .toolbarVersion { display: inline; width: auto; min-height: 0; border: 0; background: none; color: #8da39f; place-items: initial; }
+}
+
+.sidebarToggle { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .sidebar.sidebarOpen { transition: none; }
 }
 
 .passkeyList { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
