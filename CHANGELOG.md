@@ -5,6 +5,25 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.25.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.24.3...v1.25.0) (2026-12-23)
+
+
+### Features
+
+* Ban a whole network, with suggestions for networks with many attackers ([#271](https://github.com/paddy73-ch/crowdsec-map/issues/271)) ([57d6161](https://github.com/paddy73-ch/crowdsec-map/commit/57d6161e6ee4a845325b3296f50c57af0a3dc7fd))
+* Diagnostics shows scenarios in simulation mode and lets admins change them ([#272](https://github.com/paddy73-ch/crowdsec-map/issues/272)) ([4eb8441](https://github.com/paddy73-ch/crowdsec-map/commit/4eb84411a301a1f12149dc0ae12f78a876ad3a55))
+* Protection view reads Traefik and Caddy logs, docs for proxy support ([#273](https://github.com/paddy73-ch/crowdsec-map/issues/273)) ([67420bf](https://github.com/paddy73-ch/crowdsec-map/commit/67420bf444b396431844e84c3496883047957017))
+
+
+### Bug Fixes
+
+* Diagnostics explains why crowdsec-map itself is not in the pulling bouncer count ([#263](https://github.com/paddy73-ch/crowdsec-map/issues/263)) ([3ac2743](https://github.com/paddy73-ch/crowdsec-map/commit/3ac27430c88aa661e42edadf02198b4233fa710c))
+* Diagnostics runs automatically when the tab opens and shows the last run time ([#265](https://github.com/paddy73-ch/crowdsec-map/issues/265)) ([4789a19](https://github.com/paddy73-ch/crowdsec-map/commit/4789a198737abd4f776e1cec241e7934ddecb1d4))
+* Diagnostics shows what each bouncer blocked and from which origin ([#268](https://github.com/paddy73-ch/crowdsec-map/issues/268)) ([eb717f9](https://github.com/paddy73-ch/crowdsec-map/commit/eb717f954d7baa7a29bfee7f7d540feb066abcb1))
+* Diagnostics shows which CrowdSec hub items have updates ([#267](https://github.com/paddy73-ch/crowdsec-map/issues/267)) ([13404ea](https://github.com/paddy73-ch/crowdsec-map/commit/13404ead53627561fdc5819a81f7cb601e6b7725))
+* read NPMplus access logs in the Protection view and IP investigation ([#270](https://github.com/paddy73-ch/crowdsec-map/issues/270)) ([ca781fe](https://github.com/paddy73-ch/crowdsec-map/commit/ca781fe8b494b4577cf97dc6ca3ef2c1e53d2d4a))
+* show the log sources CrowdSec reads in Diagnostics ([#264](https://github.com/paddy73-ch/crowdsec-map/issues/264)) ([f3098ae](https://github.com/paddy73-ch/crowdsec-map/commit/f3098ae0c5157b0483e29e4e342dbe5a8def6ab7))
+
 ## [1.24.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.24.2...v1.24.3) (2026-12-23)
 
 
