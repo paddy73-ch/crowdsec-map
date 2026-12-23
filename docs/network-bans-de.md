@@ -27,6 +27,20 @@ Sperren der Community-Liste (`CAPI`) und von Blocklisten (`lists`) zählen nicht
 
 Zeilen mit dem Bereich `Range` haben einen Knopf **Lift ban** (Sperre aufheben). Er entfernt genau diese Netz-Sperre (`cscli decisions delete --range`). Einzelne IP-Sperren innerhalb des Netzes bleiben.
 
+## Ein Netz befristet erlauben
+
+Handys wechseln ihre Adresse innerhalb des Provider-Netzes, deshalb hilft das Erlauben einer einzelnen IP wenig. In der Ansicht **Whitelists** nimmt das Feld «IP-Adresse oder Netz» auch ein Netz wie `203.0.113.0/24`. Wähle 15 Minuten, 1 Stunde oder 24 Stunden (ein Netz wird nie dauerhaft erlaubt). Die Rückfrage zeigt, wie viele Adressen betroffen sind, zum Beispiel «Alle 256 Adressen von 203.0.113.0/24 für 1 Stunde erlauben?».
+
+Was passiert:
+
+- Das Netz kommt mit Ablaufzeit in die Allowlist `cs_map_allow` (`cscli allowlists add cs_map_allow <Netz> --expiration 1h`). CrowdSec entfernt den Eintrag nach Ablauf selbst. In der Tabelle der Whitelists steht er mit seiner Ablaufzeit und hat den üblichen Knopf **Entfernen**.
+- Bestehende Sperren innerhalb des Netzes werden entfernt (`cscli decisions delete --range <Netz> --contained`), weil eine Allowlist nur neue Sperren betrifft. Die Sperre eines grösseren Netzes, das dieses enthält, bleibt.
+- Gleiche Grössengrenzen wie bei Netz-Sperren: IPv4 /16 bis /31, IPv6 /48 bis /127. Die Adresse muss der Netzanfang sein.
+- Braucht `ACTIONS_ENABLED=true`, `CROWDSEC_CONTAINER` und den Docker-Socket. Betrachter können es nicht nutzen.
+- Nicht über den KI-Assistenten (MCP) verfügbar; `allowlist_ip` nimmt weiterhin nur einzelne IPs.
+
+Halte die Zeit kurz: Solange der Eintrag besteht, darf jede Adresse des Netzes angreifen.
+
 ## Nicht enthalten
 
 Das KI-Werkzeug `ban_ip` sperrt weiterhin nur einzelne IPs. Netze gibt es nicht über MCP.

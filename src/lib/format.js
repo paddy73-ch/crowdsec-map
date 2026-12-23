@@ -165,3 +165,13 @@ export function isIpv4(value) {
   const parts = String(value || "").split(".");
   return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
 }
+
+// Number of addresses in a CIDR network like 203.0.113.0/24 (null when the value is not one).
+export function networkAddressCount(value) {
+  const [address, prefixText, ...rest] = String(value || "").trim().split("/");
+  if (rest.length || !/^\d{1,3}$/.test(prefixText || "")) return null;
+  const bits = address.includes(":") ? 128 : 32;
+  const prefix = Number(prefixText);
+  if (prefix > bits) return null;
+  return 2n ** BigInt(bits - prefix);
+}

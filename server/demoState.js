@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { parseNetwork, touchesInternalSpace } from "./networks.js";
+import { networkSize, parseNetwork, parseNetworkAllowDuration, touchesInternalSpace } from "./networks.js";
 import { BAN_DURATIONS, actionError, parseAllowlistDuration, validateAllowlistValue, validateIp } from "./actions.js";
 
 // Demo mode simulates write actions. Nothing is executed and the server keeps
@@ -78,6 +78,10 @@ export function simulateDemoAction(kind, body) {
   if (kind === "allowlist") {
     const ip = validateIp(body?.ip);
     return { ip, allowlist: ALLOWLIST_NAME, expiration: parseAllowlistDuration(body?.duration) || "", decisionsMessage: "" };
+  }
+  if (kind === "allowlist-network") {
+    const range = parseNetwork(body?.ip);
+    return { ip: range.text, network: range.text, addresses: networkSize(range).toString(), allowlist: ALLOWLIST_NAME, expiration: parseNetworkAllowDuration(body?.duration), decisionsMessage: "" };
   }
   if (kind === "ban" && String(body?.ip || "").includes("/")) {
     // Networks: the same size and internal-address rules as the real thing.
