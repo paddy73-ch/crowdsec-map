@@ -22,7 +22,7 @@ BAN_NOTIFY_NTFY_URL=https://ntfy.sh/mein-geheimes-topic
 BAN_NOTIFY_NTFY_TOKEN=            # nur für ein geschütztes Topic auf dem eigenen Server
 ```
 
-Die URL endet mit dem Topic. Wähle bei ntfy.sh einen schwer erratbaren Namen. Bans und Ausfälle kommen mit höherer Priorität als die Tageszusammenfassung; ein Tipp öffnet CrowdSec Map, wenn `APP_URL` gesetzt ist. Eine Ban-Meldung öffnet die Details der gesperrten IP (Link `APP_URL/#/ban/<ip>`).
+Die URL endet mit dem Topic. Wähle bei ntfy.sh einen schwer erratbaren Namen. Bans und Ausfälle kommen mit höherer Priorität als die Tageszusammenfassung; ein Tipp öffnet CrowdSec Map, wenn `APP_URL` gesetzt ist. Eine Ban-Meldung öffnet die Details der gesperrten IP (Link `APP_URL/#/ban/<ip>`). In diesem Fenster fragen die Knöpfe **Sperre aufheben** und **1 Stunde erlauben** für genau diese IP nach, bevor etwas passiert (braucht `ACTIONS_ENABLED`, ein Operator-Login und den Docker-Socket; der Link selbst ändert nie etwas, Vorschauen und weitergeleitete Nachrichten sind also harmlos).
 
 ## Apprise
 

@@ -894,5 +894,11 @@
  "crowdsec (own detections)": "crowdsec (eigene Erkennung)",
  "cscli (manual bans)": "cscli (manuelle Sperren)",
  "{name} (blocklist)": "{name} (Blockliste)",
- "Bouncer": "Bouncer"
+ "Bouncer": "Bouncer",
+ "Ban lifted. The IP can be banned again if it keeps attacking.": "Sperre aufgehoben. Die IP kann wieder gesperrt werden, wenn sie weiter angreift.",
+ "IP allowed for 1 hour and its decisions removed.": "IP für 1 Stunde erlaubt, ihre Entscheidungen wurden entfernt.",
+ "Lift the ban on {ip}? The IP can be banned again if it keeps attacking.": "Die Sperre von {ip} aufheben? Die IP kann wieder gesperrt werden, wenn sie weiter angreift.",
+ "Allow {ip} for 1 hour and remove its decisions? After that CrowdSec removes it from the allowlist.": "{ip} für 1 Stunde erlauben und ihre Entscheidungen entfernen? Danach nimmt CrowdSec sie wieder von der Allowlist.",
+ "Allow for 1 hour": "1 Stunde erlauben",
+ "No active ban for this IP": "Keine aktive Sperre für diese IP"
 }

@@ -302,7 +302,7 @@ export function App() {
           }}
         />
       )}
-      {selectedIp && <IpDetailModal ip={selectedIp} days={7} onClose={() => setSelectedIp("")} />}
+      {selectedIp && <IpDetailModal ip={selectedIp} days={7} banned={(data?.activeBans || []).some((item) => (item.ip || item.value) === selectedIp)} actions={data?.actionsEnabled ? { allowlist: Boolean(data.allowlistEnabled), demo: Boolean(data.demoMode), onDone: loadData } : null} onClose={() => setSelectedIp("")} />}
     </main>
   );
 }
