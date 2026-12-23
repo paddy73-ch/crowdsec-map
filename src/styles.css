@@ -3863,6 +3863,13 @@ p {
 
 .diagnosticsActions { grid-template-columns: auto auto 1fr; }
 .diagnosticsActions button { display: inline-flex; align-items: center; gap: 6px; }
+.diagnosticsHead { display: flex; align-items: center; gap: 8px; }
+.diagnosticsHead button { height: 32px; padding: 0 10px; border: 1px solid rgba(151, 181, 176, 0.25); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.diagnosticsHead button:disabled { opacity: 0.6; cursor: default; }
+.diagnosticsHead .diagnosticsIcon { width: 32px; padding: 0; justify-content: center; }
+.diagnosticsHead .diagnosticsCopy { margin-left: auto; }
+.diagnosticsHead .spin { animation: diagnosticsSpin 1s linear infinite; }
+@keyframes diagnosticsSpin { to { transform: rotate(360deg); } }
 .diagnosticsSummary { display: block; margin-top: 10px; color: #8da39f; font-size: 12px; }
 .diagnosticsList { list-style: none; margin: 8px 0 0; padding: 0; column-width: 340px; column-gap: 8px; }
 .diagnosticsList > li { break-inside: avoid; margin: 0 0 6px; }

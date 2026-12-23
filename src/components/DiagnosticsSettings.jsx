@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { AlertTriangle, CheckCircle2, Copy, Info, XCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertTriangle, CheckCircle2, Copy, Info, RefreshCw, XCircle } from "lucide-react";
 import { t } from "../i18n/index.js";
 
 const ICONS = { ok: CheckCircle2, warn: AlertTriangle, fail: XCircle, info: Info };
@@ -23,6 +23,11 @@ export function DiagnosticsSettings() {
       setState((current) => ({ ...current, busy: false, error: error.message }));
     }
   }
+
+  // The checks run once whenever the Diagnostics tab is opened.
+  useEffect(() => {
+    run();
+  }, []);
 
   async function copy() {
     try {
@@ -50,12 +55,17 @@ export function DiagnosticsSettings() {
   const { busy, result, error, copied, confirm } = state;
   return (
     <div className="settingsGroup diagnostics">
-      <strong>{t("Diagnostics")}</strong>
-      <small>{t("Checks the connection to CrowdSec, Docker, log files and login. No passwords or keys are shown.")}</small>
-      <div className="homeInputs diagnosticsActions">
-        <button type="button" disabled={busy} onClick={run}>{busy ? t("Checking…") : result ? t("Run again") : t("Run checks")}</button>
-        {result && <button type="button" onClick={copy}><Copy size={13} /> {copied ? t("Copied") : t("Copy report")}</button>}
+      <div className="diagnosticsHead">
+        <strong>{t("Diagnostics")}</strong>
+        <button type="button" className="diagnosticsIcon" disabled={busy} onClick={run} title={t("Run again")} aria-label={t("Run again")}>
+          <RefreshCw size={14} className={busy ? "spin" : ""} />
+        </button>
+        {result && <button type="button" className="diagnosticsCopy" onClick={copy}><Copy size={13} /> {copied ? t("Copied") : t("Copy report")}</button>}
       </div>
+      <small>{t("Checks the connection to CrowdSec, Docker, log files and login. No passwords or keys are shown.")}</small>
+      <small className="diagnosticsSummary">
+        {busy ? t("Checking…") : result ? t("Last run: {time}", { time: new Date(result.generatedAt).toLocaleString() }) : ""}
+      </small>
       {error && <small className="homeError">{error}</small>}
       {result && (
         <>

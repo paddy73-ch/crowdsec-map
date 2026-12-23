@@ -54,7 +54,7 @@ Es aktiviert **nicht** `ACTIONS_ENABLED` und setzt **nicht** `PROTECTION_LOG_PAT
 4. Optional in der `.env`: `ACTIONS_ENABLED=true` (Warnung oben beachten), `PROTECTION_LOG_PATHS` plus schreibgeschützte Einbindung des Zoraxy-/NPM-Logordners (NPM-Beispiel: `/path/to/npm/data/logs:/host-logs:ro` einbinden, `PROTECTION_LOG_PATHS=/host-logs/*_access.log`), `HOME_LAT`/`HOME_LON`, `UPDATE_CHECK=false` (schaltet die Prüfung auf neue Releases bei GitHub ab; standardmässig zeigt ein gelbes Symbol neben der Version, dass ein Update existiert, dann `docker compose pull && docker compose up -d` ausführen; der Pfeilkreis-Knopf neben dem Zahnrad prüft sofort erneut), `WATCHTOWER_URL` plus `WATCHTOWER_TOKEN` (fügt einen Knopf **Update now** hinzu, braucht Watchtower, siehe [Update button](../README.md#update-button-watchtower)). Optionale Gotify-Meldung bei neuen Releases: `GOTIFY_URL`, `GOTIFY_TOKEN`, `APP_URL` (siehe README, «Gotify message for new releases»).
 5. Prüfen: `bash scripts/autosetup-crowdsec-map.sh --check`.
 
-> **Etwas funktioniert nicht?** Einstellungen (Zahnrad) > Diagnostics öffnen und «Run checks» drücken. Die Seite prüft LAPI, Login, Docker-Socket, Logdateien und Datenordner und sagt, was zu beheben ist (README, Abschnitt «Diagnostics»; die Oberfläche selbst ist englisch).
+> **Etwas funktioniert nicht?** Einstellungen (Zahnrad) > Diagnostics öffnen, die Prüfungen starten von selbst. Die Seite prüft LAPI, Login, Docker-Socket, Logdateien und Datenordner und sagt, was zu beheben ist (README, Abschnitt «Diagnostics»; die Oberfläche selbst ist englisch).
 
 ## Variante B: Unraid
 
