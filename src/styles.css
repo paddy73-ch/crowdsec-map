@@ -3700,7 +3700,7 @@ p {
 
   .toolbarControls .viewSwitch { grid-column: 1 / -1; grid-row: 1; }
   .toolbarControls .toolbarStatus { grid-column: 1; grid-row: 2; }
-  .toolbarControls > button[title="Refresh"] { grid-column: 2; grid-row: 2; }
+  .toolbarControls > button.refreshButton { grid-column: 2; grid-row: 2; }
   .toolbarControls .settingsToggle { grid-column: 3; grid-row: 2; justify-self: end; margin: 0; }
   .toolbarControls .themeToggle { grid-column: 4; grid-row: 2; justify-self: end; margin: 0; }
 
@@ -3776,7 +3776,7 @@ p {
 
   .toolbarControls .toolbarStatus { grid-column: 1; grid-row: 1; }
   .toolbarControls .viewSwitch { grid-column: 2; grid-row: 1; }
-  .toolbarControls > button[title="Refresh"] { grid-column: 3; }
+  .toolbarControls > button.refreshButton { grid-column: 3; }
   .toolbarControls .themeToggle { grid-column: 4; margin: 0; }
 }
 
@@ -3998,7 +3998,7 @@ p {
 @media (min-width: 621px) and (max-width: 1100px) {
   .toolbar .toolbarControls { display: grid; grid-template-columns: max-content 42px 42px; align-items: end; gap: 8px 12px; }
   .toolbar .toolbarControls .viewSwitch { grid-column: 1; grid-row: 1; }
-  .toolbar .toolbarControls > button[title="Refresh"] { grid-column: 2; grid-row: 1; }
+  .toolbar .toolbarControls > button.refreshButton { grid-column: 2; grid-row: 1; }
   .toolbar .toolbarControls .themeToggle { grid-column: 3; grid-row: 1; margin: 0; }
   .toolbar .toolbarControls .toolbarStatus { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; }
 }
@@ -4236,7 +4236,7 @@ button:not(:disabled):active,
   .toolbar { position: relative; padding-right: 108px; }
   .toolbarControls { grid-template-columns: minmax(0, 1fr) 42px; }
   .toolbarControls .toolbarStatus { grid-column: 1; grid-row: 1; }
-  .toolbarControls > button[title="Refresh"] { grid-column: 2; grid-row: 1; }
+  .toolbarControls > button.refreshButton { grid-column: 2; grid-row: 1; }
   .toolbarControls .settingsToggle,
   .toolbarControls .themeToggle {
     position: absolute;
@@ -4301,7 +4301,7 @@ button:not(:disabled):active,
   .toolbar .toolbarVersionRow { grid-column: 2; grid-row: 2; margin: 0; gap: 4px; font-size: 12px; }
   .toolbarControls { display: flex; grid-column: 3; grid-row: 2; justify-self: end; align-items: center; margin: 0; min-width: 0; }
   .toolbarControls .toolbarStatus { gap: 8px; min-height: 0; font-size: 12px; }
-  .toolbarControls > button[title="Refresh"],
+  .toolbarControls > button.refreshButton,
   .toolbarControls .themeToggle,
   .toolbarControls .settingsToggle {
     position: absolute;
@@ -4315,9 +4315,14 @@ button:not(:disabled):active,
   }
   .toolbarControls .settingsToggle { right: 14px; }
   .toolbarControls .themeToggle { right: 58px; }
-  .toolbarControls > button[title="Refresh"] { right: 102px; }
+  .toolbarControls > button.refreshButton { right: 102px; }
   /* Source and interval sit at the right edge on phones, so the menu opens to the left (it was cut off on the right) */
   .toolbar .sourceMenu { right: 0; left: auto; white-space: nowrap; }
+  /* A long source name (lapi-decisions) or a long German subtitle must not run into the version */
+  .toolbar .toolbarTitleBlock > p { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .toolbar .toolbarVersionRow { min-width: 0; white-space: nowrap; }
+  .toolbarControls .toolbarStatus { min-width: 0; }
+  .toolbar .sourceTrigger strong { display: block; max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
 }
 
 .changelogActions { display: flex; align-items: center; gap: 8px; }
@@ -4789,6 +4794,14 @@ th.movableHeader.dropTarget { box-shadow: inset 3px 0 0 #68ddc6; }
 .themeLight .decisionsControls .savedSearchesMenu .savedSearchesItem { color: #122321; }
 .eventExport { margin-left: 12px; }
 .eventExport:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 620px) {
+  /* Heading, count and the two buttons wrap instead of pushing "Columns" out of the screen (German texts are longer) */
+  .eventTablePanel > header { flex-wrap: wrap; gap: 8px 0; }
+  .eventTablePanel > header > div:first-child { flex: 1 1 100%; margin-right: 0; }
+  .eventTablePanel > header > span { margin-right: auto; }
+  .eventTablePanel > header .eventExport { margin-left: 8px; }
+  .eventTablePanel > header .columnMenu { margin-left: 8px; }
+}
 @media (max-width: 620px) {
   .decisionsTools { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .decisionsTools.withBan { grid-template-columns: repeat(3, minmax(0, 1fr)); }

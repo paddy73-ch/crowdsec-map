@@ -183,7 +183,7 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
           >
             <ShieldCheck size={15} /> {t("Whitelists")}</button>
         </div>
-        <button type="button" onClick={onRefresh} disabled={loading && (view === "live" || view === "history")} title={t("Refresh")} aria-label={t("Refresh")}>
+        <button type="button" className="refreshButton" onClick={onRefresh} disabled={loading && (view === "live" || view === "history")} title={t("Refresh")} aria-label={t("Refresh")}>
           <RefreshCcw size={17} className={loading ? "spin" : ""} />
         </button>
         <button type="button" className="settingsToggle" onClick={onOpenSettings} title={t("Settings")} aria-label={t("Settings")}>
