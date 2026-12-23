@@ -142,6 +142,11 @@ export async function runCscli(args) {
   return execFileAsync("docker", ["exec", config.crowdsecContainer, "cscli", ...args], { timeout: 15000, maxBuffer: 1024 * 1024 });
 }
 
+// Read-only commands such as stat inside the CrowdSec container (the app never writes there).
+export async function runInCrowdsec(args) {
+  return execFileAsync("docker", ["exec", config.crowdsecContainer, ...args], { timeout: 15000, maxBuffer: 1024 * 1024 });
+}
+
 export const SOCKET_SETUP_HINT = "This feature needs the Docker socket. Compose: uncomment CROWDSEC_CONTAINER and the /var/run/docker.sock volume, then run docker compose up -d. Unraid: set 'CrowdSec Container' and 'Docker Socket' in the container settings. Or run the setup script with its Docker socket option. Warning: the socket gives the app root-equivalent access to the host.";
 export const DOCKER_HINT = "Docker is not reachable. Mount /var/run/docker.sock into the CrowdSec Map container (the container user is added to the socket's group automatically; with a group-0 socket use group_add or RUN_AS_ROOT=true), or remove CROWDSEC_CONTAINER to use the LAPI only.";
 

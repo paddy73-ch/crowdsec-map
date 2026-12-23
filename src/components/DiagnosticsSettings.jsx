@@ -19,6 +19,22 @@ function originLabel(origin) {
   return origin;
 }
 
+// Called at render time so the texts follow the chosen language.
+const HUB_TYPES = {
+  collections: () => t("collection"),
+  scenarios: () => t("scenario"),
+  parsers: () => t("parser"),
+  postoverflows: () => t("postoverflow"),
+  contexts: () => t("context"),
+  "appsec-configs": () => t("AppSec config"),
+  "appsec-rules": () => t("AppSec rule")
+};
+const HUB_STATES = {
+  outdated: () => t("update available"),
+  modified: () => t("changed locally"),
+  local: () => t("your own")
+};
+
 function toReport(result) {
   const lines = result.checks.map((check) => `[${check.status.toUpperCase()}] ${check.label}: ${check.detail}`);
   return [`CrowdSec Map ${result.version ? `v${result.version}` : ""} diagnostics, ${result.generatedAt}`, ...lines].join("\n");
@@ -89,7 +105,7 @@ export function DiagnosticsSettings() {
             {result.checks.map((check) => {
               const Icon = ICONS[check.status] || Info;
               return (
-                <li key={check.id} className={`diagnostic ${check.status}${check.sources?.length || check.bouncerMetrics?.length ? " wide" : ""}`}>
+                <li key={check.id} className={`diagnostic ${check.status}${check.sources?.length || check.bouncerMetrics?.length || check.hub?.attention?.length ? " wide" : ""}`}>
                   <Icon size={16} aria-label={check.status} />
                   <span>
                     <strong>{check.label}</strong>
@@ -142,6 +158,27 @@ export function DiagnosticsSettings() {
                                   </tr>
                                 ))}
                               </Fragment>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                    {check.hub?.attention?.length > 0 && (
+                      <div className="acquisitionTable hubTable" role="region" aria-label={check.label} tabIndex={0}>
+                        <table>
+                          <thead>
+                            <tr><th>{t("Hub item")}</th><th>{t("Version")}</th><th>{t("State")}</th></tr>
+                          </thead>
+                          <tbody>
+                            {check.hub.attention.map((item) => (
+                              <tr key={`${item.type}/${item.name}`} className={item.state === "outdated" ? "flagged" : ""}>
+                                <td title={item.name}>
+                                  <span>{item.name}</span>
+                                  <em>{HUB_TYPES[item.type]?.() || item.type}</em>
+                                </td>
+                                <td>{item.version || "–"}</td>
+                                <td className="hubState">{HUB_STATES[item.state]?.() || item.state}</td>
+                              </tr>
                             ))}
                           </tbody>
                         </table>
