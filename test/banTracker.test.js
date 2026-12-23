@@ -63,3 +63,20 @@ test("ban that ended and comes back is reported as added", async () => {
   assert.deepEqual(result.added, [{ ip: "1.2.3.4", duration: "4h" }]);
 });
 
+
+test("overlapping saves do not fail with ENOENT on the shared .tmp file", async () => {
+  await resetTracker();
+  const warnings = [];
+  const original = console.warn;
+  console.warn = (message) => warnings.push(String(message));
+  try {
+    const t0 = 1_000_000;
+    await trackBans([ban("1.1.1.1", "1h")], t0);
+    // Each call changes the state, so each one starts a save while the previous one may still run.
+    await Promise.all([1, 2, 3, 4, 5].map((n) => trackBans([ban("1.1.1.1", "1h"), ban(`2.2.2.${n}`, "1h")], t0 + n)));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  } finally {
+    console.warn = original;
+  }
+  assert.deepEqual(warnings, []);
+});
