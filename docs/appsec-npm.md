@@ -91,7 +91,7 @@ Source for these steps: the NPMplus README ("Migration from upstream nginx-proxy
      type: modsecurity
    ```
 
-4. Restart CrowdSec. If CrowdSec Map reads the proxy logs (`PROTECTION_LOG_PATHS`), point the read-only mount to the new log folder. Whether the Protection view parses the NPMplus log format correctly is **not verified**; Settings > Diagnostics shows whether the log is read.
+4. Restart CrowdSec. If CrowdSec Map reads the proxy logs (`PROTECTION_LOG_PATHS`), point the read-only mount to the new log folder. The Protection view reads the NPMplus log format (`access.log`) from the version that includes PR #270; the format was taken from the NPMplus source, not from a real log, so check Settings > Diagnostics and the Protection view after the switch. Mount the folder read-only and set `PROTECTION_LOG_PATHS=/host-logs/access.log`.
 
 ## 6. Connect the proxy to CrowdSec
 
