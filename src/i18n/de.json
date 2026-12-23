@@ -848,7 +848,6 @@
  "The token is filled in. It is shown only once, so copy it now.": "Der Token ist eingesetzt. Er wird nur einmal angezeigt, also jetzt kopieren.",
  "Replace <TOKEN> with your token, or create one in the step above.": "Ersetze <TOKEN> durch deinen Token oder erstelle oben einen.",
  "Settings > Connectors > Add custom connector. Paste this address. Under the advanced settings choose sign-in method “OAuth” and OAuth client “Automatic registration (DCR)”. Leave client ID and secret empty.": "Einstellungen > Connectors > Eigenen Connector hinzufügen. Füge diese Adresse ein. Wähle unter den erweiterten Einstellungen als Anmeldemethode «OAuth» und als OAuth-Client «Automatische Registrierung (DCR)». Client-ID und Secret bleiben leer.",
-<<<<<<< HEAD
  "IP address or network to ban, e.g. 203.0.113.7 or 203.0.113.0/24": "IP-Adresse oder Netz zum Sperren, z. B. 203.0.113.7 oder 203.0.113.0/24",
  "IP address or network to ban": "IP-Adresse oder Netz zum Sperren",
  "Ban the whole network {ip} for {duration}? Every address in it is blocked.": "Das ganze Netz {ip} für {duration} sperren? Jede Adresse darin wird blockiert.",
@@ -858,7 +857,6 @@
  "{count} IPs": "{count} IPs",
  "Lift ban": "Sperre aufheben",
  "Lift the ban of {ip}?": "Die Sperre von {ip} aufheben?",
-=======
  "Hub item": "Hub-Element",
  "State": "Status",
  "collection": "Collection",
@@ -871,7 +869,6 @@
  "update available": "Update verfügbar",
  "changed locally": "lokal geändert",
  "your own": "selbst erstellt",
->>>>>>> origin/main
  "Checked": "Geprüft",
  "Active bans": "Aktive Sperren",
  "packets": "Pakete",
