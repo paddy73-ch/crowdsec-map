@@ -12,7 +12,7 @@ export function formatPullAge(seconds) {
   return t("{value}d ago", { value: Math.floor(hours / 24) });
 }
 
-const STATUS_LABEL = { ok: "OK", stale: t("No pull"), never: t("Never pulled"), revoked: t("Revoked"), idle: t("On demand"), appsec: t("AppSec key") };
+const STATUS_LABEL = { ok: "OK", stale: t("No pull"), never: t("Never pulled"), revoked: t("Revoked"), idle: t("On demand") };
 
 function problemText(item, staleMinutes) {
   if (item.status === "stale") return t("{name}: last pull {value} (limit {staleMinutes} min)", { name: item.name, value: formatPullAge(item.ageSeconds), staleMinutes });
@@ -47,6 +47,27 @@ function OnDemandTip({ onOpenDiagnostics }) {
   );
 }
 
+const APPSEC_DETAIL = {
+  ok: (appsec) => t("AppSec works: {processed} requests processed, {blocked} blocked since CrowdSec started.", { processed: appsec.processed, blocked: appsec.blocked }),
+  warn: () => t("AppSec has not processed any request since CrowdSec started: it may not be loaded, or the proxy does not ask it yet."),
+  error: () => t("The AppSec metrics cannot be read (cscli metrics failed). Is the Prometheus metrics endpoint of CrowdSec on?")
+};
+const appsecDetail = (appsec) => (APPSEC_DETAIL[appsec.state] || (() => ""))(appsec);
+
+// "i" for a key that only talks to the AppSec component and never pulls decisions (BOUNCER_IGNORE).
+// Same hover, focus and tap behaviour as the "On demand" tip.
+function AppsecTip({ appsec }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className={`onDemand${open ? " onDemandOpen" : ""}`} onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
+      <button type="button" className="onDemandLabel" aria-expanded={open} aria-describedby="appsecTip" aria-label={t("AppSec-only key")} onClick={() => setOpen((value) => !value)}>i</button>
+      <span id="appsecTip" role="tooltip" className="onDemandTip">{t("AppSec-only key: it has never pulled decisions and its name matches BOUNCER_IGNORE, so it raises no warning. If it ever pulls and then stops, it is flagged.")}
+        {appsec && <><br />{appsecDetail(appsec)}</>}
+      </span>
+    </span>
+  );
+}
+
 // Compact list like `cscli bouncers list`. Renders nothing while the status is unknown or unavailable.
 export function BouncerCard({ bouncers, onOpenDiagnostics }) {
   if (!bouncers?.available) return null;
@@ -62,11 +83,11 @@ export function BouncerCard({ bouncers, onOpenDiagnostics }) {
       {items.length === 0 && <p className="bouncerEmpty">{t("No bouncer is registered, so nothing enforces the decisions.")}</p>}
       <ul>
         {items.map((item) => (
-          <li key={item.name} className={`bouncer bouncer--${item.status}`} title={item.status === "appsec" ? t("Never pulled decisions and its name matches BOUNCER_IGNORE: treated as an AppSec-only key, so no warning.") : [item.type, item.version, item.ip].filter(Boolean).join(" · ")}>
+          <li key={item.name} className={`bouncer bouncer--${item.status}${item.status === "appsec" && bouncers.appsec ? ` bouncer--appsec-${bouncers.appsec.state}` : ""}`} title={[item.type, item.version, item.ip].filter(Boolean).join(" · ")}>
             <span className="bouncerDot" aria-hidden="true" />
             <span className="bouncerName">{item.name}</span>
             <span className="bouncerMeta">{[item.type.replace(/^crowdsec-/, ""), item.version].filter(Boolean).join(" ")}</span>
-            <span className="bouncerPull">{item.status === "idle" ? <OnDemandTip onOpenDiagnostics={onOpenDiagnostics} /> : STATUS_LABEL[item.status] === "OK" ? formatPullAge(item.ageSeconds) : `${STATUS_LABEL[item.status]}${item.status === "stale" ? ` · ${formatPullAge(item.ageSeconds)}` : ""}`}</span>
+            <span className="bouncerPull">{item.status === "idle" ? <OnDemandTip onOpenDiagnostics={onOpenDiagnostics} /> : item.status === "appsec" ? <AppsecTip appsec={bouncers.appsec} /> : STATUS_LABEL[item.status] === "OK" ? formatPullAge(item.ageSeconds) : `${STATUS_LABEL[item.status]}${item.status === "stale" ? ` · ${formatPullAge(item.ageSeconds)}` : ""}`}</span>
           </li>
         ))}
       </ul>

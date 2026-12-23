@@ -11,12 +11,38 @@ import { DOCKER_HINT, SOCKET_SETUP_HINT, isDockerUnavailable, runCscli } from ".
 // A bouncer that stopped pulling keeps its entry, so the app flags it as
 // stale after BOUNCER_STALE_MINUTES.
 
+// Does AppSec get requests? `cscli metrics show appsec -o json` lists the requests the AppSec
+// engine processed and blocked since CrowdSec started. green: requests came in. orange: the
+// engine is not listed or processed none yet (not loaded, or the proxy does not ask it).
+// red: the metrics cannot be read. The reading is only taken when an AppSec key is listed.
+export function parseAppsecMetrics(payload) {
+  const engines = payload && typeof payload === "object" ? payload.appsec_engine || payload.appsec_engines : null;
+  let processed = 0;
+  let blocked = 0;
+  for (const entry of Object.values(engines && typeof engines === "object" ? engines : {})) {
+    processed += Number(entry?.processed ?? entry?.Processed ?? 0) || 0;
+    blocked += Number(entry?.blocked ?? entry?.Blocked ?? 0) || 0;
+  }
+  if (processed > 0) return { state: "ok", processed, blocked, detail: `AppSec works: ${processed} request${processed === 1 ? "" : "s"} processed, ${blocked} blocked since CrowdSec started.` };
+  return { state: "warn", processed: 0, blocked: 0, detail: "AppSec has not processed any request since CrowdSec started: it may not be loaded, or the proxy does not ask it yet." };
+}
+
+async function readAppsecState() {
+  try {
+    const { stdout } = await runCscli(["metrics", "show", "appsec", "-o", "json"]);
+    return parseAppsecMetrics(JSON.parse(stdout || "{}"));
+  } catch (error) {
+    if (isDockerUnavailable(error)) return null;
+    return { state: "error", processed: 0, blocked: 0, detail: "The AppSec metrics cannot be read (cscli metrics failed). Is the Prometheus metrics endpoint of CrowdSec on?" };
+  }
+}
+
 export async function readBouncers(now = Date.now()) {
   const base = { generatedAt: new Date(now).toISOString(), staleMinutes: config.bouncerStaleMinutes, bouncers: [], available: false, problems: 0 };
   if (config.demoMode) {
     // Invented bouncers, one of them stale on purpose (see demoData.js).
     const bouncers = normalizeBouncers(demoBouncerPayload(now), config.bouncerStaleMinutes, now);
-    return { ...base, bouncers, available: true, demoMode: true, problems: bouncers.filter(isProblemBouncer).length };
+    return { ...base, bouncers, available: true, demoMode: true, ...(bouncers.some((item) => item.status === "appsec") ? { appsec: parseAppsecMetrics({ appsec_engine: { demo: { processed: 1840, blocked: 12 } } }) } : {}), problems: bouncers.filter(isProblemBouncer).length };
   }
   if (!config.crowdsecContainer) return { ...base, warning: `Bouncer status is not enabled. ${SOCKET_SETUP_HINT}` };
 
@@ -31,7 +57,8 @@ export async function readBouncers(now = Date.now()) {
   }
 
   const bouncers = normalizeBouncers(parsed, config.bouncerStaleMinutes, now);
-  return { ...base, bouncers, available: true, problems: bouncers.filter(isProblemBouncer).length };
+  const appsec = bouncers.some((item) => item.status === "appsec") ? await readAppsecState() : null;
+  return { ...base, bouncers, available: true, ...(appsec ? { appsec } : {}), problems: bouncers.filter(isProblemBouncer).length };
 }
 
 // Statuses that need no attention: pulling, on demand (own entry) or an AppSec-only key.
