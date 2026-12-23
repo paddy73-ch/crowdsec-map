@@ -80,6 +80,15 @@ async function buildProtectionSummary(days, hideInternal = false) {
   };
 }
 
+// Per host name: when its last request was logged and how many requests the
+// aggregate holds. Feeds the "proxy host without log lines" diagnostics check.
+export async function readHostActivity() {
+  await readProtectionSummary({ days: 1 });
+  const database = await getProtectionDatabase();
+  const retentionSince = Date.now() - config.protectionRetentionDays * 86400_000;
+  return database.prepare("SELECT hostname, MAX(hour_ms) AS lastMs, SUM(processed_requests) AS requests FROM protection_hourly WHERE hostname != 'unknown host' AND hour_ms >= ? GROUP BY hostname").all(retentionSince);
+}
+
 export async function readProtectionIps(options = {}) {
   const days = clampNumber(options.days, 1, 1, MAX_PROTECTION_DAYS);
   const hostname = String(options.hostname || "").trim().toLowerCase();

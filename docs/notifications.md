@@ -11,7 +11,7 @@ CrowdSec Map can send its messages to six channels. You can use several at once:
 | MQTT | `BAN_NOTIFY_MQTT_URL` (+ `_USER`, `_PASSWORD`, `_TOPIC`) | Home Assistant, Node-RED, any broker |
 | Email | `BAN_NOTIFY_SMTP_HOST` + `BAN_NOTIFY_EMAIL_TO` | Plain email through your SMTP server |
 
-Messages are sent when `BAN_NOTIFY_ENABLED=true` and at least one channel is set. The message types are the same for every channel: new bans, possibly successful requests (2xx), the daily summary, outage messages (CrowdSec not reachable, bouncer stopped) and the test message. What is reported (origins, scenarios, summary hour, outage on or off) is set as before with the `BAN_NOTIFY_*` settings and in Settings > Notifications.
+Messages are sent when `BAN_NOTIFY_ENABLED=true` and at least one channel is set. The message types are the same for every channel: new bans, possibly successful requests (2xx; answers of a catch-all start page, i.e. several paths with the same size, are not counted), the daily summary, outage messages (CrowdSec not reachable, bouncer stopped) and the test message. What is reported (origins, scenarios, summary hour, outage on or off) is set as before with the `BAN_NOTIFY_*` settings and in Settings > Notifications.
 
 Channel settings (URLs, tokens, passwords) live only in the env file. They cannot be changed in the app or through AI access (MCP). `BAN_NOTIFY_*_TOKEN` and password values are never shown.
 

@@ -11,7 +11,7 @@ CrowdSec Map schickt seine Meldungen an bis zu sechs Kanäle. Du kannst mehrere 
 | MQTT | `BAN_NOTIFY_MQTT_URL` (+ `_USER`, `_PASSWORD`, `_TOPIC`) | Home Assistant, Node-RED, jeder Broker |
 | E-Mail | `BAN_NOTIFY_SMTP_HOST` + `BAN_NOTIFY_EMAIL_TO` | Einfache Mail über den eigenen SMTP-Server |
 
-Gesendet wird, wenn `BAN_NOTIFY_ENABLED=true` gilt und mindestens ein Kanal gesetzt ist. Die Meldungsarten sind für alle Kanäle gleich: neue Bans, möglicherweise erfolgreiche Anfragen (2xx), die Tageszusammenfassung, Ausfall-Meldungen (CrowdSec nicht erreichbar, Bouncer steht still) und die Testmeldung. Was gemeldet wird (Origins, Szenarien, Uhrzeit der Zusammenfassung, Ausfall-Meldungen an oder aus), stellst du wie bisher mit den `BAN_NOTIFY_*`-Einstellungen und unter Einstellungen > Benachrichtigungen ein.
+Gesendet wird, wenn `BAN_NOTIFY_ENABLED=true` gilt und mindestens ein Kanal gesetzt ist. Die Meldungsarten sind für alle Kanäle gleich: neue Bans, möglicherweise erfolgreiche Anfragen (2xx; Antworten einer Catch-all-Startseite, also mehrere Pfade mit gleicher Grösse, zählen nicht), die Tageszusammenfassung, Ausfall-Meldungen (CrowdSec nicht erreichbar, Bouncer steht still) und die Testmeldung. Was gemeldet wird (Origins, Szenarien, Uhrzeit der Zusammenfassung, Ausfall-Meldungen an oder aus), stellst du wie bisher mit den `BAN_NOTIFY_*`-Einstellungen und unter Einstellungen > Benachrichtigungen ein.
 
 Die Kanal-Einstellungen (URLs, Tokens, Passwörter) stehen nur in der env-Datei. Sie lassen sich weder in der App noch über den KI-Zugang (MCP) ändern.
 

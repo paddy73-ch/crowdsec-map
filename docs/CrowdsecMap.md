@@ -36,7 +36,7 @@ You never have to type these, but they explain what Claude can see.
 | --- | --- |
 | `get_decisions` | `search`, `origin`, `sort`, `limit` (max 200), `offset` |
 | `get_alerts` | `ip`, `scenario`, `country` (code, for example `CH`), `asn`, `origin`, `hours` (max 4320), `limit` |
-| `get_stats` | none: totals and tops |
+| `get_stats` | `days` (optional, 1-180): totals and tops; manual bans and tests counted apart |
 | `get_ip_info` | `ip`, `days` |
 | `get_history` | `days`, `groupBy`: `ip`, `cidr24`, `asn`, `country` or `scenario` |
 | `get_bouncers`, `get_allowlists`, `run_diagnostics`, `get_config` | none |

@@ -1,10 +1,18 @@
 # Verlauf: Wiederholungstäter und Trends
 
-Die History-Ansicht hat zwei Modi, oben umschaltbar.
+Die History-Ansicht hat drei Modi, oben umschaltbar.
 
 ## Recurring
 
 Gruppiert die gespeicherten Alerts nach IP, /24, ASN, Land oder Szenario und zeigt, an wie vielen Tagen eine Gruppe vorkam. Ein Klick auf eine Zeile zeigt die IPs und die Details einer IP.
+
+## Waves
+
+Fasst Angriffswellen zusammen: viele verschiedene IPs eines Anbieters (gruppiert nach AS-Nummer) mit demselben Szenario in kurzer Zeit. Eine Welle braucht mindestens 5 verschiedene IPs, und eine Pause von mehr als 6 Stunden beginnt eine neue Welle. Jede Zeile zeigt Anbieter, Szenario, Anzahl IPs und Log-Ereignisse, das Hauptland, erste und letzte Sichtung und «aktiv», solange die letzte Sichtung weniger als 6 Stunden zurückliegt. Beim Überfahren einer Zeile erscheinen Beispiel-IPs. Der Zeitraum folgt der Auswahl 7/30/90 Tage. Alerts ohne AS-Nummer werden nicht berücksichtigt.
+
+Die Wellen werden nur aus der lokalen History-Datenbank berechnet; CrowdSec wird nichts gefragt, und das Ergebnis wird wie die anderen History-Antworten zwischengespeichert. Die Ansicht verarbeitet also nicht jede Minute alle Alerts neu.
+
+API: `GET /api/history/waves?days=7&minIps=5` (`minIps` 3 bis 100).
 
 ## Trends
 

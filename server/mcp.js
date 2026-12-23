@@ -1,10 +1,10 @@
 import { listRuntimeSettings } from "./runtimeSettings.js";
 import { config } from "./config.js";
-import { isIpAddress, readHistorySummary, readIpHistory } from "./history.js";
+import { isIpAddress, readHistoryStats, readHistorySummary, readIpHistory } from "./history.js";
 import { readAllowlists } from "./actions.js";
 import { readBouncers } from "./bouncers.js";
 import { runDiagnostics } from "./diagnostics.js";
-import { groupCounts } from "./normalize.js";
+import { alertKind, groupCounts } from "./normalize.js";
 import { readActiveBansForIp, readCrowdSecData, readDemoDecisionOverview, readLapiDecisionOverview } from "./sources.js";
 import { enrichAsn } from "./asnLookup.js";
 import { appVersion } from "./version.js";
@@ -64,9 +64,9 @@ export const TOOLS = [
   },
   {
     name: "get_stats",
-    description: "Summary of the current alerts: totals plus top countries, scenarios and AS names.",
-    inputSchema: { type: "object", properties: {} },
-    run: () => readStats()
+    description: "Summary of alerts for a period: totals plus top countries, scenarios, AS names and origins. The answer states the period it covers (period.from/to). Without days it covers the alerts CrowdSec currently lists; with days (1-180) it uses the stored history. Manual bans and tests are counted separately (counts.manual, counts.test) and are not part of the top lists or of totals.alerts.",
+    inputSchema: { type: "object", properties: { days: daysProp("current alert list") } },
+    run: (args) => readStats(args)
   },
   {
     name: "get_ip_info",
@@ -166,16 +166,47 @@ async function readAlertData() {
   return data;
 }
 
-async function readStats() {
-  const data = await readAlertData();
+export async function readStats(args = {}, loader = readAlertData, historyLoader = readHistoryStats) {
+  const tops = (alerts) => ({
+    topCountries: groupCounts(alerts, "country", 10),
+    topScenarios: groupCounts(alerts, "scenario", 10),
+    topAsNames: groupCounts(alerts, "asName", 10),
+    topOrigins: groupCounts(alerts, "origin", 10)
+  });
+  const note = "totals.alerts and the top lists count only alerts CrowdSec detected; manual bans and tests are in counts.manual and counts.test.";
+  if (args.days !== undefined) {
+    const stats = await historyLoader({ days: args.days });
+    return {
+      source: "history",
+      period: { basis: "stored history", from: stats.from, to: stats.to, days: Math.min(Math.max(Math.floor(Number(args.days)) || 7, 1), 180), firstAlertAt: stats.firstAlertAt, lastAlertAt: stats.lastAlertAt, recordedSince: stats.recordedSince, retentionDays: stats.retentionDays },
+      counts: stats.counts,
+      totals: { alerts: stats.counts.detected, ips: stats.detectedIps },
+      ...tops(stats.detected),
+      note
+    };
+  }
+  const data = await loader();
+  const kinds = { detected: [], manual: [], test: [] };
+  for (const alert of data.alerts) kinds[alertKind(alert)].push(alert);
+  const times = data.alerts.map((alert) => new Date(alert.createdAt).getTime()).filter(Number.isFinite);
   return {
     source: data.source,
     generatedAt: data.generatedAt,
-    totals: data.totals,
-    topCountries: groupCounts(data.alerts, "country", 10),
-    topScenarios: groupCounts(data.alerts, "scenario", 10),
-    topAsNames: groupCounts(data.alerts, "asName", 10),
-    topOrigins: groupCounts(data.alerts, "origin", 10)
+    period: {
+      basis: "alerts currently listed by CrowdSec",
+      from: times.length ? new Date(Math.min(...times)).toISOString() : null,
+      to: times.length ? new Date(Math.max(...times)).toISOString() : null,
+      hint: "Pass days (1-180) to use the stored history for a longer, fixed period."
+    },
+    counts: { detected: kinds.detected.length, manual: kinds.manual.length, test: kinds.test.length },
+    totals: {
+      alerts: kinds.detected.length,
+      countries: new Set(kinds.detected.map((alert) => alert.country).filter(Boolean)).size,
+      scenarios: new Set(kinds.detected.map((alert) => alert.scenario).filter(Boolean)).size,
+      bans: kinds.detected.filter((alert) => alert.decisionType === "ban").length
+    },
+    ...tops(kinds.detected),
+    note
   };
 }
 

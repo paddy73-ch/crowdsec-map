@@ -11,6 +11,29 @@ import { readSharedRecentLapiAlerts } from "./sources.js";
 // Some scenarios are about normal pages answered with 200 (crawling, bad user
 // agents); they are listed in BAN_NOTIFY_SUCCESS_IGNORED_SCENARIOS.
 
+// Many applications (Immich, other single-page apps) answer every unknown path with
+// their start page and status 200. Such answers say nothing about the path existing.
+// 1. Several different paths answered with 2xx and the very same size: one page.
+// 2. No sizes known, but at least CATCH_ALL_PATHS different paths and every request
+//    of the alert answered with 2xx: nothing was refused, so nothing was probed for real.
+// A single 2xx, or 2xx answers of different sizes, are still reported.
+const CATCH_ALL_PATHS = 4;
+
+export function withoutCatchAllAnswers(requests, all = requests) {
+  const sized = requests.filter((request) => Number.isInteger(request.size));
+  const bySize = new Map();
+  for (const request of sized) {
+    if (!bySize.has(request.size)) bySize.set(request.size, new Set());
+    bySize.get(request.size).add(request.path);
+  }
+  const kept = requests.filter((request) => !(Number.isInteger(request.size) && bySize.get(request.size).size > 1));
+  if (kept.length !== requests.length) return kept;
+  const unsized = requests.filter((request) => !Number.isInteger(request.size));
+  const paths = new Set(unsized.map((request) => request.path));
+  if (unsized.length === requests.length && paths.size >= CATCH_ALL_PATHS && all.every((request) => request.status >= 200 && request.status <= 299)) return [];
+  return kept;
+}
+
 const MAX_SHOWN = 3;
 const POLL_MS = 60 * 1000;
 const LOOKBACK = "15m";
@@ -19,7 +42,8 @@ const MAX_REMEMBERED = 1000;
 export function successfulRequests(alert) {
   if (!alert || alert.origin === "honeypot") return [];
   if ((config.banNotifySuccessIgnoredScenarios || []).some((entry) => scenarioMatches(entry, alert.scenario))) return [];
-  return (alert.requests || []).filter((request) => request.status >= 200 && request.status <= 299);
+  const all = alert.requests || [];
+  return withoutCatchAllAnswers(all.filter((request) => request.status >= 200 && request.status <= 299), all);
 }
 
 // For the dashboard: only the few successful requests, the rest stays on the server.
