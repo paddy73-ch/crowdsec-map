@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isProblemBouncer, normalizeBouncers, planPrune } from "../server/bouncers.js";
+import { isProblemBouncer, normalizeBouncers, planPrune, refreshOwnBouncerVersion } from "../server/bouncers.js";
 
 const now = Date.parse("2026-12-17T12:00:00Z");
 
@@ -95,3 +95,18 @@ test("planPrune lists exactly what cscli bouncers prune -d 2m would remove and m
   assert.equal(planPrune([old], null, now).hasOwn, false);
 });
 
+
+test("refreshOwnBouncerVersion retries until the LAPI answers", async () => {
+  let calls = 0;
+  const touch = async () => { calls += 1; if (calls < 3) throw new Error("ECONNREFUSED"); return { status: 200 }; };
+  const waits = [];
+  const done = await refreshOwnBouncerVersion([0, 5, 10, 20], touch, async (ms) => { waits.push(ms); }, async () => "key");
+  assert.equal(done, true);
+  assert.equal(calls, 3);
+  assert.deepEqual(waits, [5, 10]);
+});
+
+test("refreshOwnBouncerVersion gives up without a key or LAPI", async () => {
+  assert.equal(await refreshOwnBouncerVersion([0, 1], async () => ({ status: 200 }), async () => {}, async () => ""), false);
+  assert.equal(await refreshOwnBouncerVersion([0, 1], async () => ({ status: 503 }), async () => {}, async () => "key"), false);
+});
