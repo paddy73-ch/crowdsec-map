@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.25.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.25.1...v1.25.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* Show AppSec-only bouncer keys as an info icon with a status dot ([#279](https://github.com/paddy73-ch/crowdsec-map/issues/279)) ([237159c](https://github.com/paddy73-ch/crowdsec-map/commit/237159c6de0acb7358ffb21a555c6c1cceb5947b))
+* show the running version on the app's own bouncer entry after an update ([#277](https://github.com/paddy73-ch/crowdsec-map/issues/277)) ([7a777df](https://github.com/paddy73-ch/crowdsec-map/commit/7a777df25c67a7202b402d7434f5c9abdd99e7e6))
+
 ## [1.25.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.25.0...v1.25.1) (2026-12-23)
 
 
