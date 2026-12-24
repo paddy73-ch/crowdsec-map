@@ -5,6 +5,15 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.29.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.29.2...v1.29.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* Leave downloaded blocklist and community bans out of the active bans again ([#323](https://github.com/paddy73-ch/crowdsec-map/issues/323)) ([fae8850](https://github.com/paddy73-ch/crowdsec-map/commit/fae8850d7d223891bec08cdf517f7ccb0fab769a))
+* List the bouncers with an info icon at the bottom ([#320](https://github.com/paddy73-ch/crowdsec-map/issues/320)) ([386855c](https://github.com/paddy73-ch/crowdsec-map/commit/386855c5c86a2244cae0d4b9a1300dc16a6a2131))
+* Load only new CrowdSec alerts after the first full load to cut CPU spikes ([#322](https://github.com/paddy73-ch/crowdsec-map/issues/322)) ([f6f24f5](https://github.com/paddy73-ch/crowdsec-map/commit/f6f24f56b45659b40ae5a74a56e0cdee821da370))
+
 ## [1.29.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.29.1...v1.29.2) (2026-12-24)
 
 
