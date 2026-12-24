@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isProblemBouncer, normalizeBouncers, parseAppsecMetrics, planPrune, refreshOwnBouncerVersion } from "../server/bouncers.js";
+import { isProblemBouncer, normalizeBouncers, parseAppsecMetrics, planOwnCleanup, refreshOwnBouncerVersion } from "../server/bouncers.js";
 
 const now = Date.parse("2026-12-17T12:00:00Z");
 
@@ -64,38 +64,6 @@ test("normalizeBouncers treats a never-pulled AppSec key as neutral, but not one
   assert.equal(off.find((item) => item.name === "zoraxy-appsec").status, "never");
 });
 
-test("findOwnEntry finds our entry by key hash or by a fresh pull, otherwise none", async () => {
-  const { createHash } = await import("node:crypto");
-  const { findOwnEntry } = await import("../server/bouncers.js");
-  const hash = (key) => createHash("sha256").update(key).digest("hex");
-  const byHash = [{ name: "crowdsec-map@1.1.1.1", api_key: hash("old") }, { name: "crowdsec-map@2.2.2.2", api_key: hash("mine") }];
-  assert.equal(findOwnEntry(byHash, "mine", now).name, "crowdsec-map@2.2.2.2");
-  const byPull = [
-    { name: "crowdsec-map@1.1.1.1", last_pull: "2026-12-10T00:00:00Z" },
-    { name: "crowdsec-map@2.2.2.2", last_pull: "2026-12-17T11:59:40Z" },
-    { name: "firewall", last_pull: "2026-12-17T11:59:55Z" }
-  ];
-  assert.equal(findOwnEntry(byPull, "mine", now).name, "crowdsec-map@2.2.2.2");
-  assert.equal(findOwnEntry(byPull.slice(0, 1), "mine", now), null);
-  assert.equal(findOwnEntry(byPull, "", now), null);
-});
-
-test("planPrune lists exactly what cscli bouncers prune -d 2m would remove and marks own leftovers", () => {
-  const now = Date.parse("2026-12-22T12:00:00Z");
-  const ago = (seconds) => new Date(now - seconds * 1000).toISOString();
-  const ours = { name: "crowdsec-map@172.20.0.5", last_pull: ago(10) };
-  const old = { name: "crowdsec-map@172.20.0.2", last_pull: ago(9000) };
-  const fw = { name: "fw", last_pull: ago(5) };
-  const plan = planPrune([old, ours, fw], ours, now);
-  assert.deepEqual(plan.entries.map((entry) => [entry.name, entry.own]), [["crowdsec-map@172.20.0.2", true]]);
-  assert.equal(plan.hasOwn, true);
-  const slow = planPrune([old, ours, fw, { name: "ha", last_pull: ago(300) }], ours, now);
-  assert.deepEqual(slow.entries.map((entry) => [entry.name, entry.own]), [["crowdsec-map@172.20.0.2", true], ["ha", false]]);
-  assert.equal(planPrune([ours, fw], ours, now).hasOwn, false);
-  assert.equal(planPrune([old], null, now).hasOwn, false);
-});
-
-
 test("refreshOwnBouncerVersion retries until the LAPI answers", async () => {
   let calls = 0;
   const touch = async () => { calls += 1; if (calls < 3) throw new Error("ECONNREFUSED"); return { status: 200 }; };
@@ -139,4 +107,31 @@ test("normalizeBouncers keeps the own entry that pulled last and flags older cro
   assert.equal(byName.fw.leftover, undefined);
   const [single] = normalizeBouncers([{ name: "crowdsec-map", last_pull: "2026-12-17T11:59:50Z" }], 10, now);
   assert.equal(single.leftover, undefined);
+});
+
+test("planOwnCleanup removes only the app's own entries except the one that pulled last", () => {
+  const ago = (seconds) => new Date(now - seconds * 1000).toISOString();
+  const payload = [
+    { name: "crowdsec-map@172.20.0.5", type: "crowdsec-map", last_pull: ago(1200) },
+    { name: "crowdsec-map@172.20.0.4", type: "crowdsec-map", last_pull: ago(10) },
+    { name: "zoraxy-appsec", type: "", last_pull: null },
+    { name: "fw", type: "crowdsec-firewall-bouncer", last_pull: ago(5) },
+    { name: "crowdsec-map-other", type: "x", last_pull: ago(5000) }
+  ];
+  const plan = planOwnCleanup(payload);
+  assert.deepEqual(plan.entries.map((entry) => entry.name), ["crowdsec-map@172.20.0.5"]);
+  // a never-pulled parent "crowdsec-map" counts as old as well
+  const withParent = planOwnCleanup([{ name: "crowdsec-map", type: "", last_pull: null }, payload[1]]);
+  assert.deepEqual(withParent.entries.map((entry) => entry.name), ["crowdsec-map"]);
+});
+
+test("planOwnCleanup does nothing for one entry or when an own-looking entry was not created by this app", () => {
+  assert.deepEqual(planOwnCleanup([{ name: "crowdsec-map@1.1.1.1", type: "crowdsec-map", last_pull: "2026-12-17T11:00:00Z" }]).entries, []);
+  const foreign = planOwnCleanup([
+    { name: "crowdsec-map@1.1.1.1", type: "crowdsec-map", last_pull: "2026-12-17T11:00:00Z" },
+    { name: "crowdsec-map@2.2.2.2", type: "crowdsec-firewall-bouncer", last_pull: "2026-12-17T11:30:00Z" }
+  ]);
+  assert.deepEqual(foreign.entries, []);
+  assert.match(foreign.reason, /not created by this app/);
+  assert.deepEqual(planOwnCleanup(null).entries, []);
 });

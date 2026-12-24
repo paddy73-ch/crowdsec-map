@@ -58,6 +58,8 @@ export const config = {
   watchtowerToken: process.env.WATCHTOWER_TOKEN || "",
   // Warn when a bouncer has not pulled from the LAPI for this many minutes (0 = no warning).
   bouncerStaleMinutes: parseMinutes(process.env.BOUNCER_STALE_MINUTES, 10),
+  // After a start, removes the old "crowdsec-map@<ip>" bouncer entries of earlier containers (only the app's own, see server/bouncers.js).
+  bouncerCleanup: parseBoolean(process.env.BOUNCER_CLEANUP, true),
   // Name parts (comma list, case-insensitive) of bouncers that never pull decisions on purpose,
   // e.g. the key of a reverse proxy that only talks to the AppSec component. Only a bouncer that
   // has never pulled is shown neutrally; one that pulled before and stopped is still flagged.
