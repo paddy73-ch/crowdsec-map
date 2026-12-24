@@ -5,6 +5,15 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.29.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.29.1...v1.29.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* Hide old crowdsec-map bouncer entries and always show the own entry as on demand ([#315](https://github.com/paddy73-ch/crowdsec-map/issues/315)) ([8d90bc2](https://github.com/paddy73-ch/crowdsec-map/commit/8d90bc20ee91fccf16f3e754047de201fc15d102))
+* Read active bans from the LAPI instead of cscli to avoid CrowdSec CPU spikes ([#317](https://github.com/paddy73-ch/crowdsec-map/issues/317)) ([1f40ff1](https://github.com/paddy73-ch/crowdsec-map/commit/1f40ff151f4362fb479b01668ec4395d9b2823b7))
+* Remove the map's own old bouncer entries itself after an IP change ([#319](https://github.com/paddy73-ch/crowdsec-map/issues/319)) ([7b34356](https://github.com/paddy73-ch/crowdsec-map/commit/7b343564fe2a2275f7a6abbe6dd71e1fed446e6c))
+
 ## [1.29.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.29.0...v1.29.1) (2026-12-24)
 
 
