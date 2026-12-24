@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isProblemBouncer, normalizeBouncers, parseAppsecMetrics, planPrune, refreshOwnBouncerVersion } from "../server/bouncers.js";
+import { foreignPruneMessage, isProblemBouncer, normalizeBouncers, parseAppsecMetrics, planPrune, refreshOwnBouncerVersion } from "../server/bouncers.js";
 
 const now = Date.parse("2026-12-17T12:00:00Z");
 
@@ -139,4 +139,11 @@ test("normalizeBouncers keeps the own entry that pulled last and flags older cro
   assert.equal(byName.fw.leftover, undefined);
   const [single] = normalizeBouncers([{ name: "crowdsec-map", last_pull: "2026-12-17T11:59:50Z" }], 10, now);
   assert.equal(single.leftover, undefined);
+test("planPrune lists a never-pulled AppSec key as foreign, so the cleanup refuses to run", () => {
+  const old = { name: "crowdsec-map@172.20.0.5", last_pull: "2026-12-17T11:40:00Z" };
+  const ours = { name: "crowdsec-map@172.20.0.4", last_pull: "2026-12-17T11:59:50Z" };
+  const appsec = { name: "zoraxy-appsec", last_pull: null, created_at: "2026-12-01T00:00:00Z" };
+  const plan = planPrune([old, ours, appsec], ours, now);
+  assert.deepEqual(plan.entries.filter((entry) => !entry.own).map((entry) => entry.name), ["zoraxy-appsec"]);
+  assert.match(foreignPruneMessage(["zoraxy-appsec"]), /would also delete zoraxy-appsec/);
 });

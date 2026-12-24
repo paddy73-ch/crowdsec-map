@@ -9,7 +9,7 @@ import { checkOidc } from "./oidc.js";
 import { getServers } from "node:dns";
 import { asnCacheStats, lookupAsn } from "./asnLookup.js";
 import { isDockerUnavailable } from "./actions.js";
-import { isProblemBouncer, previewBouncerCleanup, readBouncers } from "./bouncers.js";
+import { foreignPruneMessage, isProblemBouncer, previewBouncerCleanup, readBouncers } from "./bouncers.js";
 import { checkAcquisition } from "./acquisition.js";
 import { checkSimulation } from "./simulation.js";
 import { checkHub } from "./hubStatus.js";
@@ -191,7 +191,7 @@ async function checkBouncers() {
   let action;
   if (own.length) {
     note = ` ${own.length} old "crowdsec-map@…" entr${own.length === 1 ? "y is a leftover" : "ies are leftovers"} from container recreates (${own.map((entry) => entry.name).join(", ")}). crowdsec-map asks for decisions on demand, so its own entries are not flagged. CrowdSec cannot delete them one by one; Clean up runs cscli bouncers prune -d 2m after you have confirmed the list.`;
-    action = { id: "bouncer-cleanup", label: "Remove old entries", entries: preview.entries, enabled: config.actionsEnabled, hint: config.actionsEnabled ? "" : "Needs ACTIONS_ENABLED=true." };
+    action = { id: "bouncer-cleanup", label: "Remove old entries", entries: preview.entries, enabled: config.actionsEnabled && !foreign.length, hint: foreign.length ? `${foreignPruneMessage(foreign.map((entry) => entry.name))} The old entries are hidden in the bouncer list instead.` : config.actionsEnabled ? "" : "Needs ACTIONS_ENABLED=true." };
     if (foreign.length) note += ` Careful: prune would also remove ${foreign.map((entry) => entry.name).join(", ")} (not from this app).`;
   }
   if (real === 0) return { status: "warn", detail: `Only crowdsec-map itself is registered, so nothing enforces the decisions. Add a bouncer (cscli bouncers add).${note}`, action };
