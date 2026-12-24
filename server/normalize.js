@@ -81,7 +81,7 @@ function toCoordinate(value) {
   return Number.isFinite(coordinate) ? coordinate : null;
 }
 
-function buildTotals(alerts) {
+export function buildTotals(alerts) {
   return {
     alerts: alerts.length,
     countries: new Set(alerts.map((alert) => alert.country).filter(Boolean)).size,

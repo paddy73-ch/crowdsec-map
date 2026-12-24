@@ -7,7 +7,7 @@ import { config } from "./config.js";
 import { fetchWithWatcherToken, lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey } from "./lapiCredentials.js";
 import { resolveOrigin } from "./honeypot.js";
-import { normalizeCrowdSecPayload } from "./normalize.js";
+import { buildTotals, normalizeCrowdSecPayload } from "./normalize.js";
 import { sampleAlerts } from "./sampleData.js";
 
 // Lists/CAPI decisions often carry no country; fall back to the local GeoIP database like the rest of the app.
@@ -218,6 +218,7 @@ let lapiAlertsCache = null;
 
 export function resetLapiAlertsCacheForTesting() {
   lapiAlertsCache = null;
+  alertState = null;
 }
 
 function readLapiAlerts() {
@@ -241,10 +242,37 @@ function readLapiAlerts() {
   return entry.pending;
 }
 
-async function fetchLapiAlerts() {
-  const url = new URL(`${config.lapiUrl}/v1/alerts`);
-  url.searchParams.set("limit", String(config.lapiLimit));
+// The alert list is kept in memory. After the first full load only the alerts that appeared since the
+// last request are asked for (LAPI "since") and merged by id, so CrowdSec does not walk the whole
+// alert table (seconds of CPU on a big history) every minute. A full reload every FULL_RESYNC_MS
+// brings in what the incremental requests cannot see: alerts that CrowdSec has flushed, and changed decisions.
+const FULL_RESYNC_MS = 6 * 60 * 60 * 1000;
+const DELTA_OVERLAP_SECONDS = 120;
+let alertState = null;
 
+async function fetchLapiAlerts(now = Date.now()) {
+  if (!alertState || now - alertState.fullAt >= FULL_RESYNC_MS || config.lapiLimit > 0) {
+    const url = new URL(`${config.lapiUrl}/v1/alerts`);
+    url.searchParams.set("limit", String(config.lapiLimit));
+    const data = await requestLapiAlerts(url);
+    if (config.lapiLimit === 0) {
+      alertState = { fullAt: now, fetchedAt: now, alerts: data.alerts };
+    }
+    return data;
+  }
+
+  const seconds = Math.max(1, Math.ceil((now - alertState.fetchedAt) / 1000)) + DELTA_OVERLAP_SECONDS;
+  const url = new URL(`${config.lapiUrl}/v1/alerts`);
+  url.searchParams.set("since", `${seconds}s`);
+  url.searchParams.set("limit", "0");
+  const delta = await requestLapiAlerts(url);
+  const fresh = new Set(delta.alerts.map((alert) => alert.id));
+  const alerts = [...delta.alerts, ...alertState.alerts.filter((alert) => !fresh.has(alert.id))];
+  alertState = { fullAt: alertState.fullAt, fetchedAt: now, alerts };
+  return { source: "lapi-alerts", generatedAt: new Date().toISOString(), totals: buildTotals(alerts), alerts };
+}
+
+async function requestLapiAlerts(url) {
   const response = await fetchWithWatcherToken(url);
 
   if (!response.ok) {
