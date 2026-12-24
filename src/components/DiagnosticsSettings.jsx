@@ -238,7 +238,7 @@ export function DiagnosticsSettings() {
                       </div>
                     )}
                     {check.action && confirm && (
-                      <small>{t("cscli bouncers prune removes permanently:")} {check.action.entries.map((entry) => `${entry.name}${entry.own ? "" : ` ${t("(NOT from this app)")}`}`).join(", ")}
+                      <small>{t("These old crowdsec-map entries are removed permanently, no other bouncer is touched:")} {check.action.entries.map((entry) => entry.name).join(", ")}
                       </small>
                     )}
                     {check.action && (

@@ -1,9 +1,8 @@
-import { createHash } from "node:crypto";
 import { config } from "./config.js";
 import { lapiHeaders } from "./lapiAuth.js";
 import { getLapiApiKey } from "./lapiCredentials.js";
 import { demoBouncerPayload } from "./demoData.js";
-import { DOCKER_HINT, SOCKET_SETUP_HINT, isDockerUnavailable, runCscli } from "./actions.js";
+import { DOCKER_HINT, SOCKET_SETUP_HINT, isDockerUnavailable, runCscli, runInCrowdsecWithInput } from "./actions.js";
 
 // Bouncer status like `cscli bouncers list`: name, type, version, last API pull.
 // The LAPI has no public endpoint for this, so it is read with cscli through
@@ -115,31 +114,9 @@ function markLeftovers(item, _index, all) {
   return newest === item ? item : { ...item, leftover: true };
 }
 
-// Every container recreate can leave another "crowdsec-map@<ip>" entry behind.
-// Only "crowdsec-map@<ip>" entries that are NOT the app's own current entry,
-// have not pulled for a while (within the last minute counts as live) and are
-// not revoked are deleted. The own entry is found by the
-// SHA-256 of our API key (how CrowdSec stores it, if cscli shows it) or, if not,
-// as the entry that pulled in the last minute after the app used its key once.
-// If the own entry cannot be identified, nothing is deleted.
-const LEFTOVER_NAME = /^crowdsec-map@[A-Za-z0-9.:_-]+$/;
-const OWN_NAME = /^crowdsec-map(@[A-Za-z0-9.:_-]+)?$/;
-const FRESH_MS = 60 * 1000;
-
 function pullTime(item) {
   const time = Date.parse(item?.last_pull || "");
   return Number.isFinite(time) && time > 0 && !String(item.last_pull).startsWith("0001") ? time : null;
-}
-
-export function findOwnEntry(payload, apiKey, now = Date.now()) {
-  const items = (Array.isArray(payload) ? payload : []).filter((item) => item && OWN_NAME.test(String(item.name)));
-  if (!apiKey) return null;
-  const keyHash = createHash("sha256").update(apiKey).digest("hex");
-  const byHash = items.find((item) => String(item.api_key || "").toLowerCase() === keyHash);
-  if (byHash) return byHash;
-  const fresh = items.filter((item) => pullTime(item) !== null && now - pullTime(item) <= FRESH_MS);
-  fresh.sort((left, right) => pullTime(right) - pullTime(left));
-  return fresh[0] || null;
 }
 
 async function listBouncers() {
@@ -177,61 +154,79 @@ export async function refreshOwnBouncerVersion(delays = VERSION_REFRESH_DELAYS_M
   return false;
 }
 
-// CrowdSec refuses to delete auto-created "<bouncer>@<ip>" entries one by one,
-// so the only way is `cscli bouncers prune -d 2m`. It removes EVERY bouncer that
-// has not pulled for 2 minutes, so the app only runs it after the user has seen
-// and confirmed the exact list (Settings > Diagnostics), and refuses if the
-// list has changed since then.
-export const PRUNE_MINUTES = 2;
+// CrowdSec cannot delete an auto-created "crowdsec-map@<ip>" entry on its own: it only deletes it together
+// with its parent, the bouncer registered as "crowdsec-map" (cscli bouncers delete <parent>, which also removes
+// every "<parent>@..." child and nothing else). `cscli bouncers prune` is not an option, it would also remove
+// other bouncers that never pulled (an AppSec key). So the app removes ONLY its own entries: it
+// (1) makes sure the parent "crowdsec-map" exists, (2) deletes it with its children, (3) registers it
+// again with the same key, so the key keeps working. The key is handed over on stdin, not as an argument.
+// After that the first request registers the current container, and the next IP change adds one new entry
+// that the next start cleans up in the same way.
+const OWN_CLEANUP_SCRIPT = [
+  "read -r K || exit 2",
+  '[ -n "$K" ] || exit 2',
+  'cscli bouncers add crowdsec-map -k "$K" >/dev/null 2>&1',
+  "cscli bouncers delete crowdsec-map >/dev/null 2>&1 || exit 3",
+  'cscli bouncers add crowdsec-map -k "$K" >/dev/null 2>&1 || cscli bouncers add crowdsec-map -k "$K" >/dev/null 2>&1 || exit 4'
+].join("\n");
 
-// A leftover is any crowdsec-map@<ip> entry that is not the app's current one.
-export function planPrune(payload, ours, now = Date.now()) {
-  const items = (Array.isArray(payload) ? payload : []).filter((item) => item && item.name);
-  const affected = items.filter((item) => {
-    const time = pullTime(item);
-    return time === null || now - time > PRUNE_MINUTES * 60 * 1000;
-  }).map((item) => {
-    const name = String(item.name);
-    return { name, own: Boolean(ours) && name !== ours.name && LEFTOVER_NAME.test(name), type: String(item.type || ""), lastPull: pullTime(item) === null ? "" : new Date(pullTime(item)).toISOString() };
-  });
-  return { entries: affected, hasOwn: affected.some((entry) => entry.own) };
+// Which of the app's own entries are old: all but the one that pulled last. Nothing is planned if one of
+// them was not created by this app (its type comes from our User-Agent, "crowdsec-map"; an entry that
+// never pulled has none).
+export function planOwnCleanup(payload) {
+  const own = (Array.isArray(payload) ? payload : []).filter((item) => item && OWN_BOUNCER.test(String(item.name)));
+  if (own.length < 2) return { entries: [] };
+  if (own.some((item) => item.type && item.type !== "crowdsec-map")) return { entries: [], reason: "An entry named crowdsec-map… was not created by this app, so nothing is removed." };
+  const newest = own.reduce((best, item) => (pullTime(item) || 0) > (pullTime(best) || 0) ? item : best);
+  return { entries: own.filter((item) => item !== newest).map((item) => ({ name: String(item.name), own: true, type: String(item.type || ""), lastPull: pullTime(item) === null ? "" : new Date(pullTime(item)).toISOString() })) };
 }
 
-export const foreignPruneMessage = (names) => `Not removed: cscli bouncers prune would also delete ${names.join(", ")}, which is not an old crowdsec-map entry (for example an AppSec key that never pulls decisions).`;
+const CLEANUP_ERRORS = {
+  2: "no LAPI API key to register the bouncer again",
+  3: "CrowdSec could not delete the old entries (nothing was changed)",
+  4: "The old entries were deleted but the key could not be registered again. Run: docker exec <crowdsec> cscli bouncers add crowdsec-map -k <your LAPI_API_KEY>"
+};
 
-async function currentPlan(now = Date.now()) {
-  const apiKey = await getLapiApiKey();
-  if (!apiKey) return { error: "no LAPI API key" };
-  // Use the app's own key first so its current entry counts as fresh and is not listed.
-  await touchOwnKey(apiKey).catch(() => {});
-  const payload = await listBouncers();
-  const ours = findOwnEntry(payload, apiKey, now);
-  if (!ours) return { error: "own bouncer entry not identified, nothing will be removed" };
-  return { plan: planPrune(payload, ours, now) };
-}
-
-// What a prune would remove right now, without changing anything.
+// What the cleanup would remove right now, without changing anything.
 export async function previewBouncerCleanup() {
-  if (config.demoMode || !config.crowdsecContainer) return { available: false, entries: [], hasOwn: false };
-  const result = await currentPlan();
-  if (result.error) return { available: true, entries: [], hasOwn: false, reason: result.error };
-  return { available: true, ...result.plan };
+  if (config.demoMode || !config.crowdsecContainer) return { available: false, entries: [] };
+  const apiKey = await getLapiApiKey();
+  if (apiKey) await touchOwnKey(apiKey).catch(() => {});
+  return { available: true, ...planOwnCleanup(await listBouncers()) };
 }
 
-// Runs the prune for the entries the user confirmed. Refuses if prune would hit anything else.
+// Removes the app's old entries (see above). `confirmedNames`: when given (button in Diagnostics), only
+// runs if the entries to remove are exactly those the user saw.
 export async function runBouncerCleanup(confirmedNames) {
-  const confirmed = new Set((Array.isArray(confirmedNames) ? confirmedNames : []).map(String));
-  const result = await currentPlan();
-  if (result.error) return { error: result.error, status: 400 };
-  const names = result.plan.entries.map((entry) => entry.name);
+  if (config.demoMode || !config.crowdsecContainer) return { error: "Needs CROWDSEC_CONTAINER and the Docker socket.", status: 400 };
+  const apiKey = await getLapiApiKey();
+  if (!apiKey) return { error: CLEANUP_ERRORS[2], status: 400 };
+  await touchOwnKey(apiKey).catch(() => {});
+  const plan = planOwnCleanup(await listBouncers());
+  if (plan.reason) return { error: plan.reason, status: 409 };
+  const names = plan.entries.map((entry) => entry.name);
   if (!names.length) return { removed: [], stuck: [], reason: "nothing to remove" };
-  // prune cannot skip anyone: a foreign entry in the list (for example an AppSec key that never
-  // pulls) would be deleted too, so nothing is run then, whatever was confirmed.
-  const foreign = result.plan.entries.filter((entry) => !entry.own).map((entry) => entry.name);
-  if (foreign.length) return { error: foreignPruneMessage(foreign), status: 409 };
-  const extra = names.filter((name) => !confirmed.has(name));
-  if (extra.length) return { error: `The list changed: ${extra.join(", ")} would be removed as well. Open Diagnostics again and check the list.`, status: 409 };
-  await runCscli(["bouncers", "prune", "-d", `${PRUNE_MINUTES}m`, "--force"]);
+  if (confirmedNames) {
+    const confirmed = new Set((Array.isArray(confirmedNames) ? confirmedNames : []).map(String));
+    const extra = names.filter((name) => !confirmed.has(name));
+    if (extra.length) return { error: `The list changed: ${extra.join(", ")} would be removed as well. Open Diagnostics again and check the list.`, status: 409 };
+  }
+  try {
+    await runInCrowdsecWithInput(["sh", "-c", OWN_CLEANUP_SCRIPT], `${apiKey}\n`);
+  } catch (error) {
+    return { error: CLEANUP_ERRORS[error.code] || `cscli failed: ${String(error.stderr || error.message).trim().split("\n").slice(-1)[0]}`, status: 500 };
+  }
+  // The first request after the new registration attaches the running container to the entry.
+  await touchOwnKey(apiKey).catch(() => {});
   const after = new Set((await listBouncers()).map((item) => String(item?.name)));
   return { removed: names.filter((name) => !after.has(name)), stuck: names.filter((name) => after.has(name)) };
+}
+
+// At startup: remove old entries of earlier containers, unless BOUNCER_CLEANUP=false.
+export async function cleanUpOwnBouncersAtStart() {
+  if (!config.bouncerCleanup || config.demoMode || !config.crowdsecContainer) return null;
+  const result = await runBouncerCleanup();
+  if (result.error) console.warn(`Bouncer cleanup: ${result.error}`);
+  else if (result.removed?.length) console.log(`Bouncer cleanup: removed ${result.removed.join(", ")}`);
+  return result;
 }

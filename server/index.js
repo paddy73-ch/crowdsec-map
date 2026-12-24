@@ -24,7 +24,7 @@ import { initPasskeys } from "./passkeys.js";
 import { BUILTIN_ID, listUsers, loadUsers } from "./users.js";
 import { totpEnabled } from "./totp.js";
 import { BAN_DURATIONS, actionError, allowlistIp, assertActionsAvailable, banIp, deleteDecisionsForIp, readAllowlists, removeFromAllowlist, validateIp } from "./actions.js";
-import { readBouncers, refreshOwnBouncerVersion, runBouncerCleanup } from "./bouncers.js";
+import { cleanUpOwnBouncersAtStart, readBouncers, refreshOwnBouncerVersion, runBouncerCleanup } from "./bouncers.js";
 import { startOutageWatcher } from "./outageNotify.js";
 import { startHeartbeat } from "./heartbeat.js";
 import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
@@ -767,7 +767,7 @@ app.listen(config.port, async () => {
   startHeartbeat();
   startGeoDbUpdater();
   startHoneypotLogReader();
-  refreshOwnBouncerVersion().catch(() => {});
+  refreshOwnBouncerVersion().then((touched) => touched && cleanUpOwnBouncersAtStart()).catch((error) => console.warn(`Bouncer cleanup failed: ${error.message}`));
   if (config.demoMode) seedDemoData().catch((error) => console.error(`Could not create demo sample data: ${error.message}`));
   autoConfigureLapiCredentials()
     .then((result) => result.configured && console.log(`LAPI automatic setup completed (alerts: ${result.alerts}, decisions: ${result.decisions})`))
