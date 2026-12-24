@@ -66,6 +66,9 @@ export const isProblemBouncer = (item) => !NEUTRAL_STATUSES.includes(item.status
 
 const OWN_BOUNCER = /^crowdsec-map(@.+)?$/;
 
+// Bouncers that pull come first; the ones shown with an info icon (AppSec-only keys, then the app's own entry) go last.
+const listRank = (item) => item.own ? 2 : item.status === "appsec" ? 1 : 0;
+
 // Never passes api keys on: only the fields shown in the UI.
 export function normalizeBouncers(payload, staleMinutes, now = Date.now(), ignore = config.bouncerIgnore) {
   const items = Array.isArray(payload) ? payload : [];
@@ -100,7 +103,7 @@ export function normalizeBouncers(payload, staleMinutes, now = Date.now(), ignor
       revoked,
       status
     };
-  }).sort((left, right) => left.name.localeCompare(right.name)).map(markLeftovers);
+  }).sort((left, right) => listRank(left) - listRank(right) || left.name.localeCompare(right.name)).map(markLeftovers);
 }
 
 // After an update the container often gets a new IP, and CrowdSec keeps the old
