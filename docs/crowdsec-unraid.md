@@ -75,6 +75,19 @@ If "Lines read" is 0, the log path is wrong or not mounted. If "Lines read" grow
 
 A free account at [app.crowdsec.net](https://app.crowdsec.net) gives you the community blocklist subscriptions and a web overview. In the Console create an "engine", copy the enrol key and run `cscli console enroll <key>`, then accept the engine in the Console and restart CrowdSec. Not needed for CrowdSec Map.
 
+### Optional: SQLite WAL mode
+
+CrowdSec warns at start that its SQLite database runs without WAL (write-ahead logging) and that the API can stall during writes. To switch it on, edit `config/config.yaml` (on Unraid `/mnt/user/appdata/crowdsec/config/config.yaml`) and set `use_wal: true` inside the existing `db_config:` block:
+
+```yaml
+db_config:
+  type: sqlite
+  db_path: /var/lib/crowdsec/data/crowdsec.db
+  use_wal: true
+```
+
+Restart the CrowdSec container afterwards. Keep a copy of the file first. WAL only reduces lock conflicts; it does not make heavy queries (for example listing very many alerts) cheaper.
+
 ## 7. Connect CrowdSec Map
 
 Install CrowdSec Map as described in [unraid.md](unraid.md): put it on the same network (`proxynet`), set `LAPI_URL=http://crowdsec:8080`, `DATA_SOURCE=lapi-alerts` and use `LAPI_AUTO_SETUP` (see "Automatic LAPI setup" there). The allowlist features need CrowdSec 1.6.8 or newer, which `latest` is.
