@@ -71,7 +71,8 @@ function AppsecTip({ appsec }) {
 // Compact list like `cscli bouncers list`. Renders nothing while the status is unknown or unavailable.
 export function BouncerCard({ bouncers, onOpenDiagnostics }) {
   if (!bouncers?.available) return null;
-  const items = bouncers.bouncers;
+  const items = bouncers.bouncers.filter((item) => !item.leftover);
+  const hidden = bouncers.bouncers.length - items.length;
   const problems = items.filter((item) => item.status === "stale" || item.status === "never").length;
   return (
     <div className={`bouncerCard${problems ? " bouncerCardWarn" : ""}`}>
@@ -91,6 +92,7 @@ export function BouncerCard({ bouncers, onOpenDiagnostics }) {
           </li>
         ))}
       </ul>
+      {hidden > 0 && <p className="bouncerEmpty">{hidden === 1 ? t("1 old crowdsec-map entry is hidden.") : t("{hidden} old crowdsec-map entries are hidden.", { hidden })} {onOpenDiagnostics && <button type="button" className="onDemandLink bouncerHiddenLink" onClick={onOpenDiagnostics}>{t("Open Diagnostics")}</button>}</p>}
     </div>
   );
 }

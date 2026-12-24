@@ -424,6 +424,8 @@
  "Off: only the read tools work, whatever the switches below say.": "Aus: Nur die Lese-Werkzeuge funktionieren, egal was die Schalter unten sagen.",
  "Oldest first": "Älteste zuerst",
  "On demand": "Auf Abruf",
+ "1 old crowdsec-map entry is hidden.": "1 alter crowdsec-map-Eintrag ist ausgeblendet.",
+ "{hidden} old crowdsec-map entries are hidden.": "{hidden} alte crowdsec-map-Einträge sind ausgeblendet.",
  "AppSec-only key": "Nur-AppSec-Schlüssel",
  "AppSec works: {processed} requests processed, {blocked} blocked since CrowdSec started.": "AppSec funktioniert: {processed} Anfragen verarbeitet, {blocked} geblockt seit dem Start von CrowdSec.",
  "AppSec has not processed any request since CrowdSec started: it may not be loaded, or the proxy does not ask it yet.": "AppSec hat seit dem Start von CrowdSec keine Anfrage verarbeitet: Es ist vielleicht nicht geladen, oder der Proxy fragt es noch nicht ab.",

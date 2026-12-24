@@ -83,7 +83,7 @@ export function normalizeBouncers(payload, staleMinutes, now = Date.now(), ignor
     // a long pause is normal. Recreating the container also registers the key
     // again as "crowdsec-map@<ip>"; those leftovers never pull either.
     const own = OWN_BOUNCER.test(String(item.name));
-    if (own && (status === "stale" || status === "never")) status = "idle";
+    if (own && status !== "revoked") status = "idle";
     // A key that only authenticates against CrowdSec's AppSec component (port 7422) never pulls
     // decisions. Matched by name and only while it has never pulled: if it pulled once and stopped,
     // that is a real outage and stays flagged.
@@ -101,7 +101,18 @@ export function normalizeBouncers(payload, staleMinutes, now = Date.now(), ignor
       revoked,
       status
     };
-  }).sort((left, right) => left.name.localeCompare(right.name));
+  }).sort((left, right) => left.name.localeCompare(right.name)).map(markLeftovers);
+}
+
+// After an update the container often gets a new IP, and CrowdSec keeps the old
+// "crowdsec-map@<ip>" entry. Of the app's own entries only the one that pulled last is
+// current; the others are flagged as leftovers so the sidebar can hide them (cleanup stays in Diagnostics).
+function markLeftovers(item, _index, all) {
+  if (!item.own) return item;
+  const own = all.filter((entry) => entry.own);
+  if (own.length < 2) return item;
+  const newest = own.reduce((best, entry) => (Date.parse(entry.lastPull || "") || 0) > (Date.parse(best.lastPull || "") || 0) ? entry : best);
+  return newest === item ? item : { ...item, leftover: true };
 }
 
 // Every container recreate can leave another "crowdsec-map@<ip>" entry behind.

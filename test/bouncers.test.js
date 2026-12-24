@@ -125,3 +125,18 @@ test("parseAppsecMetrics: green with requests, orange without, tolerant of other
   assert.equal(parseAppsecMetrics({}).state, "warn");
   assert.equal(parseAppsecMetrics(null).state, "warn");
 });
+
+test("normalizeBouncers keeps the own entry that pulled last and flags older crowdsec-map@<ip> entries as leftovers", () => {
+  const result = normalizeBouncers([
+    { name: "crowdsec-map@172.20.0.5", last_pull: "2026-12-17T11:40:00Z" },
+    { name: "crowdsec-map@172.20.0.4", last_pull: "2026-12-17T11:59:50Z" },
+    { name: "fw", last_pull: "2026-12-17T11:59:50Z" }
+  ], 10, now);
+  const byName = Object.fromEntries(result.map((item) => [item.name, item]));
+  assert.equal(byName["crowdsec-map@172.20.0.4"].leftover, undefined);
+  assert.equal(byName["crowdsec-map@172.20.0.4"].status, "idle");
+  assert.equal(byName["crowdsec-map@172.20.0.5"].leftover, true);
+  assert.equal(byName.fw.leftover, undefined);
+  const [single] = normalizeBouncers([{ name: "crowdsec-map", last_pull: "2026-12-17T11:59:50Z" }], 10, now);
+  assert.equal(single.leftover, undefined);
+});
