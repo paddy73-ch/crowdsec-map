@@ -186,6 +186,8 @@ export function planPrune(payload, ours, now = Date.now()) {
   return { entries: affected, hasOwn: affected.some((entry) => entry.own) };
 }
 
+export const foreignPruneMessage = (names) => `Not removed: cscli bouncers prune would also delete ${names.join(", ")}, which is not an old crowdsec-map entry (for example an AppSec key that never pulls decisions).`;
+
 async function currentPlan(now = Date.now()) {
   const apiKey = await getLapiApiKey();
   if (!apiKey) return { error: "no LAPI API key" };
@@ -212,6 +214,10 @@ export async function runBouncerCleanup(confirmedNames) {
   if (result.error) return { error: result.error, status: 400 };
   const names = result.plan.entries.map((entry) => entry.name);
   if (!names.length) return { removed: [], stuck: [], reason: "nothing to remove" };
+  // prune cannot skip anyone: a foreign entry in the list (for example an AppSec key that never
+  // pulls) would be deleted too, so nothing is run then, whatever was confirmed.
+  const foreign = result.plan.entries.filter((entry) => !entry.own).map((entry) => entry.name);
+  if (foreign.length) return { error: foreignPruneMessage(foreign), status: 409 };
   const extra = names.filter((name) => !confirmed.has(name));
   if (extra.length) return { error: `The list changed: ${extra.join(", ")} would be removed as well. Open Diagnostics again and check the list.`, status: 409 };
   await runCscli(["bouncers", "prune", "-d", `${PRUNE_MINUTES}m`, "--force"]);
