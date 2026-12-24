@@ -127,9 +127,40 @@ async function readDemoSnapshotFile() {
 
 export function invalidateDecisionCache() {
   decisionCache = null;
+  activeBansCache = null;
 }
 
-export async function readActiveBans() {
+// "cscli decisions list" makes CrowdSec load every alert with an active decision: on a big history that
+// is 10 to 15 seconds of CPU. The dashboard and the ban notification watcher both need the list, so they
+// share one answer for ATTACKS_CACHE_SECONDS, and callers that arrive during a running request wait for it.
+let activeBansCache = null;
+
+export function resetActiveBansCacheForTesting() {
+  activeBansCache = null;
+}
+
+export function readActiveBans(fetcher = fetchActiveBans, now = Date.now()) {
+  if (activeBansCache && (activeBansCache.pending || activeBansCache.expiresAt > now)) {
+    return activeBansCache.pending || Promise.resolve(activeBansCache.value);
+  }
+  const ttl = Math.max(0, config.attacksCacheSeconds) * 1000;
+  const entry = {};
+  entry.pending = fetcher()
+    .then((value) => {
+      entry.value = value;
+      entry.expiresAt = Date.now() + ttl;
+      entry.pending = null;
+      return value;
+    })
+    .catch((error) => {
+      if (activeBansCache === entry) activeBansCache = null;
+      throw error;
+    });
+  activeBansCache = entry;
+  return entry.pending;
+}
+
+async function fetchActiveBans() {
   const command = config.crowdsecContainer
     ? ["docker", ["exec", config.crowdsecContainer, "cscli", "decisions", "list", "-o", "raw", "--limit", "0"]]
     : ["cscli", ["decisions", "list", "-o", "raw", "--limit", "0"]];
