@@ -34,11 +34,11 @@ export function BouncerBanner({ bouncers }) {
 
 // "On demand" label with a short explanation. Opens on hover, keyboard focus and tap
 // (the button toggles it), stays open while the link inside is reached, Escape closes it.
-function OnDemandTip({ onOpenDiagnostics, ageSeconds }) {
+function OnDemandTip({ onOpenDiagnostics }) {
   const [open, setOpen] = useState(false);
   return (
     <span className={`onDemand${open ? " onDemandOpen" : ""}`} onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
-      <button type="button" className="onDemandLabel" aria-expanded={open} aria-describedby="onDemandTip" onClick={() => setOpen((value) => !value)}>{ageSeconds === null || ageSeconds === undefined ? t("On demand") : t("On demand · {age}", { age: formatPullAge(ageSeconds) })}</button>
+      <button type="button" className="onDemandLabel infoIcon" aria-label={t("On demand")} aria-expanded={open} aria-describedby="onDemandTip" onClick={() => setOpen((value) => !value)}>i</button>
       <span id="onDemandTip" role="tooltip" className="onDemandTip">
         {t("This is not a fault: it is crowdsec-map's own key and it works. crowdsec-map only asks CrowdSec for decisions when you open the Decisions view, so a pause is normal for its current entry. Older crowdsec-map@<ip> entries are leftovers of earlier containers and can be removed in Diagnostics.")}
         {onOpenDiagnostics && <button type="button" className="onDemandLink" onClick={() => { setOpen(false); onOpenDiagnostics(); }}>{t("Open Diagnostics")}</button>}
@@ -60,7 +60,7 @@ function AppsecTip({ appsec }) {
   const [open, setOpen] = useState(false);
   return (
     <span className={`onDemand${open ? " onDemandOpen" : ""}`} onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
-      <button type="button" className="onDemandLabel" aria-expanded={open} aria-describedby="appsecTip" aria-label={t("AppSec-only key")} onClick={() => setOpen((value) => !value)}>i</button>
+      <button type="button" className="onDemandLabel infoIcon" aria-expanded={open} aria-describedby="appsecTip" aria-label={t("AppSec-only key")} onClick={() => setOpen((value) => !value)}>i</button>
       <span id="appsecTip" role="tooltip" className="onDemandTip">{t("AppSec-only key: it has never pulled decisions and its name matches BOUNCER_IGNORE, so it raises no warning. If it ever pulls and then stops, it is flagged.")}
         {appsec && <><br />{appsecDetail(appsec)}</>}
       </span>
@@ -87,7 +87,7 @@ export function BouncerCard({ bouncers, onOpenDiagnostics }) {
             <span className="bouncerDot" aria-hidden="true" />
             <span className="bouncerName">{item.name}</span>
             <span className="bouncerMeta">{[item.type.replace(/^crowdsec-/, ""), item.version].filter(Boolean).join(" ")}</span>
-            <span className="bouncerPull">{item.status === "idle" ? <OnDemandTip onOpenDiagnostics={onOpenDiagnostics} ageSeconds={item.ageSeconds} /> : item.status === "appsec" ? <AppsecTip appsec={bouncers.appsec} /> : STATUS_LABEL[item.status] === "OK" ? formatPullAge(item.ageSeconds) : `${STATUS_LABEL[item.status]}${item.status === "stale" ? ` · ${formatPullAge(item.ageSeconds)}` : ""}`}</span>
+            <span className="bouncerPull">{item.status === "idle" ? <OnDemandTip onOpenDiagnostics={onOpenDiagnostics} /> : item.status === "appsec" ? <AppsecTip appsec={bouncers.appsec} /> : STATUS_LABEL[item.status] === "OK" ? formatPullAge(item.ageSeconds) : `${STATUS_LABEL[item.status]}${item.status === "stale" ? ` · ${formatPullAge(item.ageSeconds)}` : ""}`}</span>
           </li>
         ))}
       </ul>
