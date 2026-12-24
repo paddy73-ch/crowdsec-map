@@ -80,3 +80,13 @@ test("overlapping saves do not fail with ENOENT on the shared .tmp file", async 
   }
   assert.deepEqual(warnings, []);
 });
+
+test("a mass drop of bans is a list change and is not recorded as ended bans", async () => {
+  const { updateBanState } = await import("../server/banTracker.js");
+  const active = {};
+  for (let i = 0; i < 600; i += 1) active[`10.0.${Math.floor(i / 250)}.${i % 250}`] = { expiresAt: null };
+  active["198.51.100.1"] = { expiresAt: null };
+  const next = updateBanState({ active, ended: {} }, [{ ip: "198.51.100.1", duration: "1h" }], Date.now());
+  assert.deepEqual(Object.keys(next.ended), []);
+  assert.deepEqual(Object.keys(next.active), ["198.51.100.1"]);
+});

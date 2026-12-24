@@ -165,7 +165,7 @@ export function readActiveBans(fetcher = fetchActiveBans, now = Date.now()) {
 // cscli stays as the fallback, for example when no bouncer key is configured.
 async function fetchActiveBans() {
   try {
-    return normalizeActiveBans(await fetchLapiDecisions(0));
+    return normalizeActiveBans(await fetchLapiDecisions(0), { ownOnly: true });
   } catch {
     return fetchActiveBansWithCscli();
   }
@@ -718,7 +718,26 @@ export function dedupeBansByIp(bans) {
   return [...byIp.values()].sort((a, b) => a.ip.localeCompare(b.ip));
 }
 
-export function normalizeActiveBans(payload) {
+// Decisions that CrowdSec downloads (the community blocklist "CAPI" and subscribed "lists") are not
+// part of the active bans: "cscli decisions list" leaves them out too, the LAPI decisions endpoint does not.
+const DOWNLOADED_ORIGINS = new Set(["capi", "lists"]);
+
+// Neither the LAPI decisions nor "cscli decisions list -o raw" say when a ban was made. Where the time is
+// missing, the newest alert of the same IP stands in (it is what caused the ban), so "last ban" has a time.
+export function fillBanTimesFromAlerts(bans, alerts) {
+  const newest = new Map();
+  for (const alert of alerts || []) {
+    const time = Date.parse(alert.createdAt || "");
+    if (!alert.ip || !Number.isFinite(time)) continue;
+    if (!newest.has(alert.ip) || time > newest.get(alert.ip).time) newest.set(alert.ip, { time, at: alert.createdAt });
+  }
+  for (const ban of bans || []) {
+    if (!ban.createdAt && newest.has(ban.ip)) ban.createdAt = newest.get(ban.ip).at;
+  }
+  return bans;
+}
+
+export function normalizeActiveBans(payload, { ownOnly = false } = {}) {
   const rawItems = Array.isArray(payload) ? payload : payload?.items || payload?.decisions || [];
   const bans = [];
 
@@ -726,6 +745,7 @@ export function normalizeActiveBans(payload) {
     const decisions = Array.isArray(item.decisions) ? item.decisions : [item];
     decisions
       .filter((decision) => decision?.type === "ban" && decision.simulated !== true)
+      .filter((decision) => !ownOnly || !DOWNLOADED_ORIGINS.has(String(decision.origin || item.origin || "").trim().toLowerCase()))
       .forEach((decision, decisionIndex) => {
         const ip = decision.value || item.source?.ip || item.value || "";
         if (!ip) {

@@ -39,7 +39,7 @@ import { groupCounts } from "./normalize.js";
 import { readPublicTargetIp } from "./publicIp.js";
 import { seedDemoData } from "./demoData.js";
 import { demoAllowlists, excludedDemoIps, readDemoState, simulateDemoAction } from "./demoState.js";
-import { readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview, readDecisionExport, readDemoDecisionExport } from "./sources.js";
+import { fillBanTimesFromAlerts, readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview, readDecisionExport, readDemoDecisionExport } from "./sources.js";
 import { banWave } from "./waveBan.js";
 import { trackBans } from "./banTracker.js";
 import { notifyNewBans } from "./banNotify.js";
@@ -159,6 +159,7 @@ async function buildAttacksResponse(source) {
   ]);
 
   await enrichAsn(data.alerts);
+  fillBanTimesFromAlerts(bans.activeBans, data.alerts);
   const banTrack = config.demoMode || bans.warning
     ? { ended: {}, added: [] }
     : await trackBans(bans.activeBans);
