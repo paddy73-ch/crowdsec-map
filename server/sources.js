@@ -160,7 +160,18 @@ export function readActiveBans(fetcher = fetchActiveBans, now = Date.now()) {
   return entry.pending;
 }
 
+// The bouncer API answers in milliseconds from the decisions table; "cscli decisions list" makes CrowdSec
+// load every alert that has an active decision (10 to 15 seconds of CPU). So the API is tried first and
+// cscli stays as the fallback, for example when no bouncer key is configured.
 async function fetchActiveBans() {
+  try {
+    return normalizeActiveBans(await fetchLapiDecisions(0));
+  } catch {
+    return fetchActiveBansWithCscli();
+  }
+}
+
+async function fetchActiveBansWithCscli() {
   const command = config.crowdsecContainer
     ? ["docker", ["exec", config.crowdsecContainer, "cscli", "decisions", "list", "-o", "raw", "--limit", "0"]]
     : ["cscli", ["decisions", "list", "-o", "raw", "--limit", "0"]];
@@ -679,7 +690,7 @@ export function dedupeBansByIp(bans) {
   return [...byIp.values()].sort((a, b) => a.ip.localeCompare(b.ip));
 }
 
-function normalizeActiveBans(payload) {
+export function normalizeActiveBans(payload) {
   const rawItems = Array.isArray(payload) ? payload : payload?.items || payload?.decisions || [];
   const bans = [];
 
