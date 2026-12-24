@@ -135,3 +135,13 @@ test("planOwnCleanup does nothing for one entry or when an own-looking entry was
   assert.match(foreign.reason, /not created by this app/);
   assert.deepEqual(planOwnCleanup(null).entries, []);
 });
+
+test("normalizeBouncers lists the real bouncers first and the app's own entry last", () => {
+  const names = normalizeBouncers([
+    { name: "crowdsec-map@172.20.0.4", type: "crowdsec-map", last_pull: "2026-12-17T11:59:50Z" },
+    { name: "zoraxy-appsec", last_pull: null },
+    { name: "ProxmoxBouncer", last_pull: "2026-12-17T11:59:50Z" },
+    { name: "aaa-bouncer", last_pull: "2026-12-17T11:59:50Z" }
+  ], 10, now).map((item) => item.name);
+  assert.deepEqual(names, ["aaa-bouncer", "ProxmoxBouncer", "zoraxy-appsec", "crowdsec-map@172.20.0.4"]);
+});

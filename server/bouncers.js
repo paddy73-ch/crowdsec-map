@@ -100,7 +100,7 @@ export function normalizeBouncers(payload, staleMinutes, now = Date.now(), ignor
       revoked,
       status
     };
-  }).sort((left, right) => left.name.localeCompare(right.name)).map(markLeftovers);
+  }).sort((left, right) => Number(left.own) - Number(right.own) || left.name.localeCompare(right.name)).map(markLeftovers);
 }
 
 // After an update the container often gets a new IP, and CrowdSec keeps the old
