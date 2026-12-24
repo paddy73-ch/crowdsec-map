@@ -11,6 +11,9 @@ import { config } from "./config.js";
 const EXPIRY_TOLERANCE_MS = 90 * 1000;
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_ENDED = 2000;
+// When this many bans vanish in one read, the list itself changed (for example downloaded blocklist
+// entries are no longer counted), not the bans: they are forgotten instead of recorded as ended.
+const MASS_DROP = 500;
 
 let state = null;
 let loading = null;
@@ -46,9 +49,13 @@ export function updateBanState(previous, activeBans, now, deletedByApp = new Set
     active[ip] = { expiresAt: remaining === null ? null : now + remaining };
   }
 
+  const vanished = Object.keys(active).filter((ip) => !current.has(ip));
+  const massDrop = vanished.length > MASS_DROP;
+
   for (const [ip, info] of Object.entries(active)) {
     if (current.has(ip)) continue;
     delete active[ip];
+    if (massDrop) continue;
     const expired = info.expiresAt !== null && now >= info.expiresAt - EXPIRY_TOLERANCE_MS;
     const status = deletedByApp.has(ip) ? "deleted" : expired ? "expired" : "ended";
     ended[ip] = { status, at: now };
