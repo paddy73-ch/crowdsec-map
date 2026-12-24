@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.29.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.29.0...v1.29.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* Read the active bans only once per cache interval to cut CrowdSec CPU spikes ([#312](https://github.com/paddy73-ch/crowdsec-map/issues/312)) ([22ddfef](https://github.com/paddy73-ch/crowdsec-map/commit/22ddfeffb8c9436a983183bacb731d9e950b7452))
+* Show the map's own and AppSec bouncer keys as a green dot with an info icon ([#311](https://github.com/paddy73-ch/crowdsec-map/issues/311)) ([d75faba](https://github.com/paddy73-ch/crowdsec-map/commit/d75faba7ffc3e05a1a1225b050ebf58f2193616a))
+
 ## [1.29.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.28.0...v1.29.0) (2026-12-23)
 
 
