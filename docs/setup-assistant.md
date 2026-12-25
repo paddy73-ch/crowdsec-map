@@ -18,6 +18,17 @@ After the credentials the script offers the settings most installs need. Existin
 
 When the script runs without a terminal, nothing is changed unless you pass `--auth yes` or `--actions yes`. Proxy log paths, notification channels, MCP and OIDC are still set in `.env` or in Settings. Store the generated password in a password manager.
 
+## Ban messages
+
+The script can set up one channel (Gotify, ntfy or a webhook), enable `BAN_NOTIFY_ENABLED`, store `APP_URL` for the links in the messages and send a test message. Interactive: it asks for the channel, the URL and the token (hidden input). Non-interactive:
+
+```bash
+printf '%s\n' "$GOTIFY_APP_TOKEN" | sudo scripts/autosetup-crowdsec-map.sh \
+  --notify gotify --notify-url http://gotify:80 --notify-token-stdin --app-url http://192.168.1.10:8088
+```
+
+The token never appears in the process arguments. Nothing is changed when notifications are already configured. If the test message fails, the settings stay saved and the script only warns. More channels and filters: [notifications.md](notifications.md).
+
 ## Check an installation
 
 ```bash
@@ -91,6 +102,10 @@ unset CTI_KEY
 --auth MODE            Create a login with a generated password: ask (default), yes or no
 --auth-user NAME       User name for --auth (default: admin)
 --actions MODE         Set ACTIONS_ENABLED (needs login and Docker socket): ask (default), yes or no
+--notify MODE          Ban messages: ask (default), none, gotify, ntfy or webhook
+--notify-url URL       URL for --notify
+--notify-token-stdin   Read the Gotify / ntfy token from stdin
+--app-url URL          Address of the map (APP_URL)
 --cti-key KEY          Store an existing CTI API key
 --cti-key-stdin        Prompt securely for an existing CTI API key
 --rotate               Replace existing Map credentials

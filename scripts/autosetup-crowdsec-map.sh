@@ -24,6 +24,10 @@ RUN_AS_ROOT=""
 AUTH_MODE="ask"
 AUTH_USER_NAME="admin"
 ACTIONS_MODE="ask"
+NOTIFY_MODE="ask"
+NOTIFY_URL=""
+NOTIFY_TOKEN=""
+APP_URL_VALUE=""
 
 usage() {
   cat <<'EOF'
@@ -45,6 +49,10 @@ Usage: scripts/autosetup-crowdsec-map.sh [options]
   --auth-user NAME       User name for --auth (default: admin)
   --actions MODE         Enable the Delete decision / Allowlist / Ban buttons (ACTIONS_ENABLED=true).
                          Needs a login and the Docker socket: ask (default), yes or no
+  --notify MODE          Ban messages: ask (default), none, gotify, ntfy or webhook
+  --notify-url URL       Server or topic URL for --notify
+  --notify-token-stdin   Read the Gotify / ntfy token from stdin without echo
+  --app-url URL          Address of the map (APP_URL), used for links in messages
   --cti-key KEY          Store an existing CrowdSec CTI API key
   --cti-key-stdin        Prompt for a CTI key without exposing it in arguments
   --rotate               Replace existing crowdsec-map credentials
@@ -69,6 +77,10 @@ while (($#)); do
     --auth) AUTH_MODE="${2:?missing mode}"; [[ "$AUTH_MODE" =~ ^(ask|yes|no)$ ]] || fail "--auth must be ask, yes or no"; shift 2 ;;
     --auth-user) AUTH_USER_NAME="${2:?missing user name}"; [[ "$AUTH_USER_NAME" =~ ^[A-Za-z0-9._-]+$ ]] || fail "--auth-user may only contain letters, digits, . _ -"; shift 2 ;;
     --actions) ACTIONS_MODE="${2:?missing mode}"; [[ "$ACTIONS_MODE" =~ ^(ask|yes|no)$ ]] || fail "--actions must be ask, yes or no"; shift 2 ;;
+    --notify) NOTIFY_MODE="${2:?missing mode}"; [[ "$NOTIFY_MODE" =~ ^(ask|none|gotify|ntfy|webhook)$ ]] || fail "--notify must be ask, none, gotify, ntfy or webhook"; shift 2 ;;
+    --notify-url) NOTIFY_URL="${2:?missing URL}"; shift 2 ;;
+    --notify-token-stdin) IFS= read -rsp "Notification token: " NOTIFY_TOKEN; printf '\n'; shift ;;
+    --app-url) APP_URL_VALUE="${2:?missing URL}"; shift 2 ;;
     --cti-key) CTI_KEY="${2:?missing CTI key}"; shift 2 ;;
     --cti-key-stdin) IFS= read -rsp "CTI API key: " CTI_KEY; printf '\n'; shift ;;
     --rotate) ROTATE=true; shift ;;
@@ -411,6 +423,66 @@ choose_docker_socket() {
   fi
 }
 
+# Sends one test message. The token goes through a curl config on stdin, never as an argument.
+send_test_notification() {
+  local kind="$1" url="$2" token="$3" text="CrowdSec Map setup: test message"
+  command -v curl >/dev/null 2>&1 || { warn "curl not found: no test message sent."; return 0; }
+  local ok=false
+  case "$kind" in
+    gotify) printf 'header = "X-Gotify-Key: %s"\n' "$token" | curl -fsS -m 10 -K - -o /dev/null -d "title=CrowdSec Map" -d "message=$text" "${url%/}/message" 2>/dev/null && ok=true ;;
+    ntfy) { [[ -z "$token" ]] || printf 'header = "Authorization: Bearer %s"\n' "$token"; } | curl -fsS -m 10 -K - -o /dev/null -H "Title: CrowdSec Map" -d "$text" "$url" 2>/dev/null && ok=true ;;
+    webhook) curl -fsS -m 10 -o /dev/null -H 'Content-Type: application/json' -d "{\"event\":\"test\",\"message\":\"$text\"}" "$url" 2>/dev/null && ok=true ;;
+  esac
+  if [[ "$ok" == true ]]; then printf 'Test message sent. Check your device.\n'; else warn "The test message could not be sent. Check the URL and token; the settings were saved anyway."; fi
+}
+
+configure_notifications() {
+  local kind="$NOTIFY_MODE" answer url="$NOTIFY_URL" token="$NOTIFY_TOKEN" app="$APP_URL_VALUE"
+  if [[ "$(env_value BAN_NOTIFY_ENABLED)" == true || -n "$(env_value BAN_NOTIFY_GOTIFY_URL)$(env_value BAN_NOTIFY_NTFY_URL)$(env_value BAN_NOTIFY_WEBHOOK_URL)" ]]; then
+    printf 'Notifications are already configured; left unchanged.\n'
+    return 0
+  fi
+  if [[ "$kind" == ask ]]; then
+    if [[ -t 0 ]]; then
+      printf '\nBan messages (optional)\n  1) Gotify   2) ntfy   3) Webhook   n) none (more channels: docs/notifications.md)\n'
+      read -rp "Channel [1/2/3/N]: " answer
+      case "$answer" in 1) kind=gotify ;; 2) kind=ntfy ;; 3) kind=webhook ;; *) kind=none ;; esac
+    else
+      kind=none
+    fi
+  fi
+  [[ "$kind" != none ]] || { printf 'No notification channel configured.\n'; return 0; }
+  if [[ -z "$url" ]]; then
+    [[ -t 0 ]] || fail "--notify $kind needs --notify-url."
+    case "$kind" in
+      gotify) read -rp "Gotify server URL (for example http://gotify:80): " url ;;
+      ntfy) read -rp "ntfy topic URL (for example https://ntfy.sh/my-secret-topic): " url ;;
+      webhook) read -rp "Webhook URL: " url ;;
+    esac
+  fi
+  [[ "$url" =~ ^https?://[^[:space:]]+$ ]] || fail "The notification URL must start with http:// or https://"
+  if [[ "$kind" == gotify && -z "$token" ]]; then
+    [[ -t 0 ]] || fail "--notify gotify needs --notify-token-stdin."
+    IFS= read -rsp "Gotify application token: " token; printf '\n'
+    [[ -n "$token" ]] || fail "Gotify needs a token."
+  elif [[ "$kind" == ntfy && -z "$token" && -t 0 ]]; then
+    IFS= read -rsp "ntfy token (only for a protected topic, Enter to skip): " token; printf '\n'
+  fi
+  if [[ -z "$app" && -z "$(env_value APP_URL)" && -t 0 ]]; then
+    read -rp "Address you open the map with, for links in messages (for example http://192.168.1.10:8088, Enter to skip): " app
+  fi
+  [[ -z "$app" || "$app" =~ ^https?://[^[:space:]]+$ ]] || fail "--app-url must start with http:// or https://"
+  case "$kind" in
+    gotify) set_env BAN_NOTIFY_GOTIFY_URL "${url%/}"; set_env BAN_NOTIFY_GOTIFY_TOKEN "$token" ;;
+    ntfy) set_env BAN_NOTIFY_NTFY_URL "$url"; [[ -z "$token" ]] || set_env BAN_NOTIFY_NTFY_TOKEN "$token" ;;
+    webhook) set_env BAN_NOTIFY_WEBHOOK_URL "$url" ;;
+  esac
+  set_env BAN_NOTIFY_ENABLED true
+  [[ -z "$app" || -n "$(env_value APP_URL)" ]] || set_env APP_URL "${app%/}"
+  printf 'Notifications set up: %s. Sending a test message ...\n' "$kind"
+  send_test_notification "$kind" "$url" "$token"
+}
+
 # Optional first-run settings written to the env file. Existing values are never replaced.
 configure_login() {
   local answer="$AUTH_MODE" password
@@ -508,6 +580,7 @@ check_setup() {
     [[ -n "$value" || "$key" == CTI_API_KEY ]] || errors=$((errors + 1))
   done
   printf '%-28s %s\n' "Login (AUTH_USER)" "$([[ -n "$(env_value AUTH_USER)" && -n "$(env_value AUTH_PASSWORD)" ]] && echo configured || echo "not set (app is open)")"
+  printf '%-28s %s\n' "Ban messages" "$([[ "$(env_value BAN_NOTIFY_ENABLED)" == true ]] && echo enabled || echo "off")"
   printf '%-28s %s\n' "ACTIONS_ENABLED" "$([[ "$(env_value ACTIONS_ENABLED)" == true ]] && echo true || echo false)"
   for kind in machines bouncers; do
     if registered "$kind"; then value=present; else value=missing; errors=$((errors + 1)); fi
@@ -531,6 +604,7 @@ choose_docker_socket
 say "First-run settings"
 configure_login
 configure_actions
+configure_notifications
 detect_timezone
 write_override
 say "Configuration summary"
