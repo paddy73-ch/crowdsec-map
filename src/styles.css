@@ -4090,6 +4090,13 @@ button:not(:disabled):active,
   }
   .eventDrawer { animation: none; }
   button:not(:disabled):active { transform: none; }
+  /* A progress indicator has to stay visible: spinners keep turning, only slower and calmer. */
+  .spin,
+  .diagnosticsHead .spin,
+  .mapLoadingSpinner {
+    animation-duration: 2s !important;
+    animation-iteration-count: infinite !important;
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) {
