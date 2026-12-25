@@ -68,7 +68,9 @@ Findet das Skript kein Proxy-Log, setzt du `PROTECTION_LOG_PATHS` und einen schr
 2. Mit `--detect`: findet einen laufenden Nginx Proxy Manager, bindet dessen Log-Ordner schreibgeschützt unter `/host-logs` ein und setzt `PROTECTION_LOG_PATHS=/host-logs/*_access.log`.
 3. Mit `--enable-docker-socket`: findet den CrowdSec-Container und setzt `CROWDSEC_CONTAINER` und den Docker-Socket-Pfad zusammen.
 
-Ohne Schalter wird nichts aktiviert. Es legt **keine** LAPI-Zugangsdaten an und ändert **keine** bestehenden Container.
+4. Erstkonfiguration, im Terminal abgefragt oder per Schalter: `--auth yes|no` (Login User, ein zufälliges Login Password, das einmal angezeigt wird, Login Scope `actions`; `--auth-user NAME`), `--actions yes|no` (Actions Enabled, nur mit Login und Docker-Socket), `--notify gotify|ntfy|webhook` mit `--notify-url`, `--notify-token-stdin` und `--app-url` (schreibt die Einstellungen für Ban-Meldungen und App URL und schickt eine Testnachricht). Die Zeitzone (`TZ`, neuer Eintrag "Time Zone") wird vom Server übernommen. Ohne Terminal und ohne Schalter wird nur die Zeitzone gesetzt.
+
+Ohne Schalter wird sonst nichts aktiviert. Das erzeugte Passwort liegt wie jede andere Unraid-Einstellung in der Vorlage auf dem USB-Stick; notiere es. Es legt **keine** LAPI-Zugangsdaten an und ändert **keine** bestehenden Container.
 
 ### 3. Das musst du tun
 
