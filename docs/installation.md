@@ -38,7 +38,9 @@ Minimum for your own data: reachable LAPI + watcher login (+ bouncer key for Dec
 
 6. Asks for the first-run settings and writes them to `.env`: a login (`AUTH_USER`, a random `AUTH_PASSWORD` shown once, `AUTH_SCOPE=actions`; `--auth yes|no|ask`, `--auth-user NAME`), `ACTIONS_ENABLED=true` (`--actions yes|no|ask`, only offered with a login and the Docker socket) `TZ` from the host and, if you want, a ban message channel (Gotify, ntfy or webhook; `--notify`, `--notify-url`, `--notify-token-stdin`, `--app-url`): it writes `BAN_NOTIFY_*` and `APP_URL`, then sends a test message. Existing values are never replaced. Non-interactive runs change nothing unless you pass the flags.
 
-It does **not** set `PROTECTION_LOG_PATHS`. If CrowdSec only sits on the default bridge network (which cannot resolve container names), it warns and you pass `--lapi-url http://<host-ip>:8080`.
+7. Sets `PROTECTION_LOG_PATHS` when the CrowdSec acquisition contains reverse proxy access logs (Zoraxy, Nginx Proxy Manager, NPMplus, Traefik, Caddy, nginx, Apache). It reuses the read-only log mounts of the Investigation. A value you set yourself is never replaced.
+
+If no proxy log is found, set `PROTECTION_LOG_PATHS` and a read-only mount by hand (step 4 below). If CrowdSec only sits on the default bridge network (which cannot resolve container names), it warns and you pass `--lapi-url http://<host-ip>:8080`.
 
 ### 3. Steps for you
 

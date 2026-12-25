@@ -29,6 +29,10 @@ printf '%s\n' "$GOTIFY_APP_TOKEN" | sudo scripts/autosetup-crowdsec-map.sh \
 
 The token never appears in the process arguments. Nothing is changed when notifications are already configured. If the test message fails, the settings stay saved and the script only warns. More channels and filters: [notifications.md](notifications.md).
 
+## Protection view logs
+
+Proxy access logs found in the acquisition (names containing `access`, `proxy-host`, `zoraxy`, `traefik`, `caddy`, `npm`, or paths under `nginx`, `apache2`, `httpd`; error logs are skipped) are written to `PROTECTION_LOG_PATHS` using the same read-only mounts as the Investigation. An existing `PROTECTION_LOG_PATHS` is kept. The format must be one the Protection view reads, see [reverse-proxies.md](reverse-proxies.md).
+
 ## Check an installation
 
 ```bash
