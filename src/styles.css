@@ -4245,7 +4245,12 @@ button:not(:disabled):active,
   .toolbar .toolbarVersion { display: inline; width: auto; min-height: 0; border: 0; background: none; color: #8da39f; place-items: initial; }
 }
 
-.sidebarToggle { display: none; }
+.toolbar .sidebarToggle { display: none; }
+.sidebarBackdrop { display: none; }
+@media (max-width: 620px) {
+  .toolbar .sidebarToggle { display: grid; }
+  .sidebarBackdrop { display: block; }
+}
 @media (prefers-reduced-motion: reduce) {
   .sidebar, .sidebar.sidebarOpen { transition: none; }
 }
