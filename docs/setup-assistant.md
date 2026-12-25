@@ -6,6 +6,8 @@ The setup helper prepares CrowdSec Map for an existing Docker-based or native Li
 sudo scripts/autosetup-crowdsec-map.sh
 ```
 
+The helper is for **new installations**. For an existing install with your own Compose file, change single settings by hand, see [Existing installation with your own Compose file](installation.md#existing-installation-with-your-own-compose-file).
+
 It creates a CrowdSec machine login for Alerts, a bouncer key for Decisions, and optionally a Compose override containing read-only Investigation log mounts. Secrets are written to `.env`; the file is restricted to mode `600`. Existing credentials are retained unless `--rotate` is explicitly supplied.
 
 ## First-run settings

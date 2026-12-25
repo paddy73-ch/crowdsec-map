@@ -90,4 +90,16 @@ Ohne Schalter wird sonst nichts aktiviert. Das erzeugte Passwort liegt wie jede 
 5. Bestehenden Container aktualisieren: Die Vorlage ändert ihn nicht. Unter **Edit** entweder `CROWDSEC_CONTAINER` leeren oder den Docker-Socket-Pfad hinzufügen, dann **Apply**. Für ein neues Image **Force Update**.
 6. `ACTIONS_ENABLED=false` lassen, wenn du die Buttons nicht brauchst, und den Port nie über NPM ins Internet freigeben.
 
+## Bestehende Installation mit eigenem Compose
+
+Die Setup-Skripte (`scripts/autosetup-crowdsec-map.sh` und das Unraid-Template-Skript) sind für **Neuinstallationen** gedacht: Sie legen den Maschinen-Login, den Bouncer-Key, die `.env` und das Compose-Override an. Läuft CrowdSec Map schon aus einem eigenen Compose-File, führe sie nicht aus. Dort ist alles eingerichtet, und das Skript würde eine zweite `.env` neben deiner anlegen. Ändere stattdessen einzelne Einstellungen von Hand.
+
+Beispiel Zeitzone: Ohne `TZ` läuft der Container in UTC, die tägliche Zusammenfassung auf 10 Uhr kommt dann um 11 Uhr Schweizer Winterzeit.
+
+1. Sichere die Env-Datei des Dienstes, z. B. `cp crowdsec-map.env crowdsec-map.env.bak`.
+2. Trage die Zeile `TZ=Europe/Zurich` (deine eigene Zeitzone) in die Datei ein.
+3. Erstelle nur diesen Dienst neu: `docker compose up -d --no-deps crowdsec-map`.
+
+Settings > Diagnostics > «Setup steps» zeigt für jeden fehlenden Schritt dieselben Zeilen unter **Eigenes Compose**. Ersetze Dateinamen und Dienstnamen durch deine.
+
 Mehr Details: [unraid-de.md](unraid-de.md), [setup-assistant.md](setup-assistant.md).
