@@ -32,3 +32,9 @@ test("the limit cannot exceed the retention period", () => {
 test("no host names yet is not a warning", () => {
   assert.equal(describeSilentHosts(findSilentHosts([], { now })).status, "info");
 });
+
+test("hosts on the ignore list are skipped, exact name or *.domain", () => {
+  const rows = [row("a.example", 1), row("adguard.example", 70), row("old.sub.example", 80)];
+  assert.equal(findSilentHosts(rows, { now, ignore: ["adguard.example", "*.sub.example"] }).silent.length, 0);
+  assert.deepEqual(findSilentHosts(rows, { now }).silent.map((item) => item.hostname), ["adguard.example", "old.sub.example"]);
+});

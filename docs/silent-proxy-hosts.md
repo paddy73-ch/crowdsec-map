@@ -26,3 +26,4 @@ The Protection view already counts requests per host name from the logs in `PROT
 | Variable | Meaning |
 | --- | --- |
 | `PROXY_SILENT_HOURS` | Hours without a request until a host is reported; default `48`, `0` = off |
+| `PROXY_SILENT_IGNORE` | Comma-separated host names that are never reported, `*.example.com` matches all subdomains; default empty |

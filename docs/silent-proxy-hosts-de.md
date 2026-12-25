@@ -26,3 +26,4 @@ Die Ansicht «Schutz» zählt die Anfragen pro Hostname schon aus den Logs in `P
 | Variable | Bedeutung |
 | --- | --- |
 | `PROXY_SILENT_HOURS` | Stunden ohne Anfrage, bis ein Host gemeldet wird; Standard `48`, `0` = aus |
+| `PROXY_SILENT_IGNORE` | Kommagetrennte Hostnamen, die nie gemeldet werden, `*.example.com` passt auf alle Subdomains; Standard leer |
