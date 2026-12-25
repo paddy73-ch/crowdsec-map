@@ -3,6 +3,19 @@ import { config } from "./config.js";
 // Watchtower matches this image with any tag.
 const IMAGE = "ghcr.io/paddy73-ch/crowdsec-map";
 
+// "Update running" lives on the server, so a reloaded page (or another device) still shows the spinner.
+// The container is replaced by the update, which clears this by itself; the time limit covers an update that never happens.
+const RUNNING_MS = 3 * 60 * 1000;
+let startedAt = 0;
+
+export function markSelfUpdateStarted() {
+  startedAt = Date.now();
+}
+
+export function selfUpdateRunning() {
+  return startedAt > 0 && Date.now() - startedAt < RUNNING_MS;
+}
+
 export function selfUpdateAvailable() {
   return Boolean(config.watchtowerUrl && config.watchtowerToken) && !config.demoMode;
 }

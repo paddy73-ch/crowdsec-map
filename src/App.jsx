@@ -85,6 +85,22 @@ export function App() {
   const [updateRunning, setUpdateRunning] = useState(false);
   // While "Update now" runs, every update badge shows a spinner instead of the arrow.
   const updateStatus = useMemo(() => (updateRunning && rawUpdateStatus ? { ...rawUpdateStatus, updating: true } : rawUpdateStatus), [rawUpdateStatus, updateRunning]);
+  // The server also reports a running update (after a reload or on another device): keep watching until the new version answers.
+  const updateInProgress = Boolean(updateStatus?.updating);
+  const runningFromVersion = rawUpdateStatus?.currentVersion;
+  useEffect(() => {
+    if (!updateInProgress) return undefined;
+    const timer = window.setInterval(async () => {
+      try {
+        const payload = await (await fetch("/api/system/update-status")).json();
+        if (payload.currentVersion && payload.currentVersion !== runningFromVersion) window.location.reload();
+        else setUpdateStatus(payload);
+      } catch {
+        // The app is unreachable while its container is replaced.
+      }
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [updateInProgress, runningFromVersion]);
   const [updateChecking, setUpdateChecking] = useState(false);
   const bouncers = useBouncers();
 
