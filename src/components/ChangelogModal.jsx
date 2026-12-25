@@ -17,7 +17,7 @@ function renderInline(text) {
   });
 }
 
-export function ChangelogModal({ onClose, updateStatus, updateChecking, onCheckUpdate }) {
+export function ChangelogModal({ onClose, updateStatus, updateChecking, onCheckUpdate, onUpdateRunning }) {
   const pending = updateStatus?.state === "update_pending";
   // The bundled changelog ends at the running version; the notes of a newer release come from GitHub in the same format.
   const text = updateStatus?.releaseNotes ? changelogText.replace(/^## /m, () => `${updateStatus.releaseNotes}\n\n## `) : changelogText;
@@ -61,7 +61,7 @@ export function ChangelogModal({ onClose, updateStatus, updateChecking, onCheckU
         {updateStatus?.state === "update_available" && <div className="updateNotice">
           <strong>{t("Update available: v{latestVersion}", { latestVersion: updateStatus.latestVersion })}</strong>
           {updateStatus.selfUpdate
-            ? <SelfUpdate currentVersion={updateStatus.currentVersion} />
+            ? <SelfUpdate currentVersion={updateStatus.currentVersion} running={Boolean(updateStatus.updating)} onRunning={onUpdateRunning} />
             : <span>{t("Docker Compose:")} <code>docker compose pull &amp;&amp; docker compose up -d</code> · {t("Unraid: Force Update")}</span>}
           <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer">{t("Release notes")}</a>
         </div>}
@@ -81,14 +81,16 @@ const UPDATE_POLL_MS = 3000;
 const UPDATE_TIMEOUT_MS = 3 * 60 * 1000;
 
 // Triggers Watchtower, then reloads once the restarted app reports a new version.
-function SelfUpdate({ currentVersion }) {
-  const [phase, setPhase] = useState("idle");
+function SelfUpdate({ currentVersion, running, onRunning }) {
+  const [localPhase, setPhase] = useState("idle");
+  const phase = running ? "running" : localPhase;
   const [message, setMessage] = useState("");
   const timer = useRef(0);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; window.clearTimeout(timer.current); };
+    // The wait keeps going when the dialog is closed, so the page still reloads (the badge shows the progress).
+    return () => { mounted.current = false; };
   }, []);
 
   const waitForRestart = (deadline) => {
@@ -102,11 +104,11 @@ function SelfUpdate({ currentVersion }) {
       } catch {
         // The app is unreachable while its container is replaced.
       }
-      if (!mounted.current) return;
       if (Date.now() < deadline) {
         waitForRestart(deadline);
         return;
       }
+      onRunning?.(false);
       setPhase("idle");
       setMessage(t("Still on the old version. The new image may not be published yet; check the Watchtower log."));
     }, UPDATE_POLL_MS);
@@ -114,13 +116,15 @@ function SelfUpdate({ currentVersion }) {
 
   const start = async () => {
     setPhase("running");
+    onRunning?.(true);
     setMessage("");
     try {
       const response = await actionFetch("/api/system/update");
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-      if (mounted.current) waitForRestart(Date.now() + UPDATE_TIMEOUT_MS);
+      waitForRestart(Date.now() + UPDATE_TIMEOUT_MS);
     } catch (error) {
+      onRunning?.(false);
       setPhase("idle");
       setMessage(error.message);
     }

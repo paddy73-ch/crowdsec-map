@@ -77,7 +77,10 @@ export function App() {
     window.addEventListener("keydown", onKey);
     return () => { window.removeEventListener("popstate", onPop); window.removeEventListener("keydown", onKey); };
   }, []);
-  const [updateStatus, setUpdateStatus] = useState(null);
+  const [rawUpdateStatus, setUpdateStatus] = useState(null);
+  const [updateRunning, setUpdateRunning] = useState(false);
+  // While "Update now" runs, every update badge shows a spinner instead of the arrow.
+  const updateStatus = useMemo(() => (updateRunning && rawUpdateStatus ? { ...rawUpdateStatus, updating: true } : rawUpdateStatus), [rawUpdateStatus, updateRunning]);
   const [updateChecking, setUpdateChecking] = useState(false);
   const bouncers = useBouncers();
 
@@ -288,7 +291,7 @@ export function App() {
           <DecisionsView canBan={Boolean(data?.actionsEnabled && data?.allowlistEnabled)} demoMode={Boolean(data?.demoMode)} onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
         {settingsOpen && <LazyModal onClose={() => setSettingsOpen(false)}><SettingsModal ssoResult={ssoResult} auth={auth} onAuthChanged={refreshAuth} initialTab={settingsTab} updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></LazyModal>}
-        {changelogOpen && <LazyModal onClose={() => setChangelogOpen(false)}><ChangelogModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onClose={() => setChangelogOpen(false)} /></LazyModal>}
+        {changelogOpen && <LazyModal onClose={() => setChangelogOpen(false)}><ChangelogModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onUpdateRunning={setUpdateRunning} onClose={() => setChangelogOpen(false)} /></LazyModal>}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>
       {metricMode && (
