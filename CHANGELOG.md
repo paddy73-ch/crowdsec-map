@@ -5,6 +5,15 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.30.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.30.2...v1.30.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* Diagnostics shows problems first as a to-do and folds the rest into groups ([#336](https://github.com/paddy73-ch/crowdsec-map/issues/336)) ([c2df705](https://github.com/paddy73-ch/crowdsec-map/commit/c2df705d9c84af05fbcfb8593fedabe3e8933769))
+* proxy host check can skip hosts you list (PROXY_SILENT_IGNORE) ([#335](https://github.com/paddy73-ch/crowdsec-map/issues/335)) ([7ef6cf3](https://github.com/paddy73-ch/crowdsec-map/commit/7ef6cf31326ea0044e4c14f17b0c8f0f8939b63f))
+* setup steps work without sudo and for own Compose files ([#334](https://github.com/paddy73-ch/crowdsec-map/issues/334)) ([a433459](https://github.com/paddy73-ch/crowdsec-map/commit/a433459ab090ba3d9f690f4be012c831973fa8ac))
+
 ## [1.30.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.30.1...v1.30.2) (2026-12-25)
 
 
