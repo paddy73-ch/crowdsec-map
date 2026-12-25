@@ -23,6 +23,7 @@ import { banNotificationsConfigured, unmatchedScenarioEntries } from "./banNotif
 import { readHistoryScenarios } from "./history.js";
 import { checkSettingsSync } from "./settingsSync.js";
 import { READ_TOOLS, WRITE_TOOLS, getReadSettings, getWriteSettings, isMcpEnabled, listTokens } from "./mcpStore.js";
+import { checkSetup } from "./setupSteps.js";
 import { demoDiagnostics } from "./demoData.js";
 import { appVersion } from "./version.js";
 
@@ -38,6 +39,7 @@ const SLOW_CHECK_TIMEOUT_MS = 20000;
 // add it to CHECKS below (the bouncer status goes there as well).
 export const CHECKS = [
   { id: "version", label: "Version and runtime", run: checkRuntime },
+  { id: "setup", label: "Setup steps", run: checkSetup },
   { id: "lapi", label: "CrowdSec LAPI reachable", run: checkLapiReachable },
   { id: "watcher", label: "LAPI login (alerts)", run: checkWatcherLogin },
   { id: "apiKey", label: "LAPI API key (decisions)", run: checkApiKey },
@@ -67,7 +69,7 @@ export async function runDiagnostics(checks = CHECKS, context = {}) {
     try {
       const outcome = await withTimeout(check.run({}, context), check.timeoutMs || CHECK_TIMEOUT_MS);
       if (!outcome) return null; // the check does not apply (not configured): no line
-      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail, ...(outcome.action ? { action: outcome.action } : {}), ...(outcome.sources ? { sources: outcome.sources } : {}), ...(outcome.bouncerMetrics ? { bouncerMetrics: outcome.bouncerMetrics } : {}), ...(outcome.simulation ? { simulation: outcome.simulation } : {}), ...(outcome.hub ? { hub: outcome.hub } : {}) };
+      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail, ...(outcome.action ? { action: outcome.action } : {}), ...(outcome.sources ? { sources: outcome.sources } : {}), ...(outcome.bouncerMetrics ? { bouncerMetrics: outcome.bouncerMetrics } : {}), ...(outcome.simulation ? { simulation: outcome.simulation } : {}), ...(outcome.hub ? { hub: outcome.hub } : {}), ...(outcome.setup ? { setup: outcome.setup } : {}) };
     } catch (error) {
       return { id: check.id, label: check.label, status: "fail", detail: safeMessage(error) };
     }
