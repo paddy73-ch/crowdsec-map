@@ -149,17 +149,20 @@ export function App() {
     return () => window.removeEventListener("hashchange", openIpFromHash);
   }, []);
 
-  // While the image of a new release is still being built, look again every minute (the server caches its answer).
+  // While the image of a new release is still being built, look again every minute; otherwise every 10 minutes
+  // and when the tab comes back, so a page left open shows a newer release too (the server caches its answer for an hour).
   const updatePending = updateStatus?.state === "update_pending";
   useEffect(() => {
-    if (!updatePending) return undefined;
-    const timer = window.setInterval(() => {
+    const refresh = () => {
       fetch("/api/system/update-status")
         .then((response) => (response.ok ? response.json() : null))
         .then((payload) => { if (payload) setUpdateStatus(payload); })
         .catch(() => {});
-    }, 60 * 1000);
-    return () => window.clearInterval(timer);
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    const timer = window.setInterval(refresh, updatePending ? 60 * 1000 : 10 * 60 * 1000);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [updatePending]);
   const [hideInternal, setHideInternal] = useState(readStoredHideInternal);
   const [honeypotMode, setHoneypotMode] = useState(readStoredHoneypotMode);
