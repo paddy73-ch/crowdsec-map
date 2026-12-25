@@ -71,6 +71,33 @@ test("ingest is incremental, deduplicated and survives truncation; summary aggre
   assert.equal((await readHoneypotSessions({ days: 1 })).totals.sessions, 2);
 });
 
+test("the export returns every session with all logins and commands, the page view stays capped", async () => {
+  const file = path.join(dir, "cowrie.json");
+  const lines = [];
+  for (let i = 0; i < 250; i += 1) {
+    lines.push(recent(60_000 + i * 10, { session: `bulk${i}`, src_ip: `198.51.100.${i % 250}`, eventid: "cowrie.login.failed", username: "u", password: `p${i}` }));
+  }
+  // One session with more commands and logins than the page view keeps (25 and 10).
+  for (let i = 0; i < 30; i += 1) {
+    lines.push(recent(30_000 - i, { session: "chatty", eventid: "cowrie.command.input", input: `cmd${i}` }));
+    lines.push(recent(30_000 - i, { session: "chatty", eventid: "cowrie.login.failed", username: "u", password: `c${i}` }));
+  }
+  await appendFile(file, `${lines.join("\n")}\n`);
+  await ingestHoneypotLogs();
+
+  const page = await readHoneypotSessions({ days: 1, limit: 500 });
+  assert.equal(page.sessions.length, 200);
+  const chattyPage = page.sessions.find((item) => item.id === "chatty");
+  assert.equal(chattyPage.commands.length, 25);
+
+  const full = await readHoneypotSessions({ days: 1, full: true });
+  assert.ok(full.sessions.length > 250);
+  assert.equal(full.sessions.length, full.totals.sessions);
+  const chatty = full.sessions.find((item) => item.id === "chatty");
+  assert.equal(chatty.commands.length, 30);
+  assert.equal(chatty.credentials.length, 30);
+});
+
 test("readHoneypotSessions reports disabled when no folder is set", async () => {
   const { config } = await import("../server/config.js");
   const saved = config.honeypotLogDir;

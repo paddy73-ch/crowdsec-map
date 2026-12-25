@@ -15,7 +15,7 @@ CrowdSec meldet Honeypot-Alerts und -Bans mit der Herkunft `crowdsec`. Die Map u
 - **Live:** «honeypot» erscheint im Filter «Origin» und in der Spalte Origin, als violette Markierung.
 - **Live, Karte:** Honeypot-Kugeln, Bögen und Signale sind immer violett, egal wie alt der Treffer ist (die Alters-Legende zeigt einen violetten Eintrag «honeypot»).
 - **Live, Filter «Show honeypot»** (neben Origin, nur sichtbar, wenn es Honeypot-Treffer gibt, wird im Browser gespeichert): *All* zeigt alles. *List only* zeigt sie in Tabelle, Kacheln und Grafik, zeichnet aber keine Kugeln auf der Karte. *Map only* blendet Honeypot-Treffer in Tabelle, Kacheln, Ranglisten und Aktivitätsgrafik aus, lässt aber die violetten Kugeln auf der Karte. *None* blendet sie überall aus, auch auf der Karte. Der Tab Honeypot bleibt unberührt.
-- **Honeypot-Tab, Export:** Der Knopf **Export** neben dem Aktualisieren-Knopf lädt die Sitzungen des gewählten Zeitraums (1, 7, 30 oder 90 Tage) als JSON-Datei herunter, mit den Logins und Befehlen der Angreifer. Die Datei enthält nur Eingaben der Angreifer, als reiner Text.
+- **Honeypot-Tab, Export:** Der Knopf **Export** neben dem Aktualisieren-Knopf lädt **alle** Sitzungen des gewählten Zeitraums (1, 7, 30 oder 90 Tage) als JSON-Datei herunter, mit allen Logins und Befehlen der Angreifer. Die Tabelle im Tab zeigt nur die neuesten Sitzungen; der Export ist nicht begrenzt. Die Datei enthält nur Eingaben der Angreifer, als reiner Text.
 - **Decisions:** eine Kachel «Honeypot» neben CrowdSec, CAPI und Lists. Ein Klick zeigt nur Honeypot-Bans.
 - **Verlauf, MCP und Prometheus:** Der Wert `honeypot` wird wie jede andere Herkunft verwendet (zum Beispiel `crowdsec_map_active_bans_by_origin{origin="honeypot"}`).
 
