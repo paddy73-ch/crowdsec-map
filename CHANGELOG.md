@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.30.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.30.0...v1.30.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* Show a spinner instead of the update arrow while the update runs ([#330](https://github.com/paddy73-ch/crowdsec-map/issues/330)) ([bc1175f](https://github.com/paddy73-ch/crowdsec-map/commit/bc1175fcb1b4148e1f6ae500f87daeb367041821))
+* show missing setup steps with copy-ready commands in Diagnostics ([#329](https://github.com/paddy73-ch/crowdsec-map/issues/329)) ([ad80291](https://github.com/paddy73-ch/crowdsec-map/commit/ad80291f264caaf4e5a2b0091ef00c0e3273f6b8))
+
 ## [1.30.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.29.3...v1.30.0) (2026-12-25)
 
 
