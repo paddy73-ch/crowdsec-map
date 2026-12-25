@@ -5,6 +5,16 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.30.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.29.3...v1.30.0) (2026-12-25)
+
+
+### Features
+
+* setup script offers login, action buttons and time zone ([#324](https://github.com/paddy73-ch/crowdsec-map/issues/324)) ([cae3b40](https://github.com/paddy73-ch/crowdsec-map/commit/cae3b40e201923dde691a07e806f58bea1007342))
+* setup script sets the Protection view log paths ([#326](https://github.com/paddy73-ch/crowdsec-map/issues/326)) ([ac93b5f](https://github.com/paddy73-ch/crowdsec-map/commit/ac93b5f5b8d20f0ebf8b2fda6c5681b4c63c2fa6))
+* setup script sets up ban messages ([#327](https://github.com/paddy73-ch/crowdsec-map/issues/327)) ([8109a6e](https://github.com/paddy73-ch/crowdsec-map/commit/8109a6ec10ef787d91025689f78771fbdb0c984c))
+* Unraid script sets up login, action buttons, ban messages and time zone ([#328](https://github.com/paddy73-ch/crowdsec-map/issues/328)) ([73288f1](https://github.com/paddy73-ch/crowdsec-map/commit/73288f1b8fe0bddfc057495f2b18158a9e51fdac))
+
 ## [1.29.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.29.2...v1.29.3) (2026-12-24)
 
 
