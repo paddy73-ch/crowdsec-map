@@ -11,7 +11,6 @@ import { readHostActivity } from "./investigation.js";
 const MIN_REQUESTS = 10; // fewer requests in the retention period: too quiet to tell
 const ACTIVE_HOURS = 6; // the logs as a whole must be fresh, else the problem is the log mount, not one host
 const MAX_NAMED = 5;
-const SCANNER_BLOCK_SHARE = 0.8; // hosts where most requests were refused are names made up by scanners (Host header), not served sites
 
 function isIgnored(hostname, patterns) {
   const name = String(hostname || "").toLowerCase();
@@ -23,7 +22,7 @@ export function findSilentHosts(rows, { now = Date.now(), silentHours = 48, rete
   const newest = rows.reduce((max, row) => Math.max(max, row.lastMs), 0);
   const logsFresh = newest > 0 && now - newest <= ACTIVE_HOURS * 3600_000;
   const silent = rows
-    .filter((row) => !isIgnored(row.hostname, ignore) && row.requests >= MIN_REQUESTS && !((row.blocked || 0) / row.requests >= SCANNER_BLOCK_SHARE) && now - row.lastMs > hours * 3600_000)
+    .filter((row) => !isIgnored(row.hostname, ignore) && row.requests >= MIN_REQUESTS && now - row.lastMs > hours * 3600_000)
     .map((row) => ({ hostname: row.hostname, hoursAgo: Math.floor((now - row.lastMs) / 3600_000), requests: row.requests }))
     .sort((a, b) => a.hoursAgo - b.hoursAgo || a.hostname.localeCompare(b.hostname));
   return { hours, logsFresh, newest, silent, hosts: rows.length };
