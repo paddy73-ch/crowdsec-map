@@ -18,6 +18,10 @@ After the credentials the script offers the settings most installs need. Existin
 
 When the script runs without a terminal, nothing is changed unless you pass `--auth yes` or `--actions yes`. Proxy log paths, notification channels, MCP and OIDC are still set in `.env` or in Settings. Store the generated password in a password manager.
 
+## Protection view logs
+
+Proxy access logs found in the acquisition (names containing `access`, `proxy-host`, `zoraxy`, `traefik`, `caddy`, `npm`, or paths under `nginx`, `apache2`, `httpd`; error logs are skipped) are written to `PROTECTION_LOG_PATHS` using the same read-only mounts as the Investigation. An existing `PROTECTION_LOG_PATHS` is kept. The format must be one the Protection view reads, see [reverse-proxies.md](reverse-proxies.md).
+
 ## Check an installation
 
 ```bash

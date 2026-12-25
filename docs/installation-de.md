@@ -38,7 +38,9 @@ Minimum für eigene Daten: erreichbare LAPI + Watcher-Login (+ Bouncer-Key für 
 
 6. Fragt die Erstkonfiguration ab und schreibt sie in `.env`: einen Login (`AUTH_USER`, ein zufälliges `AUTH_PASSWORD`, das einmal angezeigt wird, `AUTH_SCOPE=actions`; `--auth yes|no|ask`, `--auth-user NAME`), `ACTIONS_ENABLED=true` (`--actions yes|no|ask`, wird nur mit Login und Docker-Socket angeboten) und `TZ` vom Host. Bestehende Werte werden nie ersetzt. Ohne Terminal ändert das Skript nichts, solange du die Optionen nicht angibst.
 
-Es setzt **nicht** `PROTECTION_LOG_PATHS`. Liegt CrowdSec nur im Standard-Bridge-Netzwerk (das keine Containernamen auflöst), warnt es, und du übergibst `--lapi-url http://<host-ip>:8080`.
+7. Setzt `PROTECTION_LOG_PATHS`, wenn die CrowdSec-Acquisition Access-Logs eines Reverse Proxys enthält (Zoraxy, Nginx Proxy Manager, NPMplus, Traefik, Caddy, nginx, Apache). Es nutzt dafür die schreibgeschützten Log-Mounts der Untersuchung. Ein selbst gesetzter Wert wird nie ersetzt.
+
+Findet das Skript kein Proxy-Log, setzt du `PROTECTION_LOG_PATHS` und einen schreibgeschützten Mount von Hand (Schritt 4 unten). Liegt CrowdSec nur im Standard-Bridge-Netzwerk (das keine Containernamen auflöst), warnt es, und du übergibst `--lapi-url http://<host-ip>:8080`.
 
 ### 3. Das musst du tun
 

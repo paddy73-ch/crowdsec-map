@@ -12,6 +12,7 @@ ROTATE=false
 CTI_KEY=""
 NETWORK=""
 ENV_PATHS=""
+PROTECTION_PATHS=""
 VOLUMES=""
 EXTRA_HOSTS=""
 LOG_ACCESS="ask"
@@ -289,9 +290,18 @@ read_acquisition_paths() {
   fi | awk '{gsub(/\047/, "")} NF && !seen[$0]++'
 }
 
+# Reverse proxy access logs (Zoraxy, Nginx Proxy Manager, NPMplus, Traefik, Caddy, nginx, Apache)
+# are also read by the Protection view. Error logs and other services are left out.
+is_proxy_access_log() {
+  local lower
+  lower="$(printf '%s' "$1" | tr 'A-Z' 'a-z')"
+  [[ "$lower" != *error* ]] || return 1
+  [[ "$lower" == *access* || "$lower" == *proxy-host* || "$lower" == *zoraxy* || "$lower" == *traefik* || "$lower" == *caddy* || "$lower" == *npm* || "$lower" == */nginx/* || "$lower" == */apache2/* || "$lower" == */httpd/* ]]
+}
+
 detect_logs() {
   local paths mounts path type source destination best_source best_dest best_length relative root prefix
-  local index=0 env_paths="" volumes=""
+  local index=0 env_paths="" volumes="" protection_paths="" mapped lower
   paths="$(read_acquisition_paths)"
   [[ -n "$paths" ]] || { printf 'No file acquisitions found.\n'; return; }
   if [[ "$MODE" == "docker" ]]; then
@@ -324,13 +334,16 @@ detect_logs() {
     fi
     relative="${path#"$best_dest"}"
     index=$((index + 1))
-    env_paths+="${env_paths:+,}/investigation/source-${index}${relative}"
+    mapped="/investigation/source-${index}${relative}"
+    env_paths+="${env_paths:+,}${mapped}"
+    if is_proxy_access_log "$path"; then protection_paths+="${protection_paths:+,}${mapped}"; fi
     LOG_SOURCES+=("$best_source")
     volumes+="      - ${best_source}:/investigation/source-${index}:ro"$'\n'
     printf 'Detected %s -> %s%s\n' "$path" "$best_source" "$relative"
   done <<< "$paths"
   [[ -n "$env_paths" ]] || { printf 'No acquisition file could be mapped automatically.\n'; return; }
   ENV_PATHS="$env_paths"
+  PROTECTION_PATHS="$protection_paths"
   VOLUMES="${volumes%$'\n'}"
 }
 
@@ -409,6 +422,18 @@ choose_docker_socket() {
   else
     printf 'Docker socket not enabled: Whitelists view and "Allowlist IP" will show how to enable them later.\n'
   fi
+}
+
+# Protection view: uses the proxy access logs found in the CrowdSec acquisition (already mounted
+# read-only for the Investigation). An existing PROTECTION_LOG_PATHS is never replaced.
+configure_protection() {
+  [[ -n "$PROTECTION_PATHS" ]] || return 0
+  if [[ -n "$(env_value PROTECTION_LOG_PATHS)" ]]; then
+    printf 'PROTECTION_LOG_PATHS is already set; left unchanged.\n'
+    return 0
+  fi
+  set_env PROTECTION_LOG_PATHS "$PROTECTION_PATHS"
+  printf 'Protection view: set PROTECTION_LOG_PATHS=%s (proxy access logs found in the CrowdSec acquisition).\n' "$PROTECTION_PATHS"
 }
 
 # Optional first-run settings written to the env file. Existing values are never replaced.
@@ -508,6 +533,7 @@ check_setup() {
     [[ -n "$value" || "$key" == CTI_API_KEY ]] || errors=$((errors + 1))
   done
   printf '%-28s %s\n' "Login (AUTH_USER)" "$([[ -n "$(env_value AUTH_USER)" && -n "$(env_value AUTH_PASSWORD)" ]] && echo configured || echo "not set (app is open)")"
+  printf '%-28s %s\n' "PROTECTION_LOG_PATHS" "$([[ -n "$(env_value PROTECTION_LOG_PATHS)" ]] && echo configured || echo "not set (default Zoraxy path)")"
   printf '%-28s %s\n' "ACTIONS_ENABLED" "$([[ "$(env_value ACTIONS_ENABLED)" == true ]] && echo true || echo false)"
   for kind in machines bouncers; do
     if registered "$kind"; then value=present; else value=missing; errors=$((errors + 1)); fi
@@ -528,6 +554,7 @@ configure_bouncer
 if [[ -n "$CTI_KEY" ]]; then set_env CTI_API_KEY "$CTI_KEY"; printf 'Stored CTI_API_KEY.\n'; fi
 if [[ "$DETECT_LOGS" == true ]]; then say "Detecting file acquisitions"; detect_logs; check_log_access; fi
 choose_docker_socket
+configure_protection
 say "First-run settings"
 configure_login
 configure_actions
