@@ -86,7 +86,7 @@ export async function readHostActivity() {
   await readProtectionSummary({ days: 1 });
   const database = await getProtectionDatabase();
   const retentionSince = Date.now() - config.protectionRetentionDays * 86400_000;
-  return database.prepare("SELECT hostname, MAX(hour_ms) AS lastMs, SUM(processed_requests) AS requests FROM protection_hourly WHERE hostname != 'unknown host' AND hour_ms >= ? GROUP BY hostname").all(retentionSince);
+  return database.prepare("SELECT hostname, MAX(hour_ms) AS lastMs, SUM(processed_requests) AS requests, SUM(http_blocked_requests) AS blocked FROM protection_hourly WHERE hostname != 'unknown host' AND hour_ms >= ? GROUP BY hostname").all(retentionSince);
 }
 
 export async function readProtectionIps(options = {}) {

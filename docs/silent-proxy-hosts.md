@@ -11,6 +11,7 @@ This matters because CrowdSec only sees what is in a log. A host without a log c
 The Protection view already counts requests per host name from the logs in `PROTECTION_LOG_PATHS` (Zoraxy, Nginx Proxy Manager, NPMplus, Traefik, Caddy). The line uses these counts:
 
 - A host counts as silent when it logged at least 10 requests in the retention period (`PROTECTION_RETENTION_DAYS`, default 7 days) and has logged nothing for `PROXY_SILENT_HOURS` (default 48).
+- Hosts where at least 80% of the requests were refused (blocked by the proxy or CrowdSec) are skipped: scanners invent host names in the Host header, and those are no sites to monitor.
 - It only warns while other hosts logged within the last 6 hours. If no host logged, the message says that the logs as a whole look stalled (check that the proxy still writes and the folder is still mounted).
 - Very quiet hosts (fewer than 10 requests) are ignored, so a rarely visited internal page does not cause a warning.
 
@@ -26,3 +27,4 @@ The Protection view already counts requests per host name from the logs in `PROT
 | Variable | Meaning |
 | --- | --- |
 | `PROXY_SILENT_HOURS` | Hours without a request until a host is reported; default `48`, `0` = off |
+| `PROXY_SILENT_IGNORE` | Comma-separated host names that are never reported, `*.example.com` matches all subdomains; default empty |

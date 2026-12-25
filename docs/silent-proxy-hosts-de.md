@@ -11,6 +11,7 @@ Das ist wichtig, weil CrowdSec nur sieht, was in einem Log steht. Ein Host ohne 
 Die Ansicht «Schutz» zählt die Anfragen pro Hostname schon aus den Logs in `PROTECTION_LOG_PATHS` (Zoraxy, Nginx Proxy Manager, NPMplus, Traefik, Caddy). Die Zeile nutzt diese Zählung:
 
 - Ein Host gilt als still, wenn er in der Aufbewahrungszeit (`PROTECTION_RETENTION_DAYS`, Standard 7 Tage) mindestens 10 Anfragen hatte und seit `PROXY_SILENT_HOURS` (Standard 48) nichts mehr geloggt hat.
+- Hosts, bei denen mindestens 80 % der Anfragen abgewiesen wurden (vom Proxy oder CrowdSec blockiert), werden übersprungen: Scanner erfinden Hostnamen im Host-Header, das sind keine Seiten, die man überwachen muss.
 - Sie warnt nur, solange andere Hosts in den letzten 6 Stunden geloggt haben. Hat gar kein Host geloggt, steht in der Meldung, dass die Logs als Ganzes stillstehen (prüfen, ob der Proxy noch schreibt und der Ordner noch eingehängt ist).
 - Sehr ruhige Hosts (weniger als 10 Anfragen) werden übergangen, damit eine selten besuchte interne Seite keine Warnung auslöst.
 
@@ -26,3 +27,4 @@ Die Ansicht «Schutz» zählt die Anfragen pro Hostname schon aus den Logs in `P
 | Variable | Bedeutung |
 | --- | --- |
 | `PROXY_SILENT_HOURS` | Stunden ohne Anfrage, bis ein Host gemeldet wird; Standard `48`, `0` = aus |
+| `PROXY_SILENT_IGNORE` | Kommagetrennte Hostnamen, die nie gemeldet werden, `*.example.com` passt auf alle Subdomains; Standard leer |
