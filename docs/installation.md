@@ -68,7 +68,9 @@ If no proxy log is found, set `PROTECTION_LOG_PATHS` and a read-only mount by ha
 2. With `--detect`: finds a running Nginx Proxy Manager, mounts its log folder read-only at `/host-logs` and sets `PROTECTION_LOG_PATHS=/host-logs/*_access.log`.
 3. With `--enable-docker-socket`: finds the CrowdSec container and sets `CROWDSEC_CONTAINER` and the Docker Socket path together.
 
-Without flags nothing is enabled. It does **not** create LAPI credentials and does not change containers that already exist.
+4. First-run settings, asked in a terminal or set by flags: `--auth yes|no` (Login User, a random Login Password shown once, Login Scope `actions`; `--auth-user NAME`), `--actions yes|no` (Actions Enabled, only with a login and the Docker socket), `--notify gotify|ntfy|webhook` with `--notify-url`, `--notify-token-stdin` and `--app-url` (writes the ban message settings and App URL, then sends a test message). The time zone (`TZ`, new entry "Time Zone") is taken from the server. Without a terminal and without flags only the time zone is set.
+
+Without flags nothing else is enabled. The generated password is stored in the template on the flash drive like every other Unraid setting; write it down. It does **not** create LAPI credentials and does not change containers that already exist.
 
 ### 3. Steps for you
 

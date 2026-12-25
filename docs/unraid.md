@@ -33,7 +33,7 @@ bash /tmp/crowdsec-map-template.sh main --detect                 # Nginx Proxy M
 bash /tmp/crowdsec-map-template.sh main --enable-docker-socket   # sets CROWDSEC_CONTAINER and the Docker Socket path together (root-equivalent access)
 ```
 
-Nothing is enabled without its flag. LAPI login/password or key are not created by the script; use `LAPI_AUTO_SETUP` (needs the socket) or create them with `cscli`. Updating the template does not update an already-created container; use **Force Update** in Unraid to pull a new Docker image.
+The script also offers the first-run settings (login with a generated password, Actions Enabled, one ban message channel with a test message, time zone): `--auth yes --actions yes --notify gotify --notify-url URL --notify-token-stdin --app-url URL`; in a terminal it asks. `--no-detect` skips the Nginx Proxy Manager question. See [installation.md](installation.md). Nothing else is enabled without its flag. LAPI login/password or key are not created by the script; use `LAPI_AUTO_SETUP` (needs the socket) or create them with `cscli`. Updating the template does not update an already-created container; use **Force Update** in Unraid to pull a new Docker image.
 
 ## Updating on Unraid
 
