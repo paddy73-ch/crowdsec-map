@@ -17,6 +17,7 @@ test("proxy logs and time zone count as done only when set", () => {
   const byId = (env) => Object.fromEntries(setupSteps(env).map((step) => [step.id, step.done]));
   assert.equal(byId({}).proxyLogs, false);
   assert.equal(byId({ PROTECTION_LOG_PATHS: "/host-logs/*.log" }).proxyLogs, true);
+  assert.equal(setupSteps({}, { proxyLogsFound: true }).find((step) => step.id === "proxyLogs").done, true);
   assert.equal(byId({ TZ: "UTC" }).timezone, false);
   assert.equal(byId({ TZ: "Europe/Zurich" }).timezone, true);
 });

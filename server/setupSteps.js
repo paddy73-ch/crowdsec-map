@@ -1,6 +1,7 @@
 import { config } from "./config.js";
 import { isAuthEnabled } from "./auth.js";
 import { banNotificationsConfigured } from "./banNotify.js";
+import { expandLogFiles } from "./investigation.js";
 
 // Diagnostics line "Setup steps": which first-run settings are done and which are missing.
 // The app never runs these commands itself (it has no rights on the server); it only shows the
@@ -9,7 +10,8 @@ import { banNotificationsConfigured } from "./banNotify.js";
 // Without "sudo": it fails as root on minimal systems (LXC) where sudo is not installed.
 const SCRIPT = "scripts/autosetup-crowdsec-map.sh";
 
-export function setupSteps(env = process.env) {
+// proxyLogsFound: readable access logs were found at the configured paths (also the Zoraxy default path).
+export function setupSteps(env = process.env, { proxyLogsFound = false } = {}) {
   const socket = Boolean(config.crowdsecContainer);
   return [
     {
@@ -24,7 +26,7 @@ export function setupSteps(env = process.env) {
     },
     {
       id: "proxyLogs",
-      done: Boolean(env.PROTECTION_LOG_PATHS),
+      done: Boolean(env.PROTECTION_LOG_PATHS) || proxyLogsFound,
       commands: { docker: SCRIPT, unraid: "bash /tmp/crowdsec-map-template.sh main --detect  # Nginx Proxy Manager\nPROTECTION_LOG_PATHS=/host-logs/*.log  # other proxies: mount the log folder read-only first", compose: "PROTECTION_LOG_PATHS=/host-logs/*.log  # mount the proxy log folder read-only into the service first" }
     },
     {
@@ -42,7 +44,8 @@ export function setupSteps(env = process.env) {
 
 export async function checkSetup() {
   if (config.demoMode) return { status: "info", detail: "Demo mode: nothing to set up." };
-  const steps = setupSteps();
+  const proxyLogsFound = (await expandLogFiles(config.protectionLogPaths).catch(() => [])).length > 0;
+  const steps = setupSteps(process.env, { proxyLogsFound });
   const missing = steps.filter((step) => !step.done);
   if (missing.length === 0) return { status: "ok", detail: "Login, actions, proxy logs, notifications and time zone are set up.", setup: steps };
   const names = { login: "login", actions: "actions", proxyLogs: "proxy logs", notifications: "notifications", timezone: "time zone" };

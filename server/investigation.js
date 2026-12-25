@@ -438,7 +438,7 @@ async function scanLogFile(file, ip, options) {
   return source;
 }
 
-async function expandLogFiles(patterns) {
+export async function expandLogFiles(patterns) {
   const files = [];
 
   for (const pattern of patterns) {
