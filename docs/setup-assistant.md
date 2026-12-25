@@ -6,6 +6,8 @@ The setup helper prepares CrowdSec Map for an existing Docker-based or native Li
 sudo scripts/autosetup-crowdsec-map.sh
 ```
 
+The helper is for **new installations**. For an existing install with your own Compose file, change single settings by hand, see [Existing installation with your own Compose file](installation.md#existing-installation-with-your-own-compose-file).
+
 It creates a CrowdSec machine login for Alerts, a bouncer key for Decisions, and optionally a Compose override containing read-only Investigation log mounts. Secrets are written to `.env`; the file is restricted to mode `600`. Existing credentials are retained unless `--rotate` is explicitly supplied.
 
 ## First-run settings
@@ -35,9 +37,9 @@ Proxy access logs found in the acquisition (names containing `access`, `proxy-ho
 
 ## Setup steps in Diagnostics
 
-Settings > Diagnostics starts with the line **Setup steps**. It shows for login, action buttons, proxy logs, ban messages and time zone whether they are set up (✓) or missing (○). For every missing step there is the finished command to copy, with a switch between **Docker** (the setup script) and **Unraid** (the values for the container template). The commands contain placeholders such as `<choose a long password>`, never values of the running app.
+Settings > Diagnostics starts with the line **Setup steps**. It shows for login, action buttons, proxy logs, ban messages and time zone whether they are set up (✓) or missing (○). For every missing step there is the finished command to copy, with a switch between **Docker** (the setup script, run as root or with `sudo` in front; it needs a `git clone` of the repository, because the `scripts` folder is not part of the image), **Own Compose** (the lines for the env file of your own Compose service, e.g. `crowdsec-map.env`; then recreate only that service with `docker compose up -d --no-deps crowdsec-map`) and **Unraid** (the values for the container template). If CrowdSec Map runs from the image only or from your own Compose file (no `scripts` folder on the server), use **Own Compose**: the script is meant for a fresh install and would create its own `.env`. The commands contain placeholders such as `<choose a long password>`, never values of the running app.
 
-The app does not start the scripts itself: they change the configuration on the server, and the container has no rights there. Run the command on the server, then press the refresh button in Diagnostics. A step counts as done when the login exists, `ACTIONS_ENABLED=true` with `CROWDSEC_CONTAINER` is set, `PROTECTION_LOG_PATHS` is set, ban messages are enabled with a channel, and `TZ` is not `UTC`.
+The app does not start the scripts itself: they change the configuration on the server, and the container has no rights there. Run the command on the server, then press the refresh button in Diagnostics. A step counts as done when the login exists, `ACTIONS_ENABLED=true` with `CROWDSEC_CONTAINER` is set, `PROTECTION_LOG_PATHS` is set or readable proxy access logs are found at the default path, ban messages are enabled with a channel, and `TZ` is not `UTC`.
 
 ## Check an installation
 

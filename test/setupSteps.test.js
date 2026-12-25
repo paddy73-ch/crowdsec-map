@@ -3,11 +3,12 @@ import { test } from "node:test";
 import { config } from "../server/config.js";
 import { checkSetup, setupSteps } from "../server/setupSteps.js";
 
-test("setup steps list the five first-run steps with a command for Docker and Unraid", () => {
+test("setup steps list the five first-run steps with a command for Docker, own Compose and Unraid", () => {
   const steps = setupSteps({});
   assert.deepEqual(steps.map((step) => step.id), ["login", "actions", "proxyLogs", "notifications", "timezone"]);
   for (const step of steps) {
-    assert.ok(step.commands.docker && step.commands.unraid, step.id);
+    assert.ok(step.commands.docker && step.commands.compose && step.commands.unraid, step.id);
+    assert.ok(!step.commands.docker.includes("sudo"), step.id);
     assert.equal(typeof step.done, "boolean");
   }
 });
@@ -16,6 +17,7 @@ test("proxy logs and time zone count as done only when set", () => {
   const byId = (env) => Object.fromEntries(setupSteps(env).map((step) => [step.id, step.done]));
   assert.equal(byId({}).proxyLogs, false);
   assert.equal(byId({ PROTECTION_LOG_PATHS: "/host-logs/*.log" }).proxyLogs, true);
+  assert.equal(setupSteps({}, { proxyLogsFound: true }).find((step) => step.id === "proxyLogs").done, true);
   assert.equal(byId({ TZ: "UTC" }).timezone, false);
   assert.equal(byId({ TZ: "Europe/Zurich" }).timezone, true);
 });

@@ -44,10 +44,13 @@ function SetupSteps({ steps }) {
     <div className="setupSteps">
       <span className="setupTarget" role="group" aria-label={t("Where CrowdSec Map runs")}>
         <button type="button" className={target === "docker" ? "active" : ""} onClick={() => setTarget("docker")}>{t("Docker")}</button>
+        <button type="button" className={target === "compose" ? "active" : ""} onClick={() => setTarget("compose")}>{t("Own Compose")}</button>
         <button type="button" className={target === "unraid" ? "active" : ""} onClick={() => setTarget("unraid")}>{t("Unraid")}</button>
       </span>
       <small>{target === "docker"
-        ? t("Run the command in the folder of CrowdSec Map on the server. The app does not start scripts itself.")
+        ? t("Needs a checkout of the repository (git clone) with its scripts folder: run the command there (add sudo if you are not root). Without a checkout, e.g. an image-only install, use Own Compose. The app does not start scripts itself.")
+        : target === "compose"
+        ? t("Own Compose file: add the lines to the env file of the service (e.g. crowdsec-map.env), then recreate only this service. The app does not change the server itself.")
         : t("Set these values in the template of the container (Edit) and apply. The app does not change the server itself.")}</small>
       {steps.map((step) => {
         const [title, why] = (SETUP_TEXTS[step.id] || (() => [step.id, ""]))();

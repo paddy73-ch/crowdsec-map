@@ -58,7 +58,7 @@ Findet das Skript kein Proxy-Log, setzt du `PROTECTION_LOG_PATHS` und einen schr
 4. Optional in der `.env`: `ACTIONS_ENABLED=true` (Warnung oben beachten), `PROTECTION_LOG_PATHS` plus schreibgeschützte Einbindung des Zoraxy-/NPM-Logordners (NPM-Beispiel: `/path/to/npm/data/logs:/host-logs:ro` einbinden, `PROTECTION_LOG_PATHS=/host-logs/*_access.log`), `HOME_LAT`/`HOME_LON`, `UPDATE_CHECK=false` (schaltet die Prüfung auf neue Releases bei GitHub ab; standardmässig zeigt ein gelbes Symbol neben der Version, dass ein Update existiert, dann `docker compose pull && docker compose up -d` ausführen; der Pfeilkreis-Knopf neben dem Zahnrad prüft sofort erneut), `WATCHTOWER_URL` plus `WATCHTOWER_TOKEN` (fügt einen Knopf **Update now** hinzu, braucht Watchtower, siehe [Update button](../README.md#update-button-watchtower)). Optionale Gotify-Meldung bei neuen Releases: `GOTIFY_URL`, `GOTIFY_TOKEN`, `APP_URL` (siehe README, «Gotify message for new releases»).
 5. Prüfen: `bash scripts/autosetup-crowdsec-map.sh --check`.
 
-> **Etwas funktioniert nicht?** Einstellungen (Zahnrad) > Diagnostics öffnen, die Prüfungen starten von selbst. Die Seite prüft LAPI, Login, Docker-Socket, Logdateien und Datenordner und sagt, was zu beheben ist (README, Abschnitt «Diagnostics»). Die erste Zeile, «Setup steps» (Einrichtung), listet fehlende Ersteinrichtungs-Schritte mit dem fertigen Befehl zum Kopieren (Docker oder Unraid), siehe [setup-assistant.md](setup-assistant.md).
+> **Etwas funktioniert nicht?** Einstellungen (Zahnrad) > Diagnostics öffnen, die Prüfungen starten von selbst. Die Seite prüft LAPI, Login, Docker-Socket, Logdateien und Datenordner und sagt, was zu beheben ist (README, Abschnitt «Diagnostics»). Die erste Zeile, «Setup steps» (Einrichtung), listet fehlende Ersteinrichtungs-Schritte mit dem fertigen Befehl zum Kopieren (Docker mit `git clone` des Repositorys, eigenes Compose oder Unraid; bei eigenem Compose sind es die Zeilen für die Env-Datei des Dienstes), siehe [setup-assistant.md](setup-assistant.md).
 
 ## Variante B: Unraid
 
@@ -89,5 +89,17 @@ Ohne Schalter wird sonst nichts aktiviert. Das erzeugte Passwort liegt wie jede 
 4. `http://<unraid-ip>:8088` (bzw. dein Port) öffnen.
 5. Bestehenden Container aktualisieren: Die Vorlage ändert ihn nicht. Unter **Edit** entweder `CROWDSEC_CONTAINER` leeren oder den Docker-Socket-Pfad hinzufügen, dann **Apply**. Für ein neues Image **Force Update**.
 6. `ACTIONS_ENABLED=false` lassen, wenn du die Buttons nicht brauchst, und den Port nie über NPM ins Internet freigeben.
+
+## Bestehende Installation mit eigenem Compose
+
+Die Setup-Skripte (`scripts/autosetup-crowdsec-map.sh` und das Unraid-Template-Skript) sind für **Neuinstallationen** gedacht: Sie legen den Maschinen-Login, den Bouncer-Key, die `.env` und das Compose-Override an. Läuft CrowdSec Map schon aus einem eigenen Compose-File, führe sie nicht aus. Dort ist alles eingerichtet, und das Skript würde eine zweite `.env` neben deiner anlegen. Ändere stattdessen einzelne Einstellungen von Hand.
+
+Beispiel Zeitzone: Ohne `TZ` läuft der Container in UTC, die tägliche Zusammenfassung auf 10 Uhr kommt dann um 11 Uhr Schweizer Winterzeit.
+
+1. Sichere die Env-Datei des Dienstes, z. B. `cp crowdsec-map.env crowdsec-map.env.bak`.
+2. Trage die Zeile `TZ=Europe/Zurich` (deine eigene Zeitzone) in die Datei ein.
+3. Erstelle nur diesen Dienst neu: `docker compose up -d --no-deps crowdsec-map`.
+
+Settings > Diagnostics > «Setup steps» zeigt für jeden fehlenden Schritt dieselben Zeilen unter **Eigenes Compose**. Ersetze Dateinamen und Dienstnamen durch deine.
 
 Mehr Details: [unraid-de.md](unraid-de.md), [setup-assistant.md](setup-assistant.md).
