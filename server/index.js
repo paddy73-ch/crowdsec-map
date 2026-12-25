@@ -721,9 +721,10 @@ app.post("/api/system/update", async (request, response) => {
       response.status(403).json({ error: "Missing action header" });
       return;
     }
-    await triggerSelfUpdate();
+    const result = await triggerSelfUpdate();
+    // Also when Watchtower did not answer in time or is already updating: it is working, so the page shows it.
     markSelfUpdateStarted();
-    response.status(202).json({ ok: true });
+    response.status(202).json({ ok: true, result });
   } catch (error) {
     response.status(error.status || 500).json({ error: error.message });
   }
