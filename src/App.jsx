@@ -83,8 +83,27 @@ export function App() {
   }, []);
   const [rawUpdateStatus, setUpdateStatus] = useState(null);
   const [updateRunning, setUpdateRunning] = useState(false);
+  const [updateError, setUpdateError] = useState("");
   // While "Update now" runs, every update badge shows a spinner instead of the arrow.
+  // A failed update must not go unnoticed when its dialog was closed: show the dialog with the error.
+  useEffect(() => { if (updateError) setChangelogOpen(true); }, [updateError]);
   const updateStatus = useMemo(() => (updateRunning && rawUpdateStatus ? { ...rawUpdateStatus, updating: true } : rawUpdateStatus), [rawUpdateStatus, updateRunning]);
+  // The server also reports a running update (after a reload or on another device): keep watching until the new version answers.
+  const updateInProgress = Boolean(updateStatus?.updating);
+  const runningFromVersion = rawUpdateStatus?.currentVersion;
+  useEffect(() => {
+    if (!updateInProgress) return undefined;
+    const timer = window.setInterval(async () => {
+      try {
+        const payload = await (await fetch("/api/system/update-status")).json();
+        if (payload.currentVersion && payload.currentVersion !== runningFromVersion) window.location.reload();
+        else setUpdateStatus(payload);
+      } catch {
+        // The app is unreachable while its container is replaced.
+      }
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [updateInProgress, runningFromVersion]);
   const [updateChecking, setUpdateChecking] = useState(false);
   const bouncers = useBouncers();
 
@@ -298,7 +317,7 @@ export function App() {
           <DecisionsView canBan={Boolean(data?.actionsEnabled && data?.allowlistEnabled)} demoMode={Boolean(data?.demoMode)} onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
         {settingsOpen && <LazyModal onClose={() => setSettingsOpen(false)}><SettingsModal ssoResult={ssoResult} auth={auth} onAuthChanged={refreshAuth} initialTab={settingsTab} updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></LazyModal>}
-        {changelogOpen && <LazyModal onClose={() => setChangelogOpen(false)}><ChangelogModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onUpdateRunning={setUpdateRunning} onClose={() => setChangelogOpen(false)} /></LazyModal>}
+        {changelogOpen && <LazyModal onClose={() => setChangelogOpen(false)}><ChangelogModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onUpdateRunning={(running) => { setUpdateRunning(running); if (running) setUpdateError(""); }} updateError={updateError} onUpdateFailed={setUpdateError} onClose={() => setChangelogOpen(false)} /></LazyModal>}
         {hiddenMenuOpen && <HiddenMenuModal onClose={() => setHiddenMenuOpen(false)} />}
       </section>
       {metricMode && (

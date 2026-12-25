@@ -51,7 +51,7 @@ import { appVersion } from "./version.js";
 import { runDiagnostics } from "./diagnostics.js";
 import { setScenarioSimulation } from "./simulation.js";
 import { readUpdateStatus, startUpdateNotifier } from "./updateStatus.js";
-import { selfUpdateAvailable, triggerSelfUpdate } from "./selfUpdate.js";
+import { markSelfUpdateStarted, selfUpdateAvailable, selfUpdateRunning, triggerSelfUpdate } from "./selfUpdate.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -707,7 +707,8 @@ app.get("/api/system/diagnostics", async (_request, response) => {
 
 app.get("/api/system/update-status", async (request, response) => {
   try {
-    response.json({ ...(await readUpdateStatus({ force: request.query.refresh === "1" })), selfUpdate: selfUpdateAvailable() });
+    const status = await readUpdateStatus({ force: request.query.refresh === "1" });
+    response.json({ ...status, selfUpdate: selfUpdateAvailable(), ...(status.state === "update_available" && selfUpdateRunning() ? { updating: true } : {}) });
   } catch (error) {
     response.status(500).json({ error: error.message });
   }
@@ -720,8 +721,10 @@ app.post("/api/system/update", async (request, response) => {
       response.status(403).json({ error: "Missing action header" });
       return;
     }
-    await triggerSelfUpdate();
-    response.status(202).json({ ok: true });
+    const result = await triggerSelfUpdate();
+    // Also when Watchtower did not answer in time or is already updating: it is working, so the page shows it.
+    markSelfUpdateStarted();
+    response.status(202).json({ ok: true, result });
   } catch (error) {
     response.status(error.status || 500).json({ error: error.message });
   }

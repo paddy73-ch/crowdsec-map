@@ -17,7 +17,7 @@ function renderInline(text) {
   });
 }
 
-export function ChangelogModal({ onClose, updateStatus, updateChecking, onCheckUpdate, onUpdateRunning }) {
+export function ChangelogModal({ onClose, updateStatus, updateChecking, onCheckUpdate, onUpdateRunning, updateError = "", onUpdateFailed }) {
   const pending = updateStatus?.state === "update_pending";
   // The bundled changelog ends at the running version; the notes of a newer release come from GitHub in the same format.
   const text = updateStatus?.releaseNotes ? changelogText.replace(/^## /m, () => `${updateStatus.releaseNotes}\n\n## `) : changelogText;
@@ -61,7 +61,7 @@ export function ChangelogModal({ onClose, updateStatus, updateChecking, onCheckU
         {updateStatus?.state === "update_available" && <div className="updateNotice">
           <strong>{t("Update available: v{latestVersion}", { latestVersion: updateStatus.latestVersion })}</strong>
           {updateStatus.selfUpdate
-            ? <SelfUpdate currentVersion={updateStatus.currentVersion} running={Boolean(updateStatus.updating)} onRunning={onUpdateRunning} />
+            ? <SelfUpdate currentVersion={updateStatus.currentVersion} running={Boolean(updateStatus.updating)} onRunning={onUpdateRunning} error={updateError} onFailed={onUpdateFailed} />
             : <span>{t("Docker Compose:")} <code>docker compose pull &amp;&amp; docker compose up -d</code> · {t("Unraid: Force Update")}</span>}
           <a href={updateStatus.releaseUrl} target="_blank" rel="noreferrer">{t("Release notes")}</a>
         </div>}
@@ -81,7 +81,7 @@ const UPDATE_POLL_MS = 3000;
 const UPDATE_TIMEOUT_MS = 3 * 60 * 1000;
 
 // Triggers Watchtower, then reloads once the restarted app reports a new version.
-function SelfUpdate({ currentVersion, running, onRunning }) {
+function SelfUpdate({ currentVersion, running, onRunning, error = "", onFailed }) {
   const [localPhase, setPhase] = useState("idle");
   const phase = running ? "running" : localPhase;
   const [message, setMessage] = useState("");
@@ -123,10 +123,12 @@ function SelfUpdate({ currentVersion, running, onRunning }) {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       waitForRestart(Date.now() + UPDATE_TIMEOUT_MS);
-    } catch (error) {
+    } catch (failure) {
       onRunning?.(false);
       setPhase("idle");
-      setMessage(error.message);
+      setMessage(failure.message);
+      // The dialog may have been closed meanwhile: the app reopens it so the error is not missed.
+      onFailed?.(failure.message);
     }
   };
 
@@ -139,7 +141,7 @@ function SelfUpdate({ currentVersion, running, onRunning }) {
         <button type="button" onClick={() => setPhase("idle")}>{t("Cancel")}</button>
       </>}
       {phase === "running" && <span role="status">{t("Updating… the page reloads when the new version is up.")}</span>}
-      {message && <span role="alert">{message}</span>}
+      {(message || error) && <span role="alert">{message || error}</span>}
     </div>
   );
 }
