@@ -457,6 +457,17 @@ app.get("/api/honeypot", async (request, response) => {
   }
 });
 
+// Export: every honeypot session of the period with all logins and commands (the page view is capped).
+app.get("/api/export/honeypot", async (request, response) => {
+  try {
+    const data = await readHoneypotSessions({ days: request.query.days, full: true });
+    if (!data.enabled) return response.status(404).json({ error: "Honeypot sessions are off" });
+    response.json({ exportedAt: new Date().toISOString(), days: data.days, count: data.sessions.length, totals: data.totals, sessions: data.sessions });
+  } catch (error) {
+    response.status(error.status || 500).json({ error: error.message });
+  }
+});
+
 app.get("/api/decisions", async (request, response) => {
   // A manual refresh bypasses the read cache. Demo mode does too: the answer depends on the visitor's simulated changes.
   if (request.query.refresh === "1" || config.demoMode) {

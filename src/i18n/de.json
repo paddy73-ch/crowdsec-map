@@ -246,6 +246,7 @@
  "Expired": "Abgelaufen",
  "Expires": "Läuft ab",
  "Export": "Export",
+ "Download the honeypot sessions of this time range as a JSON file": "Die Honeypot-Sitzungen dieses Zeitraums als JSON-Datei herunterladen",
  "Export JSON": "JSON exportieren",
  "External reputation checks only run when selected.": "Externe Reputationsprüfungen laufen nur auf Wunsch.",
  "Features": "Funktionen",

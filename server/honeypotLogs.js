@@ -252,7 +252,9 @@ export async function readHoneypotSessions(options = {}) {
   if (!honeypotLogsEnabled()) return { enabled: false };
   await ingestHoneypotLogsThrottled();
   const days = Math.min(Math.max(Math.round(Number(options.days)) || 7, 1), 365);
-  const limit = Math.min(Math.max(Math.round(Number(options.limit)) || 50, 1), 200);
+  // full = the export: every session of the period, with all logins and commands.
+  const full = options.full === true;
+  const limit = full ? Number.MAX_SAFE_INTEGER : Math.min(Math.max(Math.round(Number(options.limit)) || 50, 1), 200);
   const since = Date.now() - days * 24 * 60 * 60 * 1000;
   const database = await getDatabase();
 
@@ -275,16 +277,21 @@ export async function readHoneypotSessions(options = {}) {
   const commandsBySession = new Map();
   const credentialsBySession = new Map();
   if (sessions.length) {
+    // The page view reads its few sessions by id. The export reads the whole period in one go (an id list would hit SQLite's variable limit).
+    const byIds = !full;
     const marks = sessions.map(() => "?").join(",");
-    const ids = sessions.map((item) => item.session);
-    for (const row of database.prepare(`SELECT session, text FROM events WHERE kind = 'command' AND session IN (${marks}) ORDER BY ts_ms ASC`).all(...ids)) {
+    const where = byIds ? `session IN (${marks})` : "ts_ms >= ?";
+    const args = byIds ? sessions.map((item) => item.session) : [since];
+    const commandCap = full ? Infinity : 25;
+    const credentialCap = full ? Infinity : 10;
+    for (const row of database.prepare(`SELECT session, text FROM events WHERE kind = 'command' AND ${where} ORDER BY ts_ms ASC`).all(...args)) {
       const list = commandsBySession.get(row.session) || [];
-      if (list.length < 25) list.push(row.text);
+      if (list.length < commandCap) list.push(row.text);
       commandsBySession.set(row.session, list);
     }
-    for (const row of database.prepare(`SELECT session, username, password, success FROM events WHERE kind = 'login' AND session IN (${marks}) ORDER BY ts_ms ASC`).all(...ids)) {
+    for (const row of database.prepare(`SELECT session, username, password, success FROM events WHERE kind = 'login' AND ${where} ORDER BY ts_ms ASC`).all(...args)) {
       const list = credentialsBySession.get(row.session) || [];
-      if (list.length < 10) list.push({ username: row.username, password: row.password, success: Boolean(row.success) });
+      if (list.length < credentialCap) list.push({ username: row.username, password: row.password, success: Boolean(row.success) });
       credentialsBySession.set(row.session, list);
     }
   }
