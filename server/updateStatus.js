@@ -3,7 +3,8 @@ import { notifyUpdateAvailable } from "./updateNotify.js";
 import { appVersion } from "./version.js";
 
 const REPOSITORY = "paddy73-ch/crowdsec-map";
-const SUCCESS_CACHE_MS = 6 * 60 * 60 * 1000;
+// One GitHub request per hour at most (limit: 60 an hour); a newer release shows up within the hour.
+const SUCCESS_CACHE_MS = 60 * 60 * 1000;
 const FAILURE_CACHE_MS = 30 * 60 * 1000;
 // The release is published a few minutes before its image: look again soon.
 const PENDING_CACHE_MS = 5 * 60 * 1000;
