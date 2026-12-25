@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.30.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.30.1...v1.30.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* hide the sidebar button on desktop ([#332](https://github.com/paddy73-ch/crowdsec-map/issues/332)) ([6a4a92f](https://github.com/paddy73-ch/crowdsec-map/commit/6a4a92ffddc7fbc8c38b78bfec084b5ac3514910))
+
 ## [1.30.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.30.0...v1.30.1) (2026-12-25)
 
 
