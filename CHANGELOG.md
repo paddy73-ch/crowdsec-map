@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.30.4](https://github.com/paddy73-ch/crowdsec-map/compare/v1.30.3...v1.30.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* export the honeypot sessions as JSON ([#339](https://github.com/paddy73-ch/crowdsec-map/issues/339)) ([3c12646](https://github.com/paddy73-ch/crowdsec-map/commit/3c12646183785a3818462306a45383092162a3a0))
+* pass PROXY_SILENT_IGNORE to the container in Compose and the Unraid template ([#338](https://github.com/paddy73-ch/crowdsec-map/issues/338)) ([8e2b334](https://github.com/paddy73-ch/crowdsec-map/commit/8e2b334f474e717506523cd4ad17ebae35cead55))
+
 ## [1.30.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.30.2...v1.30.3) (2026-12-25)
 
 
