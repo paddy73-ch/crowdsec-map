@@ -3904,6 +3904,16 @@ p {
 .diagnosticsHead .spin { animation: diagnosticsSpin 1s linear infinite; }
 @keyframes diagnosticsSpin { to { transform: rotate(360deg); } }
 .diagnosticsSummary { display: block; margin-top: 10px; color: #8da39f; font-size: 12px; }
+.diagnosticsGroup { margin: 8px 0 0; }
+.diagnosticsGroup > summary { display: flex; align-items: baseline; gap: 10px; cursor: pointer; padding: 4px 2px; list-style: none; }
+.diagnosticsGroup > summary::-webkit-details-marker { display: none; }
+.diagnosticsGroup > summary::before { content: "▸"; color: #8da39f; font-size: 12px; }
+.diagnosticsGroup[open] > summary::before { content: "▾"; }
+.diagnosticsGroup > summary strong { font-size: 13px; }
+.diagnosticsGroup.todo > summary { cursor: default; }
+.diagnosticsGroup.todo > summary::before { content: none; }
+.diagnosticsGroup.todo > summary strong { color: #ffb85c; }
+.diagnosticsGroup > summary small { color: #8da39f; font-size: 12px; }
 .diagnosticsList { list-style: none; margin: 8px 0 0; padding: 0; column-width: 340px; column-gap: 8px; }
 .diagnosticsList > li { break-inside: avoid; margin: 0 0 6px; }
 .diagnostic { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid rgba(151, 181, 176, 0.14); border-radius: 6px; }
