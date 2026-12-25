@@ -36,7 +36,7 @@ Minimum für eigene Daten: erreichbare LAPI + Watcher-Login (+ Bouncer-Key für 
 4. Speichert optional einen CTI-Key (`--cti-key` / `--cti-key-stdin`).
 5. Gibt eine Zusammenfassung aus; `--check` führt nur die Diagnose aus.
 
-6. Fragt die Erstkonfiguration ab und schreibt sie in `.env`: einen Login (`AUTH_USER`, ein zufälliges `AUTH_PASSWORD`, das einmal angezeigt wird, `AUTH_SCOPE=actions`; `--auth yes|no|ask`, `--auth-user NAME`), `ACTIONS_ENABLED=true` (`--actions yes|no|ask`, wird nur mit Login und Docker-Socket angeboten) und `TZ` vom Host. Bestehende Werte werden nie ersetzt. Ohne Terminal ändert das Skript nichts, solange du die Optionen nicht angibst.
+6. Fragt die Erstkonfiguration ab und schreibt sie in `.env`: einen Login (`AUTH_USER`, ein zufälliges `AUTH_PASSWORD`, das einmal angezeigt wird, `AUTH_SCOPE=actions`; `--auth yes|no|ask`, `--auth-user NAME`), `ACTIONS_ENABLED=true` (`--actions yes|no|ask`, wird nur mit Login und Docker-Socket angeboten) `TZ` vom Host und auf Wunsch einen Kanal für Ban-Meldungen (Gotify, ntfy oder Webhook; `--notify`, `--notify-url`, `--notify-token-stdin`, `--app-url`): Es schreibt `BAN_NOTIFY_*` und `APP_URL` und schickt eine Testnachricht. Bestehende Werte werden nie ersetzt. Ohne Terminal ändert das Skript nichts, solange du die Optionen nicht angibst.
 
 7. Setzt `PROTECTION_LOG_PATHS`, wenn die CrowdSec-Acquisition Access-Logs eines Reverse Proxys enthält (Zoraxy, Nginx Proxy Manager, NPMplus, Traefik, Caddy, nginx, Apache). Es nutzt dafür die schreibgeschützten Log-Mounts der Untersuchung. Ein selbst gesetzter Wert wird nie ersetzt.
 

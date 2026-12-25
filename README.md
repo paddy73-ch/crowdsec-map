@@ -196,7 +196,7 @@ For an existing Docker-based or native Linux CrowdSec installation, the helper c
 sudo scripts/autosetup-crowdsec-map.sh
 ```
 
-It automatically detects a Docker-based or native Linux CrowdSec installation, the internal LAPI URL, and file-based Acquisition logs. Ambiguous values are requested interactively and can also be overridden with command-line options. It keeps secrets in a mode-`600` `.env` and does not rotate existing credentials unless explicitly requested. It sets `PROTECTION_LOG_PATHS` when it finds a reverse proxy access log in the CrowdSec acquisition. It also offers a login (generated password, shown once), `ACTIONS_ENABLED` and the host time zone (`--auth`, `--actions`). See the [Setup assistant and CTI key guide](docs/setup-assistant.md).
+It automatically detects a Docker-based or native Linux CrowdSec installation, the internal LAPI URL, and file-based Acquisition logs. Ambiguous values are requested interactively and can also be overridden with command-line options. It keeps secrets in a mode-`600` `.env` and does not rotate existing credentials unless explicitly requested. It sets `PROTECTION_LOG_PATHS` when it finds a reverse proxy access log in the CrowdSec acquisition. It can also set up ban messages (Gotify, ntfy or webhook, with a test message) and offers a login (generated password, shown once), `ACTIONS_ENABLED` and the host time zone (`--auth`, `--actions`). See the [Setup assistant and CTI key guide](docs/setup-assistant.md).
 
 ## Environment Variables
 
