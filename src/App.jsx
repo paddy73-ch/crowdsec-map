@@ -73,9 +73,13 @@ export function App() {
   useEffect(() => {
     const onPop = () => setSidebarOpen(false);
     const onKey = (event) => { if (event.key === "Escape") setSidebarOpen(false); };
+    // Widening the window past the phone layout shows the fixed sidebar: drop the open drawer state.
+    const mq = window.matchMedia("(max-width: 620px)");
+    const onWide = () => { if (!mq.matches) setSidebarOpen(false); };
     window.addEventListener("popstate", onPop);
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("popstate", onPop); window.removeEventListener("keydown", onKey); };
+    mq.addEventListener("change", onWide);
+    return () => { window.removeEventListener("popstate", onPop); window.removeEventListener("keydown", onKey); mq.removeEventListener("change", onWide); };
   }, []);
   const [rawUpdateStatus, setUpdateStatus] = useState(null);
   const [updateRunning, setUpdateRunning] = useState(false);
