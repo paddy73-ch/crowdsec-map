@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.30.6](https://github.com/paddy73-ch/crowdsec-map/compare/v1.30.5...v1.30.6) (2026-12-25)
+
+
+### Bug Fixes
+
+* update spinner keeps turning when the phone removes animations ([#345](https://github.com/paddy73-ch/crowdsec-map/issues/345)) ([9d82897](https://github.com/paddy73-ch/crowdsec-map/commit/9d828975f4afe1882f143fddb6003b5add881319))
+
 ## [1.30.5](https://github.com/paddy73-ch/crowdsec-map/compare/v1.30.4...v1.30.5) (2026-12-25)
 
 
