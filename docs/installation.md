@@ -36,7 +36,9 @@ Minimum for your own data: reachable LAPI + watcher login (+ bouncer key for Dec
 4. Optionally stores a CTI key (`--cti-key` / `--cti-key-stdin`).
 5. Prints a summary; `--check` re-runs only the diagnosis.
 
-It does **not** enable `ACTIONS_ENABLED` or set `PROTECTION_LOG_PATHS`. If CrowdSec only sits on the default bridge network (which cannot resolve container names), it warns and you pass `--lapi-url http://<host-ip>:8080`.
+6. Asks for the first-run settings and writes them to `.env`: a login (`AUTH_USER`, a random `AUTH_PASSWORD` shown once, `AUTH_SCOPE=actions`; `--auth yes|no|ask`, `--auth-user NAME`), `ACTIONS_ENABLED=true` (`--actions yes|no|ask`, only offered with a login and the Docker socket) and `TZ` from the host. Existing values are never replaced. Non-interactive runs change nothing unless you pass the flags.
+
+It does **not** set `PROTECTION_LOG_PATHS`. If CrowdSec only sits on the default bridge network (which cannot resolve container names), it warns and you pass `--lapi-url http://<host-ip>:8080`.
 
 ### 3. Steps for you
 

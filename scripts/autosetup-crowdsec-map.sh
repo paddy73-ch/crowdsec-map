@@ -19,7 +19,11 @@ LOG_SOURCES=()
 GROUP_ADD=""
 DOCKER_SOCKET="ask"
 SOCKET_ENABLED=false
+LOGIN_ENABLED=false
 RUN_AS_ROOT=""
+AUTH_MODE="ask"
+AUTH_USER_NAME="admin"
+ACTIONS_MODE="ask"
 
 usage() {
   cat <<'EOF'
@@ -36,6 +40,11 @@ Usage: scripts/autosetup-crowdsec-map.sh [options]
                          root (RUN_AS_ROOT=true) or none
   --docker-socket MODE   Mount the Docker socket and set CROWDSEC_CONTAINER (Whitelists view,
                          "Allowlist IP", cscli fallback): ask (default), yes or no
+  --auth MODE            Login for the app (AUTH_USER, generated AUTH_PASSWORD, AUTH_SCOPE=actions):
+                         ask (default), yes or no
+  --auth-user NAME       User name for --auth (default: admin)
+  --actions MODE         Enable the Delete decision / Allowlist / Ban buttons (ACTIONS_ENABLED=true).
+                         Needs a login and the Docker socket: ask (default), yes or no
   --cti-key KEY          Store an existing CrowdSec CTI API key
   --cti-key-stdin        Prompt for a CTI key without exposing it in arguments
   --rotate               Replace existing crowdsec-map credentials
@@ -57,6 +66,9 @@ while (($#)); do
     --no-detect-logs) DETECT_LOGS=false; shift ;;
     --log-access) LOG_ACCESS="${2:?missing mode}"; [[ "$LOG_ACCESS" =~ ^(ask|group|root|none)$ ]] || fail "--log-access must be ask, group, root or none"; shift 2 ;;
     --docker-socket) DOCKER_SOCKET="${2:?missing mode}"; [[ "$DOCKER_SOCKET" =~ ^(ask|yes|no)$ ]] || fail "--docker-socket must be ask, yes or no"; shift 2 ;;
+    --auth) AUTH_MODE="${2:?missing mode}"; [[ "$AUTH_MODE" =~ ^(ask|yes|no)$ ]] || fail "--auth must be ask, yes or no"; shift 2 ;;
+    --auth-user) AUTH_USER_NAME="${2:?missing user name}"; [[ "$AUTH_USER_NAME" =~ ^[A-Za-z0-9._-]+$ ]] || fail "--auth-user may only contain letters, digits, . _ -"; shift 2 ;;
+    --actions) ACTIONS_MODE="${2:?missing mode}"; [[ "$ACTIONS_MODE" =~ ^(ask|yes|no)$ ]] || fail "--actions must be ask, yes or no"; shift 2 ;;
     --cti-key) CTI_KEY="${2:?missing CTI key}"; shift 2 ;;
     --cti-key-stdin) IFS= read -rsp "CTI API key: " CTI_KEY; printf '\n'; shift ;;
     --rotate) ROTATE=true; shift ;;
@@ -399,6 +411,65 @@ choose_docker_socket() {
   fi
 }
 
+# Optional first-run settings written to the env file. Existing values are never replaced.
+configure_login() {
+  local answer="$AUTH_MODE" password
+  if [[ -n "$(env_value AUTH_USER)" && -n "$(env_value AUTH_PASSWORD)" ]]; then
+    printf 'Login already configured (AUTH_USER=%s); left unchanged.\n' "$(env_value AUTH_USER)"
+    return 0
+  fi
+  if [[ "$answer" == ask ]]; then
+    if [[ -t 0 ]]; then
+      printf '\nLogin (recommended)\n'
+      printf '  Viewing the map stays open; changes, log lines and diagnostics ask for the login\n'
+      printf '  (AUTH_SCOPE=actions). A random password is generated and shown once.\n'
+      read -rp "Create a login with user '$AUTH_USER_NAME'? [Y/n] " answer
+      case "$answer" in n|N|no) answer=no ;; *) answer=yes ;; esac
+    else
+      answer=no
+      warn "Not interactive: no login created. Re-run with --auth yes to create one."
+    fi
+  fi
+  if [[ "$answer" != yes ]]; then printf 'No login created: the app is open to everyone who can reach it.\n'; return 0; fi
+  password="$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24 || true)"
+  [[ ${#password} -eq 24 ]] || fail "Could not generate a password."
+  set_env AUTH_USER "$AUTH_USER_NAME"
+  set_env AUTH_PASSWORD "$password"
+  [[ -n "$(env_value AUTH_SCOPE)" ]] || set_env AUTH_SCOPE actions
+  LOGIN_ENABLED=true
+  printf 'Login created in %s. Write the password down now; it is not shown again:\n  user:     %s\n  password: %s\n' "$ENV_FILE" "$AUTH_USER_NAME" "$password"
+}
+
+configure_actions() {
+  local answer="$ACTIONS_MODE" has_login=false
+  [[ "$(env_value ACTIONS_ENABLED)" == true ]] && { printf 'ACTIONS_ENABLED is already true; left unchanged.\n'; return 0; }
+  [[ -n "$(env_value AUTH_USER)" && -n "$(env_value AUTH_PASSWORD)" ]] && has_login=true
+  if [[ "$has_login" == false || "$SOCKET_ENABLED" == false ]]; then
+    [[ "$answer" != yes ]] || warn "--actions yes ignored: it needs a login (--auth yes) and the Docker socket (--docker-socket yes)."
+    printf 'Action buttons stay off (they need a login and the Docker socket).\n'
+    return 0
+  fi
+  if [[ "$answer" == ask ]]; then
+    if [[ -t 0 ]]; then
+      printf '\nAction buttons\n  Delete decision, Allowlist IP and Ban IP change the real CrowdSec. They ask for the login.\n'
+      read -rp "Enable them (ACTIONS_ENABLED=true)? [y/N] " answer
+      case "$answer" in y|Y|yes) answer=yes ;; *) answer=no ;; esac
+    else
+      answer=no
+    fi
+  fi
+  if [[ "$answer" == yes ]]; then set_env ACTIONS_ENABLED true; printf 'Set ACTIONS_ENABLED=true.\n'; else printf 'Action buttons stay off.\n'; fi
+}
+
+detect_timezone() {
+  local tz=""
+  [[ -n "$(env_value TZ)" ]] && return 0
+  if [[ -r /etc/timezone ]]; then tz="$(head -n1 /etc/timezone)"; fi
+  if [[ -z "$tz" ]] && command -v timedatectl >/dev/null 2>&1; then tz="$(timedatectl show -p Timezone --value 2>/dev/null || true)"; fi
+  if [[ -z "$tz" && -L /etc/localtime ]]; then tz="$(readlink /etc/localtime)"; tz="${tz#*zoneinfo/}"; fi
+  if [[ "$tz" =~ ^[A-Za-z0-9_+/-]+$ ]]; then set_env TZ "$tz"; printf 'Set TZ=%s (from this host).\n' "$tz"; fi
+}
+
 write_override() {
   [[ "$MODE" == "native" ]] && EXTRA_HOSTS=$'    extra_hosts:\n      - "host.docker.internal:host-gateway"\n'
   if [[ -z "$ENV_PATHS" && -z "$EXTRA_HOSTS" && -z "$NETWORK" && -z "$GROUP_ADD" && -z "$RUN_AS_ROOT" && "$SOCKET_ENABLED" == false ]]; then return; fi
@@ -436,6 +507,8 @@ check_setup() {
     printf '%-28s %s\n' "$key" "$([[ -n "$value" ]] && echo configured || echo missing)"
     [[ -n "$value" || "$key" == CTI_API_KEY ]] || errors=$((errors + 1))
   done
+  printf '%-28s %s\n' "Login (AUTH_USER)" "$([[ -n "$(env_value AUTH_USER)" && -n "$(env_value AUTH_PASSWORD)" ]] && echo configured || echo "not set (app is open)")"
+  printf '%-28s %s\n' "ACTIONS_ENABLED" "$([[ "$(env_value ACTIONS_ENABLED)" == true ]] && echo true || echo false)"
   for kind in machines bouncers; do
     if registered "$kind"; then value=present; else value=missing; errors=$((errors + 1)); fi
     printf '%-28s %s\n' "$kind registration" "$value"
@@ -455,6 +528,10 @@ configure_bouncer
 if [[ -n "$CTI_KEY" ]]; then set_env CTI_API_KEY "$CTI_KEY"; printf 'Stored CTI_API_KEY.\n'; fi
 if [[ "$DETECT_LOGS" == true ]]; then say "Detecting file acquisitions"; detect_logs; check_log_access; fi
 choose_docker_socket
+say "First-run settings"
+configure_login
+configure_actions
+detect_timezone
 write_override
 say "Configuration summary"
 check_setup || true

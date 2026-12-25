@@ -8,6 +8,16 @@ sudo scripts/autosetup-crowdsec-map.sh
 
 It creates a CrowdSec machine login for Alerts, a bouncer key for Decisions, and optionally a Compose override containing read-only Investigation log mounts. Secrets are written to `.env`; the file is restricted to mode `600`. Existing credentials are retained unless `--rotate` is explicitly supplied.
 
+## First-run settings
+
+After the credentials the script offers the settings most installs need. Existing values in `.env` are never replaced:
+
+- **Login:** `AUTH_USER` (default `admin`, change with `--auth-user`), a random 24-character `AUTH_PASSWORD` that is printed once, and `AUTH_SCOPE=actions` (viewing the map stays open, changes need the login). Use `--auth yes|no|ask`.
+- **Action buttons:** `ACTIONS_ENABLED=true` for Delete decision, Allowlist IP and Ban IP. Only offered when a login exists and the Docker socket is enabled. Use `--actions yes|no|ask`.
+- **Time zone:** `TZ` is taken from the host (needed for the daily digest hour) and passed to the container by `docker-compose.image.yml`.
+
+When the script runs without a terminal, nothing is changed unless you pass `--auth yes` or `--actions yes`. Proxy log paths, notification channels, MCP and OIDC are still set in `.env` or in Settings. Store the generated password in a password manager.
+
 ## Check an installation
 
 ```bash
@@ -78,6 +88,9 @@ unset CTI_KEY
 --no-detect-logs       Skip Investigation log discovery
 --docker-socket MODE   Mount the Docker socket and set CROWDSEC_CONTAINER: ask (default), yes or no
 --log-access MODE      Unreadable logs for the non-root container: ask (default), group, root or none
+--auth MODE            Create a login with a generated password: ask (default), yes or no
+--auth-user NAME       User name for --auth (default: admin)
+--actions MODE         Set ACTIONS_ENABLED (needs login and Docker socket): ask (default), yes or no
 --cti-key KEY          Store an existing CTI API key
 --cti-key-stdin        Prompt securely for an existing CTI API key
 --rotate               Replace existing Map credentials
