@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, KeyRound, RefreshCcw, TerminalSquare, UserRoundSearch } from "lucide-react";
+import { Activity, Download, KeyRound, RefreshCcw, TerminalSquare, UserRoundSearch } from "lucide-react";
 import { Metric } from "../components/Metrics.jsx";
 import { formatRelativeTime } from "../lib/format.js";
 import { t } from "../i18n/index.js";
 import { authedGet } from "../lib/actionFetch.js";
+import { downloadJson, todayStamp } from "../lib/download.js";
 
 const DAYS_OPTIONS = [1, 7, 30, 90];
 
@@ -57,6 +58,16 @@ export function HoneypotView({ refreshSignal, onSelectIp }) {
 
   useEffect(() => { load(); }, [load, refreshSignal]);
 
+  function exportSessions() {
+    downloadJson(`honeypot-sessions-${todayStamp()}.json`, {
+      exportedAt: new Date().toISOString(),
+      days,
+      count: data.sessions.length,
+      totals: data.totals,
+      sessions: data.sessions
+    });
+  }
+
   return (
     <section className="historyView honeypotView">
       <div className="historyControls">
@@ -68,6 +79,7 @@ export function HoneypotView({ refreshSignal, onSelectIp }) {
         <button type="button" className="historyRefresh" onClick={load} disabled={loading} title={t("Refresh honeypot sessions")}>
           <RefreshCcw size={16} className={loading ? "spin" : ""} />
         </button>
+        <button type="button" className="honeypotExport" title={t("Download the honeypot sessions of this time range as a JSON file")} onClick={exportSessions} disabled={!data?.enabled || !data.sessions?.length}><Download size={16} /> {t("Export")}</button>
       </div>
 
       {error && <div className="warning">{error}</div>}

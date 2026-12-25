@@ -15,6 +15,7 @@ Only the origins `crowdsec` and empty are overridden. Decisions from `CAPI`, `li
 - **Live:** "honeypot" appears in the Origin filter and the Origin column, shown as a purple label.
 - **Live, map:** honeypot dots, arcs and signals are always purple, whatever the age of the hit (the age legend shows a purple "honeypot" entry).
 - **Live, "Show honeypot" filter** (next to Origin, only visible when honeypot hits exist, remembered in the browser): *All* shows everything. *List only* shows them in the table, tiles and chart but draws no dots on the map. *Map only* hides honeypot hits from the table, tiles, rankings and activity chart but keeps the purple dots on the map. *None* hides them everywhere, map included. The Honeypot tab is not affected.
+- **Honeypot tab, Export:** the **Export** button next to the refresh button downloads the sessions of the chosen time range (1, 7, 30 or 90 days) as a JSON file, with the logins and commands attackers typed. The file holds attacker input only, as plain text.
 - **Decisions:** a "Honeypot" tile next to CrowdSec, CAPI and Lists. Click it to show only honeypot bans.
 - **History, MCP and Prometheus:** the origin value `honeypot` is used like any other origin (for example `crowdsec_map_active_bans_by_origin{origin="honeypot"}`).
 

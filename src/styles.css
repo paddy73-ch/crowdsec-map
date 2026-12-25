@@ -1773,6 +1773,24 @@ p {
   cursor: pointer;
 }
 
+.historyControls .honeypotExport {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  border: 1px solid rgba(104, 221, 198, 0.32);
+  border-radius: 8px;
+  padding: 0 12px;
+  color: #05211e;
+  background: linear-gradient(135deg, #86ead7, #45cfc2);
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.historyControls .honeypotExport:disabled { opacity: 0.45; cursor: default; }
+
 .historySummary {
   display: grid;
   grid-template-columns: repeat(3, minmax(140px, 1fr));
