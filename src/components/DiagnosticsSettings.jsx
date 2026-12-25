@@ -5,6 +5,32 @@ import { authedGet } from "../lib/actionFetch.js";
 
 const ICONS = { ok: CheckCircle2, warn: AlertTriangle, fail: XCircle, info: Info };
 
+// Diagnostics groups for the checks that are fine (closed by default).
+// Texts are looked up at render time so they follow the language; unknown check ids land in "Other".
+const GROUPS = [
+  { id: "system", title: () => t("System"), ids: ["version", "setup", "data", "settings"] },
+  { id: "crowdsec", title: () => t("CrowdSec connection"), ids: ["lapi", "watcher", "apiKey", "docker", "hub", "simulation"] },
+  { id: "bouncers", title: () => t("Bouncers and logs"), ids: ["bouncers", "bouncerMetrics", "honeypot", "acquisition", "logs", "silentHosts"] },
+  { id: "access", title: () => t("Access and notifications"), ids: ["auth", "sso", "mcp", "banNotify", "asn"] }
+];
+
+// Checks that need a look come first as one "To do" block; the fine ones sit in closed groups below.
+function groupChecks(checks) {
+  const todo = checks.filter(needsLook);
+  const fine = checks.filter((check) => !needsLook(check));
+  const known = new Set(GROUPS.flatMap((group) => group.ids));
+  const groups = GROUPS.map((group) => ({ id: group.id, title: group.title(), checks: fine.filter((check) => group.ids.includes(check.id)) }));
+  const other = fine.filter((check) => !known.has(check.id));
+  if (other.length) groups.push({ id: "other", title: t("Other"), checks: other });
+  return [...(todo.length ? [{ id: "todo", title: t("To do"), todo: true, checks: todo }] : []), ...groups.filter((group) => group.checks.length > 0)];
+}
+
+// A check needs a look when it is not ok, or when it still lists first-run steps that are missing.
+function needsLook(check) {
+  if (check.status === "fail" || check.status === "warn") return true;
+  return Boolean(check.setup?.some((step) => !step.done));
+}
+
 function unitLabel(unit) {
   if (unit === "packet") return t("packets");
   if (unit === "byte") return t("bytes");
@@ -98,6 +124,8 @@ export function DiagnosticsSettings() {
   const [state, setState] = useState({ busy: false, result: null, error: "", copied: false, confirm: false });
   // Scenario simulation: the scenario being typed, the change waiting for confirmation, and the answer.
   const [sim, setSim] = useState({ name: "", pending: null, note: "" });
+  // Groups the user opened or closed by hand; the others follow the results.
+  const [openGroups, setOpenGroups] = useState({});
 
   async function run() {
     setState((current) => ({ ...current, busy: true, error: "", copied: false }));
@@ -173,8 +201,13 @@ export function DiagnosticsSettings() {
       {result && (
         <>
           <small className="diagnosticsSummary">{t("{fail} failed · {warn} warnings · {ok} ok", { fail: result.summary.fail, warn: result.summary.warn, ok: result.summary.ok })}</small>
+          {groupChecks(result.checks).map((group) => {
+            const open = group.todo || (openGroups[group.id] ?? false);
+            return (
+          <details key={group.id} className={`diagnosticsGroup${group.todo ? " todo" : ""}`} open={open} onToggle={(event) => { const now = event.currentTarget.open; if (!group.todo && now !== open) setOpenGroups((current) => ({ ...current, [group.id]: now })); }}>
+          <summary><strong>{group.title}</strong><small>{group.todo ? t("{count} need a look", { count: group.checks.length }) : t("{count} checks fine", { count: group.checks.length })}</small></summary>
           <ul className="diagnosticsList">
-            {result.checks.map((check) => {
+            {group.checks.map((check) => {
               const Icon = ICONS[check.status] || Info;
               return (
                 <li key={check.id} className={`diagnostic ${check.status}${check.sources?.length || check.bouncerMetrics?.length || check.hub?.attention?.length || check.simulation || check.setup ? " wide" : ""}`}>
@@ -310,6 +343,9 @@ export function DiagnosticsSettings() {
               );
             })}
           </ul>
+          </details>
+            );
+          })}
         </>
       )}
     </div>
