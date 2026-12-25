@@ -971,7 +971,9 @@
  "Where CrowdSec Map runs": "Wo CrowdSec Map läuft",
  "Docker": "Docker",
  "Unraid": "Unraid",
- "Run the command in the folder of CrowdSec Map on the server. The app does not start scripts itself.": "Führe den Befehl auf dem Server im Ordner von CrowdSec Map aus. Die App startet keine Skripte selbst.",
+ "Run the command in the folder of CrowdSec Map on the server (add sudo if you are not root). The app does not start scripts itself.": "Führe den Befehl auf dem Server im Ordner von CrowdSec Map aus (mit sudo davor, falls du nicht root bist). Die App startet keine Skripte selbst.",
+ "Own Compose": "Eigenes Compose",
+ "Own Compose file: add the lines to the env file of the service (e.g. crowdsec-map.env), then recreate only this service. The app does not change the server itself.": "Eigenes Compose-File: Trage die Zeilen in die Env-Datei des Dienstes ein (z. B. crowdsec-map.env) und erstelle nur diesen Dienst neu. Die App ändert den Server nicht selbst.",
  "Set these values in the template of the container (Edit) and apply. The app does not change the server itself.": "Trage diese Werte in der Vorlage des Containers ein (Bearbeiten) und übernimm sie. Die App ändert den Server nicht selbst.",
  "Done.": "Erledigt."
 }

@@ -3,11 +3,12 @@ import { test } from "node:test";
 import { config } from "../server/config.js";
 import { checkSetup, setupSteps } from "../server/setupSteps.js";
 
-test("setup steps list the five first-run steps with a command for Docker and Unraid", () => {
+test("setup steps list the five first-run steps with a command for Docker, own Compose and Unraid", () => {
   const steps = setupSteps({});
   assert.deepEqual(steps.map((step) => step.id), ["login", "actions", "proxyLogs", "notifications", "timezone"]);
   for (const step of steps) {
-    assert.ok(step.commands.docker && step.commands.unraid, step.id);
+    assert.ok(step.commands.docker && step.commands.compose && step.commands.unraid, step.id);
+    assert.ok(!step.commands.docker.includes("sudo"), step.id);
     assert.equal(typeof step.done, "boolean");
   }
 });
