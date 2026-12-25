@@ -16,7 +16,7 @@ After the credentials the script offers the settings most installs need. Existin
 - **Action buttons:** `ACTIONS_ENABLED=true` for Delete decision, Allowlist IP and Ban IP. Only offered when a login exists and the Docker socket is enabled. Use `--actions yes|no|ask`.
 - **Time zone:** `TZ` is taken from the host (needed for the daily digest hour) and passed to the container by `docker-compose.image.yml`.
 
-When the script runs without a terminal, nothing is changed unless you pass `--auth yes` or `--actions yes`. Proxy log paths, notification channels, MCP and OIDC are still set in `.env` or in Settings. Store the generated password in a password manager.
+When the script runs without a terminal, nothing is changed unless you pass `--auth yes` or `--actions yes`. Proxy log paths (found in the acquisition) and one notification channel are covered below; MCP and OIDC are still set in `.env` or in Settings. Store the generated password in a password manager.
 
 ## Ban messages
 
@@ -32,6 +32,12 @@ The token never appears in the process arguments. Nothing is changed when notifi
 ## Protection view logs
 
 Proxy access logs found in the acquisition (names containing `access`, `proxy-host`, `zoraxy`, `traefik`, `caddy`, `npm`, or paths under `nginx`, `apache2`, `httpd`; error logs are skipped) are written to `PROTECTION_LOG_PATHS` using the same read-only mounts as the Investigation. An existing `PROTECTION_LOG_PATHS` is kept. The format must be one the Protection view reads, see [reverse-proxies.md](reverse-proxies.md).
+
+## Setup steps in Diagnostics
+
+Settings > Diagnostics starts with the line **Setup steps**. It shows for login, action buttons, proxy logs, ban messages and time zone whether they are set up (✓) or missing (○). For every missing step there is the finished command to copy, with a switch between **Docker** (the setup script) and **Unraid** (the values for the container template). The commands contain placeholders such as `<choose a long password>`, never values of the running app.
+
+The app does not start the scripts itself: they change the configuration on the server, and the container has no rights there. Run the command on the server, then press the refresh button in Diagnostics. A step counts as done when the login exists, `ACTIONS_ENABLED=true` with `CROWDSEC_CONTAINER` is set, `PROTECTION_LOG_PATHS` is set, ban messages are enabled with a channel, and `TZ` is not `UTC`.
 
 ## Check an installation
 

@@ -20,6 +20,55 @@ function originLabel(origin) {
   return origin;
 }
 
+// First-run steps of the "Setup steps" line. Texts are looked up at render time so they follow the language.
+const SETUP_TEXTS = {
+  login: () => [t("Login"), t("Without a login nobody can change anything, and AI access cannot be switched on.")],
+  actions: () => [t("Action buttons"), t("Needed for Delete decision, Allowlist IP and Ban IP. Needs a login and the Docker socket.")],
+  proxyLogs: () => [t("Proxy logs"), t("Without the proxy access logs the Protection view stays empty.")],
+  notifications: () => [t("Ban messages"), t("Without a channel you only see new bans when you open the map.")],
+  timezone: () => [t("Time zone"), t("The daily summary is sent at the hour of this time zone.")]
+};
+
+function SetupSteps({ steps }) {
+  const [target, setTarget] = useState("docker");
+  const [copied, setCopied] = useState("");
+  async function copyCommand(id, text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(id);
+    } catch {
+      setCopied("");
+    }
+  }
+  return (
+    <div className="setupSteps">
+      <span className="setupTarget" role="group" aria-label={t("Where CrowdSec Map runs")}>
+        <button type="button" className={target === "docker" ? "active" : ""} onClick={() => setTarget("docker")}>{t("Docker")}</button>
+        <button type="button" className={target === "unraid" ? "active" : ""} onClick={() => setTarget("unraid")}>{t("Unraid")}</button>
+      </span>
+      <small>{target === "docker"
+        ? t("Run the command in the folder of CrowdSec Map on the server. The app does not start scripts itself.")
+        : t("Set these values in the template of the container (Edit) and apply. The app does not change the server itself.")}</small>
+      {steps.map((step) => {
+        const [title, why] = (SETUP_TEXTS[step.id] || (() => [step.id, ""]))();
+        const command = step.commands?.[target] || "";
+        return (
+          <div key={step.id} className={`setupStep ${step.done ? "done" : "missing"}`}>
+            <b>{step.done ? "✓" : "○"} {title}</b>
+            {step.done ? <small>{t("Done.")}</small> : (
+              <>
+                <small>{why}</small>
+                <pre><code>{command}</code></pre>
+                <button type="button" className="diagnosticsCopy" onClick={() => copyCommand(step.id, command)}><Copy size={13} /> {copied === step.id ? t("Copied") : t("Copy")}</button>
+              </>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // Called at render time so the texts follow the chosen language.
 const HUB_TYPES = {
   collections: () => t("collection"),
@@ -125,7 +174,7 @@ export function DiagnosticsSettings() {
             {result.checks.map((check) => {
               const Icon = ICONS[check.status] || Info;
               return (
-                <li key={check.id} className={`diagnostic ${check.status}${check.sources?.length || check.bouncerMetrics?.length || check.hub?.attention?.length || check.simulation ? " wide" : ""}`}>
+                <li key={check.id} className={`diagnostic ${check.status}${check.sources?.length || check.bouncerMetrics?.length || check.hub?.attention?.length || check.simulation || check.setup ? " wide" : ""}`}>
                   <Icon size={16} aria-label={check.status} />
                   <span>
                     <strong>{check.label}</strong>
@@ -237,6 +286,7 @@ export function DiagnosticsSettings() {
                         {sim.note && <small>{sim.note}</small>}
                       </div>
                     )}
+                    {check.setup && <SetupSteps steps={check.setup} />}
                     {check.action && confirm && (
                       <small>{t("These old crowdsec-map entries are removed permanently, no other bouncer is touched:")} {check.action.entries.map((entry) => entry.name).join(", ")}
                       </small>
