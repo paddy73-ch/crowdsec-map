@@ -4,6 +4,59 @@ CrowdSec Map can show hits of your own honeypot as a separate origin, **Honeypot
 
 The map does not run a honeypot. Run it isolated on its own VM or LXC (for example Cowrie for SSH and a static web page with fake logins) with a CrowdSec agent that reports to your LAPI. Never run it next to the map or with access to the Docker socket or your LAN.
 
+## Protect the honeypot with firewall rules
+
+A honeypot is meant to be broken into, so assume it will be. The firewall rules decide what a taken-over honeypot can do next. Set them **before** you forward any port on the router and test them (see below). The rule of thumb: let in only the decoy ports, let out only the path to your LAPI, and block everything else in both directions.
+
+| Direction | Allow | Why |
+|---|---|---|
+| In | TCP 22, 23, 8080, 8888 (the decoy ports you use) | the bait |
+| In | your management access, only while you set it up | remove it afterwards |
+| Out | TCP `<LAPI-IP>:8080` | the agent reports its alerts |
+| Out | nothing else | no internet, no DNS, no LAN, no other hosts |
+
+Replies to allowed connections pass automatically (connection tracking). Updates need a short, deliberate opening of the outgoing rules (or a package cache you allow explicitly); close it again afterwards and repeat the test.
+
+**Where the firewall must sit:** outside the guest if you can. A firewall inside the honeypot can be switched off by whoever takes it over; a firewall on the hypervisor cannot.
+
+### Proxmox (recommended)
+
+Enable the firewall for the guest (Datacenter, node and guest level, and "Firewall" on the guest's network device) and give the guest its own rule file `/etc/pve/firewall/<VMID>.fw`:
+
+```ini
+[OPTIONS]
+enable: 1
+policy_in: DROP
+policy_out: DROP
+
+[RULES]
+IN ACCEPT -p tcp -dport 22
+IN ACCEPT -p tcp -dport 23
+IN ACCEPT -p tcp -dport 8080
+IN ACCEPT -p tcp -dport 8888
+OUT ACCEPT -dest 192.168.1.10 -p tcp -dport 8080   # your LAPI, adjust
+```
+
+Check the Proxmox firewall documentation before you enable the datacenter firewall for the first time: its default rules decide what can still reach the Proxmox host itself, so make sure your own access stays open.
+
+### Unraid and other hosts
+
+Unraid has no per-guest firewall. Use `nftables` inside a VM and `iptables` rules on the host as shown in [honeypot-unraid.md](honeypot-unraid.md). Other hypervisors or a router with VLAN support work the same way: block everything from the honeypot except the LAPI.
+
+### Test the rules
+
+From inside the honeypot, every one of these must fail, except the LAPI:
+
+```bash
+curl -m 3 https://example.com        # must fail (no internet)
+ping -c1 -W2 <another-LAN-device>    # must fail (no LAN)
+curl -m 3 http://<LAPI-IP>:8080/health   # must answer
+```
+
+From another device in your LAN, the four decoy ports must answer and every other port must not. Repeat the test after every reboot, update and change of the rules.
+
+Without VLANs the honeypot still sits in the same layer-2 network as your LAN: IP traffic is blocked, but broadcasts stay visible. A managed switch with a VLAN is the stronger setup.
+
 ## How a hit is recognised
 
 CrowdSec reports honeypot alerts and bans with the origin `crowdsec`. The map tells them apart by the **scenario name**: if it contains one of the words in `HONEYPOT_SCENARIOS` (default `honeypot`, case-insensitive), the alert or decision gets the origin `honeypot`. Name your own scenario accordingly, for example `yourname/honeypot-contact`.
