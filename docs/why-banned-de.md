@@ -2,7 +2,7 @@
 
 Öffne die Details einer IP (Klick in einer Tabelle oder Tipp auf den Link in einer Ban-Meldung). Der Block **Warum wurde diese IP gesperrt?** hat einen Knopf **Anzeigen**. Er listet die Alerts, die CrowdSec zu dieser IP hat, und zu jedem Alert die HTTP-Anfragen dahinter: Status, Methode, Host und Pfad. Das sind die Angaben, die CrowdSec mit dem Alert mitschickt; Logdateien werden nicht gelesen. Pro Alert erscheinen bis zu 10 Anfragen, manche Szenarien liefern keine.
 
-- Tokens, Webhook-IDs und Passwörter in Pfaden sind maskiert (`/api/webhook/***`), wie im Log-Viewer.
+- Geheimnisse in Pfaden sind maskiert (`/api/webhook/***`), wie im Log-Viewer: Webhook-IDs (auch n8n `/webhook-test/`, `/webhook-waiting/`), Freigabe-Links (`/share/<Schlüssel>`, `/s/<Token>`) und die Werte von Parametern wie `token`, `code`, `state`, `reset_token`, `authSig`, `password`, `api_key`. Das gilt auch, wenn die URL kodiert ist (`%3Ftoken%3D`).
 - Es braucht ein Login, sobald eines eingerichtet ist, auch mit `AUTH_SCOPE=actions` (die Anfragen können private Pfade zeigen). Lesen dürfen alle Rollen.
 - War es kein Angriff, erledigen die Knöpfe **Sperre aufheben** und **1 Stunde erlauben** oben im selben Fenster das (sie brauchen `ACTIONS_ENABLED` und ein Operator-Login, siehe [Benachrichtigungen](notifications-de.md)).
 

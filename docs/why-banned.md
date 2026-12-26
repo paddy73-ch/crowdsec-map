@@ -2,7 +2,7 @@
 
 Open the details of an IP (click it in a table, or tap the link in a ban message). The block **Why was this IP banned?** has a **Show** button. It lists the alerts CrowdSec has for that IP and, for each alert, the HTTP requests behind it: status, method, host and path. This is what CrowdSec sent along with the alert; no log files are read. Up to 10 requests per alert are shown, and some scenarios send none.
 
-- Tokens, webhook ids and passwords in paths are masked (`/api/webhook/***`), like in the log viewer.
+- Secrets in paths are masked (`/api/webhook/***`), like in the log viewer: webhook ids (including n8n `/webhook-test/`, `/webhook-waiting/`), share links (`/share/<key>`, `/s/<token>`), and the values of parameters such as `token`, `code`, `state`, `reset_token`, `authSig`, `password`, `api_key`. This also works when the URL is encoded (`%3Ftoken%3D`).
 - It needs a login whenever a login is set up, also with `AUTH_SCOPE=actions` (the requests can reveal private paths). Reading is allowed for every role.
 - If it was not an attack, the buttons **Lift ban** and **Allow for 1 hour** at the top of the same window take care of it (they need `ACTIONS_ENABLED` and an operator login, see [notifications](notifications.md)).
 
