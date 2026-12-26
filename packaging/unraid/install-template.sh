@@ -190,7 +190,7 @@ if [[ "$detect" == true ]]; then
       fi
       set_config "Protection Log Paths" "$paths"
       echo "Nginx Proxy Manager '$npm' found: mounting ${npm_dirs[*]} read-only (/host-logs, /host-logs-2), PROTECTION_LOG_PATHS=$paths."
-      [[ ${#npm_dirs[@]} -gt 1 ]] && echo "Both log and logs exist. CrowdSec must read both folders too (see docs/silent-proxy-hosts.md)."
+      [[ ${#npm_dirs[@]} -gt 1 ]] && echo "Both log and logs exist. If logs is not a link to log (jlesage image), see docs/silent-proxy-hosts.md for the fix; otherwise CrowdSec must read both folders too."
     else
       echo "Nginx Proxy Manager '$npm' found, but neither its /data/log nor /data/logs directory is a host path I can read." >&2
     fi

@@ -16,29 +16,23 @@ Die Ansicht «Schutz» zählt die Anfragen pro Hostname schon aus den Logs in `P
 
 ## Zwei Log-Ordner (`log` und `logs`)
 
-Der Nginx Proxy Manager schreibt die Host-Logs je nach Image und je nachdem, wann ein Host zuletzt gespeichert wurde, nach `data/log` oder `data/logs` (das jlesage-Image verknüpft `logs` bei jedem Start mit `log`; ist `logs` stattdessen ein echter Ordner, unterscheiden sich die beiden, und ein Host kann von einem in den anderen wechseln). Ist nur ein Ordner eingebunden, wirken die Hosts im anderen plötzlich still, und CrowdSec sieht sie gar nicht.
+Der Nginx Proxy Manager schreibt die Host-Logs je nach Image und je nachdem, wann ein Host zuletzt gespeichert wurde, nach `data/log` oder `data/logs`. Ist nur ein Ordner eingebunden, wirken die Hosts im anderen plötzlich still, und CrowdSec sieht sie gar nicht.
 
-- Binde jeden vorhandenen Ordner schreibgeschützt ein, zum Beispiel unter `/host-logs/log` und `/host-logs/logs`, und trage beide in `PROTECTION_LOG_PATHS` ein. Binde keinen Ordner ein, den es nicht gibt: Docker würde ihn als leeren echten Ordner anlegen, und dann laufen die beiden wirklich auseinander.
+**Empfohlene Lösung (jlesage-Image):** Das Image verknüpft `logs` bei jedem Start mit `log`, normalerweise ist es also ein Ordner unter zwei Namen. Ist `logs` stattdessen ein echter Ordner (zum Beispiel weil Docker für eine Einbindung einen leeren angelegt hat, deren Host-Ordner fehlte), unterscheiden sich die beiden. Stoppe den Nginx Proxy Manager, benenne den echten Ordner `logs` um und starte ihn wieder: Das Image legt die Verknüpfung an und stellt alle Hosts auf `log` um. Danach muss nur noch `log` in CrowdSec und CrowdSec Map eingebunden sein. Andere Images können sich anders verhalten; dort bindest du beide Ordner ein, wie unten.
+
+Wenn du zwei echte Ordner behältst:
+
+- Binde jeden vorhandenen Ordner schreibgeschützt ein, zum Beispiel unter `/host-logs/log` und `/host-logs/logs`, und trage beide in `PROTECTION_LOG_PATHS` ein. Binde keinen Ordner ein, den es nicht gibt: Docker würde ihn als leeren echten Ordner anlegen.
 - Führen beide Pfade in denselben Ordner, zählt die Map jede Datei nur einmal.
-- Die Diagnose-Zeile **Nginx Proxy Manager log folders** zeigt, welche Ordner die Map liest, und bei zwei echten Ordnern, in welchen jeder Host zuletzt geschrieben hat.
-- Sie warnt, wenn CrowdSec ein Access-Log (`*_access.log`) nicht liest, das innerhalb von `PROXY_SILENT_HOURS` (Standard 48) beschrieben wurde. Die Map zeigt nur an; Angriffe erkennt CrowdSec, das deshalb ebenfalls beide Ordner braucht. Die Prüfung vergleicht Dateinamen mit den Quellen aus `cscli metrics show acquisition` und braucht daher `CROWDSEC_CONTAINER` und den Docker-Socket. Unter der Warnung steht ein Vorschlag für eine Acquisition-Datei, zum Beispiel `filenames: - /var/log/proxy/logs/*_access.log` mit `labels: type: nginx-proxy-manager`. Binde den fehlenden NPM-Ordner schreibgeschützt unter diesem Pfad in den CrowdSec-Container ein, speichere den Vorschlag als zweite Datei in `acquis.d` und starte CrowdSec neu. Der Pfad wird aus dem Ordner abgeleitet, den CrowdSec schon liest; passe ihn an deine Einbindung an.
 
-## Hosts, die nie geloggt haben (optional)
+Die Diagnose-Zeile **Nginx Proxy Manager log folders**:
 
-Ein Host, der eingerichtet ist, aber nie eine Logzeile geschrieben hat, taucht in den Logs nicht auf; die Zeilen oben sehen ihn daher nicht. Typischer Fall: Der Host schreibt in einen Log-Ordner, der nicht eingebunden ist. Binden Sie zusätzlich die Host-Dateien des Proxys **schreibgeschützt** ein, vergleicht die Map die eingerichteten Hosts mit den Hostnamen, die sie in den Logs gesehen hat (Aufbewahrungszeit, `PROTECTION_RETENTION_DAYS`). Ohne Einbindung ändert sich nichts.
+- zeigt, welche Ordner die Map liest, bei zwei echten Ordnern, in welchen jeder Host zuletzt geschrieben hat, und verweist auf die Lösung oben;
+- warnt, wenn CrowdSec ein Access-Log (`*_access.log`) nicht liest, das nach dem Start von CrowdSec und innerhalb von `PROXY_SILENT_HOURS` (Standard 48) beschrieben wurde. Ein Log, das vor dem Start von CrowdSec zuletzt beschrieben wurde, wird nicht gemeldet: CrowdSec führt eine Datei in seinen Metriken erst auf, nachdem es eine Zeile daraus gelesen hat, ruhige Logs fehlen dort also, obwohl CrowdSec sie beobachtet. Die Prüfung vergleicht Dateinamen mit `cscli metrics show acquisition` und braucht `CROWDSEC_CONTAINER` und den Docker-Socket;
+- zeigt bei zwei echten Ordnern unter der Warnung einen Vorschlag für eine Acquisition-Datei, zum Beispiel `filenames: - /var/log/proxy/logs/*_access.log` mit `labels: type: nginx-proxy-manager`. Binde den fehlenden NPM-Ordner schreibgeschützt unter diesem Pfad in den CrowdSec-Container ein, speichere den Vorschlag als zweite Datei in `acquis.d` und starte CrowdSec neu. Der Pfad wird aus dem Ordner abgeleitet, den CrowdSec schon liest; passe ihn an deine Einbindung an;
+- nennt die Default-Site-Logs (`fallback_access.log`, `fallback_http_access.log`, ...) getrennt und nur als Option: Sie enthalten Anfragen für Hostnamen, die kein Proxy-Host hat, oft Scanner, und CrowdSec liest sie nur, wenn du sie ergänzt.
 
-**Nginx Proxy Manager.** Binden Sie nur den Ordner `nginx/proxy_host` ein (Original-Image `/data/nginx/proxy_host`, jlesage-Image `/config/nginx/proxy_host`), und zwar unter `/npm-proxy-host` (`NPM_PROXY_HOST_DIR`). Binden Sie nie den ganzen NPM-Datenordner ein: Er enthält Zertifikate und die Datenbank. Binden Sie keinen Ordner ein, den es nicht gibt (Docker würde ihn anlegen). Die Zeile **Nginx Proxy Manager hosts without a log** liest aus den `*.conf`-Dateien nur `server_name` und `access_log` und zeigt Hostnamen und Namen der Logdateien, sonst nichts.
-
-- Ein Host, dessen Logdatei die Map nicht liest (Ordner nicht eingebunden, eigener Pfad), ist eine **Warnung**: Angriffe darauf sieht niemand.
-- Ein Host mit Logdatei, aber ohne Logzeile, ist nur ein **Hinweis**: Ein neuer Host, den noch niemand besucht hat, sieht genauso aus.
-
-**Zoraxy.** Binden Sie `conf/proxy` schreibgeschützt unter `/zoraxy-proxy-conf` ein (`ZORAXY_PROXY_CONF_DIR`). Die Zeile **Zoraxy hosts without a log** liest aus jeder `*.config`-Datei nur die Hostnamen (`RootOrMatchingDomain`, `MatchingDomainAlias`), `Disabled` und die Log-Schalter. Die Dateien enthalten auch Anmeldeeinstellungen; diese werden weder angezeigt noch gespeichert. Deaktivierte Hosts werden übergangen.
-
-- Ist das Logging für einen Host ausgeschaltet (`DisableLogging`), ist das eine **Warnung**: Der Host erscheint nie in den Logs.
-- Werden abgewiesene/fehlgeschlagene oder erfolgreiche Anfragen nicht geloggt (`DisableErrorRequestLogging`, `DisableSuccRequestLogging`), ist das ebenfalls eine **Warnung**, weil diese Anfragen in CrowdSec fehlen.
-- Ein Host sonst ohne Logzeile ist ein **Hinweis**.
-
-`PROXY_SILENT_IGNORE` gilt für beide Zeilen.
+Die Map zeigt nur an; Angriffe erkennt CrowdSec, das deshalb dieselben Ordner braucht.
 
 ## Grenzen
 
