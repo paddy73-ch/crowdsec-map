@@ -354,15 +354,18 @@ detect_logs() {
     printf 'Detected %s -> %s%s\n' "$path" "$best_source" "$relative"
   done <<< "$paths"
   [[ -n "$env_paths" ]] || { printf 'No acquisition file could be mapped automatically.\n'; return; }
-  hint_sibling_log_folders
+  add_sibling_log_folders
   ENV_PATHS="$env_paths"
   PROTECTION_PATHS="$protection_paths"
   VOLUMES="${volumes%$'\n'}"
 }
 
 # Nginx Proxy Manager writes host logs to the folder "log" or "logs". If CrowdSec reads only
-# one of them and the other exists next to it, hosts in the other folder are never detected.
-hint_sibling_log_folders() {
+# one of them and the other exists next to it holding access logs, the map mounts the other
+# one too (read-only, Protection view and Diagnostics then see every host), and the script
+# says what CrowdSec itself still needs. CrowdSec's own setup is never changed here.
+# Called from detect_logs: it updates that function's variables (volumes, protection_paths, index).
+add_sibling_log_folders() {
   local source dir name other sibling read_dir seen=" " read=" "
   for read_dir in "${LOG_SOURCES[@]}"; do read+="$read_dir "; done
   for source in "${LOG_SOURCES[@]}"; do
@@ -373,7 +376,11 @@ hint_sibling_log_folders() {
       [[ -d "$sibling" && ! "$sibling" -ef "$dir" && "$seen" != *" $sibling "* && "$read" != *" $sibling "* ]] || continue
       ls "$sibling"/*_access.log >/dev/null 2>&1 || continue
       seen+="$sibling "
-      printf 'NOTE: CrowdSec reads %s, but %s also holds access logs. Nginx Proxy Manager can write to either, so add %s to the CrowdSec acquisition and mount it into CrowdSec and CrowdSec Map (see docs/silent-proxy-hosts.md).\n' "$dir" "$sibling" "$sibling"
+      index=$((index + 1))
+      protection_paths+="${protection_paths:+,}/investigation/source-${index}/*_access.log"
+      LOG_SOURCES+=("$sibling")
+      volumes+="      - ${sibling}:/investigation/source-${index}:ro"$'\n'
+      printf 'NOTE: CrowdSec reads %s, but %s also holds access logs (Nginx Proxy Manager can write to either). CrowdSec Map reads both now. CrowdSec itself does not: add %s to its acquisition and mount it into the CrowdSec container, otherwise attacks on those hosts are not detected (see docs/silent-proxy-hosts.md).\n' "$dir" "$sibling" "$sibling"
     done
   done
 }

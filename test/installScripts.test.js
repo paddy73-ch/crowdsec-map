@@ -23,15 +23,19 @@ test("NPM data folder comes from /data (original) or /config (jlesage image)", (
   assert.equal(run("/other\\t/o\\n"), "");
 });
 
-test("setup hint names the second NPM log folder CrowdSec does not read", () => {
+test("the map also mounts the second NPM log folder that CrowdSec does not read", () => {
   const root = mkdtempSync(path.join(tmpdir(), "npmhint-"));
   for (const dir of ["log", "logs"]) mkdirSync(path.join(root, dir));
   writeFileSync(path.join(root, "logs", "proxy-host-3_access.log"), "x\n");
-  const fn = grabFunction("scripts/autosetup-crowdsec-map.sh", "hint_sibling_log_folders");
-  const out = bash(`${fn}\nLOG_SOURCES=("${root}/log")\nhint_sibling_log_folders`);
+  const fn = grabFunction("scripts/autosetup-crowdsec-map.sh", "add_sibling_log_folders");
+  const run = (sources) => bash(`${fn}\nrun() { local index=1 volumes="" protection_paths="/investigation/source-1/*_access.log"; LOG_SOURCES=(${sources}); add_sibling_log_folders; echo "idx=$index"; echo "paths=$protection_paths"; printf 'vol=%s' "$volumes"; }\nrun`);
+  const out = run(`"${root}/log"`);
   assert.match(out, /also holds access logs/);
-  assert.ok(out.includes(`${root}/logs`));
-  assert.equal(bash(`${fn}\nLOG_SOURCES=("${root}/log" "${root}/logs")\nhint_sibling_log_folders`), "");
+  assert.match(out, /CrowdSec itself does not/);
+  assert.match(out, /idx=2/);
+  assert.match(out, /paths=\/investigation\/source-1\/\*_access\.log,\/investigation\/source-2\/\*_access\.log/);
+  assert.ok(out.includes(`- ${root}/logs:/investigation/source-2:ro`));
+  assert.doesNotMatch(run(`"${root}/log" "${root}/logs"`), /NOTE/);
   mkdirSync(path.join(root, "x"));
-  assert.equal(bash(`${fn}\nLOG_SOURCES=("${root}/x")\nhint_sibling_log_folders`), "");
+  assert.doesNotMatch(run(`"${root}/x"`), /NOTE/);
 });
