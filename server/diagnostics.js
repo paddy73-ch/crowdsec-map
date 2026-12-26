@@ -15,6 +15,8 @@ import { checkSimulation } from "./simulation.js";
 import { checkHub } from "./hubStatus.js";
 import { checkSilentHosts } from "./silentHosts.js";
 import { checkNpmLogFolders } from "./npmLogFolders.js";
+import { checkNpmHosts } from "./npmHosts.js";
+import { checkZoraxyHosts } from "./zoraxyHosts.js";
 import { checkBouncerMetrics } from "./bouncerMetrics.js";
 import { checkHoneypotAgent } from "./honeypotAgent.js";
 import { readInvestigationLogSources } from "./investigation.js";
@@ -54,6 +56,8 @@ export const CHECKS = [
   { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
   { id: "silentHosts", label: "Proxy hosts delivering logs", run: () => checkSilentHosts() },
   { id: "npmLogs", label: "Nginx Proxy Manager log folders", run: () => checkNpmLogFolders() },
+  { id: "npmHosts", label: "Nginx Proxy Manager hosts without a log", run: () => checkNpmHosts() },
+  { id: "zoraxyHosts", label: "Zoraxy hosts without a log", run: () => checkZoraxyHosts() },
   { id: "data", label: "Data folder writable", run: checkDataFolder },
   { id: "auth", label: "Login and actions", run: checkAuth },
   { id: "sso", label: "Single sign-on (OIDC)", run: () => checkOidc() },

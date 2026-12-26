@@ -130,6 +130,10 @@ services:
       # PROTECTION_LOG_PATHS=/host-logs/log/*_access.log,/host-logs/logs/*_access.log
       # - /path/to/npm/data/log:/host-logs/log:ro
       # - /path/to/npm/data/logs:/host-logs/logs:ro
+      # Optional: lets Diagnostics report proxy hosts that never logged. Mount only the host files
+      # (never the whole NPM data folder, it holds certificates), and only if the folder exists.
+      # - /path/to/npm/data/nginx/proxy_host:/npm-proxy-host:ro
+      # - /path/to/zoraxy/conf/proxy:/zoraxy-proxy-conf:ro
     networks:
       - security-stack_proxy
 

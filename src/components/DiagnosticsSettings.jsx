@@ -10,7 +10,7 @@ const ICONS = { ok: CheckCircle2, warn: AlertTriangle, fail: XCircle, info: Info
 const GROUPS = [
   { id: "system", title: () => t("System"), ids: ["version", "setup", "data", "settings"] },
   { id: "crowdsec", title: () => t("CrowdSec connection"), ids: ["lapi", "watcher", "apiKey", "docker", "hub", "simulation"] },
-  { id: "bouncers", title: () => t("Bouncers and logs"), ids: ["bouncers", "bouncerMetrics", "honeypot", "acquisition", "logs", "silentHosts", "npmLogs"] },
+  { id: "bouncers", title: () => t("Bouncers and logs"), ids: ["bouncers", "bouncerMetrics", "honeypot", "acquisition", "logs", "silentHosts", "npmLogs", "npmHosts", "zoraxyHosts"] },
   { id: "access", title: () => t("Access and notifications"), ids: ["auth", "sso", "mcp", "banNotify", "asn"] }
 ];
 

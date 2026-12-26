@@ -175,6 +175,10 @@ if [[ "$detect" == true ]]; then
     for candidate in log logs; do
       [[ -n "$data_source" && -d "$data_source/$candidate" ]] && npm_dirs+=("$data_source/$candidate")
     done
+    if [[ -n "$data_source" && -d "$data_source/nginx/proxy_host" ]]; then
+      set_config "NPM Proxy Hosts" "$data_source/nginx/proxy_host"
+      echo "Mounting $data_source/nginx/proxy_host read-only (/npm-proxy-host): Diagnostics reports hosts that never logged."
+    fi
     if [[ ${#npm_dirs[@]} -gt 0 ]]; then
       set_config "Investigation Logs" "${npm_dirs[0]}"
       check_log_access "${npm_dirs[0]}"
