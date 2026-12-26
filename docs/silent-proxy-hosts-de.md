@@ -34,6 +34,23 @@ Die Diagnose-Zeile **Nginx Proxy Manager log folders**:
 
 Die Map zeigt nur an; Angriffe erkennt CrowdSec, das deshalb dieselben Ordner braucht.
 
+## Hosts, die nie geloggt haben (optional)
+
+Ein Host, der eingerichtet ist, aber nie eine Logzeile geschrieben hat, taucht in den Logs nicht auf; die Zeilen oben sehen ihn daher nicht. Typischer Fall: Der Host schreibt in einen Log-Ordner, der nicht eingebunden ist. Binden Sie zusätzlich die Host-Dateien des Proxys **schreibgeschützt** ein, vergleicht die Map die eingerichteten Hosts mit den Hostnamen, die sie in den Logs gesehen hat (Aufbewahrungszeit, `PROTECTION_RETENTION_DAYS`). Ohne Einbindung ändert sich nichts.
+
+**Nginx Proxy Manager.** Binden Sie nur den Ordner `nginx/proxy_host` ein (Original-Image `/data/nginx/proxy_host`, jlesage-Image `/config/nginx/proxy_host`), und zwar unter `/npm-proxy-host` (`NPM_PROXY_HOST_DIR`). Binden Sie nie den ganzen NPM-Datenordner ein: Er enthält Zertifikate und die Datenbank. Binden Sie keinen Ordner ein, den es nicht gibt (Docker würde ihn anlegen). Die Zeile **Nginx Proxy Manager hosts without a log** liest aus den `*.conf`-Dateien nur `server_name` und `access_log` und zeigt Hostnamen und Namen der Logdateien, sonst nichts.
+
+- Ein Host, dessen Logdatei die Map nicht liest (Ordner nicht eingebunden, eigener Pfad), ist eine **Warnung**: Angriffe darauf sieht niemand.
+- Ein Host mit Logdatei, aber ohne Logzeile, ist nur ein **Hinweis**: Ein neuer Host, den noch niemand besucht hat, sieht genauso aus.
+
+**Zoraxy.** Binden Sie `conf/proxy` schreibgeschützt unter `/zoraxy-proxy-conf` ein (`ZORAXY_PROXY_CONF_DIR`). Die Zeile **Zoraxy hosts without a log** liest aus jeder `*.config`-Datei nur die Hostnamen (`RootOrMatchingDomain`, `MatchingDomainAlias`), `Disabled` und die Log-Schalter. Die Dateien enthalten auch Anmeldeeinstellungen; diese werden weder angezeigt noch gespeichert. Deaktivierte Hosts werden übergangen.
+
+- Ist das Logging für einen Host ausgeschaltet (`DisableLogging`), ist das eine **Warnung**: Der Host erscheint nie in den Logs.
+- Werden abgewiesene/fehlgeschlagene oder erfolgreiche Anfragen nicht geloggt (`DisableErrorRequestLogging`, `DisableSuccRequestLogging`), ist das ebenfalls eine **Warnung**, weil diese Anfragen in CrowdSec fehlen.
+- Ein Host sonst ohne Logzeile ist ein **Hinweis**.
+
+`PROXY_SILENT_IGNORE` gilt für beide Zeilen.
+
 ## Grenzen
 
 - Ohne die Host-Dateien des Proxys (nächster Abschnitt) kennt die Map Hostnamen nur aus Logzeilen. Ein Host, der **nie** geloggt hat, wird dann nicht gefunden. Vergleichen Sie nach der Einrichtung einmal die Hostliste der Ansicht «Schutz» mit den Hosts Ihres Proxys, oder binden Sie die Host-Dateien ein.
