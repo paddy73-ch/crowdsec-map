@@ -4,6 +4,88 @@ CrowdSec Map kann Treffer deines eigenen Honeypots als eigene Herkunft **Honeypo
 
 Die Map betreibt keinen Honeypot. Betreibe ihn isoliert auf einer eigenen VM oder einem eigenen LXC (zum Beispiel Cowrie für SSH und eine statische Webseite mit Fake-Logins) mit einem CrowdSec-Agent, der an deine LAPI meldet. Nie neben der Map, nie mit Zugriff auf den Docker-Socket oder dein LAN.
 
+## Den Honeypot mit Firewall-Regeln schützen
+
+Ein Honeypot soll geknackt werden, rechne also damit. Die Firewall-Regeln entscheiden, was ein übernommener Honeypot als Nächstes tun kann. Richte sie ein **bevor** du am Router einen Port weiterleitest, und teste sie (siehe unten). Die Faustregel: nur die Köder-Ports hinein, nur den Weg zur LAPI hinaus, alles andere in beide Richtungen sperren.
+
+| Richtung | Erlaubt | Warum |
+|---|---|---|
+| Ein | TCP 22, 23, 8080, 8888 (die Köder-Ports, die du nutzt) | der Köder |
+| Ein | dein Verwaltungszugang, nur während der Einrichtung | danach entfernen |
+| Aus | TCP `<LAPI-IP>:8080` | der Agent meldet seine Alerts |
+| Aus | sonst nichts | kein Internet, kein DNS, kein LAN, keine anderen Geräte |
+
+Antworten auf erlaubte Verbindungen kommen automatisch durch (Connection-Tracking). Für Updates öffnest du den Ausgang kurz und bewusst (oder erlaubst gezielt einen Paket-Cache), schliesst ihn danach wieder und wiederholst den Test.
+
+**Wo die Firewall sitzen muss:** wenn möglich ausserhalb des Gastes. Eine Firewall im Honeypot kann abschalten, wer ihn übernimmt. Eine Firewall auf dem Hypervisor nicht.
+
+### Proxmox (empfohlen)
+
+Schalte die Firewall für den Gast ein (Datacenter, Node und Gast, dazu «Firewall» am Netzwerkgerät des Gastes) und gib dem Gast eine eigene Regeldatei `/etc/pve/firewall/<VMID>.fw`:
+
+```ini
+[OPTIONS]
+enable: 1
+policy_in: DROP
+policy_out: DROP
+
+[RULES]
+IN ACCEPT -p tcp -dport 22
+IN ACCEPT -p tcp -dport 23
+IN ACCEPT -p tcp -dport 8080
+IN ACCEPT -p tcp -dport 8888
+OUT ACCEPT -dest 192.168.1.10 -p tcp -dport 8080   # deine LAPI, anpassen
+```
+
+Lies die Proxmox-Firewall-Dokumentation, bevor du die Datacenter-Firewall zum ersten Mal einschaltest: Ihre Standardregeln bestimmen, was den Proxmox-Host selbst noch erreicht. Stelle sicher, dass dein eigener Zugang offen bleibt.
+
+### Zweite Schicht: den Honeypot auf dem Host und den anderen Gästen sperren
+
+Die Regeln oben sitzen in der Firewall des Honeypots selbst. Fehlt diese Regeldatei, ist die Gast-Firewall ausgeschaltet oder stimmt ein Schalter nicht, hält den Honeypot nichts mehr auf. Baue deshalb eine zweite Schicht: Der Proxmox-Host und jeder andere Gast verwerfen ebenfalls alles, was von der Adresse des Honeypots kommt. Dafür braucht der Honeypot eine **feste IP-Adresse**.
+
+Auf dem Host (`/etc/pve/nodes/<Nodename>/host.fw`) verwirfst du, was vom Honeypot kommt (`192.168.1.50` ist ein Beispiel):
+
+```ini
+[RULES]
+IN DROP -source 192.168.1.50
+```
+
+Auf jedem anderen Gast (`/etc/pve/firewall/<VMID>.fw`) machst du dasselbe, mit eingeschalteter Gast-Firewall. Wo ein Gast vom Honeypot erreichbar bleiben muss, setzt du die Ausnahme **vor** die Drop-Regel, denn die Regeln werden der Reihe nach abgearbeitet:
+
+```ini
+[OPTIONS]
+enable: 1
+
+[RULES]
+# der Gast mit der LAPI: hier meldet der Agent
+IN ACCEPT -source 192.168.1.50 -p tcp -dport 8080
+# Paket-Cache, falls du einen nutzt (3142 ist der Standard von apt-cacher-ng)
+# IN ACCEPT -source 192.168.1.50 -p tcp -dport 3142
+IN DROP -source 192.168.1.50
+```
+
+Ohne die LAPI-Ausnahme meldet der Agent nichts mehr. Gäste ohne Ausnahme bekommen nur die Zeile `IN DROP`. Denke auch an den Firewall-Schalter am Netzwerkgerät jedes Gastes. Die genaue Syntax steht in der [Proxmox-Firewall-Dokumentation](https://pve.proxmox.com/pve-docs/chapter-pve-firewall.html). Ich habe diese Zeilen nicht auf einem laufenden System ausprobiert.
+
+### Unraid und andere Hosts
+
+Unraid hat keine Firewall pro Gast. Nimm `nftables` in einer VM und `iptables`-Regeln auf dem Host, wie in [honeypot-unraid-de.md](honeypot-unraid-de.md) beschrieben. Andere Hypervisoren oder ein Router mit VLAN-Unterstützung funktionieren gleich: alles vom Honeypot sperren ausser der LAPI.
+
+### Regeln testen
+
+Aus dem Honeypot heraus muss jeder dieser Aufrufe scheitern, ausser dem zur LAPI:
+
+```bash
+curl -m 3 https://example.com        # muss scheitern (kein Internet)
+ping -c1 -W2 <anderes-LAN-Geraet>    # muss scheitern (kein LAN)
+curl -m 3 https://<Proxmox-Host>:8006   # muss scheitern (keine Web-Oberfläche des Hypervisors)
+curl -m 3 http://<andere-Gast-IP>        # muss scheitern (keine anderen Gäste)
+curl -m 3 http://<LAPI-IP>:8080/health   # muss antworten
+```
+
+Von einem anderen Gerät im LAN müssen die vier Köder-Ports antworten und jeder andere Port nicht. Wiederhole den Test nach jedem Neustart, Update und jeder Änderung der Regeln.
+
+Ohne VLANs hängt der Honeypot weiter im selben Layer-2-Netz wie dein LAN: IP-Verkehr ist gesperrt, Broadcasts bleiben sichtbar. Ein managed Switch mit VLAN ist die stärkere Lösung.
+
 ## Woran ein Treffer erkannt wird
 
 CrowdSec meldet Honeypot-Alerts und -Bans mit der Herkunft `crowdsec`. Die Map unterscheidet sie am **Szenario-Namen**: Enthält er eines der Wörter aus `HONEYPOT_SCENARIOS` (Standard `honeypot`, Gross-/Kleinschreibung egal), bekommt der Alert oder die Decision die Herkunft `honeypot`. Nenne dein eigenes Szenario entsprechend, zum Beispiel `deinname/honeypot-contact`.
