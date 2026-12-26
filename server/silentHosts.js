@@ -38,7 +38,7 @@ export function describeSilentHosts(result) {
   const more = result.silent.length > MAX_NAMED ? ` and ${result.silent.length - MAX_NAMED} more` : "";
   return {
     status: "warn",
-    detail: `${result.silent.length} proxy host${result.silent.length === 1 ? "" : "s"} did not log a request for more than ${result.hours} hours although other hosts did: ${named}${more}. Either nobody visited, or the host no longer writes its access log (check the host's log file and any custom access_log in the proxy). Hosts that are rarely visited can be skipped with PROXY_SILENT_IGNORE. CrowdSec cannot see attacks on a host without a log.`
+    detail: `${result.silent.length} proxy host${result.silent.length === 1 ? "" : "s"} did not log a request for more than ${result.hours} hours although other hosts did: ${named}${more}. Either nobody visited, or the host no longer writes its access log (check the host's log file and any custom access_log in the proxy; Nginx Proxy Manager can write it to the folder log or logs, and both must be mounted). Hosts that are rarely visited can be skipped with PROXY_SILENT_IGNORE. CrowdSec cannot see attacks on a host without a log.`
   };
 }
 

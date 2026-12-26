@@ -101,7 +101,7 @@ services:
       ACCESS_LOG_RETENTION_DAYS: "${ACCESS_LOG_RETENTION_DAYS:-30}"
       INVESTIGATION_LOG_PATHS: "${INVESTIGATION_LOG_PATHS:-/opt/security-stack/zoraxy/config/log/*.log,/opt/security-stack/authelia/config/authelia.log,/var/log/pveproxy/access.log}"
       # Optional dedicated source for the Protection view (Zoraxy or Nginx Proxy Manager access logs).
-      # NPM example: mount its logs below and set PROTECTION_LOG_PATHS=/host-logs/*_access.log
+      # NPM example: mount its logs below and set PROTECTION_LOG_PATHS=/host-logs/log/*_access.log,/host-logs/logs/*_access.log
       PROTECTION_LOG_PATHS: "${PROTECTION_LOG_PATHS:-/opt/security-stack/zoraxy/config/log/*.log}"
       PROTECTION_RETENTION_DAYS: "${PROTECTION_RETENTION_DAYS:-7}"
       PROXY_SILENT_HOURS: "${PROXY_SILENT_HOURS:-48}"
@@ -117,8 +117,10 @@ services:
       # - /opt/security-stack/zoraxy/config/log:/opt/security-stack/zoraxy/config/log:ro
       # - /opt/security-stack/authelia/config/authelia.log:/opt/security-stack/authelia/config/authelia.log:ro
       # - /var/log/pveproxy/access.log:/var/log/pveproxy/access.log:ro
-      # Nginx Proxy Manager logs for the Protection view (adjust the host path):
-      # - /path/to/npm/data/logs:/host-logs:ro
+      # Nginx Proxy Manager logs for the Protection view (adjust the host paths).
+      # NPM writes them to "log" or "logs"; mount every folder that exists (never one that does not).
+      # - /path/to/npm/data/log:/host-logs/log:ro
+      # - /path/to/npm/data/logs:/host-logs/logs:ro
 
 volumes:
   crowdsec-map-data:

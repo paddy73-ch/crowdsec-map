@@ -158,13 +158,26 @@ if [[ "$detect" == true ]]; then
   npm="$(docker ps --format '{{.Names}} {{.Image}}' | awk 'tolower($2) ~ /nginx-proxy-manager|nginxproxymanager/ {print $1; exit}')"
   if [[ -n "$npm" ]]; then
     data_source="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' "$npm")"
-    if [[ -n "$data_source" && -d "$data_source/logs" ]]; then
-      set_config "Investigation Logs" "$data_source/logs"
-      set_config "Protection Log Paths" "/host-logs/*_access.log"
-      check_log_access "$data_source/logs"
-      echo "Nginx Proxy Manager '$npm' found: mounting $data_source/logs read-only at /host-logs, PROTECTION_LOG_PATHS=/host-logs/*_access.log."
+    # NPM writes host logs to "log" or "logs" depending on the image and when a host was saved.
+    # Mount each folder that really exists; a missing one would be created empty by Docker.
+    npm_dirs=()
+    for candidate in log logs; do
+      [[ -n "$data_source" && -d "$data_source/$candidate" ]] && npm_dirs+=("$data_source/$candidate")
+    done
+    if [[ ${#npm_dirs[@]} -gt 0 ]]; then
+      set_config "Investigation Logs" "${npm_dirs[0]}"
+      check_log_access "${npm_dirs[0]}"
+      paths="/host-logs/*_access.log"
+      if [[ ${#npm_dirs[@]} -gt 1 ]]; then
+        set_config "Investigation Logs 2" "${npm_dirs[1]}"
+        check_log_access "${npm_dirs[1]}"
+        paths="$paths,/host-logs-2/*_access.log"
+      fi
+      set_config "Protection Log Paths" "$paths"
+      echo "Nginx Proxy Manager '$npm' found: mounting ${npm_dirs[*]} read-only (/host-logs, /host-logs-2), PROTECTION_LOG_PATHS=$paths."
+      [[ ${#npm_dirs[@]} -gt 1 ]] && echo "Both log and logs exist. CrowdSec must read both folders too (see docs/silent-proxy-hosts.md)."
     else
-      echo "Nginx Proxy Manager '$npm' found, but its /data/logs directory is not a host path I can read." >&2
+      echo "Nginx Proxy Manager '$npm' found, but neither its /data/log nor /data/logs directory is a host path I can read." >&2
     fi
   else
     echo "No Nginx Proxy Manager container found; Protection log settings stay empty."

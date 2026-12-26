@@ -124,9 +124,12 @@ services:
       # - /opt/security-stack/zoraxy/config/log:/opt/security-stack/zoraxy/config/log:ro
       # - /opt/security-stack/authelia/config/authelia.log:/opt/security-stack/authelia/config/authelia.log:ro
       # - /var/log/pveproxy/access.log:/var/log/pveproxy/access.log:ro
-      # Nginx Proxy Manager logs for the Protection view (adjust the host path),
-      # then set PROTECTION_LOG_PATHS=/host-logs/*_access.log:
-      # - /path/to/npm/data/logs:/host-logs:ro
+      # Nginx Proxy Manager logs for the Protection view (adjust the host path).
+      # NPM writes them to "log" or "logs" depending on the image and the host: mount every
+      # folder that exists (never one that does not, Docker would create it empty), then set
+      # PROTECTION_LOG_PATHS=/host-logs/log/*_access.log,/host-logs/logs/*_access.log
+      # - /path/to/npm/data/log:/host-logs/log:ro
+      # - /path/to/npm/data/logs:/host-logs/logs:ro
     networks:
       - security-stack_proxy
 

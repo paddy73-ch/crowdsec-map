@@ -44,7 +44,7 @@ Füge den Log-Ordner deines Reverse Proxys im nächsten Schritt als schreibgesch
 
 ## 4. CrowdSec die Proxy-Logs lesen lassen
 
-1. Füge einen Pfad hinzu (**Weiteren Pfad hinzufügen**, Zugriffsmodus **Nur Lesen**): Host = Log-Ordner deines Proxys, Container = `/var/log/proxy`. Beim üblichen Nginx-Proxy-Manager liegen die Logs im Datenordner, zum Beispiel `/mnt/user/appdata/nginx-proxy-manager/data/logs` (den Pfad findest du auf der Bearbeiten-Seite des Containers).
+1. Füge einen Pfad hinzu (**Weiteren Pfad hinzufügen**, Zugriffsmodus **Nur Lesen**): Host = Log-Ordner deines Proxys, Container = `/var/log/proxy`. Beim üblichen Nginx-Proxy-Manager liegen die Logs im Datenordner, zum Beispiel `/mnt/user/appdata/nginx-proxy-manager/data/logs` (den Pfad findest du auf der Bearbeiten-Seite des Containers). NPM schreibt je nach Image in den Ordner `log` oder `logs`; gibt es in diesem Datenordner beide, füge für den anderen einen zweiten Pfad hinzu (zum Beispiel Container `/var/log/proxy2`) und einen zweiten Eintrag in der Acquisition, sonst werden einzelne Hosts nicht gelesen. Einen Ordner, den es nicht gibt, darfst du nicht hinzufügen: Docker würde ihn leer anlegen.
 2. Erstelle `/mnt/user/appdata/crowdsec/config/acquis.d/proxy.yaml` (den Ordner `acquis.d` anlegen, falls er fehlt):
 
    ```yaml
