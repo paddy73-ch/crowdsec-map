@@ -54,7 +54,7 @@ export const CHECKS = [
   { id: "hub", label: "CrowdSec hub (collections, scenarios, parsers)", run: checkHub },
   { id: "simulation", label: "Scenarios in simulation mode", run: checkSimulation },
   { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
-  { id: "silentHosts", label: "Proxy hosts delivering logs", run: () => checkSilentHosts() },
+  { id: "silentHosts", label: "Proxy hosts delivering logs", run: () => checkSilentHosts(), timeoutMs: SLOW_CHECK_TIMEOUT_MS },
   { id: "npmLogs", label: "Nginx Proxy Manager log folders", run: () => checkNpmLogFolders() },
   { id: "npmHosts", label: "Nginx Proxy Manager hosts without a log", run: () => checkNpmHosts() },
   { id: "zoraxyHosts", label: "Zoraxy hosts without a log", run: () => checkZoraxyHosts() },
