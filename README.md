@@ -282,6 +282,7 @@ It automatically detects a Docker-based or native Linux CrowdSec installation, t
 | `PROTECTION_DATABASE_FILE` | Persistent SQLite aggregate for the Protection view; default `data/protection.sqlite` |
 | `PROTECTION_RETENTION_DAYS` | Retention period for Protection aggregates; default `7` |
 | `PROXY_SILENT_HOURS` | Diagnostics line "Proxy hosts delivering logs": warns when a host seen in the proxy logs has logged nothing for this many hours while other hosts did; default `48`, `0` = off, see [docs/silent-proxy-hosts.md](docs/silent-proxy-hosts.md) |
+| `NPM_PROXY_HOST_DIR` / `ZORAXY_PROXY_CONF_DIR` | Optional read-only mounts of NPM's `nginx/proxy_host` (default `/npm-proxy-host`) or Zoraxy's `conf/proxy` (default `/zoraxy-proxy-conf`): Diagnostics then reports configured hosts that never logged (see [Proxy hosts without log lines](docs/silent-proxy-hosts.md)) |
 | `PROXY_SILENT_IGNORE` | Hosts the "Proxy hosts delivering logs" line never reports (comma-separated, `*.example.com` allowed); default empty |
 | `INVESTIGATION_AUTO_DETECT` | Read file acquisitions from `CROWDSEC_CONTAINER` through the Docker socket, default `true` |
 | `INVESTIGATION_MAX_LINES` | Default sample lines kept per investigation log source, default `50`, UI limit `1-200` |

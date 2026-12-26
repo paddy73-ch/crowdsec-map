@@ -23,9 +23,26 @@ Der Nginx Proxy Manager schreibt die Host-Logs je nach Image und je nachdem, wan
 - Die Diagnose-Zeile **Nginx Proxy Manager log folders** zeigt, welche Ordner die Map liest, und bei zwei echten Ordnern, in welchen jeder Host zuletzt geschrieben hat.
 - Sie warnt, wenn CrowdSec ein Access-Log (`*_access.log`) nicht liest, das innerhalb von `PROXY_SILENT_HOURS` (Standard 48) beschrieben wurde. Die Map zeigt nur an; Angriffe erkennt CrowdSec, das deshalb ebenfalls beide Ordner braucht. Die Prüfung vergleicht Dateinamen mit den Quellen aus `cscli metrics show acquisition` und braucht daher `CROWDSEC_CONTAINER` und den Docker-Socket. Unter der Warnung steht ein Vorschlag für eine Acquisition-Datei, zum Beispiel `filenames: - /var/log/proxy/logs/*_access.log` mit `labels: type: nginx-proxy-manager`. Binde den fehlenden NPM-Ordner schreibgeschützt unter diesem Pfad in den CrowdSec-Container ein, speichere den Vorschlag als zweite Datei in `acquis.d` und starte CrowdSec neu. Der Pfad wird aus dem Ordner abgeleitet, den CrowdSec schon liest; passe ihn an deine Einbindung an.
 
+## Hosts, die nie geloggt haben (optional)
+
+Ein Host, der eingerichtet ist, aber nie eine Logzeile geschrieben hat, taucht in den Logs nicht auf; die Zeilen oben sehen ihn daher nicht. Typischer Fall: Der Host schreibt in einen Log-Ordner, der nicht eingebunden ist. Binden Sie zusätzlich die Host-Dateien des Proxys **schreibgeschützt** ein, vergleicht die Map die eingerichteten Hosts mit den Hostnamen, die sie in den Logs gesehen hat (Aufbewahrungszeit, `PROTECTION_RETENTION_DAYS`). Ohne Einbindung ändert sich nichts.
+
+**Nginx Proxy Manager.** Binden Sie nur den Ordner `nginx/proxy_host` ein (Original-Image `/data/nginx/proxy_host`, jlesage-Image `/config/nginx/proxy_host`), und zwar unter `/npm-proxy-host` (`NPM_PROXY_HOST_DIR`). Binden Sie nie den ganzen NPM-Datenordner ein: Er enthält Zertifikate und die Datenbank. Binden Sie keinen Ordner ein, den es nicht gibt (Docker würde ihn anlegen). Die Zeile **Nginx Proxy Manager hosts without a log** liest aus den `*.conf`-Dateien nur `server_name` und `access_log` und zeigt Hostnamen und Namen der Logdateien, sonst nichts.
+
+- Ein Host, dessen Logdatei die Map nicht liest (Ordner nicht eingebunden, eigener Pfad), ist eine **Warnung**: Angriffe darauf sieht niemand.
+- Ein Host mit Logdatei, aber ohne Logzeile, ist nur ein **Hinweis**: Ein neuer Host, den noch niemand besucht hat, sieht genauso aus.
+
+**Zoraxy.** Binden Sie `conf/proxy` schreibgeschützt unter `/zoraxy-proxy-conf` ein (`ZORAXY_PROXY_CONF_DIR`). Die Zeile **Zoraxy hosts without a log** liest aus jeder `*.config`-Datei nur die Hostnamen (`RootOrMatchingDomain`, `MatchingDomainAlias`), `Disabled` und die Log-Schalter. Die Dateien enthalten auch Anmeldeeinstellungen; diese werden weder angezeigt noch gespeichert. Deaktivierte Hosts werden übergangen.
+
+- Ist das Logging für einen Host ausgeschaltet (`DisableLogging`), ist das eine **Warnung**: Der Host erscheint nie in den Logs.
+- Werden abgewiesene/fehlgeschlagene oder erfolgreiche Anfragen nicht geloggt (`DisableErrorRequestLogging`, `DisableSuccRequestLogging`), ist das ebenfalls eine **Warnung**, weil diese Anfragen in CrowdSec fehlen.
+- Ein Host sonst ohne Logzeile ist ein **Hinweis**.
+
+`PROXY_SILENT_IGNORE` gilt für beide Zeilen.
+
 ## Grenzen
 
-- Die Map kennt Hostnamen nur aus Logzeilen. Ein Host, der **nie** geloggt hat, wird nicht gefunden. Vergleichen Sie nach der Einrichtung einmal die Hostliste der Ansicht «Schutz» mit den Hosts Ihres Proxys.
+- Ohne die Host-Dateien des Proxys (nächster Abschnitt) kennt die Map Hostnamen nur aus Logzeilen. Ein Host, der **nie** geloggt hat, wird dann nicht gefunden. Vergleichen Sie nach der Einrichtung einmal die Hostliste der Ansicht «Schutz» mit den Hosts Ihres Proxys, oder binden Sie die Host-Dateien ein.
 - 48 Stunden still kann auch heissen, dass niemand die Seite besucht hat. Erhöhen Sie `PROXY_SILENT_HOURS` für selten genutzte Hosts oder setzen Sie `0`, um die Zeile abzuschalten.
 - Die Zeit kann nicht länger sein als die Aufbewahrung; mit `PROTECTION_RETENTION_DAYS=1` gelten effektiv 23 Stunden.
 - Braucht `PROTECTION_LOG_PATHS` mit lesbaren Logs.
@@ -35,4 +52,6 @@ Der Nginx Proxy Manager schreibt die Host-Logs je nach Image und je nachdem, wan
 | Variable | Bedeutung |
 | --- | --- |
 | `PROXY_SILENT_HOURS` | Stunden ohne Anfrage, bis ein Host gemeldet wird; Standard `48`, `0` = aus |
+| `NPM_PROXY_HOST_DIR` | Container-Pfad des schreibgeschützten NPM-Ordners `nginx/proxy_host`; Standard `/npm-proxy-host`, die Zeile erscheint nur, wenn der Ordner eingebunden ist |
+| `ZORAXY_PROXY_CONF_DIR` | Container-Pfad des schreibgeschützten Zoraxy-Ordners `conf/proxy`; Standard `/zoraxy-proxy-conf`, die Zeile erscheint nur, wenn der Ordner eingebunden ist |
 | `PROXY_SILENT_IGNORE` | Kommagetrennte Hostnamen, die nie gemeldet werden, `*.example.com` passt auf alle Subdomains; Standard leer |

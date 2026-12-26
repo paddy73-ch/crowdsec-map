@@ -121,6 +121,10 @@ services:
       # NPM writes them to "log" or "logs"; mount every folder that exists (never one that does not).
       # - /path/to/npm/data/log:/host-logs/log:ro
       # - /path/to/npm/data/logs:/host-logs/logs:ro
+      # Optional: lets Diagnostics report proxy hosts that never logged. Mount only the host files
+      # (never the whole NPM data folder), and only if the folder exists.
+      # - /path/to/npm/data/nginx/proxy_host:/npm-proxy-host:ro
+      # - /path/to/zoraxy/conf/proxy:/zoraxy-proxy-conf:ro
 
 volumes:
   crowdsec-map-data:

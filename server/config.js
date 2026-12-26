@@ -172,6 +172,10 @@ export const config = {
   // Host names (or *.example.com patterns) the "Proxy hosts delivering logs" check skips.
   proxySilentIgnore: String(process.env.PROXY_SILENT_IGNORE ?? "").split(",").map((part) => part.trim().toLowerCase()).filter(Boolean),
   proxySilentHours: Number(process.env.PROXY_SILENT_HOURS ?? 48),
+  // Optional, read-only: the nginx/proxy_host folder of Nginx Proxy Manager (host files, nothing else of NPM).
+  // Optional, read-only: Zoraxy conf/proxy folder (only host names, Disabled and the logging switches are read).
+  zoraxyProxyConfDir: process.env.ZORAXY_PROXY_CONF_DIR ?? "/zoraxy-proxy-conf",
+  npmProxyHostDir: process.env.NPM_PROXY_HOST_DIR ?? "/npm-proxy-host",
   investigationAutoDetect: parseBoolean(process.env.INVESTIGATION_AUTO_DETECT, true),
   investigationMaxLines: Number(process.env.INVESTIGATION_MAX_LINES || 50),
   investigationTimeoutMs: Number(process.env.INVESTIGATION_TIMEOUT_MS || 8000),
