@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.31.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.31.0...v1.31.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* fewer false alarms for Nginx Proxy Manager log folders and a clear fix for two real folders ([#358](https://github.com/paddy73-ch/crowdsec-map/issues/358)) ([90c522b](https://github.com/paddy73-ch/crowdsec-map/commit/90c522b910b37e02081a512cf3783513efb1fa5a))
+
 ## [1.31.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.30.6...v1.31.0) (2026-12-26)
 
 
