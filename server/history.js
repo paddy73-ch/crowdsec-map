@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { createReadStream, existsSync } from "node:fs";
 import { mkdir, rename } from "node:fs/promises";
 import path from "node:path";
@@ -719,10 +720,7 @@ export async function readHistoryScenarios() {
   return database.prepare("SELECT DISTINCT scenario FROM alerts").all().map((row) => row.scenario);
 }
 
-export function isIpAddress(value) {
-  const parts = String(value || "").split(".");
-  return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
-}
+export function isIpAddress(value) { if (typeof value !== "string") return false; const trimmed = value.trim(); const normalized = trimmed.includes("%") ? trimmed.split("%", 1)[0] : trimmed; return isIP(normalized) !== 0; }
 
 // One provider is known under several names (GOOGLE-CLOUD-PLATFORM, Google LLC),
 // so providers are grouped by AS number whenever it is known.
