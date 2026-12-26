@@ -537,6 +537,31 @@ app.get("/api/history/ip/:ip", async (request, response) => {
   }
 
   const history = await readIpHistory(request.params.ip, { days: request.query.days });
+  const ip = request.params.ip;
+  const [geo, asn, inv] = await Promise.all([
+    Promise.resolve().then(() => lookupGeo?.(ip)).catch(() => null),
+    lookupAsn?.(ip).catch(() => null),
+    (history?.events || 0) === 0
+      ? readIpInvestigation(ip, { days: request.query.days, maxLines: 1 }).catch(() => null)
+      : Promise.resolve(null)
+  ]);
+  const topCountry =
+    history?.topCountry && history.topCountry !== "unknown"
+      ? history.topCountry
+      : asn?.country || geo?.country || "unknown";
+  const topAsName =
+    history?.topAsName && history.topAsName !== "unknown"
+      ? history.topAsName
+      : asn?.asName || "unknown";
+  const events = (history?.events || 0) > 0 ? history.events : inv?.totalHits || 0;
+  const enrichedHistory = {
+    ...enrichedHistory,
+    topCountry,
+    topAsName,
+    events,
+    geo: geo || null,
+    asn: asn || null
+  };
   let cscli = "";
   let cscliCommand = "";
   let cscliWarning = "";
@@ -550,7 +575,7 @@ app.get("/api/history/ip/:ip", async (request, response) => {
   }
 
   response.json({
-    ...history,
+    ...enrichedHistory,
     cscli,
     cscliCommand,
     cscliWarning,
@@ -608,10 +633,21 @@ app.get("/api/investigation/ip/:ip", async (request, response) => {
   }
 
   try {
-    response.json(await readIpInvestigation(request.params.ip, {
+    const investigation = await readIpInvestigation(request.params.ip, {
       days: request.query.days,
       maxLines: request.query.maxLines
-    }));
+    });
+    const [geo, asn] = await Promise.all([
+      Promise.resolve().then(() => lookupGeo?.(request.params.ip)).catch(() => null),
+      lookupAsn?.(request.params.ip).catch(() => null)
+    ]);
+    response.json({
+      ...investigation,
+      geo: geo || null,
+      asn: asn || null,
+      country: asn?.country || geo?.country || null,
+      asName: asn?.asName || null
+    });
   } catch (error) {
     response.status(500).json({ error: error.message });
   }
