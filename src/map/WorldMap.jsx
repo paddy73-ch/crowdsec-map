@@ -1,3 +1,4 @@
+function computeAttackZoomBox(items,home){const pts=(items||[]).filter(it=>{const c=String(it?.country||'''').trim().toLowerCase();return c&&c!==''unknown''&&c!==''??'';}).map(it=>[Number(it?.x),Number(it?.y)]).filter(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&!(x===0&&y===0));if(!pts.length)return{viewBox:''0 0 1120 590'',scale:1};if(home&&Number.isFinite(home[0])&&Number.isFinite(home[1]))pts.push([home[0],home[1]]);let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(const[x,y]of pts){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}const padX=Math.max(70,(maxX-minX)*0.22),padY=Math.max(45,(maxY-minY)*0.22);let x0=Math.max(0,minX-padX),y0=Math.max(0,minY-padY),x1=Math.min(1120,maxX+padX),y1=Math.min(590,maxY+padY);let w=Math.max(240,x1-x0),h=Math.max(140,y1-y0);const aspect=1120/590;if(w/h<aspect)w=Math.min(1120,h*aspect);else h=Math.min(590,w/aspect);x0=Math.max(0,Math.min(1120-w,(minX+maxX)/2-w/2));y0=Math.max(0,Math.min(590-h,(minY+maxY)/2-h/2));return{viewBox:`   `,scale:w/1120};}
 import { useEffect, useMemo } from "react";
 import { ArrowUpRight, Maximize2, X } from "lucide-react";
 import { geoEqualEarth, geoPath } from "d3-geo";
@@ -40,7 +41,7 @@ export function WorldMap({ attacks, home, showPaths = true, initialLoading = fal
     <div className={`mapWrap ${expanded ? "mapWrapExpanded" : ""}`} onClick={!expanded ? onExpand : undefined} role={!expanded ? "button" : undefined} tabIndex={!expanded ? 0 : undefined} onKeyDown={(event) => !expanded && (event.key === "Enter" || event.key === " ") && onExpand?.()}>
       {!expanded && <button type="button" className="mapExpandButton" title={t("Expand live map")} aria-label={t("Expand live map")} onClick={(event) => { event.stopPropagation(); onExpand?.(); }}><Maximize2 size={16} /></button>}
       {initialLoading && <MapLoadingStatus />}
-      <svg viewBox="0 0 1120 590" role="img" aria-label={t("World map of CrowdSec alerts")}>
+      <svg viewBox={zoomBox.viewBox} role="img" aria-label={t("World map of CrowdSec alerts")}>
         <defs>
           <radialGradient id="pulse" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#ffcf6e" stopOpacity="0.95" />
@@ -68,8 +69,8 @@ export function WorldMap({ attacks, home, showPaths = true, initialLoading = fal
             />
           </circle>
         ))}
-        <circle className="homeRing" cx={homePoint[0]} cy={homePoint[1]} r="11" />
-        <circle className="homeDot" cx={homePoint[0]} cy={homePoint[1]} r="4" />
+        <circle className="homeRing" cx={homePoint[0]} cy={homePoint[1]} r={11 * zoomBox.scale} style={{ vectorEffect: "non-scaling-stroke" }} />
+        <circle className="homeDot" cx={homePoint[0]} cy={homePoint[1]} r={4 * zoomBox.scale} />
         {plotted.map((attack) => {
           const radii = getAttackMarkerRadii(attack.count);
           return (
