@@ -65,7 +65,7 @@ Findet das Skript kein Proxy-Log, setzt du `PROTECTION_LOG_PATHS` und einen schr
 ### 2. Was das Skript macht (`packaging/unraid/install-template.sh`)
 
 1. Lädt die aktuelle Vorlage in die Benutzer-Vorlagen von Unraid (die alte bleibt als `.bak`).
-2. Mit `--detect`: findet einen laufenden Nginx Proxy Manager, bindet dessen Log-Ordner (`log` und `logs`, jeweils nur wenn vorhanden) schreibgeschützt unter `/host-logs` und `/host-logs-2` ein und setzt `PROTECTION_LOG_PATHS=/host-logs/*_access.log` (dazu `/host-logs-2/*_access.log`, wenn beide existieren).
+2. Mit `--detect`: findet einen laufenden Nginx Proxy Manager, bindet dessen Log-Ordner (`log` und `logs`, jeweils nur wenn vorhanden; der Datenordner ist die `/data`-Einbindung, beim jlesage-Image `/config`) schreibgeschützt unter `/host-logs` und `/host-logs-2` ein und setzt `PROTECTION_LOG_PATHS=/host-logs/*_access.log` (dazu `/host-logs-2/*_access.log`, wenn beide existieren).
 3. Mit `--enable-docker-socket`: findet den CrowdSec-Container und setzt `CROWDSEC_CONTAINER` und den Docker-Socket-Pfad zusammen.
 
 4. Erstkonfiguration, im Terminal abgefragt oder per Schalter: `--auth yes|no` (Login User, ein zufälliges Login Password, das einmal angezeigt wird, Login Scope `actions`; `--auth-user NAME`), `--actions yes|no` (Actions Enabled, nur mit Login und Docker-Socket), `--notify gotify|ntfy|webhook` mit `--notify-url`, `--notify-token-stdin` und `--app-url` (schreibt die Einstellungen für Ban-Meldungen und App URL und schickt eine Testnachricht). Die Zeitzone (`TZ`, neuer Eintrag "Time Zone") wird vom Server übernommen. Ohne Terminal und ohne Schalter wird nur die Zeitzone gesetzt.
