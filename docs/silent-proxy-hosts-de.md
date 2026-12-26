@@ -14,6 +14,15 @@ Die Ansicht «Schutz» zählt die Anfragen pro Hostname schon aus den Logs in `P
 - Sie warnt nur, solange andere Hosts in den letzten 6 Stunden geloggt haben. Hat gar kein Host geloggt, steht in der Meldung, dass die Logs als Ganzes stillstehen (prüfen, ob der Proxy noch schreibt und der Ordner noch eingehängt ist).
 - Sehr ruhige Hosts (weniger als 10 Anfragen) werden übergangen, damit eine selten besuchte interne Seite keine Warnung auslöst.
 
+## Zwei Log-Ordner (`log` und `logs`)
+
+Der Nginx Proxy Manager schreibt die Host-Logs je nach Image und je nachdem, wann ein Host zuletzt gespeichert wurde, nach `data/log` oder `data/logs` (das jlesage-Image verknüpft `logs` bei jedem Start mit `log`; ist `logs` stattdessen ein echter Ordner, unterscheiden sich die beiden, und ein Host kann von einem in den anderen wechseln). Ist nur ein Ordner eingebunden, wirken die Hosts im anderen plötzlich still, und CrowdSec sieht sie gar nicht.
+
+- Binde jeden vorhandenen Ordner schreibgeschützt ein, zum Beispiel unter `/host-logs/log` und `/host-logs/logs`, und trage beide in `PROTECTION_LOG_PATHS` ein. Binde keinen Ordner ein, den es nicht gibt: Docker würde ihn als leeren echten Ordner anlegen, und dann laufen die beiden wirklich auseinander.
+- Führen beide Pfade in denselben Ordner, zählt die Map jede Datei nur einmal.
+- Die Diagnose-Zeile **Nginx Proxy Manager log folders** zeigt, welche Ordner die Map liest, und bei zwei echten Ordnern, in welchen jeder Host zuletzt geschrieben hat.
+- Sie warnt, wenn CrowdSec ein Access-Log (`*_access.log`) nicht liest, das innerhalb von `PROXY_SILENT_HOURS` (Standard 48) beschrieben wurde. Die Map zeigt nur an; Angriffe erkennt CrowdSec, das deshalb ebenfalls beide Ordner braucht. Die Prüfung vergleicht Dateinamen mit den Quellen aus `cscli metrics show acquisition` und braucht daher `CROWDSEC_CONTAINER` und den Docker-Socket.
+
 ## Grenzen
 
 - Die Map kennt Hostnamen nur aus Logzeilen. Ein Host, der **nie** geloggt hat, wird nicht gefunden. Vergleichen Sie nach der Einrichtung einmal die Hostliste der Ansicht «Schutz» mit den Hosts Ihres Proxys.

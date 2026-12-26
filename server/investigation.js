@@ -438,7 +438,9 @@ async function scanLogFile(file, ip, options) {
   return source;
 }
 
-export async function expandLogFiles(patterns) {
+// The same file can be reached under two names (for example when two mounts of one
+// folder are configured). Without dedupe: false it is listed once, so requests are not counted twice.
+export async function expandLogFiles(patterns, { dedupe = true } = {}) {
   const files = [];
 
   for (const pattern of patterns) {
@@ -452,7 +454,23 @@ export async function expandLogFiles(patterns) {
     }
   }
 
-  return [...new Map(files.map((file) => [file.id, file])).values()].sort((a, b) => a.id.localeCompare(b.id));
+  const sorted = [...new Map(files.map((file) => [file.id, file])).values()].sort((a, b) => a.id.localeCompare(b.id));
+  return dedupe ? dropSameFiles(sorted) : sorted;
+}
+
+async function dropSameFiles(files) {
+  const seen = new Set();
+  const kept = [];
+  for (const file of files) {
+    try {
+      const { dev, ino } = await stat(file.file);
+      const key = ino ? `${dev}:${ino}` : "";
+      if (key && seen.has(key)) continue;
+      if (key) seen.add(key);
+    } catch { /* unreadable now: keep it, the reader reports it */ }
+    kept.push(file);
+  }
+  return kept;
 }
 
 async function resolveLogSources() {

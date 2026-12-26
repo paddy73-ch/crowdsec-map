@@ -44,7 +44,7 @@ Add the log folder of your reverse proxy as a read-only path in the next step be
 
 ## 4. Let CrowdSec read your proxy logs
 
-1. Add a path (**Add another Path**, access mode **Read Only**): host = the log folder of your proxy, container = `/var/log/proxy`. For the usual Nginx Proxy Manager app the logs are in its data folder, for example `/mnt/user/appdata/nginx-proxy-manager/data/logs` (check the container's Edit page for your path).
+1. Add a path (**Add another Path**, access mode **Read Only**): host = the log folder of your proxy, container = `/var/log/proxy`. For the usual Nginx Proxy Manager app the logs are in its data folder, for example `/mnt/user/appdata/nginx-proxy-manager/data/logs` (check the container's Edit page for your path). NPM writes to the folder `log` or `logs` depending on the image; if both exist in that data folder, add a second path for the other one (for example container `/var/log/proxy2`) and a second acquisition entry, otherwise some hosts are not read. A folder that does not exist must not be added: Docker would create it empty.
 2. Create `/mnt/user/appdata/crowdsec/config/acquis.d/proxy.yaml` (create the `acquis.d` folder if it is missing):
 
    ```yaml
