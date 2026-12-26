@@ -99,6 +99,17 @@ test("maskSecrets hides webhook ids, tokens and credentials but keeps the rest",
   assert.equal(maskSecrets("Authorization: Bearer eyJhbGciOi.abc.def"), "Authorization: Bearer ***");
   assert.equal(maskSecrets('"authorization":"Basic dXNlcjpwYXNz"'), '"authorization":"Basic ***"');
   assert.equal(maskSecrets("POST /bot123456:ABC-def_ghi/sendMessage"), "POST /bot123456:***/sendMessage");
+  assert.equal(maskSecrets("GET /cb?code=abc123&state=xyz HTTP/1.1"), "GET /cb?code=***&state=*** HTTP/1.1");
+  assert.equal(maskSecrets("GET /r?reset_token=aaa&x=1"), "GET /r?reset_token=***&x=1");
+  assert.equal(maskSecrets("GET /x?authSig=Zm9v&y=2"), "GET /x?authSig=***&y=2");
+  assert.equal(maskSecrets("GET /share/AbCdEf1234567/photos"), "GET /share/***/photos");
+  assert.equal(maskSecrets("GET /index.php/s/Xy12abCdEf34gh/download"), "GET /index.php/s/***/download");
+  assert.equal(maskSecrets("POST /webhook-test/1234-abcd HTTP/1.1"), "POST /webhook-test/*** HTTP/1.1");
+  assert.equal(maskSecrets("POST /webhook-waiting/ab12 HTTP/1.1"), "POST /webhook-waiting/*** HTTP/1.1");
+  assert.equal(maskSecrets("GET /a%3Ftoken%3Dsecret%26x%3D1"), "GET /a%3Ftoken%3D***%26x%3D1");
+  assert.equal(maskSecrets("GET /share%2FAbCdEf1234567 x"), "GET /share%2F*** x");
+  const harmless = "GET /static/s/app.js?codec=h264&q=code&next=/home HTTP/1.1";
+  assert.equal(maskSecrets(harmless), harmless);
   const plain = '203.0.113.5 - - [23/Dec/2026:10:00:00 +0000] "GET /index.html HTTP/1.1" 403 12';
   assert.equal(maskSecrets(plain), plain);
 });
