@@ -39,6 +39,33 @@ OUT ACCEPT -dest 192.168.1.10 -p tcp -dport 8080   # your LAPI, adjust
 
 Check the Proxmox firewall documentation before you enable the datacenter firewall for the first time: its default rules decide what can still reach the Proxmox host itself, so make sure your own access stays open.
 
+### Second layer: block the honeypot on the host and on the other guests
+
+The rules above sit on the honeypot's own firewall. If that rule file is missing, the guest firewall is switched off or one flag is wrong, nothing else stops the honeypot. So add a second layer: the Proxmox host and every other guest also drop everything that comes from the honeypot's address. The honeypot needs a **fixed IP address** for this.
+
+On the host (`/etc/pve/nodes/<nodename>/host.fw`), drop what comes from the honeypot (`192.168.1.50` is an example):
+
+```ini
+[RULES]
+IN DROP -source 192.168.1.50
+```
+
+On every other guest (`/etc/pve/firewall/<VMID>.fw`) do the same, with the guest firewall switched on. Where a guest must stay reachable from the honeypot, put the exception **before** the drop rule, because the rules are processed in order:
+
+```ini
+[OPTIONS]
+enable: 1
+
+[RULES]
+# the guest that runs the LAPI: the agent reports here
+IN ACCEPT -source 192.168.1.50 -p tcp -dport 8080
+# package cache, if you use one (3142 is the apt-cacher-ng default)
+# IN ACCEPT -source 192.168.1.50 -p tcp -dport 3142
+IN DROP -source 192.168.1.50
+```
+
+Without the LAPI exception the agent stops reporting. Guests that need no exception only get the `IN DROP` line. Remember the firewall flag on each guest's network device too. Check the exact syntax in the [Proxmox firewall documentation](https://pve.proxmox.com/pve-docs/chapter-pve-firewall.html); I have not tried these lines on a live system.
+
 ### Unraid and other hosts
 
 Unraid has no per-guest firewall. Use `nftables` inside a VM and `iptables` rules on the host as shown in [honeypot-unraid.md](honeypot-unraid.md). Other hypervisors or a router with VLAN support work the same way: block everything from the honeypot except the LAPI.
@@ -50,6 +77,8 @@ From inside the honeypot, every one of these must fail, except the LAPI:
 ```bash
 curl -m 3 https://example.com        # must fail (no internet)
 ping -c1 -W2 <another-LAN-device>    # must fail (no LAN)
+curl -m 3 https://<proxmox-host>:8006   # must fail (no hypervisor web UI)
+curl -m 3 http://<another-guest-IP>      # must fail (no other guests)
 curl -m 3 http://<LAPI-IP>:8080/health   # must answer
 ```
 

@@ -39,6 +39,33 @@ OUT ACCEPT -dest 192.168.1.10 -p tcp -dport 8080   # deine LAPI, anpassen
 
 Lies die Proxmox-Firewall-Dokumentation, bevor du die Datacenter-Firewall zum ersten Mal einschaltest: Ihre Standardregeln bestimmen, was den Proxmox-Host selbst noch erreicht. Stelle sicher, dass dein eigener Zugang offen bleibt.
 
+### Zweite Schicht: den Honeypot auf dem Host und den anderen Gästen sperren
+
+Die Regeln oben sitzen in der Firewall des Honeypots selbst. Fehlt diese Regeldatei, ist die Gast-Firewall ausgeschaltet oder stimmt ein Schalter nicht, hält den Honeypot nichts mehr auf. Baue deshalb eine zweite Schicht: Der Proxmox-Host und jeder andere Gast verwerfen ebenfalls alles, was von der Adresse des Honeypots kommt. Dafür braucht der Honeypot eine **feste IP-Adresse**.
+
+Auf dem Host (`/etc/pve/nodes/<Nodename>/host.fw`) verwirfst du, was vom Honeypot kommt (`192.168.1.50` ist ein Beispiel):
+
+```ini
+[RULES]
+IN DROP -source 192.168.1.50
+```
+
+Auf jedem anderen Gast (`/etc/pve/firewall/<VMID>.fw`) machst du dasselbe, mit eingeschalteter Gast-Firewall. Wo ein Gast vom Honeypot erreichbar bleiben muss, setzt du die Ausnahme **vor** die Drop-Regel, denn die Regeln werden der Reihe nach abgearbeitet:
+
+```ini
+[OPTIONS]
+enable: 1
+
+[RULES]
+# der Gast mit der LAPI: hier meldet der Agent
+IN ACCEPT -source 192.168.1.50 -p tcp -dport 8080
+# Paket-Cache, falls du einen nutzt (3142 ist der Standard von apt-cacher-ng)
+# IN ACCEPT -source 192.168.1.50 -p tcp -dport 3142
+IN DROP -source 192.168.1.50
+```
+
+Ohne die LAPI-Ausnahme meldet der Agent nichts mehr. Gäste ohne Ausnahme bekommen nur die Zeile `IN DROP`. Denke auch an den Firewall-Schalter am Netzwerkgerät jedes Gastes. Die genaue Syntax steht in der [Proxmox-Firewall-Dokumentation](https://pve.proxmox.com/pve-docs/chapter-pve-firewall.html). Ich habe diese Zeilen nicht auf einem laufenden System ausprobiert.
+
 ### Unraid und andere Hosts
 
 Unraid hat keine Firewall pro Gast. Nimm `nftables` in einer VM und `iptables`-Regeln auf dem Host, wie in [honeypot-unraid-de.md](honeypot-unraid-de.md) beschrieben. Andere Hypervisoren oder ein Router mit VLAN-Unterstützung funktionieren gleich: alles vom Honeypot sperren ausser der LAPI.
@@ -50,6 +77,8 @@ Aus dem Honeypot heraus muss jeder dieser Aufrufe scheitern, ausser dem zur LAPI
 ```bash
 curl -m 3 https://example.com        # muss scheitern (kein Internet)
 ping -c1 -W2 <anderes-LAN-Geraet>    # muss scheitern (kein LAN)
+curl -m 3 https://<Proxmox-Host>:8006   # muss scheitern (keine Web-Oberfläche des Hypervisors)
+curl -m 3 http://<andere-Gast-IP>        # muss scheitern (keine anderen Gäste)
 curl -m 3 http://<LAPI-IP>:8080/health   # muss antworten
 ```
 
