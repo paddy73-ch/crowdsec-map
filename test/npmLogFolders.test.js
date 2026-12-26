@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { mkdtemp, mkdir, writeFile, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { analyzeNpmLogs, describeNpmLogs } from "../server/npmLogFolders.js";
+import { analyzeNpmLogs, describeNpmLogs, proposeAcquisition } from "../server/npmLogFolders.js";
 import { expandLogFiles } from "../server/investigation.js";
 
 const HOUR = 3600_000;
@@ -56,4 +56,17 @@ test("expandLogFiles lists a file once when two paths lead to the same folder", 
   const patterns = [`${root}/log/*_access.log`, `${root}/logs/*_access.log`];
   assert.equal((await expandLogFiles(patterns)).length, 1);
   assert.equal((await expandLogFiles(patterns, { dedupe: false })).length, 2);
+});
+
+test("the warning carries a proposed acquisition entry for the folder CrowdSec misses", () => {
+  const files = [file("/h/log", "proxy-host-1_access.log", 1), file("/h/logs", "proxy-host-7_access.log", 1)];
+  const text = describeNpmLogs(analyzeNpmLogs(files, { acquisitionNames: new Set(["proxy-host-1_access.log"]), readDirs: ["/var/log/proxy/log"], now }));
+  assert.match(text.snippet, /- \/var\/log\/proxy\/logs\/\*_access\.log/);
+  assert.match(text.snippet, /type: nginx-proxy-manager/);
+  assert.match(text.snippet, /NPM folder logs/);
+});
+
+test("without a known CrowdSec folder the proposal uses a neutral path", () => {
+  assert.match(proposeAcquisition([], ["/h/x"]), /\/var\/log\/proxy2\/\*_access\.log/);
+  assert.match(proposeAcquisition(["/var/log/proxy"], ["/h/x"]), /\/var\/log\/proxy-2\/\*_access\.log/);
 });

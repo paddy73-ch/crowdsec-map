@@ -210,11 +210,12 @@ export function DiagnosticsSettings() {
             {group.checks.map((check) => {
               const Icon = ICONS[check.status] || Info;
               return (
-                <li key={check.id} className={`diagnostic ${check.status}${check.sources?.length || check.bouncerMetrics?.length || check.hub?.attention?.length || check.simulation || check.setup ? " wide" : ""}`}>
+                <li key={check.id} className={`diagnostic ${check.status}${check.sources?.length || check.bouncerMetrics?.length || check.hub?.attention?.length || check.simulation || check.setup || check.snippet ? " wide" : ""}`}>
                   <Icon size={16} aria-label={check.status} />
                   <span>
                     <strong>{check.label}</strong>
                     <small>{check.detail}</small>
+                    {check.snippet && <pre className="diagnosticSnippet" aria-label={t("Proposed acquisition entry")}>{check.snippet}</pre>}
                     {check.sources?.length > 0 && (
                       <div className="acquisitionTable" role="region" aria-label={check.label} tabIndex={0}>
                         <table>

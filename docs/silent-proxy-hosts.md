@@ -21,7 +21,7 @@ Nginx Proxy Manager writes host logs to `data/log` or `data/logs` depending on t
 - Mount every folder that exists read-only, for example at `/host-logs/log` and `/host-logs/logs`, and list both in `PROTECTION_LOG_PATHS`. Do not mount a folder that does not exist: Docker would create it as an empty real folder, and then the two really do differ.
 - When both paths lead to the same folder, the map counts each file once.
 - The Diagnostics line **Nginx Proxy Manager log folders** shows which folders the map reads and, when there are two real ones, which folder each host was last written to.
-- It warns when CrowdSec does not read an access log (`*_access.log`) that was written within `PROXY_SILENT_HOURS` (default 48). The map only displays; CrowdSec detects the attacks, so it needs both folders too. The check compares file names with the sources from `cscli metrics show acquisition`, so it needs `CROWDSEC_CONTAINER` and the Docker socket.
+- It warns when CrowdSec does not read an access log (`*_access.log`) that was written within `PROXY_SILENT_HOURS` (default 48). The map only displays; CrowdSec detects the attacks, so it needs both folders too. The check compares file names with the sources from `cscli metrics show acquisition`, so it needs `CROWDSEC_CONTAINER` and the Docker socket. The warning shows a proposed acquisition file below it, for example `filenames: - /var/log/proxy/logs/*_access.log` with `labels: type: nginx-proxy-manager`. Mount the missing NPM folder read-only into the CrowdSec container at that path, save the proposal as a second file in `acquis.d`, and restart CrowdSec. The path is derived from the folder CrowdSec already reads; adjust it to your mount.
 
 ## Limits
 

@@ -19,7 +19,7 @@ const HOUR = 3600_000;
 const hostOf = (file) => file.replace(/_access\.log$/, "");
 
 // files: [{ file, dir, name, mtimeMs, folderId }], acquisitionNames: basenames CrowdSec reads, or null if unknown.
-export function analyzeNpmLogs(allFiles, { acquisitionNames = null, now = Date.now(), activeHours = 48 } = {}) {
+export function analyzeNpmLogs(allFiles, { acquisitionNames = null, readDirs = [], now = Date.now(), activeHours = 48 } = {}) {
   // One folder reached under two names lists every file twice: keep one per folder and file name.
   const files = [...new Map(allFiles.map((item) => [`${item.folderId}|${item.name}`, item])).values()];
   const folders = new Map();
@@ -55,7 +55,24 @@ export function analyzeNpmLogs(allFiles, { acquisitionNames = null, now = Date.n
     const key = [...folders.get(item.folderId).dirs].sort()[0];
     if (!unreadByDir.has(key) || !unreadByDir.get(key).includes(item.name)) unreadByDir.set(key, [...(unreadByDir.get(key) || []), item.name]);
   }
-  return { folders: folderList, lastWrittenIn, unreadByDir, crowdsecKnown: Boolean(acquisitionNames), activeHours };
+  return { folders: folderList, lastWrittenIn, unreadByDir, crowdsecKnown: Boolean(acquisitionNames), activeHours, readDirs };
+}
+
+// Proposal for a second acquisition file, so the user can correct the CrowdSec side.
+// readDirs: folders (as CrowdSec sees them) of the access logs it already reads.
+export function proposeAcquisition(readDirs, missingFolders) {
+  const readDir = readDirs[0];
+  const swapped = readDir && { log: "logs", logs: "log" }[path.posix.basename(readDir)];
+  const target = readDir ? (swapped ? `${path.posix.dirname(readDir)}/${swapped}` : `${readDir}-2`) : "/var/log/proxy2";
+  const folder = missingFolders.map((dir) => path.basename(dir)).find((name) => name === "log" || name === "logs") || "the second NPM log folder";
+  return [
+    `# Mount the NPM folder ${folder} read-only into the CrowdSec container at ${target},`,
+    "# save this as a second file in acquis.d (for example npm-logs-2.yaml), then restart CrowdSec:",
+    "filenames:",
+    `  - ${target}/*_access.log`,
+    "labels:",
+    "  type: nginx-proxy-manager"
+  ].join("\n");
 }
 
 export function describeNpmLogs(result) {
@@ -74,7 +91,7 @@ export function describeNpmLogs(result) {
     const named = [...unreadByDir.entries()].map(([dir, names]) => `${dir}: ${names.slice(0, MAX_NAMED).map(hostOf).join(", ")}${names.length > MAX_NAMED ? ` and ${names.length - MAX_NAMED} more` : ""}`).join("; ");
     const count = [...unreadByDir.values()].reduce((sum, names) => sum + names.length, 0);
     parts.push(`CrowdSec does not read ${count} access log${count === 1 ? "" : "s"} that were written within the last ${result.activeHours} hours (${named}). Attacks on these hosts are not detected. Mount every folder into the CrowdSec container and add it to its acquisition (the log folder of Nginx Proxy Manager can be called log or logs).`);
-    return { status: "warn", detail: parts.join(" ") };
+    return { status: "warn", detail: parts.join(" "), snippet: proposeAcquisition(result.readDirs || [], [...unreadByDir.keys()]) };
   }
   if (!result.crowdsecKnown) parts.push("Whether CrowdSec reads the same files cannot be checked here (needs CROWDSEC_CONTAINER and the Docker socket).");
   else parts.push("CrowdSec reads all access logs that were written recently.");
@@ -107,9 +124,13 @@ export async function checkNpmLogFolders(deps = {}) {
   }
   if (files.length === 0) return null;
   let acquisitionNames = null;
+  let readDirs = [];
   try {
     const info = await (deps.readAcquisition || readAcquisition)();
-    if (info.available && info.sources.length > 0) acquisitionNames = new Set(info.sources.map((item) => path.basename(item.name)));
+    if (info.available && info.sources.length > 0) {
+      acquisitionNames = new Set(info.sources.map((item) => path.basename(item.name)));
+      readDirs = [...new Set(info.sources.filter((item) => NPM_ACCESS_LOG.test(item.name)).map((item) => path.posix.dirname(item.name)))];
+    }
   } catch { /* CrowdSec side unknown: no warning, the line says so */ }
-  return describeNpmLogs(analyzeNpmLogs(files, { acquisitionNames, now: deps.now, activeHours: config.proxySilentHours > 0 ? config.proxySilentHours : 48 }));
+  return describeNpmLogs(analyzeNpmLogs(files, { acquisitionNames, readDirs, now: deps.now, activeHours: config.proxySilentHours > 0 ? config.proxySilentHours : 48 }));
 }
