@@ -50,6 +50,16 @@ On the host (`/etc/pve/nodes/<nodename>/host.fw`), drop what comes from the hone
 IN DROP -source 192.168.1.50
 ```
 
+**This alone is not enough on the host.** Proxmox has built-in rules that let the `management` IP set reach the host (SSH 22, SPICE 3128, VNC 5900-5999, web UI 8006) and that apply before your rules. Without your own definition, that set is the whole local network, so the honeypot, sitting in that network, can still reach port 22 and 8006 despite the `IN DROP`. This was seen with the nftables-based firewall (`proxmox-firewall`); the older iptables-based firewall may order the rules differently, so check the [Proxmox firewall documentation](https://pve.proxmox.com/pve-docs/chapter-pve-firewall.html) for the one you run. The fix is to define the `management` set yourself in `/etc/pve/firewall/cluster.fw`, with your LAN but without the honeypot (an entry with `!` in front excludes an address):
+
+```ini
+[IPSET management]
+192.168.1.0/24
+!192.168.1.50
+```
+
+**Untested:** I have not yet confirmed that this closes the gap; check it with the test below before you rely on it. Keep your own management address in the set, or you lock yourself out of the web UI.
+
 On every other guest (`/etc/pve/firewall/<VMID>.fw`) do the same, with the guest firewall switched on. Where a guest must stay reachable from the honeypot, put the exception **before** the drop rule, because the rules are processed in order:
 
 ```ini
@@ -85,6 +95,18 @@ curl -m 3 http://<LAPI-IP>:8080/health   # must answer
 From another device in your LAN, the four decoy ports must answer and every other port must not. Repeat the test after every reboot, update and change of the rules.
 
 Without VLANs the honeypot still sits in the same layer-2 network as your LAN: IP traffic is blocked, but broadcasts stay visible. A managed switch with a VLAN is the stronger setup.
+
+### Test the second layer
+
+The honeypot's own outgoing rules hide a gap in the second layer: as long as they block everything, the other rules are never tested. So open them **briefly** for one control target at a time. In the honeypot's rule file add, for example, `OUT ACCEPT -dest <proxmox-host-IP> -p tcp -dport 22`, apply it, and run:
+
+```bash
+nc -zv -w3 <proxmox-host-IP> 22     # must fail (host drop)
+nc -zv -w3 <proxmox-host-IP> 8006   # must fail
+nc -zv -w3 <other-guest-IP> <port>  # must fail (a port that is open on that guest)
+```
+
+Use a port that is really open on the target, so a failure means the rule blocked it and not that nothing listens. Test the same from a normal LAN device first: it must connect. Then remove the temporary `OUT ACCEPT` line again and run the tests above once more.
 
 ## How a hit is recognised
 

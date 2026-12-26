@@ -50,6 +50,16 @@ Auf dem Host (`/etc/pve/nodes/<Nodename>/host.fw`) verwirfst du, was vom Honeypo
 IN DROP -source 192.168.1.50
 ```
 
+**Das allein reicht auf dem Host nicht.** Proxmox hat eingebaute Regeln, die dem IP-Set `management` den Zugriff auf den Host erlauben (SSH 22, SPICE 3128, VNC 5900-5999, Web-Oberfläche 8006) und die vor deinen Regeln greifen. Ohne eigene Definition ist dieses Set das ganze lokale Netz. Der Honeypot sitzt in diesem Netz und erreicht deshalb Port 22 und 8006 trotz `IN DROP`. Beobachtet wurde das mit der nftables-basierten Firewall (`proxmox-firewall`); die ältere iptables-basierte ordnet die Regeln eventuell anders. Prüfe das in der [Proxmox-Firewall-Dokumentation](https://pve.proxmox.com/pve-docs/chapter-pve-firewall.html) für die Variante, die du einsetzt. Die Lösung: Definiere das Set `management` selbst in `/etc/pve/firewall/cluster.fw`, mit deinem LAN, aber ohne den Honeypot (ein `!` vor einem Eintrag schliesst die Adresse aus):
+
+```ini
+[IPSET management]
+192.168.1.0/24
+!192.168.1.50
+```
+
+**Ungetestet:** Ich habe noch nicht bestätigt, dass das die Lücke schliesst; prüfe es mit dem Test unten, bevor du dich darauf verlässt. Behalte deine eigene Verwaltungsadresse im Set, sonst sperrst du dich aus der Web-Oberfläche aus.
+
 Auf jedem anderen Gast (`/etc/pve/firewall/<VMID>.fw`) machst du dasselbe, mit eingeschalteter Gast-Firewall. Wo ein Gast vom Honeypot erreichbar bleiben muss, setzt du die Ausnahme **vor** die Drop-Regel, denn die Regeln werden der Reihe nach abgearbeitet:
 
 ```ini
@@ -85,6 +95,18 @@ curl -m 3 http://<LAPI-IP>:8080/health   # muss antworten
 Von einem anderen Gerät im LAN müssen die vier Köder-Ports antworten und jeder andere Port nicht. Wiederhole den Test nach jedem Neustart, Update und jeder Änderung der Regeln.
 
 Ohne VLANs hängt der Honeypot weiter im selben Layer-2-Netz wie dein LAN: IP-Verkehr ist gesperrt, Broadcasts bleiben sichtbar. Ein managed Switch mit VLAN ist die stärkere Lösung.
+
+### Die zweite Schicht testen
+
+Die eigenen Ausgangsregeln des Honeypots verdecken eine Lücke in der zweiten Schicht: Solange sie alles sperren, werden die anderen Regeln nie geprüft. Öffne sie deshalb **kurz** für je ein Kontrollziel. Füge in der Regeldatei des Honeypots zum Beispiel `OUT ACCEPT -dest <Proxmox-Host-IP> -p tcp -dport 22` ein, wende sie an und führe aus:
+
+```bash
+nc -zv -w3 <Proxmox-Host-IP> 22     # muss scheitern (Drop auf dem Host)
+nc -zv -w3 <Proxmox-Host-IP> 8006   # muss scheitern
+nc -zv -w3 <andere-Gast-IP> <Port>  # muss scheitern (ein Port, der auf diesem Gast offen ist)
+```
+
+Nimm einen Port, der auf dem Ziel wirklich offen ist, damit ein Fehlschlag heisst, die Regel hat blockiert, und nicht, dass nichts lauscht. Teste dasselbe zuerst von einem normalen LAN-Gerät: Dort muss die Verbindung klappen. Entferne danach die vorübergehende `OUT ACCEPT`-Zeile wieder und führe die Tests oben noch einmal aus.
 
 ## Woran ein Treffer erkannt wird
 
