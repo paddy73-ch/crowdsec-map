@@ -5,6 +5,21 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.31.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.30.6...v1.31.0) (2026-12-26)
+
+
+### Features
+
+* report Nginx Proxy Manager and Zoraxy hosts that never logged in Diagnostics ([#352](https://github.com/paddy73-ch/crowdsec-map/issues/352)) ([1a21a6f](https://github.com/paddy73-ch/crowdsec-map/commit/1a21a6f560e7960deda21b1aacd47e3808eb8447))
+
+
+### Bug Fixes
+
+* find the Nginx Proxy Manager log folders of the jlesage image and hint at a second log folder ([#351](https://github.com/paddy73-ch/crowdsec-map/issues/351)) ([d91901d](https://github.com/paddy73-ch/crowdsec-map/commit/d91901d2340d2e10d0ea34825c265515cf0a4b44))
+* hide more secrets in shown log lines (OAuth codes, share links, n8n webhooks, encoded URLs) ([#348](https://github.com/paddy73-ch/crowdsec-map/issues/348)) ([956c9eb](https://github.com/paddy73-ch/crowdsec-map/commit/956c9eb1bea9f6454aefbfcef54788fa983a0060))
+* read both Nginx Proxy Manager log folders (log and logs) ([#349](https://github.com/paddy73-ch/crowdsec-map/issues/349)) ([41c7bcb](https://github.com/paddy73-ch/crowdsec-map/commit/41c7bcb6167ef5337f229887dcf8d6f4f533c58f))
+* stop false "possibly successful" alarms for apps that answer every path with 200 ([#347](https://github.com/paddy73-ch/crowdsec-map/issues/347)) ([002c2a1](https://github.com/paddy73-ch/crowdsec-map/commit/002c2a140590633ba9f2540aceea7f0869d33683))
+
 ## [1.30.6](https://github.com/paddy73-ch/crowdsec-map/compare/v1.30.5...v1.30.6) (2026-12-25)
 
 
