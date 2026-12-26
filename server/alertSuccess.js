@@ -14,10 +14,12 @@ import { readSharedRecentLapiAlerts } from "./sources.js";
 // Many applications (Immich, other single-page apps) answer every unknown path with
 // their start page and status 200. Such answers say nothing about the path existing.
 // 1. Several different paths answered with 2xx and the very same size: one page.
-// 2. No sizes known, but at least CATCH_ALL_PATHS different paths and every request
-//    of the alert answered with 2xx: nothing was refused, so nothing was probed for real.
+// 2. No sizes known (most log parsers do not give one), but at least CATCH_ALL_PATHS
+//    different paths and every request of the alert answered with 2xx: nothing was
+//    refused, so nothing was probed for real. A request without a status is not a
+//    refusal: it neither counts as a path nor stops the rule.
 // A single 2xx, or 2xx answers of different sizes, are still reported.
-const CATCH_ALL_PATHS = 4;
+const CATCH_ALL_PATHS = 2;
 
 export function withoutCatchAllAnswers(requests, all = requests) {
   const sized = requests.filter((request) => Number.isInteger(request.size));
@@ -30,7 +32,7 @@ export function withoutCatchAllAnswers(requests, all = requests) {
   if (kept.length !== requests.length) return kept;
   const unsized = requests.filter((request) => !Number.isInteger(request.size));
   const paths = new Set(unsized.map((request) => request.path));
-  if (unsized.length === requests.length && paths.size >= CATCH_ALL_PATHS && all.every((request) => request.status >= 200 && request.status <= 299)) return [];
+  if (unsized.length === requests.length && paths.size >= CATCH_ALL_PATHS && all.every((request) => request.status == null || (request.status >= 200 && request.status <= 299))) return [];
   return kept;
 }
 

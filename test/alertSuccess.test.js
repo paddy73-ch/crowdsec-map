@@ -98,12 +98,18 @@ test("a start page answered for every path is not a hit, a real file still is", 
     assert.deepEqual(successfulRequests(alert(2, "http-sensitive-files", [page("/.env", 5120), page("/.git/config", 5120), page("/wp-config.php", 812)])).map((r) => r.path), ["/wp-config.php"]);
     // a single 2xx is kept
     assert.equal(successfulRequests(alert(3, "http-sensitive-files", [page("/.env", 5120)])).length, 1);
-    // no sizes: many different paths, all 2xx, nothing refused
+    // no sizes: two or more different paths, all 2xx, nothing refused
     const many = ["/a", "/b", "/c", "/d"].map((path) => ({ ...ok, path }));
     assert.deepEqual(successfulRequests(alert(4, "http-probing", many)), []);
     // no sizes, but a refused request in the mix: kept
     assert.equal(successfulRequests(alert(5, "http-probing", [...many, missing])).length, 4);
-    assert.equal(successfulRequests(alert(6, "http-probing", many.slice(0, 3))).length, 3);
+    // two or three different paths, all 2xx, no sizes: still a catch-all page (Immich answers like this)
+    assert.deepEqual(successfulRequests(alert(6, "http-probing", many.slice(0, 3))), []);
+    assert.deepEqual(successfulRequests(alert(7, "http-probing", many.slice(0, 2))), []);
+    // a request without any status next to 2xx ones is not a refusal
+    assert.deepEqual(successfulRequests(alert(9, "http-probing", [...many.slice(0, 2), { ...ok, path: "/x", status: null }])), []);
+    // the same path twice is one path: kept
+    assert.equal(successfulRequests(alert(8, "http-probing", [ok, { ...ok, method: "POST" }])).length, 2);
   } finally {
     restore();
   }
