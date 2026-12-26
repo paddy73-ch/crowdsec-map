@@ -71,7 +71,7 @@ export async function runDiagnostics(checks = CHECKS, context = {}) {
     try {
       const outcome = await withTimeout(check.run({}, context), check.timeoutMs || CHECK_TIMEOUT_MS);
       if (!outcome) return null; // the check does not apply (not configured): no line
-      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail, ...(outcome.action ? { action: outcome.action } : {}), ...(outcome.sources ? { sources: outcome.sources } : {}), ...(outcome.bouncerMetrics ? { bouncerMetrics: outcome.bouncerMetrics } : {}), ...(outcome.simulation ? { simulation: outcome.simulation } : {}), ...(outcome.hub ? { hub: outcome.hub } : {}), ...(outcome.setup ? { setup: outcome.setup } : {}) };
+      return { id: check.id, label: check.label, status: outcome.status, detail: outcome.detail, ...(outcome.action ? { action: outcome.action } : {}), ...(outcome.sources ? { sources: outcome.sources } : {}), ...(outcome.bouncerMetrics ? { bouncerMetrics: outcome.bouncerMetrics } : {}), ...(outcome.simulation ? { simulation: outcome.simulation } : {}), ...(outcome.hub ? { hub: outcome.hub } : {}), ...(outcome.setup ? { setup: outcome.setup } : {}), ...(outcome.snippet ? { snippet: outcome.snippet } : {}) };
     } catch (error) {
       return { id: check.id, label: check.label, status: "fail", detail: safeMessage(error) };
     }

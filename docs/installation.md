@@ -65,7 +65,7 @@ If no proxy log is found, set `PROTECTION_LOG_PATHS` and a read-only mount by ha
 ### 2. What the script does (`packaging/unraid/install-template.sh`)
 
 1. Downloads the current template into Unraid's user templates (the old one is kept as `.bak`).
-2. With `--detect`: finds a running Nginx Proxy Manager, mounts its log folders (`log` and `logs`, each only if it exists) read-only at `/host-logs` and `/host-logs-2` and sets `PROTECTION_LOG_PATHS=/host-logs/*_access.log` (plus `/host-logs-2/*_access.log` when both exist).
+2. With `--detect`: finds a running Nginx Proxy Manager, mounts its log folders (`log` and `logs`, each only if it exists; the data folder is the `/data` mount, or `/config` for the jlesage image) read-only at `/host-logs` and `/host-logs-2` and sets `PROTECTION_LOG_PATHS=/host-logs/*_access.log` (plus `/host-logs-2/*_access.log` when both exist).
 3. With `--enable-docker-socket`: finds the CrowdSec container and sets `CROWDSEC_CONTAINER` and the Docker Socket path together.
 
 4. First-run settings, asked in a terminal or set by flags: `--auth yes|no` (Login User, a random Login Password shown once, Login Scope `actions`; `--auth-user NAME`), `--actions yes|no` (Actions Enabled, only with a login and the Docker socket), `--notify gotify|ntfy|webhook` with `--notify-url`, `--notify-token-stdin` and `--app-url` (writes the ban message settings and App URL, then sends a test message). The time zone (`TZ`, new entry "Time Zone") is taken from the server. Without a terminal and without flags only the time zone is set.

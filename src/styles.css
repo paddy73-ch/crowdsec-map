@@ -3938,6 +3938,7 @@ p {
 .diagnostic svg { flex: none; margin-top: 1px; }
 .diagnostic span { min-width: 0; }
 .diagnostic strong { display: block; font-size: 13px; }
+.diagnosticSnippet { margin: 8px 0 0; padding: 10px 12px; max-height: 220px; overflow: auto; border: 1px solid rgba(151, 181, 176, 0.18); border-radius: 6px; background: rgba(3, 9, 11, 0.32); color: #d9e8e5; font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; white-space: pre-wrap; user-select: all; }
 .diagnostic small { display: block; margin-top: 2px; color: #8da39f; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .diagnosticsList > li.wide { column-span: all; }
 .acquisitionTable { margin-top: 6px; overflow-x: auto; }

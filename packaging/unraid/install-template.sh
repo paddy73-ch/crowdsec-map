@@ -154,10 +154,21 @@ if [[ "$socket" == true ]]; then
   fi
 fi
 
+# Host folder that holds NPM's log/logs folders, from "destination<TAB>source" lines on stdin.
+# Original NPM mounts /data; the jlesage image mounts /config (its /data is a link to it).
+npm_data_source() {
+  local destination source data="" config=""
+  while IFS=$'\t' read -r destination source; do
+    [[ "$destination" == /data ]] && data="$source"
+    [[ "$destination" == /config ]] && config="$source"
+  done
+  printf '%s' "${data:-$config}"
+}
+
 if [[ "$detect" == true ]]; then
   npm="$(docker ps --format '{{.Names}} {{.Image}}' | awk 'tolower($2) ~ /nginx-proxy-manager|nginxproxymanager/ {print $1; exit}')"
   if [[ -n "$npm" ]]; then
-    data_source="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' "$npm")"
+    data_source="$(docker inspect --format '{{range .Mounts}}{{printf "%s\t%s\n" .Destination .Source}}{{end}}' "$npm" | npm_data_source)"
     # NPM writes host logs to "log" or "logs" depending on the image and when a host was saved.
     # Mount each folder that really exists; a missing one would be created empty by Docker.
     npm_dirs=()
