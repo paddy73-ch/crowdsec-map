@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "concurrently \"npm:dev:client\" \"npm:dev:server\"",
-    "dev:client": "vite --host 0.0.0.0",
+    "dev:client": "vite --host 127.0.0.1",
     "dev:server": "node --watch server/index.js",
     "build": "vite build",
     "start": "node server/index.js",
@@ -40,6 +40,6 @@
     "eslint-plugin-react": "^7.37.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
-    "vite": "^6.4.4"
+    "vite": "^6.4.6"
   }
 }

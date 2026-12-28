@@ -464,6 +464,8 @@ Frontend:
 http://localhost:5173
 ```
 
+The dev server only listens on your own computer (`127.0.0.1`), not on the network. Keep it that way: Vite dev servers have had critical remote-code-execution flaws (CVE-2026-140097, fixed in Vite 6.4.6). If you need to open it from another device, use an SSH tunnel instead of `--host 0.0.0.0`.
+
 Backend:
 
 ```text
