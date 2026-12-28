@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.31.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.31.1...v1.31.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* explain Pangolin and SWAG logs and warn when the Traefik log has no host names ([#361](https://github.com/paddy73-ch/crowdsec-map/issues/361)) ([6ea9a26](https://github.com/paddy73-ch/crowdsec-map/commit/6ea9a26d355f0bd98b7f2681865a12d1eba22d13))
+
 ## [1.31.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.31.0...v1.31.1) (2026-12-26)
 
 
