@@ -68,7 +68,7 @@ accessLog:
       RequestHost: keep   # zusätzlich zu den schon vorhandenen Einträgen
 ```
 
-Danach Traefik neu starten und `config/traefik/logs` schreibgeschützt in CrowdSec Map einhängen, mit `PROTECTION_LOG_PATHS` auf `access.log`. Die Vorlage loggt nur die Statuscodes 200-299, 400-499 und 500-599; Weiterleitungen (3xx) fehlen deshalb in der Anzahl der Anfragen, blockierte Anfragen (403/429) sind dabei. Pangolins CrowdSec-Setup nutzt das Traefik-Plugin, AppSec ist also möglich (Tabelle unten).
+Unter Einstellungen > Diagnose zeigt die Zeile **Traefik log has host names** eine Warnung, solange die neuesten Zeilen eines Traefik-JSON-Logs kein `RequestHost` haben. Nach der Änderung Traefik neu starten und `config/traefik/logs` schreibgeschützt in CrowdSec Map einhängen, mit `PROTECTION_LOG_PATHS` auf `access.log`. Die Vorlage loggt nur die Statuscodes 200-299, 400-499 und 500-599; Weiterleitungen (3xx) fehlen deshalb in der Anzahl der Anfragen, blockierte Anfragen (403/429) sind dabei. Pangolins CrowdSec-Setup nutzt das Traefik-Plugin, AppSec ist also möglich (Tabelle unten).
 
 ### SWAG und normales Nginx
 

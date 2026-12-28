@@ -68,7 +68,7 @@ accessLog:
       RequestHost: keep   # in addition to the entries already there
 ```
 
-Then restart Traefik, mount `config/traefik/logs` read-only into CrowdSec Map and point `PROTECTION_LOG_PATHS` at `access.log`. The template only logs status codes 200-299, 400-499 and 500-599, so redirects (3xx) are missing from the request count; blocked requests (403/429) are included. Pangolin's CrowdSec setup uses the Traefik plugin, so AppSec is possible (table below).
+Settings > Diagnostics shows the line **Traefik log has host names** and warns while the newest lines of a Traefik JSON log have no `RequestHost`. After the change, restart Traefik, mount `config/traefik/logs` read-only into CrowdSec Map and point `PROTECTION_LOG_PATHS` at `access.log`. The template only logs status codes 200-299, 400-499 and 500-599, so redirects (3xx) are missing from the request count; blocked requests (403/429) are included. Pangolin's CrowdSec setup uses the Traefik plugin, so AppSec is possible (table below).
 
 ### SWAG and plain Nginx
 
