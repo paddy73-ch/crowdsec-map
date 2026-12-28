@@ -17,6 +17,8 @@ Set `PROTECTION_LOG_PATHS` to the log file(s), mounted read-only (see the [READM
 | Traefik | default text format (CLF) | no | default; set `format: json` to get websites |
 | Caddy | JSON (`request.host`, `request.client_ip`, `status`, `ts`) | yes | `log { output file /var/log/caddy/access.log }` (JSON is the default for files) |
 | Nginx, Apache (plain) | "combined" format | no | default of `access_log` |
+| Pangolin | Traefik JSON; `RequestHost` is missing in Pangolin's CrowdSec template | only with `RequestHost: keep` | see the Pangolin section |
+| SWAG | "combined" format (`/config/log/nginx/access.log`) | no; yes with a second JSON log | see the SWAG section |
 | Anything else with JSON lines | keys such as `status`, `host`, `client_ip` | if a host key exists | |
 
 HAProxy and Envoy are not read yet.
@@ -51,6 +53,37 @@ example.com {
 ```
 
 CrowdSec Map prefers `request.client_ip`, which honours `trusted_proxies` (Caddy 2.7 and later), and falls back to `request.remote_ip`. Without `trusted_proxies`, a Caddy that sits behind another proxy logs that proxy's address. Caddy writes `ts` as Unix seconds by default; ISO strings work too.
+
+### Pangolin
+
+Pangolin runs on Traefik. The installer with `--crowdsec` turns on Traefik's access log and writes it as JSON to `config/traefik/logs/access.log` (`/var/log/traefik/access.log` inside the container). Without CrowdSec, Pangolin writes no access log; then enable `accessLog` in `config/traefik/traefik_config.yml` yourself (as in the Traefik section above).
+
+Pangolin's template uses `fields.defaultMode: drop` and keeps only a selection of fields. `RequestHost` is not among them, so CrowdSec Map counts the requests and client IPs but lists everything under "unknown host". To get the split by website, add one field:
+
+```yaml
+# config/traefik/traefik_config.yml
+accessLog:
+  fields:
+    names:
+      RequestHost: keep   # in addition to the entries already there
+```
+
+Then restart Traefik, mount `config/traefik/logs` read-only into CrowdSec Map and point `PROTECTION_LOG_PATHS` at `access.log`. The template only logs status codes 200-299, 400-499 and 500-599, so redirects (3xx) are missing from the request count; blocked requests (403/429) are included. Pangolin's CrowdSec setup uses the Traefik plugin, so AppSec is possible (table below).
+
+### SWAG and plain Nginx
+
+SWAG writes `/config/log/nginx/access.log` in the "combined" format. CrowdSec Map reads it, but without host names: all websites appear under "unknown host" because the format contains no host.
+
+To get the split, write a second log in JSON next to the existing one. Do not change the existing log: CrowdSec's Nginx parser expects "combined". In `nginx.conf`, inside the `http {}` block:
+
+```nginx
+log_format map_json escape=json '{"time":"$time_iso8601","remote_addr":"$remote_addr","host":"$host","status":"$status","request":"$request"}';
+access_log /config/log/nginx/access_map.log map_json;
+```
+
+Then add `/config/log/nginx/access_map.log` to `PROTECTION_LOG_PATHS`. Behind another proxy or Cloudflare, Nginx must know the real client address (`real_ip_header` with `set_real_ip_from`), otherwise the log shows that proxy's address. The same applies to Nginx without SWAG.
+
+> **Status:** the Pangolin log and the JSON example were checked against CrowdSec Map's parser (sample lines), but not against a real Pangolin or SWAG. Please report if it does not fit.
 
 ## Which proxy supports CrowdSec AppSec (WAF)?
 
