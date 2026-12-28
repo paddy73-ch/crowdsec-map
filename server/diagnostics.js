@@ -14,6 +14,7 @@ import { checkAcquisition } from "./acquisition.js";
 import { checkSimulation } from "./simulation.js";
 import { checkHub } from "./hubStatus.js";
 import { checkSilentHosts } from "./silentHosts.js";
+import { checkTraefikHosts } from "./traefikHost.js";
 import { checkNpmLogFolders } from "./npmLogFolders.js";
 import { checkNpmHosts } from "./npmHosts.js";
 import { checkZoraxyHosts } from "./zoraxyHosts.js";
@@ -55,6 +56,7 @@ export const CHECKS = [
   { id: "simulation", label: "Scenarios in simulation mode", run: checkSimulation },
   { id: "logs", label: "Log files (Investigation)", run: checkLogPaths },
   { id: "silentHosts", label: "Proxy hosts delivering logs", run: () => checkSilentHosts(), timeoutMs: SLOW_CHECK_TIMEOUT_MS },
+  { id: "traefikHosts", label: "Traefik log has host names", run: () => checkTraefikHosts() },
   { id: "npmLogs", label: "Nginx Proxy Manager log folders", run: () => checkNpmLogFolders() },
   { id: "npmHosts", label: "Nginx Proxy Manager hosts without a log", run: () => checkNpmHosts() },
   { id: "zoraxyHosts", label: "Zoraxy hosts without a log", run: () => checkZoraxyHosts() },
