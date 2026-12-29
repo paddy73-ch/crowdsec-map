@@ -9,8 +9,10 @@ import { IpLookupBlock } from "./IpLookup.jsx";
 import { IpQuickActions } from "./IpQuickActions.jsx";
 import { t } from "../i18n/index.js";
 import { authedGet } from "../lib/actionFetch.js";
+import { originLabel } from "./DiagnosticsSettings.jsx";
 
-export function IpDetailModal({ ip, days, onClose, banned = false, actions = null }) {
+export function IpDetailModal({ ip, days, onClose, ban = null, actions = null }) {
+  const banned = Boolean(ban);
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -114,7 +116,7 @@ export function IpDetailModal({ ip, days, onClose, banned = false, actions = nul
 
             <IpLookupBlock ip={ip} />
 
-            <WhyBannedBlock ip={ip} actions={actions} banned={banned} />
+            {blocklistOnly(ban) ? <BlocklistReasonBlock ban={ban} actions={actions} /> : <WhyBannedBlock ip={ip} actions={actions} banned={banned} />}
 
             <InvestigationBlock ip={ip} days={days} />
 
@@ -167,6 +169,39 @@ export function IpDetailModal({ ip, days, onClose, banned = false, actions = nul
   );
 }
 
+// A ban that only comes from the community list (CAPI) or a subscribed list has no incident on this
+// server, so there are no requests to show: the reason is the list and its scenario.
+const isBlocklistOrigin = (origin) => /^(capi|lists)(:|$)/i.test(String(origin || "").trim());
+
+function banDecisions(ban) {
+  return ban?.decisions?.length ? ban.decisions : ban ? [{ scenario: ban.scenario, origin: ban.origin }] : [];
+}
+
+function blocklistOnly(ban) {
+  const decisions = banDecisions(ban);
+  return decisions.length > 0 && decisions.every((decision) => isBlocklistOrigin(decision.origin));
+}
+
+function BlocklistReasonBlock({ ban, actions }) {
+  return (
+    <div className="investigationBlock whyBanned">
+      <div className="investigationHeader">
+        <div>
+          <h4><Search size={15} /> {t("Why was this IP banned?")}</h4>
+        </div>
+      </div>
+      {banDecisions(ban).map((decision, index) => (
+        <p key={index} className="investigationHint">
+          <strong>{t("Blocked by {origin}", { origin: originLabel(decision.origin || "") })}</strong>
+          {decision.scenario ? <> · {t("Reason: {scenario}", { scenario: decision.scenario })}</> : null}
+          {" · "}{t("no incident on this server")}
+        </p>
+      ))}
+      {actions && <p className="investigationHint">{t("Not an attack? Use \"Lift ban\" or \"Allow for 1 hour\" above.")}</p>}
+    </div>
+  );
+}
+
 // The alerts of this IP with the requests behind them, so it is clear what triggered the ban.
 function WhyBannedBlock({ ip, banned, actions }) {
   const [why, setWhy] = useState(null);
@@ -208,7 +243,18 @@ function WhyBannedBlock({ ip, banned, actions }) {
         </div>
       )}
       {loading && <p className="investigationHint" role="status">{t("Waiting for sign-in or CrowdSec. If your browser asks for a passkey or password, confirm it.")}</p>}
-      {why && why.alerts.length === 0 && <p className="investigationHint">{t("CrowdSec has no alert for this IP.")}</p>}
+      {why && why.alerts.length === 0 && why.decisions?.length > 0 && (
+        <div role="note">
+          {why.decisions.map((decision, index) => (
+            <p key={index} className="investigationHint">
+              <strong>{t("Blocked by {origin}", { origin: originLabel(decision.origin || "") })}</strong>
+              {decision.scenario ? <> · {t("Reason: {scenario}", { scenario: decision.scenario })}</> : null}
+              {" · "}{t("no incident on this server")}
+            </p>
+          ))}
+        </div>
+      )}
+      {why && why.alerts.length === 0 && !(why.decisions?.length > 0) && <p className="investigationHint">{t("CrowdSec has no alert for this IP.")}</p>}
       {why && why.alerts.map((alert) => (
         <details key={alert.id} open>
           <summary>

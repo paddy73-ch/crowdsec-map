@@ -396,7 +396,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
               {decisions.items.map((item) => {
                 if (!item.decisions) {
                   return (
-                    <tr className={isIpv4(item.ip) ? "clickableRow" : ""} key={item.id ?? item.ip} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip)}>
+                    <tr className={isIpv4(item.ip) ? "clickableRow" : ""} key={item.id ?? item.ip} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip, item)}>
                       {layout.visible.map((column) => <Fragment key={column.key}>{flatCell(column.key, item)}</Fragment>)}
                     </tr>
                   );
@@ -407,7 +407,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
                 const matchedCount = item.decisions.filter((entry) => entry.matched).length;
                 const context = { multiple, open, single, matchedCount };
                 return [
-                  <tr className={`decisionGroupRow${isIpv4(item.ip) ? " clickableRow" : ""}`} key={item.key} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip)}>
+                  <tr className={`decisionGroupRow${isIpv4(item.ip) ? " clickableRow" : ""}`} key={item.key} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip, item)}>
                     {layout.visible.map((column) => <Fragment key={column.key}>{groupCell(column.key, item, context)}</Fragment>)}
                   </tr>,
                   ...(open ? item.decisions.map((entry, index) => (
