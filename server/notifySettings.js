@@ -30,6 +30,7 @@ export const NOTIFY_KEYS = [
 export const APP_KEYS = [
   "appUrl",
   "ownDevices",
+  "home",
   "updateCheckEnabled",
   "asnLookupEnabled",
   "geoipUpdate",
