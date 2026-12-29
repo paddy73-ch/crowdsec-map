@@ -115,7 +115,7 @@ With `HONEYPOT_MACHINE` set, Settings > Diagnostics shows "Honeypot agent report
 
 ## Honeypot sessions (passwords and commands)
 
-The **Honeypot** tab shows what attackers typed into a Cowrie decoy: top passwords, usernames and commands, SSH clients, and the latest sessions (IP, country, logins, commands, duration). Click a session to see its logins and commands.
+The **Honeypot** tab shows what attackers typed into a Cowrie decoy: top passwords, usernames and commands, SSH clients, and the latest sessions (IP, country, logins, commands, duration). Click a session to see its logins and commands. The country is the one CrowdSec reported for the IP (as in the other views); only when the IP has no stored alert yet, the local GeoIP database is used.
 
 The map reads Cowrie's JSON log (`cowrie.json`, also rotated copies such as `cowrie.json.1` or the dated `cowrie.json.2026-12-21`; compressed `.gz` files are skipped) and keeps the events in its own SQLite database, `data/honeypot.sqlite`, so passwords and commands stay after the log is rotated. Retention is 90 days. The feature is off until you set `HONEYPOT_LOG_DIR`.
 

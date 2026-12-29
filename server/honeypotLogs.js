@@ -4,6 +4,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { config } from "./config.js";
 import { lookupGeo } from "./geoDb.js";
+import { readIpCountries } from "./history.js";
 
 // Honeypot sessions: reads the Cowrie JSON log (mounted read-only) into a small
 // SQLite database, so passwords and commands survive the log rotation.
@@ -296,6 +297,10 @@ export async function readHoneypotSessions(options = {}) {
     }
   }
 
+  // The country CrowdSec reported for the IP wins over the local GeoIP guess, so this table agrees with the other views.
+  let alertCountries = new Map();
+  try { alertCountries = await readIpCountries(sessions.map((item) => item.ip)); } catch { /* history unavailable: keep the local lookup */ }
+
   return {
     enabled: true,
     days,
@@ -319,7 +324,7 @@ export async function readHoneypotSessions(options = {}) {
     sessions: sessions.map((item) => ({
       id: item.session,
       ip: item.ip,
-      country: item.country,
+      country: alertCountries.get(item.ip) || item.country,
       protocol: item.protocol,
       startedAt: new Date(Number(item.startedMs)).toISOString(),
       endedAt: new Date(Number(item.endedMs)).toISOString(),
