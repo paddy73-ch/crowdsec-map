@@ -115,7 +115,7 @@ Mit gesetztem `HONEYPOT_MACHINE` zeigt Einstellungen > Diagnose den Check «Hone
 
 ## Honeypot-Sitzungen (Passwörter und Befehle)
 
-Der Tab **Honeypot** zeigt, was Angreifer in einen Cowrie-Köder getippt haben: Top-Passwörter, -Benutzernamen und -Befehle, SSH-Clients und die letzten Sitzungen (IP, Land, Logins, Befehle, Dauer). Ein Klick auf eine Sitzung zeigt ihre Logins und Befehle.
+Der Tab **Honeypot** zeigt, was Angreifer in einen Cowrie-Köder getippt haben: Top-Passwörter, -Benutzernamen und -Befehle, SSH-Clients und die letzten Sitzungen (IP, Land, Logins, Befehle, Dauer). Ein Klick auf eine Sitzung zeigt ihre Logins und Befehle. Als Land gilt das, was CrowdSec für die IP gemeldet hat (wie in den anderen Ansichten); nur wenn noch kein Alert gespeichert ist, kommt es aus der lokalen GeoIP-Datenbank.
 
 Die Map liest das JSON-Log von Cowrie (`cowrie.json`, auch rotierte Kopien wie `cowrie.json.1` oder das datierte `cowrie.json.2026-12-21`; komprimierte `.gz`-Dateien werden übersprungen) und speichert die Ereignisse in einer eigenen SQLite-Datenbank, `data/honeypot.sqlite`. So bleiben Passwörter und Befehle nach der Log-Rotation erhalten. Aufbewahrung: 90 Tage. Ohne `HONEYPOT_LOG_DIR` ist die Funktion aus.
 

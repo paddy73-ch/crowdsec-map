@@ -714,6 +714,24 @@ function toCountItems(counts) {
 }
 
 // Every scenario name stored in the history (as long as it is kept, HISTORY_RETENTION_DAYS).
+// Country CrowdSec reported for each IP (most frequent over all stored alerts), so other views can agree with it.
+export async function readIpCountries(ips) {
+  const result = new Map();
+  const list = [...new Set(ips)].filter(Boolean);
+  if (!list.length) return result;
+  const database = await getHistoryDatabase();
+  for (let start = 0; start < list.length; start += 500) {
+    const chunk = list.slice(start, start + 500);
+    const rows = database.prepare(`
+      SELECT ip, country, SUM(event_count) AS total FROM alerts
+      WHERE ip IN (${chunk.map(() => "?").join(",")}) AND country NOT IN ('', '??')
+      GROUP BY ip, country ORDER BY total ASC
+    `).all(...chunk);
+    for (const row of rows) result.set(row.ip, row.country); // ascending: the most frequent wins
+  }
+  return result;
+}
+
 export async function readHistoryScenarios() {
   const database = await getHistoryDatabase();
   return database.prepare("SELECT DISTINCT scenario FROM alerts").all().map((row) => row.scenario);
