@@ -68,6 +68,10 @@ export const config = {
   // IP geolocation: monthly download of DB-IP Lite (CC BY 4.0) into this folder; geoip-lite is the fallback.
   geoipUpdate: parseBoolean(process.env.GEOIP_UPDATE, true),
   geoipDir: process.env.GEOIP_DIR || "data/geoip",
+  // Protection view: flag requests whose user agent claims to be Google, Bing, OpenAI or Perplexity but whose IP is outside the operator's published ranges (display only).
+  // The lists are downloaded every 12 hours into this folder; FAKE_CRAWLER_CHECK=false turns the check and the downloads off.
+  fakeCrawlerCheck: parseBoolean(process.env.FAKE_CRAWLER_CHECK, true),
+  crawlerRangesDir: process.env.CRAWLER_RANGES_DIR || "data/crawler-ranges",
   attacksCacheSeconds: Number(process.env.ATTACKS_CACHE_SECONDS || 60),
   decisionsGroupable: parseBoolean(process.env.DECISIONS_GROUPABLE, true),
   decisionsGroupableOrigins: parseList(process.env.DECISIONS_GROUPABLE_ORIGINS || ""),

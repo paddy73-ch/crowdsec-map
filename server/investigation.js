@@ -11,6 +11,7 @@ import { promisify } from "node:util";
 import { config } from "./config.js";
 import { isIpAddress } from "./history.js";
 import { readActiveBansForIp } from "./sources.js";
+import { detectClaimedCrawler, ensureCrawlerLists, extractUserAgent, isGenuineCrawlerIp } from "./fakeCrawlers.js";
 
 const MAX_INVESTIGATION_DAYS = 180;
 const MAX_LINE_LENGTH = 700;
@@ -52,11 +53,13 @@ async function buildProtectionSummary(days, hideInternal = false) {
   const since = Date.now() - days * 86400_000;
   const files = selectProtectionLogSources(await expandLogFiles(config.protectionLogPaths), since);
   const database = await getProtectionDatabase();
+  await ensureCrawlerLists();
   for (const file of files) await aggregateProtectionSource(database, file);
   const internalFilter = hideInternal ? "AND internal = 0" : "";
   const retentionSince = Date.now() - Math.max(days, config.protectionRetentionDays) * 86400_000;
   database.prepare("DELETE FROM protection_hourly WHERE hour_ms < ?").run(retentionSince);
   database.prepare("DELETE FROM protection_ip_hourly WHERE hour_ms < ?").run(retentionSince);
+  database.prepare("DELETE FROM protection_crawler_hourly WHERE hour_ms < ?").run(retentionSince);
   const hostItems = database.prepare(`SELECT hostname, SUM(processed_requests) AS processedRequests, SUM(http_blocked_requests) AS httpBlockedRequests FROM protection_hourly WHERE hour_ms >= ? ${internalFilter} GROUP BY hostname ORDER BY httpBlockedRequests DESC, processedRequests DESC, hostname ASC LIMIT 20`).all(since)
     .map((item) => ({ ...item, blockRate: percentage(item.httpBlockedRequests, item.processedRequests) }));
   const timeline = database.prepare(`SELECT hour_ms AS hourMs, SUM(processed_requests) AS processedRequests, SUM(http_blocked_requests) AS httpBlockedRequests FROM protection_hourly WHERE hour_ms >= ? ${internalFilter} GROUP BY hour_ms ORDER BY hour_ms`).all(since)
@@ -98,13 +101,15 @@ export async function readProtectionIps(options = {}) {
   const since = Date.now() - days * 86400_000;
   const rows = database.prepare(`SELECT ip, SUM(requests) AS requests, SUM(blocked_requests) AS blockedRequests, MAX(hour_ms) AS lastSeenMs FROM protection_ip_hourly WHERE hostname = ? AND hour_ms >= ? GROUP BY ip ${blockedOnly ? "HAVING SUM(blocked_requests) > 0" : ""} ORDER BY ${blockedOnly ? "blockedRequests" : "requests"} DESC, ip ASC ${hideInternal ? "" : "LIMIT 500"}`).all(hostname, since)
     .filter((row) => !hideInternal || !isInternalIp(row.ip));
-  const items = rows.slice(0, 500).map((row) => ({ ip: row.ip, requests: row.requests, blockedRequests: row.blockedRequests, lastSeen: new Date(row.lastSeenMs).toISOString() }));
+  const fakeByIp = new Map();
+  for (const row of readFakeCrawlerRows(database, since, hostname)) if (!fakeByIp.has(row.ip)) fakeByIp.set(row.ip, row);
+  const items = rows.slice(0, 500).map((row) => ({ ip: row.ip, requests: row.requests, blockedRequests: row.blockedRequests, lastSeen: new Date(row.lastSeenMs).toISOString(), ...(fakeByIp.has(row.ip) ? { fakeCrawler: fakeByIp.get(row.ip).crawler, fakeCrawlerRequests: fakeByIp.get(row.ip).requests } : {}) }));
   const total = hideInternal ? { uniqueIps: rows.length } : database.prepare(`SELECT COUNT(DISTINCT ip) AS uniqueIps FROM protection_ip_hourly WHERE hostname = ? AND hour_ms >= ? ${blockedOnly ? "AND blocked_requests > 0" : ""}`).get(hostname, since);
   return { hostname, days, kind: blockedOnly ? "blocked" : "all", uniqueIps: total.uniqueIps, items };
 }
 
 // Demo mode: inserts invented hourly request counts (see demoData.js). Same hours give the same rows.
-export async function seedProtectionHours(hostRows, ipRows) {
+export async function seedProtectionHours(hostRows, ipRows, crawlerRows = []) {
   const database = await getProtectionDatabase();
   database.exec("BEGIN");
   try {
@@ -112,6 +117,8 @@ export async function seedProtectionHours(hostRows, ipRows) {
     for (const row of hostRows) host.run(row.hourMs, row.hostname, row.processed, row.blocked);
     const ip = database.prepare("INSERT OR REPLACE INTO protection_ip_hourly (source, hour_ms, hostname, ip, requests, blocked_requests) VALUES ('demo', ?, ?, ?, ?, ?)");
     for (const row of ipRows) ip.run(row.hourMs, row.hostname, row.ip, row.requests, row.blocked);
+    const crawler = database.prepare("INSERT OR REPLACE INTO protection_crawler_hourly (source, hour_ms, hostname, ip, crawler, requests) VALUES ('demo', ?, ?, ?, ?, ?)");
+    for (const row of crawlerRows) crawler.run(row.hourMs, row.hostname, row.ip, row.crawler, row.requests);
     database.exec("COMMIT");
   } catch (error) {
     database.exec("ROLLBACK");
@@ -133,12 +140,14 @@ async function initializeProtectionDatabase() {
     CREATE INDEX IF NOT EXISTS protection_hourly_time_idx ON protection_hourly(hour_ms DESC);
     CREATE TABLE IF NOT EXISTS protection_ip_hourly (source TEXT NOT NULL, hour_ms INTEGER NOT NULL, hostname TEXT NOT NULL, ip TEXT NOT NULL, requests INTEGER NOT NULL DEFAULT 0, blocked_requests INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (source, hour_ms, hostname, ip));
     CREATE INDEX IF NOT EXISTS protection_ip_hourly_host_idx ON protection_ip_hourly(hostname, hour_ms DESC);
+    CREATE TABLE IF NOT EXISTS protection_crawler_hourly (source TEXT NOT NULL, hour_ms INTEGER NOT NULL, hostname TEXT NOT NULL, ip TEXT NOT NULL, crawler TEXT NOT NULL, requests INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (source, hour_ms, hostname, ip, crawler));
+    CREATE INDEX IF NOT EXISTS protection_crawler_hourly_host_idx ON protection_crawler_hourly(hostname, hour_ms DESC);
     CREATE TABLE IF NOT EXISTS protection_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
   const version = database.prepare("SELECT value FROM protection_metadata WHERE key = 'classification_version'").get();
   if (version?.value !== "4") {
     // v4 adds the internal-client flag to the primary key; v3 databases created
     // before the internal filter share the same version string, so rebuild once.
-    database.exec("DROP TABLE protection_hourly; DELETE FROM protection_state; DELETE FROM protection_ip_hourly; CREATE TABLE protection_hourly (source TEXT NOT NULL, hour_ms INTEGER NOT NULL, hostname TEXT NOT NULL, internal INTEGER NOT NULL DEFAULT 0, processed_requests INTEGER NOT NULL DEFAULT 0, http_blocked_requests INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (source, hour_ms, hostname, internal)); CREATE INDEX IF NOT EXISTS protection_hourly_time_idx ON protection_hourly(hour_ms DESC);");
+    database.exec("DROP TABLE protection_hourly; DELETE FROM protection_state; DELETE FROM protection_ip_hourly; DELETE FROM protection_crawler_hourly; CREATE TABLE protection_hourly (source TEXT NOT NULL, hour_ms INTEGER NOT NULL, hostname TEXT NOT NULL, internal INTEGER NOT NULL DEFAULT 0, processed_requests INTEGER NOT NULL DEFAULT 0, http_blocked_requests INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (source, hour_ms, hostname, internal)); CREATE INDEX IF NOT EXISTS protection_hourly_time_idx ON protection_hourly(hour_ms DESC);");
     database.prepare("INSERT INTO protection_metadata (key, value) VALUES ('classification_version', '4') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
   }
   return database;
@@ -150,6 +159,7 @@ async function aggregateProtectionSource(database, source) {
   const start = state && fileStat.size >= state.offset ? state.offset : 0;
   const upsert = database.prepare(`INSERT INTO protection_hourly (source, hour_ms, hostname, internal, processed_requests, http_blocked_requests) VALUES (?, ?, ?, ?, 1, ?) ON CONFLICT(source, hour_ms, hostname, internal) DO UPDATE SET processed_requests = processed_requests + 1, http_blocked_requests = http_blocked_requests + excluded.http_blocked_requests`);
   const upsertIp = database.prepare(`INSERT INTO protection_ip_hourly (source, hour_ms, hostname, ip, requests, blocked_requests) VALUES (?, ?, ?, ?, 1, ?) ON CONFLICT(source, hour_ms, hostname, ip) DO UPDATE SET requests = requests + 1, blocked_requests = blocked_requests + excluded.blocked_requests`);
+  const upsertCrawler = database.prepare(`INSERT INTO protection_crawler_hourly (source, hour_ms, hostname, ip, crawler, requests) VALUES (?, ?, ?, ?, ?, 1) ON CONFLICT(source, hour_ms, hostname, ip, crawler) DO UPDATE SET requests = requests + 1`);
   if (start >= fileStat.size) return 0;
   // Read only up to the size seen above and only consume complete lines, so the
   // stored offset always sits on a line boundary: no line is skipped or counted twice.
@@ -164,13 +174,16 @@ async function aggregateProtectionSource(database, source) {
       let lineStart = 0;
       let newline;
       while ((newline = data.indexOf(10, lineStart)) !== -1) {
-        const entry = parseAccessLogLine(data.toString("utf8", lineStart, newline));
+        const line = data.toString("utf8", lineStart, newline);
+        const entry = parseAccessLogLine(line);
         lineStart = newline + 1;
         if (!entry?.timestamp) continue;
         const hourMs = Math.floor(entry.timestamp / 3600000) * 3600000;
         const hostname = entry.hostname || "unknown host";
         upsert.run(source.id, hourMs, hostname, isInternalIp(entry.ip) ? 1 : 0, entry.blocked ? 1 : 0);
         if (entry.ip) upsertIp.run(source.id, hourMs, hostname, entry.ip, entry.blocked ? 1 : 0);
+        const fake = entry.ip && config.fakeCrawlerCheck ? findFakeCrawler(line, entry.ip) : null;
+        if (fake) upsertCrawler.run(source.id, hourMs, hostname, entry.ip, fake);
         parsed += 1;
       }
       consumed += lineStart;
@@ -183,6 +196,19 @@ async function aggregateProtectionSource(database, source) {
     throw error;
   } finally { stream.destroy(); }
   return parsed;
+}
+
+// The crawler name when the line's user agent claims a known crawler and the IP is outside its published ranges.
+// No verdict (null) when the list is not loaded, so nothing is flagged on a guess.
+function findFakeCrawler(line, ip) {
+  if (!/bot|google|bing|gpt|perplexity/i.test(line)) return null;
+  const crawler = detectClaimedCrawler(extractUserAgent(line));
+  return crawler && isGenuineCrawlerIp(crawler, ip) === false ? crawler.name : null;
+}
+
+// Per IP the crawler names it pretended to be, for one host or (hostname empty) across all hosts.
+function readFakeCrawlerRows(database, since, hostname = "") {
+  return database.prepare(`SELECT ip, crawler, SUM(requests) AS requests FROM protection_crawler_hourly WHERE hour_ms >= ? ${hostname ? "AND hostname = ?" : ""} GROUP BY ip, crawler ORDER BY requests DESC`).all(...(hostname ? [since, hostname] : [since]));
 }
 
 function selectProtectionLogSources(files, since) {
@@ -251,12 +277,21 @@ export async function readIpInvestigation(ip, options = {}) {
     totalHits,
     totalForbidden,
     activeBans: activeBanSummary,
+    fakeCrawlers: await readFakeCrawlersForIp(ip),
     maxLines,
     maxSampleLines: MAX_SAMPLE_LINES,
     timedOut,
     sources: sources.sort(compareInvestigationSources),
     warning: buildWarning(configuredPaths, files, timedOut)
   };
+}
+
+async function readFakeCrawlersForIp(ip) {
+  try {
+    const database = await getProtectionDatabase();
+    const since = Date.now() - config.protectionRetentionDays * 86400_000;
+    return database.prepare("SELECT crawler, SUM(requests) AS requests FROM protection_crawler_hourly WHERE ip = ? AND hour_ms >= ? GROUP BY crawler ORDER BY requests DESC").all(ip, since);
+  } catch { return []; }
 }
 
 async function readActiveBanSummary(ip) {

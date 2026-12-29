@@ -144,7 +144,7 @@ function ProtectionIpModal({ hostname, kind, days, hideInternal, onClose, onSele
                 <p>{t("No client IPs recorded for this hostname in the selected window.")}</p>
               ) : detail.items.map((item) => (
                 <button type="button" className="groupIpRow" key={item.ip} onClick={() => onSelectIp?.(item.ip)}>
-                  <span><strong>{item.ip}</strong><i style={{ width: `${Math.max(4, (countOf(item) / maxCount) * 100)}%` }} /></span>
+                  <span><div className="groupIpLine"><strong>{item.ip}</strong>{item.fakeCrawler && <b className="fakeCrawlerTag" title={t("The user agent says {crawler}, but the IP is not in the ranges the operator publishes ({requests} requests).", { crawler: item.fakeCrawler, requests: item.fakeCrawlerRequests })}>{t("Claims to be {crawler}", { crawler: item.fakeCrawler })}</b>}</div><i style={{ width: `${Math.max(4, (countOf(item) / maxCount) * 100)}%` }} /></span>
                   <em>{blocked ? t("{blockedRequests} blocked", { blockedRequests: item.blockedRequests }) : t("{requests} requests", { requests: item.requests })}</em>
                   <small>{blocked ? t("{requests} total", { requests: item.requests }) : t("{blockedRequests} blocked", { blockedRequests: item.blockedRequests })}</small>
                   <small>{formatTime(item.lastSeen)}</small>
