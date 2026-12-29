@@ -53,3 +53,11 @@ test("compares the IP with the downloaded lists and gives no verdict without a l
   await refreshCrawlerLists({ dir, download: false });
   assert.equal(isGenuineCrawlerIp(google, "203.0.113.9"), false);
 });
+
+test("reads real Zoraxy lines, with and without the Go log prefix", () => {
+  const gpt = "2026/12/01 03:57:26 [2026-12-01 03:57:26.526751] [router:blacklist] [origin:echt-stark.ch] [client: 74.7.227.12] [useragent: Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.4; +https://openai.com/gptbot)] GET / 403";
+  const google = "[2026-12-01 17:41:59.114037] [router:blacklist] [origin:www.echt-stark.ch] [client: 66.249.66.9] [useragent: Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)] GET /robots.txt 403";
+  assert.equal(detectClaimedCrawler(extractUserAgent(gpt)).name, "GPTBot");
+  assert.equal(detectClaimedCrawler(extractUserAgent(google)).name, "Googlebot");
+  assert.equal(detectClaimedCrawler(extractUserAgent("[2026-12-29 02:20:06.939123] [router:host-http] [origin:a.ch] [client: 1.2.3.4] [useragent: tphotobot/0.1 (+https://crawler.estidraft.com/bot)] GET / 200")), null);
+});
