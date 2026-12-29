@@ -990,6 +990,8 @@
  "Own Compose file: add the lines to the env file of the service (e.g. crowdsec-map.env), then recreate only this service. The app does not change the server itself.": "Eigenes Compose-File: Trage die Zeilen in die Env-Datei des Dienstes ein (z. B. crowdsec-map.env) und erstelle nur diesen Dienst neu. Die App ändert den Server nicht selbst.",
  "Set these values in the template of the container (Edit) and apply. The app does not change the server itself.": "Trage diese Werte in der Vorlage des Containers ein (Bearbeiten) und übernimm sie. Die App ändert den Server nicht selbst.",
  "Done.": "Erledigt.",
+ "Waiting for sign-in or CrowdSec. If your browser asks for a passkey or password, confirm it.": "Warte auf die Anmeldung oder auf CrowdSec. Falls der Browser nach einem Passkey oder Passwort fragt, bestätige es.",
+ "Waiting…": "Warten…",
  "Blocked by {origin}": "Gesperrt durch {origin}",
  "Reason: {scenario}": "Grund: {scenario}",
  "no incident on this server": "kein Vorfall auf diesem Server"

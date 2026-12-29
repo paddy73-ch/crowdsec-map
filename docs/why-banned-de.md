@@ -7,6 +7,8 @@
 - War es kein Angriff, erledigen die Knöpfe **Sperre aufheben** und **1 Stunde erlauben** oben im selben Fenster das (sie brauchen `ACTIONS_ENABLED` und ein Operator-Login, siehe [Benachrichtigungen](notifications-de.md)).
 - IPs, die **nur** durch eine **Blockliste** gesperrt wurden (Community-Liste CAPI oder eine abonnierte Liste), haben auf deinem Server keinen Alert. Für sie gibt es keinen Knopf und keine Anmeldung: der Block zeigt direkt die Sperre aus der Entscheidungsliste (Fenster aus dem Tab Sperren), zum Beispiel *Gesperrt durch CAPI (Community-Blockliste) · Grund: http:scan · kein Vorfall auf diesem Server*. Hat die IP auch eine eigene Sperre, bleibt der Knopf. Wird das Fenster von woanders geöffnet (z. B. Verlauf, Link in einer Meldung), fragt der Knopf nur diese eine IP bei CrowdSec ab, nie die ganze Entscheidungsliste und zeigt dann dieselbe Sperre.
 
+Solange der Knopf **Warten…** zeigt, wartet die Karte auf deine Anmeldung (Passkey- oder Passwort-Abfrage des Browsers) oder auf CrowdSec; ein Hinweis unter dem Knopf sagt das.
+
 API: `GET /api/ip/<ip>/why`.
 
 ## Von der App selbst gesperrt (Home Assistant)
