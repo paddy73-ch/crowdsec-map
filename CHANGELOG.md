@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.33.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.32.2...v1.33.0) (2026-12-29)
+
+
+### Features
+
+* set the home location on a zoomable map, with the device position and for all devices ([#373](https://github.com/paddy73-ch/crowdsec-map/issues/373)) ([7de4145](https://github.com/paddy73-ch/crowdsec-map/commit/7de4145e53f5512799cc7aaf23876df779e5d459))
+
 ## [1.32.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.32.1...v1.32.2) (2026-12-29)
 
 
