@@ -5,6 +5,18 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.32.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.31.2...v1.32.0) (2026-12-29)
+
+
+### Features
+
+* mark client IPs that claim to be a known crawler but are not in its published ranges ([#365](https://github.com/paddy73-ch/crowdsec-map/issues/365)) ([3a0c7e8](https://github.com/paddy73-ch/crowdsec-map/commit/3a0c7e86284c0a1b962946057febb3b755bc607c))
+
+
+### Bug Fixes
+
+* Vite dev server listens only on localhost ([#363](https://github.com/paddy73-ch/crowdsec-map/issues/363)) ([5499f6e](https://github.com/paddy73-ch/crowdsec-map/commit/5499f6ee6be9749901101c4e9fb372ebc43591dd))
+
 ## [1.31.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.31.1...v1.31.2) (2026-12-28)
 
 
