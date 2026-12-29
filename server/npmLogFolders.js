@@ -18,7 +18,9 @@ const execFileAsync = promisify(execFile);
 
 const NPM_ACCESS_LOG = /_access\.log$/;
 // NPM default-site logs (requests for host names that no proxy host has): fallback_access.log, fallback_http_access.log, ...
-const FALLBACK_LOG = /^fallback(_[a-z]+)*_access\.log$/;
+// and default-host_access.log, which NPM writes when Settings > Default Site is not the "Congratulations" page.
+// The latter is in the "combined" format, not the proxy host format.
+const FALLBACK_LOG = /^(fallback(_[a-z]+)*|default-host)_access\.log$/;
 const MAX_NAMED = 5;
 const HOUR = 3600_000;
 
@@ -86,7 +88,7 @@ export function proposeAcquisition(readDirs, missingFolders) {
 }
 
 function fallbackHint(names) {
-  return `CrowdSec does not read the default-site log${names.length === 1 ? "" : "s"} of Nginx Proxy Manager (${[...new Set(names)].join(", ")}). Requests for host names that no proxy host has, often scanners, are not detected. This is optional: add them to the CrowdSec acquisition like the other access logs if you want them.`;
+  return `CrowdSec does not read the default-site log${names.length === 1 ? "" : "s"} of Nginx Proxy Manager (${[...new Set(names)].join(", ")}). Requests for host names that no proxy host has, often scanners, are not detected. This is optional: add them to the CrowdSec acquisition if you want them. ${names.includes("default-host_access.log") ? "default-host_access.log is in the combined format, not the format of the proxy hosts: give it its own acquisition entry with type nginx instead of nginx-proxy-manager." : ""}`.trim();
 }
 
 export function describeNpmLogs(result) {
