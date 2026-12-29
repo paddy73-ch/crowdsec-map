@@ -103,11 +103,12 @@ test("a start page answered for every path is not a hit, a real file still is", 
     assert.deepEqual(successfulRequests(alert(4, "http-probing", many)), []);
     // no sizes, but a refused request in the mix: kept
     assert.equal(successfulRequests(alert(5, "http-probing", [...many, missing])).length, 4);
-    // two or three different paths, all 2xx, no sizes: still a catch-all page (Immich answers like this)
+    // three different paths, all 2xx, no sizes: still a catch-all page (Immich answers like this)
     assert.deepEqual(successfulRequests(alert(6, "http-probing", many.slice(0, 3))), []);
-    assert.deepEqual(successfulRequests(alert(7, "http-probing", many.slice(0, 2))), []);
+    // only two paths, all 2xx, no sizes: could be a real hit, so it is reported
+    assert.equal(successfulRequests(alert(7, "http-probing", many.slice(0, 2))).length, 2);
     // a request without any status next to 2xx ones is not a refusal
-    assert.deepEqual(successfulRequests(alert(9, "http-probing", [...many.slice(0, 2), { ...ok, path: "/x", status: null }])), []);
+    assert.deepEqual(successfulRequests(alert(9, "http-probing", [...many.slice(0, 3), { ...ok, path: "/x", status: null }])), []);
     // the same path twice is one path: kept
     assert.equal(successfulRequests(alert(8, "http-probing", [ok, { ...ok, method: "POST" }])).length, 2);
   } finally {

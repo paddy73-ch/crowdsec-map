@@ -19,7 +19,7 @@ import { readSharedRecentLapiAlerts } from "./sources.js";
 //    refused, so nothing was probed for real. A request without a status is not a
 //    refusal: it neither counts as a path nor stops the rule.
 // A single 2xx, or 2xx answers of different sizes, are still reported.
-const CATCH_ALL_PATHS = 2;
+const CATCH_ALL_PATHS = 3;
 
 export function withoutCatchAllAnswers(requests, all = requests) {
   const sized = requests.filter((request) => Number.isInteger(request.size));
