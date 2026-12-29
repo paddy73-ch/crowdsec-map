@@ -172,6 +172,8 @@ export function App() {
   const [error, setError] = useState("");
   const [metricMode, setMetricMode] = useState("");
   const [selectedIp, setSelectedIp] = useState("");
+  // The decision row the IP was opened from (Decisions view): blocklist bans have no alert to look up.
+  const [selectedRow, setSelectedRow] = useState(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [eventDrilldown, setEventDrilldown] = useState(null);
   const [mapExpanded, setMapExpanded] = useState(false);
@@ -314,7 +316,7 @@ export function App() {
         ) : view === "whitelists" ? (
           <WhitelistsView canOperate={canOperate} onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.whitelists} />
         ) : (
-          <DecisionsView canBan={Boolean(data?.actionsEnabled && data?.allowlistEnabled)} demoMode={Boolean(data?.demoMode)} onSelectIp={setSelectedIp} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
+          <DecisionsView canBan={Boolean(data?.actionsEnabled && data?.allowlistEnabled)} demoMode={Boolean(data?.demoMode)} onSelectIp={(ip, row) => { setSelectedRow(row ? { ip, row } : null); setSelectedIp(ip); }} refreshSeconds={refreshSeconds} refreshSignal={viewRefreshSignals.decisions} />
         )}
         {settingsOpen && <LazyModal onClose={() => setSettingsOpen(false)}><SettingsModal ssoResult={ssoResult} auth={auth} onAuthChanged={refreshAuth} initialTab={settingsTab} updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onOpenChangelog={() => { setSettingsOpen(false); setChangelogOpen(true); }} hideInternal={hideInternal} setHideInternal={setHideInternal} home={homeOverride || data?.home || DEFAULT_HOME} homeIsCustom={Boolean(homeOverride)} onHomeChange={setHomeOverride} onClose={() => setSettingsOpen(false)} /></LazyModal>}
         {changelogOpen && <LazyModal onClose={() => setChangelogOpen(false)}><ChangelogModal updateStatus={updateStatus} updateChecking={updateChecking} onCheckUpdate={checkForUpdate} onUpdateRunning={(running) => { setUpdateRunning(running); if (running) setUpdateError(""); }} updateError={updateError} onUpdateFailed={setUpdateError} onClose={() => setChangelogOpen(false)} /></LazyModal>}
@@ -331,7 +333,7 @@ export function App() {
           }}
         />
       )}
-      {selectedIp && <IpDetailModal ip={selectedIp} days={7} banned={(data?.activeBans || []).some((item) => (item.ip || item.value) === selectedIp)} actions={data?.actionsEnabled ? { allowlist: Boolean(data.allowlistEnabled), demo: Boolean(data.demoMode), onDone: loadData } : null} onClose={() => setSelectedIp("")} />}
+      {selectedIp && <IpDetailModal ip={selectedIp} days={7} ban={(selectedRow?.ip === selectedIp ? selectedRow.row : null) || (data?.activeBans || []).find((item) => (item.ip || item.value) === selectedIp) || null} actions={data?.actionsEnabled ? { allowlist: Boolean(data.allowlistEnabled), demo: Boolean(data.demoMode), onDone: loadData } : null} onClose={() => setSelectedIp("")} />}
     </main>
   );
 }
