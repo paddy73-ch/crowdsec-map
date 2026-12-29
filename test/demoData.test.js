@@ -52,10 +52,11 @@ test("demo diagnostics and AI access are example data", () => {
 });
 
 test("demo protection data has hourly counts for five example hostnames", () => {
-  const { hostRows, ipRows } = buildDemoProtection(NOW);
+  const { hostRows, ipRows, crawlerRows } = buildDemoProtection(NOW);
   assert.equal(new Set(hostRows.map((row) => row.hostname)).size, 5);
   assert.ok(hostRows.every((row) => row.hostname.endsWith(".example.net") && row.blocked <= row.processed && row.hourMs <= NOW));
   assert.ok(ipRows.length > 0);
   assert.ok(ipRows.every((row) => EXAMPLE_RANGES.some((range) => range.test(row.ip))));
-  assert.deepEqual(buildDemoProtection(NOW), { hostRows, ipRows });
+  assert.deepEqual(crawlerRows.map((row) => row.crawler).sort(), ["GPTBot", "Googlebot"].flatMap((name) => Array(6).fill(name)).sort());
+  assert.deepEqual(buildDemoProtection(NOW), { hostRows, ipRows, crawlerRows });
 });
