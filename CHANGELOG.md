@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.32.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.32.0...v1.32.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* report a possible hit when only two paths were answered with 2xx ([#367](https://github.com/paddy73-ch/crowdsec-map/issues/367)) ([0244748](https://github.com/paddy73-ch/crowdsec-map/commit/0244748660dec8037ffb150e3e308390cc050beb))
+* treat NPM default-host log as optional default-site log in diagnostics ([#366](https://github.com/paddy73-ch/crowdsec-map/issues/366)) ([024155e](https://github.com/paddy73-ch/crowdsec-map/commit/024155ed373592a50a7b8c7de43585303b083baf))
+
 ## [1.32.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.31.2...v1.32.0) (2026-12-29)
 
 
