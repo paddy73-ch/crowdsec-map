@@ -208,3 +208,19 @@ test("an old settings file without read switches keeps every read function on", 
   const { getReadSettings } = await import("../server/mcpStore.js");
   assert.ok(Object.values((await getReadSettings()).tools).every((on) => on === true));
 });
+
+test("home position: exact coordinates, only in the app, env value stays the fallback", async () => {
+  assert.deepEqual(validateSetting("home", { latitude: 47.123456, longitude: 9.654321 }), { latitude: 47.123456, longitude: 9.654321 });
+  assert.deepEqual(validateSetting("home", "47.5, -9.25"), { latitude: 47.5, longitude: -9.25 });
+  for (const bad of [null, "", "47", { latitude: 91, longitude: 0 }, { latitude: 0, longitude: 181 }, { latitude: true, longitude: 1 }, { latitude: "", longitude: 1 }, "a,b"]) {
+    assert.throws(() => validateSetting("home", bad), /latitude/, JSON.stringify(bad));
+  }
+  assert.ok(!MCP_SETTING_KEYS.includes("home"), "an AI may not move the home pin");
+  const file = await tempFile();
+  const before = config.home;
+  await updateRuntimeSettings({ home: { latitude: 46.9481, longitude: 7.4474 } }, file);
+  assert.deepEqual(config.home, { latitude: 46.9481, longitude: 7.4474 });
+  await assert.rejects(updateRuntimeSettings({ home: "1,2" }, file, { mcp: true }), /Only changeable in the app/);
+  await updateRuntimeSettings({ home: null }, file);
+  assert.deepEqual(config.home, before);
+});

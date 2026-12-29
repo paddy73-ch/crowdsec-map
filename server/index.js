@@ -110,7 +110,8 @@ app.get("/metrics", async (_request, response) => {
 });
 
 app.get("/api/attacks", async (request, response) => {
-  response.json(await readAttacksResponse(request.query.source || "auto"));
+  // The home pin is read now, not from the cached answer, so a change in Settings shows at once.
+  response.json({ ...(await readAttacksResponse(request.query.source || "auto")), home: config.home });
 });
 
 async function readAttacksResponse(source) {

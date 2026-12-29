@@ -1,5 +1,7 @@
 # Geolocation and home position
 
+Deutsch: [geolocation-de.md](geolocation-de.md)
+
 This page explains where the points on the map come from and how the "home" pin is positioned.
 
 ## Where attacker locations come from
@@ -33,36 +35,33 @@ IP Geolocation by [DB-IP](https://db-ip.com), licensed under [CC BY 4.0](https:/
 
 ## Home pin
 
-The home pin is the target of the attack lines on the map. It marks your own server or site. There are three levels, highest priority first:
+The home pin is the target of the attack lines on the map. It marks your own server or site. There are four levels, highest priority first:
 
 | Priority | Source | Where it applies |
 | --- | --- | --- |
-| 1 | **Settings > Home location** in the web UI | This browser only |
-| 2 | `HOME_LAT` / `HOME_LON` environment variables | All browsers (server default) |
-| 3 | Built-in default position | Used if neither of the above is set |
+| 1 | **Settings > Home location > Use in this browser** | This browser only |
+| 2 | **Settings > Home location > Save for all devices** (kept in `data/settings.json`) | All browsers and devices |
+| 3 | `HOME_LAT` / `HOME_LON` environment variables | All browsers (server default) |
+| 4 | Built-in default position | Used if none of the above is set |
 
-### Server default: `HOME_LAT` / `HOME_LON`
+Both `HOME_LAT` / `HOME_LON` and the value saved for all devices are server values. The first start of this version takes `HOME_LAT` / `HOME_LON` over into the saved settings (like the other changeable settings), and a changed value in the env file is taken over again. **Remove server value** goes back to the env file value.
 
-Set both variables in `.env` (decimal degrees, latitude -90..90, longitude -180..180):
+> **Privacy:** the home position is part of the map data and is stored exactly as you set it, without rounding. Everyone who can open the map without a login sees it, and it is visible in screenshots. If that is a problem, set a rough position (two or three decimals are about 1 km or 100 m), or protect the map with a login (`AUTH_SCOPE=all`).
 
-```env
-HOME_LAT=47.0000
-HOME_LON=9.0000
-```
+### Set it in the app: Settings > Home location
 
-- Both must be set and valid. If only one is set, or a value is out of range, the server logs `Ignoring HOME_LAT/HOME_LON` and the built-in default is used.
-- The value is delivered to the browser through `/api/attacks`, so changing it needs a container restart.
-- A rounded value (two or three decimals, roughly 1 km or 100 m) is enough for the map and avoids publishing an exact address, for example in screenshots.
+- **Map:** zoom with the mouse wheel, two fingers (pinch) or the **+** / **-** buttons and move the map by dragging. Click or tap the place to put the pin there, and drag the pin to correct it. **Crosshair** zooms to the pin, **globe** shows the whole world again. The map zooms in to about 15 m per pixel.
+- **Coordinates:** type latitude and longitude (decimal degrees, latitude -90..90, longitude -180..180) in the two fields. The pin follows.
+- **My location:** asks the browser for the position of the device (GPS on a phone, otherwise Wi-Fi and network). The browser asks for permission first, and only shares the position on **https** pages (or `localhost`). Over plain `http://` with a LAN address the button shows a hint instead; open the map through its https address or type the coordinates. If the permission is refused, the button says so and nothing changes. The device's own accuracy ("to about 12 m") is shown, and drawn as a circle on the map.
+- **Nothing is applied until you press a button.** Moving the pin or finding the position only changes the fields.
+- **Use in this browser** keeps the position in the browser's `localStorage` (`crowdsec-map-home-location`). It never leaves the browser. **Remove browser value** deletes it.
+- **Save for all devices** writes the position to the server, so every browser and device shows it. It needs an administrator (or the built-in login `AUTH_USER` / `AUTH_TOKEN`), like every server setting, and is not possible in demo mode or without a login set up. It also removes this browser's own value, so this browser follows the server. **Remove server value** goes back to `HOME_LAT` / `HOME_LON`, or to the default.
+- Existing browser values and the two environment variables are kept; nothing is migrated or lost.
+- The server value is also part of the backup (Settings > Backup). An AI assistant (MCP) cannot change it.
 
-### Per-browser override: Settings > Home location
+### How exact can the map be?
 
-Open **Settings** (gear icon) and use the **Home location** box:
-
-- Click the small world map to set the position, or type latitude and longitude and press **Apply**.
-- The value is stored in the browser's `localStorage` (`crowdsec-map-home-location`). It never leaves the browser and is not sent to the server.
-- It overrides `HOME_LAT` / `HOME_LON` for that browser only. Other browsers, devices, or users still see the server default.
-- **Reset** removes the override and returns to the server default.
-- Clearing the site data of the browser also removes the override.
+The map in the app is built in and shows country borders only (Natural Earth, 1:110 million). No cities, roads or coastline details, and borders can be a few kilometres off. Zooming in makes the click more precise (about 15 m per pixel at the highest zoom), but there is nothing on the map to orient by inside a country. So for an exact home position use **My location** (accuracy as reported by the device) or type coordinates you copied from any map. A street map would need tiles from an outside service, which would send the area you look at, and your IP address, to that service; the app does not do that.
 
 ## ASN / provider lookup
 

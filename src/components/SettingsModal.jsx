@@ -1,10 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { UpdateCheckButton } from "./UpdateCheckButton.jsx";
 import { X } from "lucide-react";
-import { geoEqualEarth, geoPath } from "d3-geo";
-import { countries } from "../map/countries.js";
 import { APP_VERSION } from "../lib/constants.js";
-import { parseHomeInput } from "../lib/storage.js";
+import { HomeLocationSetting } from "./HomeLocationSetting.jsx";
 import { PasskeySettings } from "./PasskeySettings.jsx";
 import { AccountSettings } from "./AccountSettings.jsx";
 import { TotpSettings } from "./TotpSettings.jsx";
@@ -19,7 +17,7 @@ import { UnsavedDialog } from "./UnsavedDialog.jsx";
 import { LANGUAGES, readStoredLanguage, setLanguage, t } from "../i18n/index.js";
 
 // Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
-export function SettingsModal({ ssoResult, auth, onAuthChanged, initialTab = "settings", updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onClose }) {
+export function SettingsModal({ ssoResult, auth, onAuthChanged, initialTab = "settings", updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onServerHomeSaved, onClose }) {
   const [tab, setTab] = useState(initialTab);
   // Unsaved changes of the open tab, reported by the forms that have a Save button.
   const unsaved = useRef(null);
@@ -78,7 +76,7 @@ export function SettingsModal({ ssoResult, auth, onAuthChanged, initialTab = "se
               <AccountSettings auth={auth} onAuthChanged={onAuthChanged} ssoResult={ssoResult} />
               <TotpSettings auth={auth} onAuthChanged={onAuthChanged} />
               <PasskeySettings />
-              <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} />
+              <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} auth={auth} onServerHomeSaved={onServerHomeSaved} />
               <ServerSettings onUnsaved={onUnsaved} />
             </div>
           ) : tab === "notify" ? (
@@ -113,58 +111,6 @@ function LanguageSetting() {
           </select>
         </label>
       </div>
-    </div>
-  );
-}
-
-function HomeLocationSetting({ home, isCustom, onChange }) {
-  const [lat, setLat] = useState(String(home.latitude));
-  const [lon, setLon] = useState(String(home.longitude));
-  const projection = useMemo(() => geoEqualEarth().fitSize([1120, 590], { type: "Sphere" }), []);
-  const path = useMemo(() => geoPath(projection), [projection]);
-  const parsed = parseHomeInput(lat, lon);
-  const preview = parsed || home;
-  const previewPoint = projection([preview.longitude, preview.latitude]);
-
-  useEffect(() => {
-    setLat(String(home.latitude));
-    setLon(String(home.longitude));
-  }, [home.latitude, home.longitude]);
-
-  function pickOnMap(event) {
-    const svg = event.currentTarget;
-    const matrix = svg.getScreenCTM();
-    if (!matrix) return;
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    const coordinates = projection.invert([point.x, point.y]);
-    if (!coordinates || !Number.isFinite(coordinates[0]) || !Number.isFinite(coordinates[1])) return;
-    const next = { latitude: Number(coordinates[1].toFixed(4)), longitude: Number(coordinates[0].toFixed(4)) };
-    setLat(String(next.latitude));
-    setLon(String(next.longitude));
-    onChange(next);
-  }
-
-  return (
-    <div className="settingsGroup">
-      <strong>{t("Home location")}</strong>
-      <small>{t("Click the map or enter latitude / longitude. Saved in this browser; overrides HOME_LAT / HOME_LON.")}</small>
-      <svg className="homePicker" viewBox="0 0 1120 590" role="img" aria-label={t("Click to set the home location")} onClick={pickOnMap}>
-        <path className="sphere" d={path({ type: "Sphere" })} />
-        {countries.map((country, index) => <path key={`${country.id || "country"}-${index}`} className="country" d={path(country)} />)}
-        {previewPoint && (
-          <>
-            <circle className="homeRing" cx={previewPoint[0]} cy={previewPoint[1]} r="11" />
-            <circle className="homeDot" cx={previewPoint[0]} cy={previewPoint[1]} r="4" />
-          </>
-        )}
-      </svg>
-      <div className="homeInputs homeLocationInputs">
-        <label><span>{t("Latitude")}</span><input type="text" inputMode="decimal" value={lat} onChange={(event) => setLat(event.target.value)} aria-invalid={!parsed} /></label>
-        <label><span>{t("Longitude")}</span><input type="text" inputMode="decimal" value={lon} onChange={(event) => setLon(event.target.value)} aria-invalid={!parsed} /></label>
-        <button type="button" disabled={!parsed} onClick={() => parsed && onChange(parsed)}>{t("Apply")}</button>
-        <button type="button" disabled={!isCustom} onClick={() => onChange(null)}>{t("Reset")}</button>
-      </div>
-      {!parsed && <small className="homeError">{t("Latitude must be -90..90 and longitude -180..180.")}</small>}
     </div>
   );
 }

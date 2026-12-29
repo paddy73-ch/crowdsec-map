@@ -40,6 +40,8 @@ export const SETTING_DEFS = {
   // The public address of the app: links in messages, the sign-in address of the Claude connector and of single sign-on.
   // Only changed in the app (Settings > AI access), never by an AI.
   appUrl: { type: "url", appOnly: true, description: "Public address of this app (https://map.example.com), used in messages, the Claude connector and single sign-on" },
+  // Home pin of the map ({ latitude, longitude }), set in Settings > Home location for all devices. Only in the app, never by an AI.
+  home: { type: "location", appOnly: true, description: "Home position of the map (latitude, longitude), shown on every device" },
   // Lower values delete stored data, so these are changed in the app only (with a confirmation), never by an AI.
   historyRetentionDays: { type: "number", min: 1, max: 180, appOnly: true, shrinkDeletes: true, description: "Days of alert history to keep" },
   protectionRetentionDays: { type: "number", min: 1, max: 180, appOnly: true, shrinkDeletes: true, description: "Days of Protection statistics to keep" },
@@ -88,6 +90,18 @@ export function validateSetting(key, value) {
       throw fail(`${key} must be a number from ${def.min} to ${def.max}`);
     }
     return number;
+  }
+  if (def.type === "location") {
+    // { latitude, longitude } or the text "47.4426, 9.5329"
+    const [latitude, longitude] = value && typeof value === "object" && !Array.isArray(value)
+      ? [value.latitude, value.longitude]
+      : typeof value === "string" ? value.split(/[;,\s]+/).filter(Boolean) : [];
+    const lat = typeof latitude === "boolean" || latitude === "" || latitude === null ? NaN : Number(latitude);
+    const lon = typeof longitude === "boolean" || longitude === "" || longitude === null ? NaN : Number(longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      throw fail(`${key} must be a latitude (-90..90) and a longitude (-180..180)`);
+    }
+    return { latitude: lat, longitude: lon };
   }
   if (def.type === "url") {
     const text = String(value ?? "").trim();
