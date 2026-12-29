@@ -4990,4 +4990,5 @@ html:lang(de) .homeInputs.passkeyForm button { justify-self: start; }
 .waveBanButton:disabled { opacity: .55; cursor: default; }
 .waveBan .whitelistConfirm { flex-wrap: wrap; }
 
-.fakeCrawlerTag { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.12); vertical-align: middle; }
+.groupIpLine { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.fakeCrawlerTag { flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.3; color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.12); }

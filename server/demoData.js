@@ -127,6 +127,7 @@ export function buildDemoProtection(now = Date.now(), days = 7) {
   const last = Math.floor(now / hourMs) * hourMs - hourMs;
   const hostRows = [];
   const ipRows = [];
+  const crawlerRows = [];
   for (let hour = days * 24 - 1; hour >= 0; hour -= 1) {
     const at = last - hour * hourMs;
     const random = seededRandom(`protection-${at}`);
@@ -143,13 +144,19 @@ export function buildDemoProtection(now = Date.now(), days = 7) {
       }
     });
   }
-  return { hostRows, ipRows };
+  // Two IPs that claim to be a known crawler without being one (see fakeCrawlers.js), on the first host.
+  for (let hour = 5; hour >= 0; hour -= 1) {
+    const at = last - hour * hourMs;
+    ipRows.push({ hourMs: at, hostname: PROTECTION_HOSTS[0], ip: demoIp(5), requests: 14, blocked: 0 }, { hourMs: at, hostname: PROTECTION_HOSTS[0], ip: demoIp(12), requests: 3, blocked: 0 });
+    crawlerRows.push({ hourMs: at, hostname: PROTECTION_HOSTS[0], ip: demoIp(5), crawler: "Googlebot", requests: 14 }, { hourMs: at, hostname: PROTECTION_HOSTS[0], ip: demoIp(12), crawler: "GPTBot", requests: 3 });
+  }
+  return { hostRows, ipRows, crawlerRows };
 }
 
 export async function seedDemoData(now = Date.now()) {
   if (!config.demoMode) return;
   const protection = buildDemoProtection(now);
-  await seedProtectionHours(protection.hostRows, protection.ipRows);
+  await seedProtectionHours(protection.hostRows, protection.ipRows, protection.crawlerRows);
   await recordHistory(buildDemoHistory(now));
   await seedHoneypotEvents(buildDemoHoneypot(now));
 }

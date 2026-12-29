@@ -109,7 +109,7 @@ export async function readProtectionIps(options = {}) {
 }
 
 // Demo mode: inserts invented hourly request counts (see demoData.js). Same hours give the same rows.
-export async function seedProtectionHours(hostRows, ipRows) {
+export async function seedProtectionHours(hostRows, ipRows, crawlerRows = []) {
   const database = await getProtectionDatabase();
   database.exec("BEGIN");
   try {
@@ -117,6 +117,8 @@ export async function seedProtectionHours(hostRows, ipRows) {
     for (const row of hostRows) host.run(row.hourMs, row.hostname, row.processed, row.blocked);
     const ip = database.prepare("INSERT OR REPLACE INTO protection_ip_hourly (source, hour_ms, hostname, ip, requests, blocked_requests) VALUES ('demo', ?, ?, ?, ?, ?)");
     for (const row of ipRows) ip.run(row.hourMs, row.hostname, row.ip, row.requests, row.blocked);
+    const crawler = database.prepare("INSERT OR REPLACE INTO protection_crawler_hourly (source, hour_ms, hostname, ip, crawler, requests) VALUES ('demo', ?, ?, ?, ?, ?)");
+    for (const row of crawlerRows) crawler.run(row.hourMs, row.hostname, row.ip, row.crawler, row.requests);
     database.exec("COMMIT");
   } catch (error) {
     database.exec("ROLLBACK");
