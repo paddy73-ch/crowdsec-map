@@ -23,3 +23,9 @@ test("only 403 answers give the app-ban hint", () => {
 test("the list is capped at 10 alerts", () => {
   assert.equal(buildWhyBanned("1.2.3.4", Array.from({ length: 15 }, () => alert([]))).alerts.length, 10);
 });
+
+test("an IP without alert still gets its active ban (blocklist) as the reason", () => {
+  const result = buildWhyBanned("35.208.125.231", [], [{ scenario: "http:scan", origin: "CAPI", scope: "Ip", duration: "3h", until: "", extra: "x" }]);
+  assert.equal(result.alerts.length, 0);
+  assert.deepEqual(result.decisions, [{ scenario: "http:scan", origin: "CAPI", scope: "Ip", duration: "3h", until: "" }]);
+});

@@ -9,6 +9,7 @@ import { IpLookupBlock } from "./IpLookup.jsx";
 import { IpQuickActions } from "./IpQuickActions.jsx";
 import { t } from "../i18n/index.js";
 import { authedGet } from "../lib/actionFetch.js";
+import { originLabel } from "./DiagnosticsSettings.jsx";
 
 export function IpDetailModal({ ip, days, onClose, banned = false, actions = null }) {
   const [detail, setDetail] = useState(null);
@@ -207,7 +208,18 @@ function WhyBannedBlock({ ip, banned, actions }) {
           {t("Every request was answered with 403. Apps like Home Assistant ban an address after failed logins (ip_bans.yaml) and then refuse all its requests; CrowdSec then sees an attack. If this is your own device: remove the address in the app, then allow it here.")}
         </div>
       )}
-      {why && why.alerts.length === 0 && <p className="investigationHint">{t("CrowdSec has no alert for this IP.")}</p>}
+      {why && why.alerts.length === 0 && why.decisions?.length > 0 && (
+        <div role="note">
+          {why.decisions.map((decision, index) => (
+            <p key={index} className="investigationHint">
+              <strong>{t("Blocked by {origin}", { origin: originLabel(decision.origin || "") })}</strong>
+              {decision.scenario ? <> · {t("Reason: {scenario}", { scenario: decision.scenario })}</> : null}
+              {" · "}{t("no incident on this server")}
+            </p>
+          ))}
+        </div>
+      )}
+      {why && why.alerts.length === 0 && !(why.decisions?.length > 0) && <p className="investigationHint">{t("CrowdSec has no alert for this IP.")}</p>}
       {why && why.alerts.map((alert) => (
         <details key={alert.id} open>
           <summary>

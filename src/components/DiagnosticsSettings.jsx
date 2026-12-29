@@ -38,7 +38,7 @@ function unitLabel(unit) {
 }
 
 // Where a block came from: CrowdSec's own origin names, explained.
-function originLabel(origin) {
+export function originLabel(origin) {
   if (origin === "CAPI") return t("CAPI (community blocklist)");
   if (origin === "crowdsec") return t("crowdsec (own detections)");
   if (origin === "cscli") return t("cscli (manual bans)");

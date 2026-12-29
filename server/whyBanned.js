@@ -2,6 +2,9 @@ import { config } from "./config.js";
 import { fetchWithWatcherToken } from "./lapiAuth.js";
 import { normalizeCrowdSecPayload } from "./normalize.js";
 import { maskSecrets } from "./logMask.js";
+import { getLapiApiKey } from "./lapiCredentials.js";
+import { lapiHeaders } from "./lapiAuth.js";
+import { normalizeActiveBans } from "./sources.js";
 
 // "Why was this IP banned?": the alerts CrowdSec has for one IP with the HTTP requests behind
 // each of them (what CrowdSec sent along, see alertRequests.js; no log files are read).
@@ -22,7 +25,14 @@ export function looksLikeAppBan(alerts) {
   return statuses.length >= 2 && statuses.every((status) => status === 403);
 }
 
-export function buildWhyBanned(ip, alerts) {
+// The active bans of this one IP (also ranges that contain it), as CrowdSec lists them. Blocklist
+// entries (community list, subscribed lists) have no alert on this server, so this is the only
+// reason there is for them. Only the one IP is asked for, never the whole decision list.
+export function buildDecisionNotes(bans) {
+  return bans.map((ban) => ({ scenario: ban.scenario, origin: ban.origin, scope: ban.scope, duration: ban.duration, until: ban.until }));
+}
+
+export function buildWhyBanned(ip, alerts, decisions = []) {
   const list = alerts.slice(0, MAX_ALERTS).map((alert) => ({
     id: alert.id,
     scenario: alert.scenario,
@@ -32,7 +42,7 @@ export function buildWhyBanned(ip, alerts) {
     duration: alert.duration,
     requests: (alert.requests || []).map(maskRequest)
   }));
-  return { ip, alerts: list, appBanHint: looksLikeAppBan(list) };
+  return { ip, alerts: list, decisions: buildDecisionNotes(decisions), appBanHint: looksLikeAppBan(list) };
 }
 
 function demoAlerts(ip) {
@@ -50,13 +60,27 @@ function demoAlerts(ip) {
   ].map((alert) => ({ ...alert, ip }));
 }
 
+async function readIpDecisions(ip) {
+  try {
+    const apiKey = await getLapiApiKey();
+    if (!apiKey) return [];
+    const url = new URL(`${config.lapiUrl}/v1/decisions`);
+    url.searchParams.set("ip", ip);
+    const response = await fetch(url, { headers: { ...lapiHeaders, "X-Api-Key": apiKey } });
+    if (!response.ok) return [];
+    return normalizeActiveBans(await response.json());
+  } catch {
+    return [];
+  }
+}
+
 export async function readWhyBanned(ip) {
-  if (config.demoMode) return buildWhyBanned(ip, demoAlerts(ip));
+  if (config.demoMode) return buildWhyBanned(ip, demoAlerts(ip), []);
   const url = new URL(`${config.lapiUrl}/v1/alerts`);
   url.searchParams.set("ip", ip);
   url.searchParams.set("limit", String(MAX_ALERTS));
-  const response = await fetchWithWatcherToken(url);
+  const [response, decisions] = await Promise.all([fetchWithWatcherToken(url), readIpDecisions(ip)]);
   if (!response.ok) throw new Error(`LAPI alerts failed with HTTP ${response.status}`);
   const payload = await response.json();
-  return buildWhyBanned(ip, normalizeCrowdSecPayload(payload || [], "lapi-alerts").alerts);
+  return buildWhyBanned(ip, normalizeCrowdSecPayload(payload || [], "lapi-alerts").alerts, decisions);
 }

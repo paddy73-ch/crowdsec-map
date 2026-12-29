@@ -5,6 +5,7 @@
 - Geheimnisse in Pfaden sind maskiert (`/api/webhook/***`), wie im Log-Viewer: Webhook-IDs (auch n8n `/webhook-test/`, `/webhook-waiting/`), Freigabe-Links (`/share/<Schlüssel>`, `/s/<Token>`) und die Werte von Parametern wie `token`, `code`, `state`, `reset_token`, `authSig`, `password`, `api_key`. Das gilt auch, wenn die URL kodiert ist (`%3Ftoken%3D`).
 - Es braucht ein Login, sobald eines eingerichtet ist, auch mit `AUTH_SCOPE=actions` (die Anfragen können private Pfade zeigen). Lesen dürfen alle Rollen.
 - War es kein Angriff, erledigen die Knöpfe **Sperre aufheben** und **1 Stunde erlauben** oben im selben Fenster das (sie brauchen `ACTIONS_ENABLED` und ein Operator-Login, siehe [Benachrichtigungen](notifications-de.md)).
+- IPs, die durch eine **Blockliste** gesperrt wurden (Community-Liste CAPI oder eine abonnierte Liste), haben auf deinem Server keinen Alert. Für sie zeigt der Block stattdessen die aktive Sperre, zum Beispiel *Gesperrt durch CAPI (Community-Blockliste) · Grund: http:scan · kein Vorfall auf diesem Server*. Dafür wird nur diese eine IP bei CrowdSec abgefragt, nie die ganze Entscheidungsliste.
 
 API: `GET /api/ip/<ip>/why`.
 
