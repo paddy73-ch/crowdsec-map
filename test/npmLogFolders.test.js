@@ -102,3 +102,11 @@ test("default-site logs get their own optional hint, not the warning", () => {
   assert.match(text.detail, /fallback_access\.log, fallback_http_access\.log/);
   assert.match(text.detail, /optional/);
 });
+
+test("default-host_access.log counts as default-site log and is explained as combined format", () => {
+  const files = [file("/h/log", "proxy-host-1_access.log", 1), file("/h/log", "default-host_access.log", 1)];
+  const text = describeNpmLogs(analyzeNpmLogs(files, { startedAt: now - 10 * HOUR, acquisitionNames: new Set(["proxy-host-1_access.log"]), now }));
+  assert.equal(text.status, "info");
+  assert.match(text.detail, /default-host_access\.log/);
+  assert.match(text.detail, /combined/);
+});
