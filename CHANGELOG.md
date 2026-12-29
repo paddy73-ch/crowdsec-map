@@ -5,6 +5,15 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.32.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.32.1...v1.32.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* show "Waiting…" and a hint while the passkey prompt for "Why was this IP banned?" is open ([#372](https://github.com/paddy73-ch/crowdsec-map/issues/372)) ([a0861b3](https://github.com/paddy73-ch/crowdsec-map/commit/a0861b3af75745a02c16804d03127738a482036f))
+* show the reason for IPs banned by a blocklist in "Why was this IP banned?" ([#371](https://github.com/paddy73-ch/crowdsec-map/issues/371)) ([0a776c9](https://github.com/paddy73-ch/crowdsec-map/commit/0a776c91080575655c96da337c25f27789c1e665))
+* show the same country in the Honeypot tab as in the other views ([#369](https://github.com/paddy73-ch/crowdsec-map/issues/369)) ([4ab199b](https://github.com/paddy73-ch/crowdsec-map/commit/4ab199b27bb39d3a974558e8fda4d25d43504d4a))
+
 ## [1.32.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.32.0...v1.32.1) (2026-12-29)
 
 
