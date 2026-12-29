@@ -1,4 +1,5 @@
 import { startGeoDbUpdater } from "./geoDb.js";
+import { startCrawlerListUpdater } from "./fakeCrawlers.js";
 import { cacheKey, createReadCache } from "./readCache.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -781,6 +782,7 @@ app.listen(config.port, async () => {
   startHaMqtt({ readData: () => readAttacksResponse("auto"), version: appVersion });
   startHeartbeat();
   startGeoDbUpdater();
+  startCrawlerListUpdater();
   startHoneypotLogReader();
   refreshOwnBouncerVersion().then((touched) => touched && cleanUpOwnBouncersAtStart()).catch((error) => console.warn(`Bouncer cleanup failed: ${error.message}`));
   if (config.demoMode) seedDemoData().catch((error) => console.error(`Could not create demo sample data: ${error.message}`));

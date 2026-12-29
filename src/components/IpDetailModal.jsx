@@ -294,6 +294,7 @@ function InvestigationBlock({ ip, days }) {
       {investigation && (
         <>
           {investigation.warning && <div className="warning">{t("investigation: {error}", { error: investigation.warning })}</div>}
+          {investigation.fakeCrawlers?.length > 0 && <div className="warning">{t("Claims to be {crawler}, but the IP is not in the ranges the operator publishes: {details}", { crawler: investigation.fakeCrawlers.map((item) => item.crawler).join(", "), details: investigation.fakeCrawlers.map((item) => t("{crawler}: {requests} requests", { crawler: item.crawler, requests: item.requests })).join(", ") })}</div>}
           <div className="investigationGrid">
             <div>
               <span>{t("Hits")}</span>
