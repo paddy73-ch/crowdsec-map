@@ -17,7 +17,7 @@ import { UnsavedDialog } from "./UnsavedDialog.jsx";
 import { LANGUAGES, readStoredLanguage, setLanguage, t } from "../i18n/index.js";
 
 // Circular-arrows button: asks the server for a fresh release check (no 6 h cache).
-export function SettingsModal({ ssoResult, auth, onAuthChanged, initialTab = "settings", updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onHomeChange, onServerHomeSaved, onClose }) {
+export function SettingsModal({ ssoResult, auth, onAuthChanged, initialTab = "settings", updateStatus, updateChecking, onCheckUpdate, onOpenChangelog, hideInternal, setHideInternal, home, homeIsCustom, onServerHomeSaved, onClose }) {
   const [tab, setTab] = useState(initialTab);
   // Unsaved changes of the open tab, reported by the forms that have a Save button.
   const unsaved = useRef(null);
@@ -76,7 +76,7 @@ export function SettingsModal({ ssoResult, auth, onAuthChanged, initialTab = "se
               <AccountSettings auth={auth} onAuthChanged={onAuthChanged} ssoResult={ssoResult} />
               <TotpSettings auth={auth} onAuthChanged={onAuthChanged} />
               <PasskeySettings />
-              <HomeLocationSetting home={home} isCustom={homeIsCustom} onChange={onHomeChange} auth={auth} onServerHomeSaved={onServerHomeSaved} />
+              <HomeLocationSetting home={home} isCustom={homeIsCustom} auth={auth} onServerHomeSaved={onServerHomeSaved} />
               <ServerSettings onUnsaved={onUnsaved} />
             </div>
           ) : tab === "notify" ? (

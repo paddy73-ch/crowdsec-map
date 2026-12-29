@@ -30,8 +30,8 @@ function geolocationProblem(error) {
 }
 
 // Settings > Home location: a map that zooms and pans, the pin that can be dragged, the position of the
-// device, and two places to keep the result: this browser or the server (all devices, admin only).
-export function HomeLocationSetting({ home, isCustom, onChange, auth, onServerHomeSaved }) {
+// device. The result is always saved on the server (all devices, admin only).
+export function HomeLocationSetting({ home, isCustom, auth, onServerHomeSaved }) {
   const [lat, setLat] = useState(String(home.latitude));
   const [lon, setLon] = useState(String(home.longitude));
   const [view, setView] = useState({ k: 1, x: 0, y: 0 });
@@ -171,7 +171,7 @@ export function HomeLocationSetting({ home, isCustom, onChange, auth, onServerHo
         setLon(String(position.longitude));
         setAccuracy(Number.isFinite(result.coords.accuracy) ? Math.round(result.coords.accuracy) : null);
         focus(position, 64);
-        setMessage({ ok: true, text: t("Position found. Press one of the save buttons to keep it.") });
+        setMessage({ ok: true, text: t("Position found. Press Save to keep it.") });
       },
       (error) => {
         setBusy(false);
@@ -206,7 +206,7 @@ export function HomeLocationSetting({ home, isCustom, onChange, auth, onServerHo
     return north && here ? Math.hypot(north[0] - here[0], north[1] - here[1]) : 0;
   }, [accuracy, parsed, projection]);
 
-  const source = isCustom ? t("this browser")
+  const source = isCustom ? t("an older value of this browser (replaced when you save)")
     : server?.value && server.overridden ? t("the server (all devices)")
       : server?.value ? t("HOME_LAT / HOME_LON")
         : t("the built-in default");
@@ -215,7 +215,7 @@ export function HomeLocationSetting({ home, isCustom, onChange, auth, onServerHo
   return (
     <div className="settingsGroup">
       <strong>{t("Home location")}</strong>
-      <small>{t("Zoom the map, tap the place and drag the pin, or use your device's position. The position is stored exactly as you set it, and everyone who can open the map sees it.")}</small>
+      <small>{t("Zoom the map, tap the place and drag the pin, or use your device's position. Saved on the server for all devices, exactly as you set it; everyone who can open the map sees it.")}</small>
       <div className="homePickerWrap">
         <svg ref={svgRef} className="homePicker" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={t("Map to set the home location")} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
           <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
@@ -246,14 +246,10 @@ export function HomeLocationSetting({ home, isCustom, onChange, auth, onServerHo
       {accuracy !== null && <small>{t("The device reports the position to about {meters} m.", { meters: accuracy })}</small>}
       <div className="homeActions">
         <button type="button" disabled={busy} onClick={locate}><LocateFixed size={15} /> {t("My location")}</button>
-        <button type="button" disabled={!parsed} onClick={() => parsed && onChange(parsed)}>{t("Use in this browser")}</button>
-        <button type="button" disabled={serverBlocked} onClick={() => parsed && saveServer(parsed)}>{t("Save for all devices")}</button>
-      </div>
-      <div className="homeActions">
-        <button type="button" className="secondaryButton" disabled={!isCustom} onClick={() => onChange(null)}>{t("Remove browser value")}</button>
+        <button type="button" disabled={serverBlocked} onClick={() => parsed && saveServer(parsed)}>{t("Save")}</button>
         <button type="button" className="secondaryButton" disabled={busy || loginMissing || !server?.overridden} onClick={() => saveServer(null)}>{t("Remove server value")}</button>
       </div>
-      <small>{t("In use here: {source}. Order: this browser, then the server value, then HOME_LAT / HOME_LON, then the built-in default. Saving for all devices needs an admin login.", { source })}</small>
+      <small>{t("In use: {source}. Order: server value, then HOME_LAT / HOME_LON, then the built-in default. Saving needs an admin login.", { source })}</small>
       {loginMissing && <small className="passkeyNotice" role="note">{t("Set AUTH_USER/AUTH_PASSWORD or AUTH_TOKEN first. Changing server settings needs a login.")}</small>}
       {message && <small className={message.ok ? "notifyOk" : "homeError"} role="status">{message.text}</small>}
     </div>

@@ -998,14 +998,11 @@
  "Finding the position took too long. Try again with GPS switched on.": "Die Positionsbestimmung hat zu lange gedauert. Versuche es mit eingeschaltetem GPS noch einmal.",
  "The device could not work out its position.": "Das Gerät konnte seine Position nicht bestimmen.",
  "The browser only shares its position on https pages (or localhost). Open the map through its https address, or type the coordinates.": "Der Browser gibt seine Position nur auf https-Seiten (oder localhost) weiter. Öffne die Karte über ihre https-Adresse oder gib die Koordinaten ein.",
- "Position found. Press one of the save buttons to keep it.": "Position gefunden. Mit einem der Speichern-Knöpfe übernimmst du sie.",
  "Saved for all devices.": "Für alle Geräte gespeichert.",
  "Server value removed.": "Serverwert entfernt.",
- "this browser": "diesem Browser",
  "the server (all devices)": "dem Server (alle Geräte)",
  "HOME_LAT / HOME_LON": "HOME_LAT / HOME_LON",
  "the built-in default": "dem eingebauten Standard",
- "Zoom the map, tap the place and drag the pin, or use your device's position. The position is stored exactly as you set it, and everyone who can open the map sees it.": "Zoome die Karte, tippe auf den Ort und verschiebe die Nadel oder nimm die Position deines Geräts. Die Position wird so genau gespeichert, wie sie ist, und jeder, der die Karte öffnen kann, sieht sie.",
  "Map to set the home location": "Karte zum Setzen des Heimatstandorts",
  "Zoom in": "Hineinzoomen",
  "Zoom out": "Herauszoomen",
@@ -1014,9 +1011,9 @@
  "The map shows country borders only. For an exact spot use \"My location\" or type the coordinates.": "Die Karte zeigt nur Landesgrenzen. Für eine genaue Stelle nimm «Mein Standort» oder gib die Koordinaten ein.",
  "The device reports the position to about {meters} m.": "Das Gerät meldet die Position auf etwa {meters} m genau.",
  "My location": "Mein Standort",
- "Use in this browser": "In diesem Browser verwenden",
- "Save for all devices": "Für alle Geräte speichern",
- "Remove browser value": "Browserwert entfernen",
  "Remove server value": "Serverwert entfernen",
- "In use here: {source}. Order: this browser, then the server value, then HOME_LAT / HOME_LON, then the built-in default. Saving for all devices needs an admin login.": "Hier gilt der Wert aus {source}. Reihenfolge: dieser Browser, dann der Serverwert, dann HOME_LAT / HOME_LON, dann der eingebaute Standard. Für alle Geräte speichern braucht eine Admin-Anmeldung."
+ "Position found. Press Save to keep it.": "Position gefunden. Mit «Speichern» übernimmst du sie.",
+ "an older value of this browser (replaced when you save)": "einem älteren Wert dieses Browsers (wird beim Speichern ersetzt)",
+ "In use: {source}. Order: server value, then HOME_LAT / HOME_LON, then the built-in default. Saving needs an admin login.": "Hier gilt der Wert aus {source}. Reihenfolge: Serverwert, dann HOME_LAT / HOME_LON, dann der eingebaute Standard. Speichern braucht eine Admin-Anmeldung.",
+ "Zoom the map, tap the place and drag the pin, or use your device's position. Saved on the server for all devices, exactly as you set it; everyone who can open the map sees it.": "Zoome die Karte, tippe auf den Ort und verschiebe die Nadel oder nimm die Position deines Geräts. Gespeichert wird auf dem Server für alle Geräte, genau so, wie du sie setzt; jeder, der die Karte öffnen kann, sieht sie."
 }

@@ -35,16 +35,15 @@ IP Geolocation by [DB-IP](https://db-ip.com), licensed under [CC BY 4.0](https:/
 
 ## Home pin
 
-The home pin is the target of the attack lines on the map. It marks your own server or site. There are four levels, highest priority first:
+The home pin is the target of the attack lines on the map. It marks your own server or site. It is always the same on every device. Highest priority first:
 
-| Priority | Source | Where it applies |
-| --- | --- | --- |
-| 1 | **Settings > Home location > Use in this browser** | This browser only |
-| 2 | **Settings > Home location > Save for all devices** (kept in `data/settings.json`) | All browsers and devices |
-| 3 | `HOME_LAT` / `HOME_LON` environment variables | All browsers (server default) |
-| 4 | Built-in default position | Used if none of the above is set |
+| Priority | Source |
+| --- | --- |
+| 1 | The position saved in **Settings > Home location** (kept on the server in `data/settings.json`) |
+| 2 | `HOME_LAT` / `HOME_LON` environment variables |
+| 3 | Built-in default position |
 
-Both `HOME_LAT` / `HOME_LON` and the value saved for all devices are server values. The first start of this version takes `HOME_LAT` / `HOME_LON` over into the saved settings (like the other changeable settings), and a changed value in the env file is taken over again. **Remove server value** goes back to the env file value.
+The first start of this version takes `HOME_LAT` / `HOME_LON` over into the saved settings (like the other changeable settings), and a changed value in the env file is taken over again. **Remove server value** goes back to the env file value. A position that an older version kept in one browser is still used by that browser until you save once; saving removes it.
 
 > **Privacy:** the home position is part of the map data and is stored exactly as you set it, without rounding. Everyone who can open the map without a login sees it, and it is visible in screenshots. If that is a problem, set a rough position (two or three decimals are about 1 km or 100 m), or protect the map with a login (`AUTH_SCOPE=all`).
 
@@ -53,10 +52,8 @@ Both `HOME_LAT` / `HOME_LON` and the value saved for all devices are server valu
 - **Map:** zoom with the mouse wheel, two fingers (pinch) or the **+** / **-** buttons and move the map by dragging. Click or tap the place to put the pin there, and drag the pin to correct it. **Crosshair** zooms to the pin, **globe** shows the whole world again. The map zooms in to about 15 m per pixel.
 - **Coordinates:** type latitude and longitude (decimal degrees, latitude -90..90, longitude -180..180) in the two fields. The pin follows.
 - **My location:** asks the browser for the position of the device (GPS on a phone, otherwise Wi-Fi and network). The browser asks for permission first, and only shares the position on **https** pages (or `localhost`). Over plain `http://` with a LAN address the button shows a hint instead; open the map through its https address or type the coordinates. If the permission is refused, the button says so and nothing changes. The device's own accuracy ("to about 12 m") is shown, and drawn as a circle on the map.
-- **Nothing is applied until you press a button.** Moving the pin or finding the position only changes the fields.
-- **Use in this browser** keeps the position in the browser's `localStorage` (`crowdsec-map-home-location`). It never leaves the browser. **Remove browser value** deletes it.
-- **Save for all devices** writes the position to the server, so every browser and device shows it. It needs an administrator (or the built-in login `AUTH_USER` / `AUTH_TOKEN`), like every server setting, and is not possible in demo mode or without a login set up. It also removes this browser's own value, so this browser follows the server. **Remove server value** goes back to `HOME_LAT` / `HOME_LON`, or to the default.
-- Existing browser values and the two environment variables are kept; nothing is migrated or lost.
+- **Nothing is applied until you press Save.** Moving the pin or finding the position only changes the fields.
+- **Save** writes the position to the server, so every browser and device shows it. It needs an administrator (or the built-in login `AUTH_USER` / `AUTH_TOKEN`), like every server setting, and is not possible in demo mode or without a login set up. It also removes an old value this browser may still hold from an earlier version.
 - The server value is also part of the backup (Settings > Backup). An AI assistant (MCP) cannot change it.
 
 ### How exact can the map be?
