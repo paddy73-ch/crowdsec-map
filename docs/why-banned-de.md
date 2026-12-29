@@ -6,6 +6,8 @@
 - Es braucht ein Login, sobald eines eingerichtet ist, auch mit `AUTH_SCOPE=actions` (die Anfragen können private Pfade zeigen). Lesen dürfen alle Rollen.
 - War es kein Angriff, erledigen die Knöpfe **Sperre aufheben** und **1 Stunde erlauben** oben im selben Fenster das (sie brauchen `ACTIONS_ENABLED` und ein Operator-Login, siehe [Benachrichtigungen](notifications-de.md)).
 
+Solange der Knopf **Warten…** zeigt, wartet die Karte auf deine Anmeldung (Passkey- oder Passwort-Abfrage des Browsers) oder auf CrowdSec; ein Hinweis unter dem Knopf sagt das.
+
 API: `GET /api/ip/<ip>/why`.
 
 ## Von der App selbst gesperrt (Home Assistant)

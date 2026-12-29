@@ -197,7 +197,7 @@ function WhyBannedBlock({ ip, banned, actions }) {
         </div>
         <div className="investigationRunControls">
           <button type="button" onClick={load} disabled={loading}>
-            <RefreshCcw size={14} className={loading ? "spin" : ""} /> {why ? t("Reload") : t("Show")}</button>
+            <RefreshCcw size={14} className={loading ? "spin" : ""} /> {loading ? t("Waiting…") : why ? t("Reload") : t("Show")}</button>
         </div>
       </div>
       {error && <div className="warning">{error}</div>}
@@ -207,6 +207,7 @@ function WhyBannedBlock({ ip, banned, actions }) {
           {t("Every request was answered with 403. Apps like Home Assistant ban an address after failed logins (ip_bans.yaml) and then refuse all its requests; CrowdSec then sees an attack. If this is your own device: remove the address in the app, then allow it here.")}
         </div>
       )}
+      {loading && <p className="investigationHint" role="status">{t("Waiting for sign-in or CrowdSec. If your browser asks for a passkey or password, confirm it.")}</p>}
       {why && why.alerts.length === 0 && <p className="investigationHint">{t("CrowdSec has no alert for this IP.")}</p>}
       {why && why.alerts.map((alert) => (
         <details key={alert.id} open>

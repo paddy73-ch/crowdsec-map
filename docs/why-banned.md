@@ -6,6 +6,8 @@ Open the details of an IP (click it in a table, or tap the link in a ban message
 - It needs a login whenever a login is set up, also with `AUTH_SCOPE=actions` (the requests can reveal private paths). Reading is allowed for every role.
 - If it was not an attack, the buttons **Lift ban** and **Allow for 1 hour** at the top of the same window take care of it (they need `ACTIONS_ENABLED` and an operator login, see [notifications](notifications.md)).
 
+While the button shows **Waiting…**, the map is waiting for your sign-in (a passkey or password prompt of the browser) or for CrowdSec; a hint under the button says so.
+
 API: `GET /api/ip/<ip>/why`.
 
 ## Banned by the app itself (Home Assistant)
