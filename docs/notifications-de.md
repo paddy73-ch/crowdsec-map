@@ -62,8 +62,8 @@ Jede Meldung wird einmal (QoS 1, nicht retained) als JSON veröffentlicht, mit d
 
 ```
 BAN_NOTIFY_SMTP_HOST=smtp.example.org
-BAN_NOTIFY_SMTP_PORT=587                   # 465: TLS von Anfang an; 587/25: STARTTLS, wenn angeboten
-BAN_NOTIFY_SMTP_SECURE=                    # optional true/false, überschreibt die Port-Regel
+BAN_NOTIFY_SMTP_PORT=587                   # 465: TLS von Anfang an; 587/25: STARTTLS ist Pflicht
+BAN_NOTIFY_SMTP_SECURE=                    # optional true/false, überschreibt die Port-Regel (false = STARTTLS Pflicht, kein Klartext)
 BAN_NOTIFY_SMTP_USER=
 BAN_NOTIFY_SMTP_PASSWORD=
 BAN_NOTIFY_EMAIL_FROM=crowdsec-map@example.org

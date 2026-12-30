@@ -63,6 +63,7 @@ test("ntfy and Apprise get title, text, priority and link", async () => {
 test("email goes to every recipient through the SMTP settings", async () => {
   await withConfig({ banNotifySmtpHost: "smtp.example", banNotifySmtpPort: 465, banNotifySmtpUser: "u", banNotifySmtpPassword: "p", banNotifyEmailFrom: "map@example.org", banNotifyEmailTo: ["a@example.org", "b@example.org"] }, async () => {
     assert.equal(smtpOptions().secure, true);
+    assert.equal(smtpOptions().requireTLS, undefined);
     assert.deepEqual(smtpOptions().auth, { user: "u", pass: "p" });
     const sent = [];
     let closed = false;
@@ -77,6 +78,7 @@ test("email goes to every recipient through the SMTP settings", async () => {
   });
   await withConfig({ banNotifySmtpHost: "smtp.example", banNotifyEmailTo: ["a@b.c"] }, () => {
     assert.equal(smtpOptions().secure, false, "587 uses STARTTLS");
+    assert.equal(smtpOptions().requireTLS, true, "STARTTLS is required, no cleartext fallback");
     assert.equal(smtpOptions().auth, undefined);
   });
 });
