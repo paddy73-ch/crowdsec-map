@@ -17,8 +17,6 @@ const AUDIT_KEEP_LINES = 500;
 // leaked, or replayed much later by someone who still has its signature)
 // cannot resurrect a token that was meant to stay revoked.
 const REVOCATION_GRACE_MS = 5 * 60 * 1000;
-// How many revoked hashes to remember past the grace window; oldest drop first.
-const MAX_REVOKED_HASHES = 200;
 // "read": query tools only. "actions": may also use the write tools that are switched on.
 const LEVELS = ["read", "actions"];
 // Every write tool has its own switch; all are off until someone turns them on.
@@ -345,8 +343,10 @@ export async function revokeToken(id, now = Date.now()) {
   current.oauth.grants = current.oauth.grants.filter((item) => item.id !== id);
   forgetGrantAccessTokens(id);
   if (current.tokens.length === before && current.oauth.grants.length === grants) throw Object.assign(new Error("Token not found"), { status: 404 });
+  // Never evicted: a signature stays valid forever, so forgetting a revoke
+  // would let an old backup bring the token straight back.
   if (revoked) {
-    current.revokedHashes = [...current.revokedHashes.filter((item) => item.hash !== revoked.hash), { hash: revoked.hash, revokedAt: now }].slice(-MAX_REVOKED_HASHES);
+    current.revokedHashes = [...current.revokedHashes.filter((item) => item.hash !== revoked.hash), { hash: revoked.hash, revokedAt: now }];
   }
   await save();
 }

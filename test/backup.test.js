@@ -65,6 +65,25 @@ test("a revoked token cannot be resurrected by replaying an old backup once the 
   assert.equal(await verifyToken(created.token), null);
 });
 
+test("a revoked token stays rejected even after many other tokens are revoked later", async () => {
+  await freshStore();
+  const created = await createToken("Claude", "actions");
+  const exported = await exportMcpState();
+  const revokedAt = Date.parse("2026-01-01T00:00:00Z");
+  await revokeToken(created.id, revokedAt);
+
+  // Plenty more revocations happen later; the first one must not be forgotten.
+  for (let i = 0; i < 205; i += 1) {
+    const other = await createToken(`other-${i}`);
+    await revokeToken(other.id, revokedAt + i * 1000);
+  }
+
+  const result = await importMcpState(exported, revokedAt + 24 * 60 * 60 * 1000);
+  assert.equal(result.tokensAdded, 0);
+  assert.equal(result.tokensSkipped, 1);
+  assert.equal(await verifyToken(created.token), null);
+});
+
 test("import skips duplicates and invalid tokens", async () => {
   await freshStore();
   const created = await createToken("a");
