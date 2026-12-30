@@ -24,7 +24,7 @@
     "geoip-lite": "^2.0.3",
     "lucide-react": "^1.94.0",
     "maxmind": "^5.1.1",
-    "nodemailer": "^10.6.10",
+    "nodemailer": "^11.4.0",
     "openid-client": "^6.9.1",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
