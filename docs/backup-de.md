@@ -17,6 +17,8 @@ Nicht enthalten: Passkeys, `AUTH_*`-Passwörter, LAPI-Zugangsdaten, Umgebungsvar
 
 Die App speichert nie ein Token, nur dessen Hash. Darum kann auch die Sicherung kein Token enthalten. Jeder Token-Eintrag und die KI-Zugang-Schalter sind außerdem mit einem Geheimnis signiert, das diese Installation für sich behält und nie exportiert. Wird eine Sicherung auf derselben Installation wiederhergestellt, auf der sie erstellt wurde, werden die Schalter genau wie gesichert zurückgesetzt und dieselben Tokens funktionieren wieder, weil Hash und Signatur beide passen. Eine Sicherung von einer anderen Installation, oder eine, die vor dieser Signatur erstellt wurde, stellt alles andere wie gewohnt wieder her, lässt aber die KI-Zugang-Schalter und Tokens unangetastet, statt ihnen blind zu vertrauen. Aus der Datei kann niemand ein Token lesen. Die Datei trotzdem privat halten: sie zeigt deine freigegebenen Adressen und welche KI-Zugänge es gibt.
 
+Ein widerrufenes Token bleibt auch nach einer Wiederherstellung widerrufen: In den ersten 5 Minuten nach dem Widerruf kann eine ältere Sicherung einen versehentlichen Widerruf noch rückgängig machen, danach bleibt ein widerrufenes Token widerrufen, selbst mit einer signierten Sicherung von davor.
+
 ## Sicherung erstellen
 
 1. Einstellungen > Backup > **Download backup**.

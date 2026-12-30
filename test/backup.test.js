@@ -51,6 +51,20 @@ test("import rejects a token entry forged for a different installation", async (
   assert.equal(await verifyToken(created.token), null);
 });
 
+test("a revoked token cannot be resurrected by replaying an old backup once the grace window has passed", async () => {
+  await freshStore();
+  const created = await createToken("Claude", "actions");
+  const exported = await exportMcpState();
+  const revokedAt = Date.parse("2026-01-01T00:00:00Z");
+  await revokeToken(created.id, revokedAt);
+
+  // Far past the short grace window meant only for undoing an accidental revoke.
+  const result = await importMcpState(exported, revokedAt + 24 * 60 * 60 * 1000);
+  assert.equal(result.tokensAdded, 0);
+  assert.equal(result.tokensSkipped, 1);
+  assert.equal(await verifyToken(created.token), null);
+});
+
 test("import skips duplicates and invalid tokens", async () => {
   await freshStore();
   const created = await createToken("a");
