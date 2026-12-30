@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.33.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.2...v1.33.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* mcp backup credential forgery ([#387](https://github.com/paddy73-ch/crowdsec-map/issues/387)) ([4ee5977](https://github.com/paddy73-ch/crowdsec-map/commit/4ee5977ea645eb47a1648bb1532a27a404731371))
+
 ## [1.33.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.1...v1.33.2) (2026-12-30)
 
 
