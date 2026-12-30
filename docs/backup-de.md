@@ -15,7 +15,7 @@ Nicht enthalten: Passkeys, `AUTH_*`-Passwörter, LAPI-Zugangsdaten, Umgebungsvar
 
 ## Tokens nur als Hash
 
-Die App speichert nie ein Token, nur dessen Hash. Darum kann auch die Sicherung kein Token enthalten. Nach einer Wiederherstellung funktionieren dieselben Tokens wieder, weil der Hash passt. Aus der Datei kann niemand ein Token lesen. Die Datei trotzdem privat halten: sie zeigt deine freigegebenen Adressen und welche KI-Zugänge es gibt.
+Die App speichert nie ein Token, nur dessen Hash. Darum kann auch die Sicherung kein Token enthalten. Jeder Token-Eintrag und die KI-Zugang-Schalter sind außerdem mit einem Geheimnis signiert, das diese Installation für sich behält und nie exportiert. Wird eine Sicherung auf derselben Installation wiederhergestellt, auf der sie erstellt wurde, werden die Schalter genau wie gesichert zurückgesetzt und dieselben Tokens funktionieren wieder, weil Hash und Signatur beide passen. Eine Sicherung von einer anderen Installation, oder eine, die vor dieser Signatur erstellt wurde, stellt alles andere wie gewohnt wieder her, lässt aber die KI-Zugang-Schalter und Tokens unangetastet, statt ihnen blind zu vertrauen. Aus der Datei kann niemand ein Token lesen. Die Datei trotzdem privat halten: sie zeigt deine freigegebenen Adressen und welche KI-Zugänge es gibt.
 
 ## Sicherung erstellen
 
@@ -31,7 +31,7 @@ Die App speichert nie ein Token, nur dessen Hash. Darum kann auch die Sicherung 
 Was die Wiederherstellung macht:
 
 - Browser-Einstellungen werden in diesen Browser geschrieben.
-- KI-Zugang: Die Schalter werden durch die gespeicherten ersetzt. Tokens kommen per ID dazu; vorhandene bleiben, es gibt höchstens 10. Aktionen bleiben aus, wenn MCP in der Sicherung aus war.
+- KI-Zugang: Die Schalter und Tokens werden nur übernommen, wenn die Sicherung von derselben Installation signiert wurde; sonst bleiben sie genau, wie sie sind. Werden sie übernommen, kommen Tokens per ID dazu, vorhandene bleiben und es gibt höchstens 10, und Aktionen bleiben aus, wenn MCP in der Sicherung aus war.
 - App-Einstellungen: Die gespeicherten Werte werden wieder gesetzt; Werte, die diese Version nicht annimmt, werden übersprungen.
 - Allowlists: Fehlende Einträge werden mit ihrer Notiz ergänzt. Vorhandene und abgelaufene Einträge werden übersprungen. Ein befristeter Eintrag behält seine Restzeit. Dafür braucht es `ACTIONS_ENABLED=true` und `CROWDSEC_CONTAINER` (Docker-Socket); sonst ohne die Allowlist-Option wiederherstellen.
 

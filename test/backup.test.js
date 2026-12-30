@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { cleanLocalSettings, parseBackup, planAllowlistImport, secondsUntil } from "../server/backup.js";
 import { config } from "../server/config.js";
-import { createToken, exportMcpState, importMcpState, listTokens, resetMcpState, setMcpEnabled, verifyToken } from "../server/mcpStore.js";
+import { createToken, exportMcpState, importMcpState, listTokens, resetMcpState, revokeToken, setMcpEnabled, verifyToken } from "../server/mcpStore.js";
 
 async function freshStore() {
   const dir = await mkdtemp(path.join(tmpdir(), "backup-"));
@@ -22,12 +22,33 @@ test("export holds token hashes, never the token, and a restore keeps the token 
   assert.equal(JSON.stringify(exported).includes(created.token), false);
   assert.equal(exported.tokens[0].hash.length, 64);
 
-  await freshStore();
+  // Restoring this installation's own backup (e.g. after the token was
+  // deleted by mistake, or re-reading the file from disk after a restart)
+  // still works: the signatures in `exported` verify against this same
+  // mcp.json's own signingSecret.
+  await revokeToken(created.id);
+  resetMcpState();
   const result = await importMcpState(exported);
   assert.deepEqual(result, { enabled: true, tokensAdded: 1, tokensSkipped: 0 });
   assert.equal((await verifyToken(created.token))?.level, "actions");
   assert.equal((await listTokens()).length, 1);
   assert.equal((await readFile(config.mcpFile, "utf8")).includes(created.token), false);
+});
+
+test("import rejects a token entry forged for a different installation", async () => {
+  await freshStore();
+  await setMcpEnabled(true);
+  const created = await createToken("Claude", "actions");
+  const exported = await exportMcpState();
+
+  // A different installation (its own mcp.json, its own signingSecret) can
+  // never make its export re-admit a token hash it did not itself sign, even
+  // when it copies another installation's hash and signature verbatim.
+  await freshStore();
+  const result = await importMcpState(exported);
+  assert.equal(result.tokensAdded, 0);
+  assert.equal(result.tokensSkipped, 1);
+  assert.equal(await verifyToken(created.token), null);
 });
 
 test("import skips duplicates and invalid tokens", async () => {
@@ -45,6 +66,24 @@ test("write switches only stay on while MCP is on", async () => {
   await freshStore();
   await importMcpState({ enabled: false, write: { enabled: true, tools: { ban_ip: true } } });
   assert.equal((await exportMcpState()).write.enabled, false);
+});
+
+test("a backup's own signed settings are restored exactly, an unsigned one changes nothing", async () => {
+  await freshStore();
+  await setMcpEnabled(true);
+  const exported = await exportMcpState();
+
+  // No settingsSig at all (pre-signature backup, or a tampered one): the
+  // existing enabled/write/read stay exactly as they are.
+  await importMcpState({ enabled: false, write: { enabled: true, tools: { ban_ip: true } }, tokens: [] });
+  assert.equal((await exportMcpState()).enabled, true);
+  assert.equal((await exportMcpState()).write.enabled, false);
+
+  // The installation's own export, including its settingsSig, restores
+  // enabled/write/read exactly as they were when exported.
+  await setMcpEnabled(false);
+  await importMcpState(exported);
+  assert.equal((await exportMcpState()).enabled, true);
 });
 
 test("parseBackup rejects foreign files and drops bad allowlist entries", () => {

@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { appendFile, chmod, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { config } from "./config.js";
@@ -87,6 +87,52 @@ function hashToken(token) {
   return createHash("sha256").update(String(token)).digest();
 }
 
+// Authenticity of a backup: a token entry or the enabled/write/read switches
+// are only accepted from an imported file if they carry an HMAC made with
+// *this* installation's own signingSecret, which is generated once, kept only
+// in the local mcp state file and never included in an export. This stops a
+// crafted or tampered backup from injecting a chosen token hash or flipping
+// the switches on: only a file this installation itself produced verifies.
+function newSigningSecret() {
+  return randomBytes(32).toString("base64url");
+}
+
+function hmacHex(secret, message) {
+  return createHmac("sha256", secret).update(message).digest("hex");
+}
+
+function verifySignature(secret, message, givenHex) {
+  if (typeof givenHex !== "string" || !/^[0-9a-f]+$/i.test(givenHex)) return false;
+  const expected = Buffer.from(hmacHex(secret, message), "hex");
+  const given = Buffer.from(givenHex, "hex");
+  return expected.length === given.length && timingSafeEqual(expected, given);
+}
+
+function tokenSigPayload(id, hash, level) {
+  return `${id}:${hash}:${level}`;
+}
+
+function tokenSignature(secret, item) {
+  return hmacHex(secret, tokenSigPayload(item.id, item.hash, item.level));
+}
+
+// A canonical, fixed-order representation of the enabled/write/read switches,
+// independent of key order in the (possibly attacker-supplied) input, so the
+// same settings always sign and verify the same way.
+function settingsSigPayload(enabled, write, read) {
+  const w = normalizeWrite(write);
+  const r = normalizeRead(read);
+  return JSON.stringify({
+    enabled: Boolean(enabled),
+    write: { enabled: w.enabled, tools: WRITE_TOOLS.map((name) => w.tools[name]), settingGroups: SETTING_GROUP_IDS.map((id) => w.settingGroups[id]) },
+    read: { tools: READ_TOOLS.map((name) => r.tools[name]) }
+  });
+}
+
+function settingsSignature(secret, enabled, write, read) {
+  return hmacHex(secret, settingsSigPayload(enabled, write, read));
+}
+
 async function load(file = config.mcpFile) {
   if (state) return state;
   try {
@@ -97,10 +143,12 @@ async function load(file = config.mcpFile) {
       write: normalizeWrite(parsed.write),
       read: normalizeRead(parsed.read),
       oauth: normalizeOAuth(parsed.oauth),
-      shortcuts: parsed.shortcuts === undefined ? normalizeShortcuts(DEFAULT_SHORTCUTS) : normalizeShortcuts(parsed.shortcuts)
+      shortcuts: parsed.shortcuts === undefined ? normalizeShortcuts(DEFAULT_SHORTCUTS) : normalizeShortcuts(parsed.shortcuts),
+      // Generated once and kept forever once something is first saved; never exported.
+      signingSecret: typeof parsed.signingSecret === "string" && parsed.signingSecret ? parsed.signingSecret : newSigningSecret()
     };
   } catch {
-    state = { enabled: false, tokens: [], write: defaultWrite(), read: normalizeRead(), oauth: normalizeOAuth(), shortcuts: normalizeShortcuts(DEFAULT_SHORTCUTS) };
+    state = { enabled: false, tokens: [], write: defaultWrite(), read: normalizeRead(), oauth: normalizeOAuth(), shortcuts: normalizeShortcuts(DEFAULT_SHORTCUTS), signingSecret: newSigningSecret() };
   }
   return state;
 }
@@ -181,30 +229,53 @@ export async function setWriteSettings(update) {
   return { enabled: current.write.enabled, tools: { ...current.write.tools }, settingGroups: { ...current.write.settingGroups } };
 }
 
-// Backup: all settings and the token hashes (never a usable token).
+// Backup: all settings and the token hashes (never a usable token), each
+// signed with this installation's own signingSecret (also never exported) so
+// that importMcpState() can tell a backup this installation produced itself
+// apart from one that was crafted or tampered with elsewhere.
 export async function exportMcpState() {
   const current = await load();
+  const write = { enabled: current.write.enabled, tools: { ...current.write.tools }, settingGroups: { ...current.write.settingGroups } };
+  const read = { tools: { ...current.read.tools } };
   return {
     enabled: current.enabled,
-    write: { enabled: current.write.enabled, tools: { ...current.write.tools }, settingGroups: { ...current.write.settingGroups } },
-    read: { tools: { ...current.read.tools } },
+    write,
+    read,
+    settingsSig: settingsSignature(current.signingSecret, current.enabled, write, read),
     shortcuts: current.shortcuts.map((item) => ({ ...item })),
-    tokens: current.tokens.map((item) => ({ id: item.id, name: item.name, level: item.level, hash: item.hash, createdAt: item.createdAt }))
+    tokens: current.tokens.map((item) => ({
+      id: item.id,
+      name: item.name,
+      level: item.level,
+      hash: item.hash,
+      createdAt: item.createdAt,
+      sig: tokenSignature(current.signingSecret, item)
+    }))
   };
 }
 
-// Restore: switches are replaced, tokens are merged by id (existing ones stay, up to MAX_TOKENS).
+// Restore: tokens are merged by id (existing ones stay, up to MAX_TOKENS) and
+// only accepted when their signature matches; the enabled/write/read switches
+// are only replaced when the whole block's signature matches too. Either
+// signature check fails for anything this installation did not itself sign
+// (a crafted/tampered backup, or one without the signature at all, e.g. a
+// pre-upgrade export) - in that case the switches are left exactly as they
+// already are rather than being reset, so restoring tokens never silently
+// disables or re-enables MCP by itself.
 export async function importMcpState(data) {
   const current = await load();
-  current.enabled = data?.enabled === true;
-  current.write = normalizeWrite(data?.write);
-  current.read = normalizeRead(data?.read);
+  if (verifySignature(current.signingSecret, settingsSigPayload(data?.enabled, data?.write, data?.read), data?.settingsSig)) {
+    current.enabled = data?.enabled === true;
+    current.write = normalizeWrite(data?.write);
+    current.read = normalizeRead(data?.read);
+  }
   if (data?.shortcuts !== undefined) current.shortcuts = normalizeShortcuts(data.shortcuts);
   if (!current.enabled) current.write.enabled = false;
   let added = 0;
   let skipped = 0;
   for (const item of Array.isArray(data?.tokens) ? data.tokens : []) {
-    const valid = item && typeof item.id === "string" && item.id.length <= 64 && /^[0-9a-f]{64}$/.test(String(item.hash || "")) && LEVELS.includes(item.level);
+    const valid = item && typeof item.id === "string" && item.id.length <= 64 && /^[0-9a-f]{64}$/.test(String(item.hash || "")) && LEVELS.includes(item.level) &&
+      verifySignature(current.signingSecret, tokenSigPayload(item.id, item.hash, item.level), item.sig);
     if (!valid || current.tokens.some((token) => token.id === item.id || token.hash === item.hash) || current.tokens.length >= MAX_TOKENS) { skipped += 1; continue; }
     const created = Date.parse(item.createdAt);
     current.tokens.push({ id: item.id, name: String(item.name || "AI client").slice(0, 60), level: item.level, hash: item.hash, createdAt: Number.isFinite(created) ? new Date(created).toISOString() : new Date().toISOString(), lastUsedAt: "" });
