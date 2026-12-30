@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { config } from "../server/config.js";
 import { recordHistory } from "../server/history.js";
 import { readStats } from "../server/mcp.js";
+import { wrapUntrusted } from "../server/mcpUntrusted.js";
 import { alertKind } from "../server/normalize.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -30,7 +31,9 @@ test("get_stats names its period and counts manual bans and tests apart (live li
   const stats = await readStats({}, async () => ({ source: "lapi", generatedAt: "now", alerts }));
   assert.deepEqual(stats.counts, { detected: 2, manual: 1, test: 1 });
   assert.equal(stats.totals.alerts, 2);
-  assert.equal(stats.topScenarios[0].label, "ssh-bf");
+  // The scenario label comes straight from attacker-triggered alert data, so get_stats hands it to
+  // the model only wrapped as untrusted external data (see server/mcpUntrusted.js).
+  assert.equal(stats.topScenarios[0].label, wrapUntrusted("ssh-bf"));
   assert.equal(stats.topScenarios[0].count, 2);
   assert.equal(stats.period.from, alerts[0].createdAt);
   assert.equal(stats.period.to, alerts[3].createdAt);

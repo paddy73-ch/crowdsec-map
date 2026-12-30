@@ -8,6 +8,7 @@ import { getWriteSettings } from "./mcpStore.js";
 import { MCP_SETTING_KEYS, SETTING_DEFS, SETTING_GROUPS, listRuntimeSettings, updateRuntimeSettings } from "./runtimeSettings.js";
 import { correctScenarioLists } from "./settingsSync.js";
 import { banWave } from "./waveBan.js";
+import { unwrapUntrusted, wrapUntrusted } from "./mcpUntrusted.js";
 
 // Write tools of the MCP server. Each one only runs when ALL of these hold:
 //   1. ACTIONS_ENABLED=true (the same switch as the buttons in the app) and not demo mode
@@ -130,7 +131,14 @@ export const WRITE_TOOL_DEFS = [
       },
       required: ["asNumber", "scenario", "firstSeen", "duration"]
     },
-    run: async (args, context) => banWave({ asNumber: args.asNumber, scenario: args.scenario, firstSeen: args.firstSeen, duration: args.duration, dryRun: args.dryRun !== false }, context)
+    run: async (args, context) => {
+      // get_waves hands the model a wrapped scenario value (see mcpUntrusted.js); unwrap it back to the
+      // raw text before it is used to look the wave up again, since that lookup is an exact match against
+      // the unwrapped text stored in the history database, never re-rendered as an instruction.
+      const scenario = unwrapUntrusted(args.scenario);
+      const result = await banWave({ asNumber: args.asNumber, scenario, firstSeen: args.firstSeen, duration: args.duration, dryRun: args.dryRun !== false }, context);
+      return { ...result, scenario: wrapUntrusted(result.scenario) };
+    }
   },
   {
     name: "set_config",

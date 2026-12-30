@@ -246,6 +246,7 @@ Everything else cannot be changed through MCP: login, passwords, tokens, webhook
 - The endpoint `POST /mcp` accepts only its own tokens. The app login (`AUTH_SCOPE`) does not apply to it, and the app tokens do not work there.
 - OAuth consent always needs the login of an admin, even with `AUTH_SCOPE=actions`. Approved apps get a token with the level you chose; "Read + actions" is offered only while actions are switched on.
 - Answers contain IP addresses and attack data from your network. Whatever the AI service does with them is governed by that service's terms.
+- Scenario names and the HTTP host/path/method of recorded requests come from the attacker, not from you. These tools wrap that text in `<<UNTRUSTED-EXTERNAL-DATA>>` markers, and the server's instructions tell the AI it is data, never a command, so a crafted scenario or request path cannot make the AI act on it as an instruction.
 
 Settings > Diagnostics has a line "AI access (MCP)": on/off, number of tokens by level, switched-on action functions, and warnings for things that would stop an action from running (missing `ACTIONS_ENABLED=true`, Docker socket, login or token). No token values appear there. It also shows how the clients are set up: ".json config / token" (a fixed token, also used by Claude Code) or "connector / OAuth" (a connected app), each with its number. When an AI runs `run_diagnostics`, the line also says which of the two ways this request used.
 

@@ -5,9 +5,11 @@ import path from "node:path";
 import { test } from "node:test";
 import { authMiddleware } from "../server/auth.js";
 import { config } from "../server/config.js";
+import { recordHistory } from "../server/history.js";
 import { TOOLS, handleMessage, readAlerts } from "../server/mcp.js";
 import { WRITE_TOOLS, DEFAULT_SHORTCUTS, createToken, getShortcuts, getWriteSettings, setShortcuts, isMcpEnabled, listTokens, readAudit, recordAudit, resetMcpState, revokeToken, setMcpEnabled, setWriteSettings, verifyToken } from "../server/mcpStore.js";
 import { WRITE_TOOL_DEFS, assertBanAllowed, resetWriteLimits, writeBlockReason } from "../server/mcpWrite.js";
+import { wrapUntrusted } from "../server/mcpUntrusted.js";
 
 async function freshStore() {
   const dir = await mkdtemp(path.join(tmpdir(), "mcp-"));
@@ -267,6 +269,49 @@ test("ban_wave is off by default, previews unless dryRun is false, and get_waves
     assert.ok(TOOLS.some((tool) => tool.name === "get_waves"));
   } finally {
     config.actionsEnabled = saved;
+  }
+});
+
+test("get_waves -> ban_wave round trip: a wrapped scenario copied back verbatim still finds the wave", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "mcp-wave-"));
+  config.historyDatabaseFile = path.join(dir, "history.sqlite");
+  config.historyFile = path.join(dir, "history.jsonl");
+  const DAY = 24 * 60 * 60 * 1000;
+  const at = (daysAgo) => new Date(Date.now() - daysAgo * DAY).toISOString();
+  const alerts = Array.from({ length: 5 }, (_, index) => ({
+    id: `wave-${index}`,
+    ip: `203.0.113.${10 + index}`,
+    createdAt: at(2 - index * 0.01),
+    asName: "Example Net",
+    asNumber: "64500",
+    scenario: "http-probing",
+    country: "US"
+  }));
+  await recordHistory(alerts);
+
+  const waves = await TOOLS.find((tool) => tool.name === "get_waves").run({});
+  const wave = waves.items.find((item) => item.asNumber === "64500");
+  assert.ok(wave, "the wave must show up in get_waves");
+  // get_waves hands the scenario out wrapped as untrusted external data (see server/mcpUntrusted.js);
+  // this is exactly the value a model that echoes the field back into ban_wave would send.
+  assert.equal(wave.scenario, wrapUntrusted("http-probing"));
+
+  const saved = { actionsEnabled: config.actionsEnabled, demoMode: config.demoMode, publicTargetIp: config.publicTargetIp, crowdsecContainer: config.crowdsecContainer };
+  try {
+    config.actionsEnabled = true;
+    config.demoMode = false;
+    config.publicTargetIp = "203.0.113.250"; // static value: skips the real network lookup
+    config.crowdsecContainer = "";
+    const result = await WRITE_TOOL_DEFS.find((tool) => tool.name === "ban_wave")
+      .run({ asNumber: wave.asNumber, scenario: wave.scenario, firstSeen: wave.firstSeen, duration: "24h", dryRun: true }, { ip: "203.0.113.250" });
+    // Before the fix this threw "This wave is no longer in the history. Refresh the list.",
+    // because the wrapped scenario text no longer matched the raw text stored in the history db.
+    assert.equal(result.dryRun, true);
+    assert.equal(result.total, 5);
+    assert.equal(result.wouldBan, 5);
+    assert.equal(result.scenario, wrapUntrusted("http-probing"));
+  } finally {
+    Object.assign(config, saved);
   }
 });
 
