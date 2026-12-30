@@ -5,6 +5,14 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.33.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.0...v1.33.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* explain "lists" as subscribed blocklist in the ban reason ([#379](https://github.com/paddy73-ch/crowdsec-map/issues/379)) ([cb7afca](https://github.com/paddy73-ch/crowdsec-map/commit/cb7afcac96ef0217fb88da197ac5d06693a6bac9))
+* show the Investigate IP button above the mobile tab bar in the event panel ([#375](https://github.com/paddy73-ch/crowdsec-map/issues/375)) ([96d80de](https://github.com/paddy73-ch/crowdsec-map/commit/96d80dea28a21c546948eda11e36f8ea9123f04d))
+
 ## [1.33.0](https://github.com/paddy73-ch/crowdsec-map/compare/v1.32.2...v1.33.0) (2026-12-29)
 
 
