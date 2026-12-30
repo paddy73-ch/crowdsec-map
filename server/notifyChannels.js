@@ -120,11 +120,16 @@ async function sendMqtt(message) {
 
 export function smtpOptions() {
   const port = Number(config.banNotifySmtpPort) || 587;
+  const secure = config.banNotifySmtpSecure ?? port === 465;
   return {
     host: config.banNotifySmtpHost,
     port,
-    // Port 465 talks TLS from the start; on 587/25 the connection upgrades with STARTTLS when offered.
-    secure: config.banNotifySmtpSecure ?? port === 465,
+    // Port 465 talks TLS from the start; on 587/25 the connection upgrades with STARTTLS.
+    secure,
+    // Require the STARTTLS upgrade to actually happen: without this, a network attacker who strips
+    // the STARTTLS advertisement from the EHLO reply makes nodemailer fall back to a cleartext
+    // session instead of failing, exposing the SMTP credentials and message content.
+    ...(secure ? {} : { requireTLS: true }),
     ...(config.banNotifySmtpUser ? { auth: { user: config.banNotifySmtpUser, pass: config.banNotifySmtpPassword } } : {}),
     connectionTimeout: TIMEOUT_MS,
     greetingTimeout: TIMEOUT_MS,
