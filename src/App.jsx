@@ -181,6 +181,7 @@ export function App() {
   const [selectedMapGroup, setSelectedMapGroup] = useState(null);
   const [filters, setFilters] = useState({ query: "", country: "all", scenario: "all", origin: "all", age: "all" });
   const requestControllerRef = useRef(null);
+  const hasDataRef = useRef(false);
 
   const loadData = useCallback(async () => {
     requestControllerRef.current?.abort();
@@ -188,12 +189,25 @@ export function App() {
     requestControllerRef.current = controller;
     setLoading(true);
     setError("");
-    try {
-      const response = await fetch(`/api/attacks?source=${encodeURIComponent(source)}`, { signal: controller.signal });
+    const fetchAttacks = async (extra = "") => {
+      const response = await fetch(`/api/attacks?source=${encodeURIComponent(source)}${extra}`, { signal: controller.signal });
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
-      setData(await response.json());
+      return response.json();
+    };
+    try {
+      // First load: show the alerts of the last 24 hours at once, the full list follows right after.
+      if (!hasDataRef.current) {
+        try {
+          setData(await fetchAttacks("&recent=24"));
+          hasDataRef.current = true;
+        } catch (recentError) {
+          if (recentError.name === "AbortError") throw recentError;
+        }
+      }
+      setData(await fetchAttacks());
+      hasDataRef.current = true;
     } catch (loadError) {
       if (loadError.name === "AbortError") return;
       setError(loadError.message);
