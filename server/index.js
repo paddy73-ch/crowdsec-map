@@ -2,6 +2,9 @@ import { startGeoDbUpdater } from "./geoDb.js";
 import { startCrawlerListUpdater } from "./fakeCrawlers.js";
 import { cacheKey, createReadCache } from "./readCache.js";
 import path from "node:path";
+import { promisify } from "node:util";
+import zlib from "node:zlib";
+import { limitToOrigin } from "./firstAlerts.js";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { authMiddleware, isAuthEnabled, isOpenRequest } from "./auth.js";
@@ -109,9 +112,20 @@ app.get("/metrics", async (_request, response) => {
   }
 });
 
+const gzip = promisify(zlib.gzip);
+
 app.get("/api/attacks", async (request, response) => {
   // The home pin is read now, not from the cached answer, so a change in Settings shows at once.
-  response.json({ ...(await readAttacksResponse(request.query.source || "auto")), home: config.home });
+  const full = { ...(await readAttacksResponse(request.query.source || "auto")), home: config.home };
+  const body = JSON.stringify(limitToOrigin(full, request.query.origin));
+  response.type("application/json");
+  // The answer holds every alert CrowdSec keeps (several MB as JSON), so it is compressed here for browsers that accept it.
+  if (/\bgzip\b/.test(request.headers["accept-encoding"] || "")) {
+    response.set("Content-Encoding", "gzip").set("Vary", "Accept-Encoding");
+    response.send(await gzip(body, { level: 4 }));
+    return;
+  }
+  response.send(body);
 });
 
 async function readAttacksResponse(source) {

@@ -474,6 +474,8 @@ Backend:
 http://localhost:8088/api/attacks
 ```
 
+`/api/attacks?origin=crowdsec` returns only the alerts with that origin (CrowdSec's own detections; the totals still count all alerts, the answer carries `"partial": true`). The browser asks for this first so the map appears quickly, then loads the full list. Answers are gzip-compressed when the client accepts it.
+
 ## Notes
 
 - If CrowdSec does not provide coordinates, the app tries to resolve locations with the local GeoIP databases (DB-IP Lite, downloaded monthly, with the bundled `geoip-lite` as fallback). Accuracy limits and the home pin (`HOME_LAT` / `HOME_LON`, Settings > Home location) are described in [docs/geolocation.md](docs/geolocation.md).
