@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -55,6 +55,25 @@ test("a revoked token is rejected immediately when replayed from an old signed b
   const created = await createToken("Claude", "actions");
   const exported = await exportMcpState();
   await revokeToken(created.id);
+
+  const result = await importMcpState(exported);
+  assert.equal(result.tokensAdded, 0);
+  assert.equal(result.tokensSkipped, 1);
+  assert.equal(await verifyToken(created.token), null);
+});
+
+test("a revoked token loaded from the old {hash, revokedAt} record shape still stays rejected", async () => {
+  await freshStore();
+  const created = await createToken("Claude", "actions");
+  const exported = await exportMcpState();
+  await revokeToken(created.id);
+
+  // Simulate an mcp.json written while revokedHashes still held {hash, revokedAt}
+  // objects instead of plain hash strings.
+  const onDisk = JSON.parse(await readFile(config.mcpFile, "utf8"));
+  onDisk.revokedHashes = [{ hash: exported.tokens[0].hash, revokedAt: Date.now() }];
+  await writeFile(config.mcpFile, JSON.stringify(onDisk));
+  resetMcpState();
 
   const result = await importMcpState(exported);
   assert.equal(result.tokensAdded, 0);
