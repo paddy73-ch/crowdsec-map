@@ -197,10 +197,10 @@ export function App() {
       return response.json();
     };
     try {
-      // First load: show the alerts of the last 24 hours at once, the full list follows right after.
+      // First load: show the alerts CrowdSec detected itself at once (the honeypot is most of the list), the full list follows right after.
       if (!hasDataRef.current) {
         try {
-          setData(await fetchAttacks("&recent=24"));
+          setData(await fetchAttacks("&origin=crowdsec"));
           hasDataRef.current = true;
         } catch (recentError) {
           if (recentError.name === "AbortError") throw recentError;

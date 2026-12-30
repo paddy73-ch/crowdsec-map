@@ -474,7 +474,7 @@ Backend:
 http://localhost:8088/api/attacks
 ```
 
-`/api/attacks?recent=24` returns only the alerts of the last 24 hours (the totals still count all alerts, the answer carries `"partial": true`). The browser asks for this first so the map appears quickly, then loads the full list. Answers are gzip-compressed when the client accepts it.
+`/api/attacks?origin=crowdsec` returns only the alerts with that origin (CrowdSec's own detections; the totals still count all alerts, the answer carries `"partial": true`). The browser asks for this first so the map appears quickly, then loads the full list. Answers are gzip-compressed when the client accepts it.
 
 ## Notes
 

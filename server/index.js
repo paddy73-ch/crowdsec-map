@@ -4,7 +4,7 @@ import { cacheKey, createReadCache } from "./readCache.js";
 import path from "node:path";
 import { promisify } from "node:util";
 import zlib from "node:zlib";
-import { limitToRecent, recentHoursFromQuery } from "./recentAlerts.js";
+import { limitToOrigin } from "./firstAlerts.js";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { authMiddleware, isAuthEnabled, isOpenRequest } from "./auth.js";
@@ -117,7 +117,7 @@ const gzip = promisify(zlib.gzip);
 app.get("/api/attacks", async (request, response) => {
   // The home pin is read now, not from the cached answer, so a change in Settings shows at once.
   const full = { ...(await readAttacksResponse(request.query.source || "auto")), home: config.home };
-  const body = JSON.stringify(limitToRecent(full, recentHoursFromQuery(request.query.recent)));
+  const body = JSON.stringify(limitToOrigin(full, request.query.origin));
   response.type("application/json");
   // The answer holds every alert CrowdSec keeps (several MB as JSON), so it is compressed here for browsers that accept it.
   if (/\bgzip\b/.test(request.headers["accept-encoding"] || "")) {
