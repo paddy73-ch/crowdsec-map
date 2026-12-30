@@ -147,8 +147,13 @@ async function load(file = config.mcpFile) {
       // Generated once and kept forever once something is first saved; never exported.
       signingSecret: typeof parsed.signingSecret === "string" && parsed.signingSecret ? parsed.signingSecret : newSigningSecret(),
       // Hashes of revoked tokens, kept forever so a backup signed before the
-      // revoke can never bring one back; never exported.
-      revokedHashes: Array.isArray(parsed.revokedHashes) ? parsed.revokedHashes.filter((item) => /^[0-9a-f]{64}$/.test(item)) : []
+      // revoke can never bring one back; never exported. An older on-disk
+      // file may still hold {hash, revokedAt} records from before this was
+      // simplified to plain hashes - read the hash either way, so neither
+      // shape silently un-revokes anything.
+      revokedHashes: Array.isArray(parsed.revokedHashes)
+        ? [...new Set(parsed.revokedHashes.map((item) => (typeof item === "string" ? item : item?.hash)).filter((hash) => /^[0-9a-f]{64}$/.test(hash)))]
+        : []
     };
   } catch {
     state = { enabled: false, tokens: [], write: defaultWrite(), read: normalizeRead(), oauth: normalizeOAuth(), shortcuts: normalizeShortcuts(DEFAULT_SHORTCUTS), signingSecret: newSigningSecret(), revokedHashes: [] };
