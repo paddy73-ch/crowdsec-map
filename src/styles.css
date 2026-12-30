@@ -4354,6 +4354,8 @@ button:not(:disabled):active,
     white-space: nowrap;
     text-overflow: ellipsis;
   }
+  /* The event panel covers the whole screen again, tab bar included, so its last button is not hidden behind the bar. */
+  .eventDrawer { z-index: 45; }
   .themeLight .toolbarControls .viewSwitch { background: rgba(242, 250, 248, 0.98); }
 }
 

@@ -42,6 +42,7 @@ export function originLabel(origin) {
   if (origin === "CAPI") return t("CAPI (community blocklist)");
   if (origin === "crowdsec") return t("crowdsec (own detections)");
   if (origin === "cscli") return t("cscli (manual bans)");
+  if (origin === "lists") return t("lists (subscribed blocklist)");
   if (origin.startsWith("lists:")) return t("{name} (blocklist)", { name: origin.slice(6) });
   return origin;
 }
