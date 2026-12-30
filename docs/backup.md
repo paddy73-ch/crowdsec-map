@@ -15,7 +15,9 @@ Not included: passkeys, `AUTH_*` passwords, LAPI credentials, environment variab
 
 ## Tokens are hashes only
 
-The app never stores a token, only its hash, so the backup cannot contain one either. After a restore the same tokens work again, because the hash matches. Nobody can read a token out of the file. Still treat the file as private: it shows your allowlisted addresses and which AI access exists.
+The app never stores a token, only its hash, so the backup cannot contain one either. Each token entry and the AI access switches are also signed with a secret this installation keeps to itself and never exports. Restoring a backup on the *same* installation it was made on sets the switches back exactly as saved and makes the same tokens work again, because the hash and the signature both match. A backup from a different installation, or one made before this signature existed, still restores everything else as usual, but its AI access switches and tokens are left alone rather than trusted blindly. Nobody can read a token out of the file. Still treat the file as private: it shows your allowlisted addresses and which AI access exists.
+
+Revoking a token is final: restoring a backup made before the revoke, even this installation's own signed one, never brings a revoked token back.
 
 ## Make a backup
 
@@ -31,7 +33,7 @@ The app never stores a token, only its hash, so the backup cannot contain one ei
 What a restore does:
 
 - Browser settings are written to this browser.
-- AI access: the switches are replaced by the saved ones. Tokens are added by id; existing tokens stay and at most 10 tokens exist. MCP actions stay off if MCP was off in the backup.
+- AI access: the switches and tokens are only taken over when the backup was signed by this same installation; otherwise they are left exactly as they are. When they are taken over, tokens are added by id, existing tokens stay and at most 10 tokens exist, and MCP actions stay off if MCP was off in the backup.
 - App settings: the saved values are set again; values this version does not accept are skipped.
 - Allowlists: missing entries are added with their note. Entries that already exist or have expired are skipped. A temporary entry keeps its remaining time. This needs `ACTIONS_ENABLED=true` and `CROWDSEC_CONTAINER` (Docker socket); without them restore without the allowlist option.
 
