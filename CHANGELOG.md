@@ -5,6 +5,21 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.33.2](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.1...v1.33.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* mark attacker-controlled MCP tool text as untrusted data ([#385](https://github.com/paddy73-ch/crowdsec-map/issues/385)) ([34a4922](https://github.com/paddy73-ch/crowdsec-map/commit/34a4922c26adf19ae0dd558c9058fc82a800a8dd))
+* migrate the old {hash, revokedAt} revoked-token record shape ([#384](https://github.com/paddy73-ch/crowdsec-map/issues/384)) ([84289b8](https://github.com/paddy73-ch/crowdsec-map/commit/84289b817dbd7f1f8eaccaee1276dbde59d95266))
+* require TLS for SMTP ban and digest notifications ([#381](https://github.com/paddy73-ch/crowdsec-map/issues/381)) ([6784463](https://github.com/paddy73-ch/crowdsec-map/commit/6784463a0afd83003fe1820a43f5eaf3eb79587a))
+* sign MCP backup tokens and settings to block forged credentials ([#383](https://github.com/paddy73-ch/crowdsec-map/issues/383)) ([b14a9b5](https://github.com/paddy73-ch/crowdsec-map/commit/b14a9b5d2eb411c16d34abc311bb4a4ecfbe28df))
+
+
+### Performance Improvements
+
+* show the live map faster by loading CrowdSec's own detections first ([#386](https://github.com/paddy73-ch/crowdsec-map/issues/386)) ([5045e0e](https://github.com/paddy73-ch/crowdsec-map/commit/5045e0e9dad772698bd677d77a3a5c1f0e5c54f0))
+
 ## [1.33.1](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.0...v1.33.1) (2026-12-30)
 
 
