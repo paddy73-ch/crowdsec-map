@@ -14,7 +14,7 @@ async function freshStore() {
   resetMcpState();
 }
 
-test("export holds token hashes, never the token, and a restore keeps the token working", async () => {
+test("export holds token hashes, never the token, and a restore after a restart keeps the token working", async () => {
   await freshStore();
   await setMcpEnabled(true);
   const created = await createToken("Claude", "actions");
@@ -22,14 +22,13 @@ test("export holds token hashes, never the token, and a restore keeps the token 
   assert.equal(JSON.stringify(exported).includes(created.token), false);
   assert.equal(exported.tokens[0].hash.length, 64);
 
-  // Restoring this installation's own backup (e.g. after the token was
-  // deleted by mistake, or re-reading the file from disk after a restart)
-  // still works: the signatures in `exported` verify against this same
-  // mcp.json's own signingSecret.
-  await revokeToken(created.id);
+  // Re-reading the file from disk after a restart, then restoring this same
+  // installation's own backup, is a safe no-op: the token is already there,
+  // and the signatures in `exported` verify against this same mcp.json's own
+  // signingSecret, so nothing is rejected as foreign either.
   resetMcpState();
   const result = await importMcpState(exported);
-  assert.deepEqual(result, { enabled: true, tokensAdded: 1, tokensSkipped: 0 });
+  assert.deepEqual(result, { enabled: true, tokensAdded: 0, tokensSkipped: 1 });
   assert.equal((await verifyToken(created.token))?.level, "actions");
   assert.equal((await listTokens()).length, 1);
   assert.equal((await readFile(config.mcpFile, "utf8")).includes(created.token), false);
@@ -51,15 +50,13 @@ test("import rejects a token entry forged for a different installation", async (
   assert.equal(await verifyToken(created.token), null);
 });
 
-test("a revoked token cannot be resurrected by replaying an old backup once the grace window has passed", async () => {
+test("a revoked token is rejected immediately when replayed from an old signed backup", async () => {
   await freshStore();
   const created = await createToken("Claude", "actions");
   const exported = await exportMcpState();
-  const revokedAt = Date.parse("2026-01-01T00:00:00Z");
-  await revokeToken(created.id, revokedAt);
+  await revokeToken(created.id);
 
-  // Far past the short grace window meant only for undoing an accidental revoke.
-  const result = await importMcpState(exported, revokedAt + 24 * 60 * 60 * 1000);
+  const result = await importMcpState(exported);
   assert.equal(result.tokensAdded, 0);
   assert.equal(result.tokensSkipped, 1);
   assert.equal(await verifyToken(created.token), null);
@@ -69,16 +66,15 @@ test("a revoked token stays rejected even after many other tokens are revoked la
   await freshStore();
   const created = await createToken("Claude", "actions");
   const exported = await exportMcpState();
-  const revokedAt = Date.parse("2026-01-01T00:00:00Z");
-  await revokeToken(created.id, revokedAt);
+  await revokeToken(created.id);
 
   // Plenty more revocations happen later; the first one must not be forgotten.
   for (let i = 0; i < 205; i += 1) {
     const other = await createToken(`other-${i}`);
-    await revokeToken(other.id, revokedAt + i * 1000);
+    await revokeToken(other.id);
   }
 
-  const result = await importMcpState(exported, revokedAt + 24 * 60 * 60 * 1000);
+  const result = await importMcpState(exported);
   assert.equal(result.tokensAdded, 0);
   assert.equal(result.tokensSkipped, 1);
   assert.equal(await verifyToken(created.token), null);

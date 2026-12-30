@@ -11,12 +11,6 @@ import { SETTING_GROUP_IDS } from "./runtimeSettings.js";
 export const MAX_TOKENS = 10;
 const AUDIT_MAX_BYTES = 1024 * 1024;
 const AUDIT_KEEP_LINES = 500;
-// How long a revoked token can still be brought back by restoring a backup
-// that predates the revoke - long enough to undo an accidental revoke right
-// after it happens, short enough that a backup from well before that (lost,
-// leaked, or replayed much later by someone who still has its signature)
-// cannot resurrect a token that was meant to stay revoked.
-const REVOCATION_GRACE_MS = 5 * 60 * 1000;
 // "read": query tools only. "actions": may also use the write tools that are switched on.
 const LEVELS = ["read", "actions"];
 // Every write tool has its own switch; all are off until someone turns them on.
@@ -152,9 +146,9 @@ async function load(file = config.mcpFile) {
       shortcuts: parsed.shortcuts === undefined ? normalizeShortcuts(DEFAULT_SHORTCUTS) : normalizeShortcuts(parsed.shortcuts),
       // Generated once and kept forever once something is first saved; never exported.
       signingSecret: typeof parsed.signingSecret === "string" && parsed.signingSecret ? parsed.signingSecret : newSigningSecret(),
-      // Hashes of revoked tokens, kept past the grace window so a backup that
-      // predates the revoke cannot bring them back; never exported.
-      revokedHashes: Array.isArray(parsed.revokedHashes) ? parsed.revokedHashes.filter((item) => item && /^[0-9a-f]{64}$/.test(item.hash) && Number.isFinite(item.revokedAt)) : []
+      // Hashes of revoked tokens, kept forever so a backup signed before the
+      // revoke can never bring one back; never exported.
+      revokedHashes: Array.isArray(parsed.revokedHashes) ? parsed.revokedHashes.filter((item) => /^[0-9a-f]{64}$/.test(item)) : []
     };
   } catch {
     state = { enabled: false, tokens: [], write: defaultWrite(), read: normalizeRead(), oauth: normalizeOAuth(), shortcuts: normalizeShortcuts(DEFAULT_SHORTCUTS), signingSecret: newSigningSecret(), revokedHashes: [] };
@@ -264,14 +258,15 @@ export async function exportMcpState() {
 }
 
 // Restore: tokens are merged by id (existing ones stay, up to MAX_TOKENS) and
-// only accepted when their signature matches; the enabled/write/read switches
-// are only replaced when the whole block's signature matches too. Either
-// signature check fails for anything this installation did not itself sign
-// (a crafted/tampered backup, or one without the signature at all, e.g. a
-// pre-upgrade export) - in that case the switches are left exactly as they
-// already are rather than being reset, so restoring tokens never silently
-// disables or re-enables MCP by itself.
-export async function importMcpState(data, now = Date.now()) {
+// only accepted when their signature matches and the token was never
+// revoked; the enabled/write/read switches are only replaced when the whole
+// block's signature matches too. Either signature check fails for anything
+// this installation did not itself sign (a crafted/tampered backup, or one
+// without the signature at all, e.g. a pre-upgrade export) - in that case
+// the switches are left exactly as they already are rather than being
+// reset, so restoring tokens never silently disables or re-enables MCP by
+// itself.
+export async function importMcpState(data) {
   const current = await load();
   if (verifySignature(current.signingSecret, settingsSigPayload(data?.enabled, data?.write, data?.read), data?.settingsSig)) {
     current.enabled = data?.enabled === true;
@@ -283,9 +278,8 @@ export async function importMcpState(data, now = Date.now()) {
   let added = 0;
   let skipped = 0;
   for (const item of Array.isArray(data?.tokens) ? data.tokens : []) {
-    const revokedEntry = current.revokedHashes.find((entry) => entry.hash === item?.hash);
-    const staleRevoke = revokedEntry && now - revokedEntry.revokedAt > REVOCATION_GRACE_MS;
-    const valid = !staleRevoke && item && typeof item.id === "string" && item.id.length <= 64 && /^[0-9a-f]{64}$/.test(String(item.hash || "")) && LEVELS.includes(item.level) &&
+    const valid = item && typeof item.id === "string" && item.id.length <= 64 && /^[0-9a-f]{64}$/.test(String(item.hash || "")) && LEVELS.includes(item.level) &&
+      !current.revokedHashes.includes(item.hash) &&
       verifySignature(current.signingSecret, tokenSigPayload(item.id, item.hash, item.level), item.sig);
     if (!valid || current.tokens.some((token) => token.id === item.id || token.hash === item.hash) || current.tokens.length >= MAX_TOKENS) { skipped += 1; continue; }
     const created = Date.parse(item.createdAt);
@@ -334,7 +328,7 @@ export async function createToken(name, level = "read") {
   return { token, ...publicToken(item) };
 }
 
-export async function revokeToken(id, now = Date.now()) {
+export async function revokeToken(id) {
   const current = await load();
   const before = current.tokens.length;
   const revoked = current.tokens.find((item) => item.id === id);
@@ -343,11 +337,9 @@ export async function revokeToken(id, now = Date.now()) {
   current.oauth.grants = current.oauth.grants.filter((item) => item.id !== id);
   forgetGrantAccessTokens(id);
   if (current.tokens.length === before && current.oauth.grants.length === grants) throw Object.assign(new Error("Token not found"), { status: 404 });
-  // Never evicted: a signature stays valid forever, so forgetting a revoke
-  // would let an old backup bring the token straight back.
-  if (revoked) {
-    current.revokedHashes = [...current.revokedHashes.filter((item) => item.hash !== revoked.hash), { hash: revoked.hash, revokedAt: now }];
-  }
+  // Never forgotten: a signature stays valid forever, so forgetting a
+  // revoke would let an old signed backup bring the token straight back.
+  if (revoked && !current.revokedHashes.includes(revoked.hash)) current.revokedHashes.push(revoked.hash);
   await save();
 }
 

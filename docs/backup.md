@@ -17,7 +17,7 @@ Not included: passkeys, `AUTH_*` passwords, LAPI credentials, environment variab
 
 The app never stores a token, only its hash, so the backup cannot contain one either. Each token entry and the AI access switches are also signed with a secret this installation keeps to itself and never exports. Restoring a backup on the *same* installation it was made on sets the switches back exactly as saved and makes the same tokens work again, because the hash and the signature both match. A backup from a different installation, or one made before this signature existed, still restores everything else as usual, but its AI access switches and tokens are left alone rather than trusted blindly. Nobody can read a token out of the file. Still treat the file as private: it shows your allowlisted addresses and which AI access exists.
 
-Revoking a token still works even if a backup is restored afterwards: for 5 minutes after a revoke, restoring a backup made before it can still undo an accidental revoke, but after that a revoked token stays revoked, even from a signed backup that predates it.
+Revoking a token is final: restoring a backup made before the revoke, even this installation's own signed one, never brings a revoked token back.
 
 ## Make a backup
 
