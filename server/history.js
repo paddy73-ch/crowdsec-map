@@ -10,42 +10,81 @@ const MAX_HISTORY_DAYS = 180;
 let databasePromise = null;
 let lastPrunedAt = 0;
 
-export async function recordHistory(alerts) {
-  const database = await getHistoryDatabase();
-  const now = new Date();
-  const insert = database.prepare(`
-    INSERT OR IGNORE INTO alerts
-      (id, seen_at, seen_at_ms, ip, cidr24, as_name, as_number, country, scenario, event_count, origin, decision_type)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  database.exec("BEGIN");
-  try {
-    for (const alert of alerts || []) {
-      const entry = normalizeHistoryEntry(alert, now);
-      if (entry) insert.run(...entryValues(entry));
-    }
-    database.exec("COMMIT");
-  } catch (error) {
-    database.exec("ROLLBACK");
-    throw error;
-  }
+// New alerts wait in memory and are written to the database in one go: when something reads the history (the
+// views open), once per FLUSH_INTERVAL by the server, and at shutdown. Nothing is lost by a crash: the recorder's mark
+// is only written together with the alerts, so after a restart it asks CrowdSec again for the time since the last write.
+const pendingEntries = new Map();
+// Alerts already handed over (written or waiting), so the dashboard's list of thousands is not looked at again every minute.
+const handedOverIds = new Set();
+const MAX_HANDED_OVER = 200_000;
+let pendingMarkMs = 0;
+let flushing = null;
 
-  if (Date.now() - lastPrunedAt > 24 * 60 * 60 * 1000) {
-    const cutoff = Date.now() - config.historyRetentionDays * 24 * 60 * 60 * 1000;
-    database.prepare("DELETE FROM alerts WHERE seen_at_ms < ?").run(cutoff);
-    lastPrunedAt = Date.now();
+export async function recordHistory(alerts) {
+  const now = new Date();
+  for (const alert of alerts || []) {
+    const entry = normalizeHistoryEntry(alert, now);
+    if (!entry || handedOverIds.has(entry.id)) continue;
+    try {
+      entryValues(entry);
+    } catch {
+      continue;
+    }
+    handedOverIds.add(entry.id);
+    pendingEntries.set(entry.id, entry);
   }
+  if (handedOverIds.size > MAX_HANDED_OVER) {
+    handedOverIds.clear();
+    for (const id of pendingEntries.keys()) handedOverIds.add(id);
+  }
+}
+
+// Writes what waits in memory (and the recorder's mark) to the database. Called before every read of the history.
+export function flushHistory() {
+  if (flushing) return flushing;
+  if (pendingEntries.size === 0 && pendingMarkMs === 0) return Promise.resolve(0);
+  const run = (async () => {
+    const database = await openHistoryDatabase();
+    const entries = [...pendingEntries.values()];
+    const markMs = pendingMarkMs;
+    const insert = database.prepare(`
+      INSERT OR IGNORE INTO alerts
+        (id, seen_at, seen_at_ms, ip, cidr24, as_name, as_number, country, scenario, event_count, origin, decision_type)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    database.exec("BEGIN");
+    try {
+      for (const entry of entries) insert.run(...entryValues(entry));
+      if (markMs) database.prepare("INSERT OR REPLACE INTO metadata (key, value) VALUES ('recorder_ok_ms', ?)").run(String(Math.floor(markMs)));
+      database.exec("COMMIT");
+    } catch (error) {
+      database.exec("ROLLBACK");
+      throw error;
+    }
+    for (const entry of entries) if (pendingEntries.get(entry.id) === entry) pendingEntries.delete(entry.id);
+    if (pendingMarkMs === markMs) pendingMarkMs = 0;
+
+    if (Date.now() - lastPrunedAt > 24 * 60 * 60 * 1000) {
+      const cutoff = Date.now() - config.historyRetentionDays * 24 * 60 * 60 * 1000;
+      database.prepare("DELETE FROM alerts WHERE seen_at_ms < ?").run(cutoff);
+      lastPrunedAt = Date.now();
+    }
+    return entries.length;
+  })().finally(() => { flushing = null; });
+  flushing = run;
+  return run;
 }
 
 // Time up to which the background recorder has seen every alert (metadata of the history database).
 export async function readRecorderMark() {
-  const row = (await getHistoryDatabase()).prepare("SELECT value FROM metadata WHERE key = 'recorder_ok_ms'").get();
+  const row = (await openHistoryDatabase()).prepare("SELECT value FROM metadata WHERE key = 'recorder_ok_ms'").get();
   const value = Number(row?.value);
-  return Number.isFinite(value) && value > 0 ? value : 0;
+  return Math.max(pendingMarkMs, Number.isFinite(value) && value > 0 ? value : 0);
 }
 
+// Only noted in memory here: it is written by the next flush, together with the alerts it stands for.
 export async function writeRecorderMark(ms) {
-  (await getHistoryDatabase()).prepare("INSERT OR REPLACE INTO metadata (key, value) VALUES ('recorder_ok_ms', ?)").run(String(Math.floor(ms)));
+  pendingMarkMs = Math.max(pendingMarkMs, Math.floor(ms));
 }
 
 export async function readHistorySummary(options = {}) {
@@ -489,7 +528,13 @@ function normalizeHistoryEntry(alert, now) {
   };
 }
 
+// The database for reading: what waits in memory is written first, so a view is always up to date.
 async function getHistoryDatabase() {
+  await flushHistory();
+  return openHistoryDatabase();
+}
+
+async function openHistoryDatabase() {
   if (!databasePromise) databasePromise = initializeHistoryDatabase();
   return databasePromise;
 }
