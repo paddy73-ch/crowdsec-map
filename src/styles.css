@@ -5016,3 +5016,14 @@ html:lang(de) .homeInputs.passkeyForm button { justify-self: start; }
   .homeZoom { top: auto; bottom: 8px; grid-auto-flow: column; }
   .homeZoom button { width: 36px; height: 36px; }
 }
+
+/* Live filters: hour slider below the time range (24 hours or all alerts) */
+.hourSlider { grid-column: 1 / -1; display: grid; gap: 4px; padding-top: 4px; }
+.hourSlider strong { color: #dceae7; font-size: 13px; }
+.hourSliderRow { display: grid; grid-template-columns: 30px minmax(0, 1fr) 30px; align-items: center; gap: 10px; }
+.hourSliderRow button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgba(151, 181, 176, 0.2); border-radius: 6px; color: #68ddc6; background: #0d1d23; cursor: pointer; }
+.hourSliderRow button:disabled { color: #526561; cursor: default; }
+.hourSliderRow input[type="range"] { height: 24px; padding: 0; border: 0; background: transparent; accent-color: #68ddc6; }
+.hourSliderEnds { display: flex; justify-content: space-between; margin: 0 40px; color: #78918d; font-size: 10px; font-weight: 800; }
+.themeLight .hourSlider strong { color: #122321; }
+.themeLight .hourSliderRow button { background: #fff; }

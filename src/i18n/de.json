@@ -1023,5 +1023,11 @@
  "Page ready": "Seite bereit",
  "First data": "Erste Daten",
  "Full list": "Volle Liste",
- "server {wait}, {size}": "Server {wait}, {size}"
+ "server {wait}, {size}": "Server {wait}, {size}",
+ "Last {count} hours": "Letzte {count} Stunden",
+ "{count} days": "{count} Tage",
+ "{count} hours": "{count} Stunden",
+ "One hour less": "Eine Stunde weniger",
+ "One hour more": "Eine Stunde mehr",
+ "Hours back": "Stunden zurück"
 }
