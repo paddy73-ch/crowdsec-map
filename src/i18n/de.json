@@ -105,6 +105,7 @@
  "Cache": "Cache",
  "Cache hits {hits} · cached IPs {ips} · cache {hours}h": "Cache-Treffer {hits} · gecachte IPs {ips} · Cache {hours}h",
  "Cached {time}": "Im Cache seit {time}",
+ "Cached {time}, updating…": "Im Cache seit {time}, wird aktualisiert…",
  "Cancel": "Abbrechen",
  "Cancelled.": "Abgebrochen.",
  "Change": "Veränderung",

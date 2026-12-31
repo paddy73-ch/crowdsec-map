@@ -130,6 +130,9 @@ async function readDemoSnapshotFile() {
 export function invalidateDecisionCache() {
   decisionCache = null;
   activeBansCache = null;
+  // A load that is running was started before the change: its answer must not be kept.
+  decisionGeneration += 1;
+  decisionLoad = null;
 }
 
 // "cscli decisions list" makes CrowdSec load every alert with an active decision: on a big history that
@@ -388,26 +391,56 @@ export function readSharedRecentLapiAlerts(since, now = Date.now()) {
   return pending;
 }
 
-export async function readLapiDecisionOverview(options = {}) {
-  const now = Date.now();
-  if (!decisionCache || options.refresh || decisionCache.expiresAt <= now) {
+// The decision list is kept in memory only (nothing is written to disk). Loading it takes seconds on a big list (all bans
+// of CrowdSec including the community lists). It is loaded once right after the start and then only when somebody opens
+// the view: the list at hand is shown at once (flagged "refreshing") and the page asks again until the new list is in.
+// Nobody watching means no load. A ban or unban made through the app clears the list (invalidateDecisionCache), and the
+// next request then waits for a fresh load, so a change shows up at once.
+let decisionLoad = null;
+let decisionGeneration = 0;
+
+function loadDecisionList() {
+  if (decisionLoad) return decisionLoad;
+  const generation = decisionGeneration;
+  const load = (async () => {
     const data = normalizeCrowdSecPayload(await fetchLapiDecisions(0), "lapi-decisions");
     await fillCountriesFromAlerts(data.alerts);
-    decisionCache = {
-      items: data.alerts,
-      cachedAt: new Date().toISOString(),
-      expiresAt: now + 60_000
-    };
+    if (generation !== decisionGeneration) return null;
+    decisionCache = { items: data.alerts, cachedAt: new Date().toISOString(), expiresAt: Date.now() + 60_000 };
     decisionOverviewCache = null;
+    return decisionCache;
+  })().finally(() => { if (decisionLoad === load) decisionLoad = null; });
+  decisionLoad = load;
+  return load;
+}
+
+// A failed background load drops the list, so the next request waits for a new load and shows the error.
+function refreshDecisionListInBackground() {
+  return loadDecisionList().catch(() => { decisionCache = null; });
+}
+
+export function warmDecisionList() {
+  if (config.demoMode) return;
+  refreshDecisionListInBackground();
+}
+
+export async function readLapiDecisionOverview(options = {}) {
+  const now = Date.now();
+  if (!decisionCache || options.refresh) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (await loadDecisionList()) break;
+    }
+    if (!decisionCache) throw new Error("The decision list changed while loading, try again");
+  } else if (decisionCache.expiresAt <= now && !decisionLoad) {
+    refreshDecisionListInBackground();
   }
 
   const signature = decisionOverviewSignature(options);
-  if (decisionOverviewCache && decisionOverviewCache.signature === signature) {
-    return decisionOverviewCache.value;
+  if (!decisionOverviewCache || decisionOverviewCache.signature !== signature) {
+    decisionOverviewCache = { signature, value: buildDecisionOverview(decisionCache.items, options, decisionCache.cachedAt) };
   }
-  const value = buildDecisionOverview(decisionCache.items, options, decisionCache.cachedAt);
-  decisionOverviewCache = { signature, value };
-  return value;
+  // True while a new list is being loaded: the page shows the list at hand and asks again shortly.
+  return { ...decisionOverviewCache.value, refreshing: Boolean(decisionLoad) };
 }
 
 // Decisions carry no country; the bundled GeoIP database misses newer ranges. CrowdSec itself knows the country

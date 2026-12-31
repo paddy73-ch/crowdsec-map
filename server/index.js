@@ -44,7 +44,7 @@ import { groupCounts } from "./normalize.js";
 import { peekPublicTargetIp, readPublicTargetIp } from "./publicIp.js";
 import { seedDemoData } from "./demoData.js";
 import { demoAllowlists, excludedDemoIps, readDemoState, simulateDemoAction } from "./demoState.js";
-import { fillBanTimesFromAlerts, warmAlertList, readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview, readDecisionExport, readDemoDecisionExport } from "./sources.js";
+import { fillBanTimesFromAlerts, warmAlertList, warmDecisionList, readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview, readDecisionExport, readDemoDecisionExport } from "./sources.js";
 import { banWave } from "./waveBan.js";
 import { trackBans } from "./banTracker.js";
 import { notifyNewBans } from "./banNotify.js";
@@ -239,7 +239,6 @@ const readCache = createReadCache();
 const cachedGet = readCache.cachedGet;
 setInterval(() => readCache.sweep(), 5 * 60 * 1000).unref();
 
-const DECISION_PARAMS = ["search", "origin", "sort", "direction", "offset", "limit"];
 const HISTORY_PARAMS = ["days", "groupBy"];
 const HISTORY_TRENDS_PARAMS = ["days", "bucket"];
 const HISTORY_WAVES_PARAMS = ["days", "minIps"];
@@ -510,8 +509,8 @@ app.get("/api/decisions", async (request, response) => {
     return;
   }
   try {
-    const value = await cachedGet(cacheKey(request, DECISION_PARAMS), config.attacksCacheSeconds, async () => await buildDecisionResponse(request));
-    response.json(value);
+    // No response cache here: the decision list in sources.js is the cache, and the answer says whether a new list is loading.
+    response.json(await buildDecisionResponse(request));
   } catch (error) {
     response.status(error.name === "DecisionQueryError" ? 400 : 500).json({ error: error.message });
   }
@@ -805,6 +804,7 @@ app.listen(config.port, async () => {
   startUpdateNotifier();
   startBanNotifyWatcher();
   warmAlertList();
+  warmDecisionList();
   startAlertSuccessWatcher();
   startDigestScheduler();
   startWeeklyReportScheduler();
