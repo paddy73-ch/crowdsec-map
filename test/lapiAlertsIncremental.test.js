@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { test } from "node:test";
 import { config } from "../server/config.js";
 import { resetLapiAlertsCacheForTesting, readCrowdSecData, warmAlertList } from "../server/sources.js";
@@ -18,7 +21,7 @@ test("after the first full load only new alerts are asked for and merged by id",
     urls.push(new URL(url));
     return Response.json(answers.shift());
   };
-  Object.assign(config, { lapiLogin: "m", lapiPassword: "p", attacksCacheSeconds: 0, lapiUrl: "http://lapi.invalid:8080", lapiApiKey: "x", lapiLimit: 0 });
+  Object.assign(config, { lapiLogin: "m", lapiPassword: "p", attacksCacheSeconds: 0, lapiUrl: "http://lapi.invalid:8080", lapiApiKey: "x", lapiLimit: 0, alertListFile: "" });
   try {
     const first = await readCrowdSecData("lapi-alerts");
     assert.deepEqual(first.alerts.map((a) => a.id), ["2", "1"]);
@@ -54,7 +57,7 @@ test("after the resync time the list at hand is served at once and the full relo
     if (!parsed.searchParams.get("since")) return Response.json(await fullAnswer);
     return Response.json([]);
   };
-  Object.assign(config, { lapiLogin: "m", lapiPassword: "p", attacksCacheSeconds: 0, lapiUrl: "http://lapi.invalid:8080", lapiApiKey: "x", lapiLimit: 0 });
+  Object.assign(config, { lapiLogin: "m", lapiPassword: "p", attacksCacheSeconds: 0, lapiUrl: "http://lapi.invalid:8080", lapiApiKey: "x", lapiLimit: 0, alertListFile: "" });
   try {
     await readCrowdSecData("lapi-alerts");
     clock += 7 * 60 * 60 * 1000;
@@ -85,7 +88,7 @@ test("the warm-up loads the full list once, so the first request only asks for t
     urls.push(new URL(url));
     return Response.json(urls.length === 1 ? [alert(1, "198.51.100.1")] : []);
   };
-  Object.assign(config, { lapiLogin: "m", lapiPassword: "p", attacksCacheSeconds: 0, lapiUrl: "http://lapi.invalid:8080", lapiApiKey: "x", lapiLimit: 0, demoMode: false });
+  Object.assign(config, { lapiLogin: "m", lapiPassword: "p", attacksCacheSeconds: 0, lapiUrl: "http://lapi.invalid:8080", lapiApiKey: "x", lapiLimit: 0, alertListFile: "", demoMode: false });
   try {
     warmAlertList();
     await new Promise((resolve) => setTimeout(resolve, 30));
@@ -100,5 +103,69 @@ test("the warm-up loads the full list once, so the first request only asks for t
     globalThis.fetch = originalFetch;
     Object.assign(config, saved);
     resetLapiAlertsCacheForTesting();
+  }
+});
+
+test("the full list is kept in a file and read back at the next start, so the first request only asks for the newest alerts", async () => {
+  const folder = await mkdtemp(path.join(tmpdir(), "alert-list-"));
+  const file = path.join(folder, "alert-list.json");
+  const originalFetch = globalThis.fetch;
+  const saved = { ...config };
+  const urls = [];
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/v1/watchers/login")) return Response.json({ token: "t" });
+    urls.push(new URL(url));
+    return Response.json(urls.length === 1 ? [alert(2, "198.51.100.2"), alert(1, "198.51.100.1")] : [alert(3, "198.51.100.3")]);
+  };
+  Object.assign(config, { lapiLogin: "m", lapiPassword: "p", attacksCacheSeconds: 0, lapiUrl: "http://lapi.invalid:8080", lapiApiKey: "x", lapiLimit: 0, alertListFile: file, demoMode: false });
+  try {
+    resetLapiAlertsCacheForTesting();
+    await readCrowdSecData("lapi-alerts");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const stored = JSON.parse(await readFile(file, "utf8"));
+    assert.deepEqual(stored.alerts.map((a) => a.id), ["2", "1"]);
+
+    // A new start: nothing in memory, the file is read, only the newest alerts are asked for, no full reload.
+    resetLapiAlertsCacheForTesting();
+    urls.length = 0;
+    warmAlertList();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    assert.equal(urls.length, 1);
+    assert.match(urls[0].searchParams.get("since"), /^\d+s$/);
+    const data = await readCrowdSecData("lapi-alerts");
+    assert.deepEqual(data.alerts.map((a) => a.id), ["3", "2", "1"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    Object.assign(config, saved);
+    resetLapiAlertsCacheForTesting();
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
+test("a file from another version of the app is used at once and the full list is reloaded in the background", async () => {
+  const folder = await mkdtemp(path.join(tmpdir(), "alert-list-"));
+  const file = path.join(folder, "alert-list.json");
+  const now = Date.now();
+  await writeFile(file, JSON.stringify({ format: 1, appVersion: "0.0.0-other", fullAt: now, fetchedAt: now, alerts: [alert("9", "198.51.100.9")] }));
+  const originalFetch = globalThis.fetch;
+  const saved = { ...config };
+  const urls = [];
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/v1/watchers/login")) return Response.json({ token: "t" });
+    urls.push(new URL(url));
+    return Response.json([]);
+  };
+  Object.assign(config, { lapiLogin: "m", lapiPassword: "p", attacksCacheSeconds: 0, lapiUrl: "http://lapi.invalid:8080", lapiApiKey: "x", lapiLimit: 0, alertListFile: file, demoMode: false });
+  try {
+    resetLapiAlertsCacheForTesting();
+    warmAlertList();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    assert.ok(urls.some((url) => url.searchParams.get("since")), "newest alerts asked for");
+    assert.ok(urls.some((url) => !url.searchParams.get("since")), "full reload started");
+  } finally {
+    globalThis.fetch = originalFetch;
+    Object.assign(config, saved);
+    resetLapiAlertsCacheForTesting();
+    await rm(folder, { recursive: true, force: true });
   }
 });
