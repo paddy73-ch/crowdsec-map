@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.33.5](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.4...v1.33.5) (2026-12-31)
+
+
+### Bug Fixes
+
+* the live map no longer waits for the public IP lookup, and the load times show the server steps ([#393](https://github.com/paddy73-ch/crowdsec-map/issues/393)) ([208516a](https://github.com/paddy73-ch/crowdsec-map/commit/208516a1c3546f1e244759912814b79af44cbbcb))
+
 ## [1.33.4](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.3...v1.33.4) (2026-12-31)
 
 
