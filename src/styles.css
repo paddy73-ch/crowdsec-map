@@ -3843,6 +3843,8 @@ p {
 .protectionGrid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(380px, .95fr); gap: 16px; align-items: stretch; }
 .protectionTrend, .protectionHosts { min-height: 290px; border: 1px solid rgba(151, 181, 176, .16); border-radius: 12px; background: rgba(10, 23, 27, .65); overflow: hidden; }
 .protectionTrend header, .protectionHosts header { display: flex; align-items: start; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid rgba(151, 181, 176, .12); }
+.protectionHostLimit { display: inline-flex; align-items: center; gap: 6px; color: #9fb7b3; font-size: 13px; }
+.protectionHostLimit select { min-height: 32px; padding: 0 8px; border: 1px solid rgba(151, 181, 176, .2); border-radius: 8px; color: #d9ece8; background: #102025; font-weight: 700; }
 .protectionTrend h3, .protectionHosts h3 { margin: 0; color: #e8f3f1; font-size: 15px; }
 .protectionTrend p, .protectionHosts p { margin: 4px 0 0; color: #8da39f; font-size: 12px; }
 .protectionTrend header > span { max-width: 155px; color: #ffcf6e; font-size: 11px; line-height: 1.35; text-align: right; }
