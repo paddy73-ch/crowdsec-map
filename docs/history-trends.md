@@ -4,7 +4,7 @@ The History view has three modes, switched at the top.
 
 ## Recurring
 
-Groups the recorded alerts by IP, /24, ASN, country or scenario and shows on how many days each group appeared. Click a row to see its IPs and the details of one IP.
+Groups the recorded alerts by IP, /24 (IPv6: /64), ASN, country or scenario and shows on how many days each group appeared. Click a row to see its IPs and the details of one IP.
 
 ## Waves
 

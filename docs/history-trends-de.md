@@ -4,7 +4,7 @@ Die History-Ansicht hat drei Modi, oben umschaltbar.
 
 ## Recurring
 
-Gruppiert die gespeicherten Alerts nach IP, /24, ASN, Land oder Szenario und zeigt, an wie vielen Tagen eine Gruppe vorkam. Ein Klick auf eine Zeile zeigt die IPs und die Details einer IP.
+Gruppiert die gespeicherten Alerts nach IP, /24 (IPv6: /64), ASN, Land oder Szenario und zeigt, an wie vielen Tagen eine Gruppe vorkam. Ein Klick auf eine Zeile zeigt die IPs und die Details einer IP.
 
 ## Waves
 
