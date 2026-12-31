@@ -5,6 +5,15 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.33.6](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.5...v1.33.6) (2026-12-31)
+
+
+### Bug Fixes
+
+* keep the time range menu fully inside the screen ([#396](https://github.com/paddy73-ch/crowdsec-map/issues/396)) ([543dbf2](https://github.com/paddy73-ch/crowdsec-map/commit/543dbf253c5e7cd68ec476bad3a09c5b2ae6da6d))
+* load the alert list in the background so opening the map never waits for it ([#395](https://github.com/paddy73-ch/crowdsec-map/issues/395)) ([40586a8](https://github.com/paddy73-ch/crowdsec-map/commit/40586a89b9d148cc8a051f0dbadf0a844db6851b))
+* show the app version with each recorded load time ([#398](https://github.com/paddy73-ch/crowdsec-map/issues/398)) ([9ad9dc5](https://github.com/paddy73-ch/crowdsec-map/commit/9ad9dc53a81aa5af7674b6e3c51eda547c301f16))
+
 ## [1.33.5](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.4...v1.33.5) (2026-12-31)
 
 
