@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_HOME, EMPTY_RANK_ITEMS, HIDE_INTERNAL_STORAGE_KEY, HONEYPOT_MODE_STORAGE_KEY, HOME_STORAGE_KEY, REFRESH_STORAGE_KEY, THEME_STORAGE_KEY } from "./lib/constants.js";
+import { APP_VERSION, DEFAULT_HOME, EMPTY_RANK_ITEMS, HIDE_INTERNAL_STORAGE_KEY, HONEYPOT_MODE_STORAGE_KEY, HOME_STORAGE_KEY, REFRESH_STORAGE_KEY, THEME_STORAGE_KEY } from "./lib/constants.js";
 import { Sidebar } from "./components/Sidebar.jsx";
 import { AGE_STORAGE_KEY, readStoredAge } from "./lib/ageFilter.js";
 import { LiveFilterBar } from "./components/LiveFilterBar.jsx";
@@ -200,7 +200,7 @@ export function App() {
       return response.json();
     };
     // The first load after opening the page is timed (see Settings > Diagnostics, "This device").
-    const timing = hasDataRef.current ? null : { at: new Date().toISOString(), connection: connectionSummary(), startMs: Math.round(performance.now()) };
+    const timing = hasDataRef.current ? null : { at: new Date().toISOString(), version: APP_VERSION, connection: connectionSummary(), startMs: Math.round(performance.now()) };
     try {
       // First load: show the alerts CrowdSec detected itself at once (the honeypot is most of the list), the full list follows right after.
       if (!hasDataRef.current) {
