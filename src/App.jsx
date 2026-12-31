@@ -205,17 +205,19 @@ export function App() {
       // First load: show the alerts CrowdSec detected itself at once (the honeypot is most of the list), the full list follows right after.
       if (!hasDataRef.current) {
         try {
-          setData(await fetchAttacks("&origin=crowdsec"));
+          const first = await fetchAttacks("&origin=crowdsec");
+          setData(first);
           hasDataRef.current = true;
-          if (timing) timing.first = { ...requestTiming(attacksUrl("&origin=crowdsec")), shownMs: Math.round(performance.now()) };
+          if (timing) timing.first = { ...requestTiming(attacksUrl("&origin=crowdsec")), shownMs: Math.round(performance.now()), steps: first.timings };
         } catch (recentError) {
           if (recentError.name === "AbortError") throw recentError;
         }
       }
-      setData(await fetchAttacks());
+      const full = await fetchAttacks();
+      setData(full);
       hasDataRef.current = true;
       if (timing) {
-        timing.full = { ...requestTiming(attacksUrl("")), shownMs: Math.round(performance.now()) };
+        timing.full = { ...requestTiming(attacksUrl("")), shownMs: Math.round(performance.now()), steps: full.timings };
         saveLoadTiming(timing);
       }
     } catch (loadError) {

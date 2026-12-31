@@ -1028,5 +1028,11 @@
  "{count} hours": "{count} Stunden",
  "One hour less": "Eine Stunde weniger",
  "One hour more": "Eine Stunde mehr",
- "Hours back": "Stunden zurück"
+ "Hours back": "Stunden zurück",
+ "alerts": "Alerts",
+ "active bans": "aktive Sperren",
+ "providers": "Anbieter",
+ "ban tracking": "Sperr-Abgleich",
+ "total": "gesamt",
+ "Server steps": "Schritte im Server"
 }
