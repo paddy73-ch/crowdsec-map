@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, Filter, Minus, Plus, Search } from "lucide-react";
 import { MAX_SLIDER_HOURS } from "../lib/ageFilter.js";
 import { t } from "../i18n/index.js";
@@ -27,6 +27,17 @@ function TimeRangeMenu({ filters, setFilters }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
+  const menuRef = useRef(null);
+  // Keep the menu fully inside the screen, whichever column the field sits in: start at the field's left edge, shift left when it would run off the right edge.
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    const root = rootRef.current;
+    if (!open || !menu || !root) return;
+    const margin = 8;
+    const width = menu.offsetWidth;
+    const wanted = Math.min(root.getBoundingClientRect().left, document.documentElement.clientWidth - margin - width);
+    menu.style.left = `${Math.max(margin, wanted) - root.getBoundingClientRect().left}px`;
+  }, [open]);
   useEffect(() => {
     if (!open) return undefined;
     const onPointer = (event) => { if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false); };
@@ -47,7 +58,7 @@ function TimeRangeMenu({ filters, setFilters }) {
       <span>{t("Time range")}</span>
       <button type="button" ref={buttonRef} className="timeRangeButton" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((value) => !value)}><span>{ageLabel(filters)}</span><ChevronDown size={14} /></button>
       {open && (
-        <div className="timeRangeMenu" role="group" aria-label={t("Time range")}>
+        <div className="timeRangeMenu" ref={menuRef} role="group" aria-label={t("Time range")}>
           {AGE_CHOICES.map(([value, label]) => <button type="button" key={value} className={filters.age === value ? "active" : ""} aria-pressed={filters.age === value} onClick={() => choose(value)}>{label}</button>)}
           <div className="hourSlider">
             <strong>{hoursText(shown)}</strong>
