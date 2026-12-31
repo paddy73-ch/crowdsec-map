@@ -1,7 +1,7 @@
 // What the last page loads of THIS device took, kept in the browser and shown in Settings > Diagnostics.
 // Meant to find out where the time goes when the map opens slowly (own files, server, network, drawing).
 export const LOAD_TIMINGS_KEY = "crowdsec-map-load-timings";
-const KEEP = 8;
+const KEEP = 16;
 
 export function readLoadTimings(storage = globalThis.localStorage) {
   try {
@@ -37,4 +37,15 @@ export function requestTiming(url, perf = globalThis.performance) {
 export function connectionSummary(connection = globalThis.navigator?.connection) {
   if (!connection) return "";
   return [connection.effectiveType, Number.isFinite(connection.rtt) ? `${connection.rtt} ms` : "", Number.isFinite(connection.downlink) ? `${connection.downlink} Mbit/s` : ""].filter(Boolean).join(", ");
+}
+
+// The first load of each of the other views (history, protection, decisions) after opening the page, noted once per view.
+// Their time is the request itself (from sending it to the last byte), not counted from opening the page.
+const viewsNoted = new Set();
+export function recordViewLoad(view, url, version = "") {
+  if (viewsNoted.has(view)) return;
+  const step = requestTiming(url);
+  if (!step) return;
+  viewsNoted.add(view);
+  saveLoadTiming({ at: new Date().toISOString(), view, version, connection: connectionSummary(), first: { ...step, shownMs: step.totalMs } });
 }

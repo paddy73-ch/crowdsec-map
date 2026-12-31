@@ -3,6 +3,8 @@ import { Activity, BarChart3, Globe2, ShieldAlert, ShieldCheck, Timer, X } from 
 import { Metric } from "../components/Metrics.jsx";
 import { SortableHeader, sortTableItems, useTableSort } from "../lib/tableSort.jsx";
 import { formatTime } from "../lib/format.js";
+import { APP_VERSION } from "../lib/constants.js";
+import { recordViewLoad } from "../lib/loadTimings.js";
 import { t, tp } from "../i18n/index.js";
 
 const PROTECTION_SORT_STORAGE_KEY = "crowdsec-map.protectionSort";
@@ -29,6 +31,7 @@ export function ProtectionView({ refreshSignal, onSelectIp, hideInternal }) {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setSummary(payload);
+      recordViewLoad("protection", `/api/protection?days=${days}${hideInternal ? "&hideInternal=1" : ""}`, APP_VERSION);
     } catch (loadError) {
       setError(loadError.message);
     } finally {

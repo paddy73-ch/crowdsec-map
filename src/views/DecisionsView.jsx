@@ -6,7 +6,8 @@ import { Metric } from "../components/Metrics.jsx";
 import { demoHeaders } from "../lib/demoState.js";
 import { actionFetch, authedGet } from "../lib/actionFetch.js";
 import { SortButton } from "../lib/tableSort.jsx";
-import { DECISIONS_FILTER_STORAGE_KEY, DECISIONS_LIMIT_OPTIONS, DECISIONS_LIMIT_STORAGE_KEY } from "../lib/constants.js";
+import { recordViewLoad } from "../lib/loadTimings.js";
+import { APP_VERSION, DECISIONS_FILTER_STORAGE_KEY, DECISIONS_LIMIT_OPTIONS, DECISIONS_LIMIT_STORAGE_KEY } from "../lib/constants.js";
 import { ColumnMenu, useColumnDrag, useTableColumns } from "../lib/tableColumns.jsx";
 import { formatRelativeTime, isIpv4 } from "../lib/format.js";
 import { SavedSearchesMenu, useSavedSearches } from "../components/SavedSearches.jsx";
@@ -175,6 +176,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setDecisions(payload);
+      recordViewLoad("decisions", `/api/decisions?${params}`, APP_VERSION);
       // Sync the offset from the server response; the page size stays as chosen by hand.
       setOffset(payload.offset ?? 0);
     } catch (loadError) {

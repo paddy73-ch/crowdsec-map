@@ -20,6 +20,8 @@ function stepsText(step) {
   return Object.entries(names).filter(([key]) => Number.isFinite(steps[key])).map(([key, label]) => `${label} ${seconds(steps[key])}`).join(" · ");
 }
 
+const viewNames = () => ({ history: t("History"), protection: t("Protection"), decisions: t("Decisions") });
+
 // A list, not a table, so it fits a phone.
 export function LoadTimings() {
   const [rows] = useState(() => readLoadTimings());
@@ -31,11 +33,11 @@ export function LoadTimings() {
         <ul className="loadTimings">
           {rows.map((row) => (
             <li key={row.at}>
-              <strong>{new Date(row.at).toLocaleString()}</strong>
+              <strong>{new Date(row.at).toLocaleString()}{row.view ? ` · ${viewNames()[row.view] || row.view}` : ""}</strong>
               {(row.version || row.connection) && <small>{[row.version, row.connection].filter(Boolean).join(" · ")}</small>}
-              <span>{t("Page ready")}: {seconds(row.startMs)}</span>
-              <span>{t("First data")}: {stepText(row.first)}</span>
-              <span>{t("Full list")}: {stepText(row.full)}</span>
+              {!row.view && <span>{t("Page ready")}: {seconds(row.startMs)}</span>}
+              <span>{row.view ? t("Data") : t("First data")}: {stepText(row.first)}</span>
+              {!row.view && <span>{t("Full list")}: {stepText(row.full)}</span>}
               {stepsText(row.first || row.full) && <small>{t("Server steps")}: {stepsText(row.first || row.full)}</small>}
             </li>
           ))}

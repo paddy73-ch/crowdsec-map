@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, BarChart3, RefreshCcw, Timer, X } from "lucide-react";
-import { HISTORY_GROUP_OPTIONS } from "../lib/constants.js";
+import { APP_VERSION, HISTORY_GROUP_OPTIONS } from "../lib/constants.js";
+import { recordViewLoad } from "../lib/loadTimings.js";
 import { Metric } from "../components/Metrics.jsx";
 import { SortableHeader, sortTableItems, useTableSort } from "../lib/tableSort.jsx";
 import { HistoryTrends } from "../components/HistoryTrends.jsx";
@@ -64,6 +65,7 @@ export function HistoryView({ canBan = false }) {
         throw new Error(`HTTP ${response.status}`);
       }
       setHistory(await response.json());
+      recordViewLoad("history", `/api/history?${params}`, APP_VERSION);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
