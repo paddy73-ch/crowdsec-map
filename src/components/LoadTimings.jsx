@@ -32,7 +32,7 @@ export function LoadTimings() {
           {rows.map((row) => (
             <li key={row.at}>
               <strong>{new Date(row.at).toLocaleString()}</strong>
-              {row.connection && <small>{row.connection}</small>}
+              {(row.version || row.connection) && <small>{[row.version, row.connection].filter(Boolean).join(" · ")}</small>}
               <span>{t("Page ready")}: {seconds(row.startMs)}</span>
               <span>{t("First data")}: {stepText(row.first)}</span>
               <span>{t("Full list")}: {stepText(row.full)}</span>
