@@ -130,6 +130,9 @@ async function readDemoSnapshotFile() {
 export function invalidateDecisionCache() {
   decisionCache = null;
   activeBansCache = null;
+  // A load that is running was started before the change: its answer must not be kept.
+  decisionGeneration += 1;
+  decisionLoad = null;
 }
 
 // "cscli decisions list" makes CrowdSec load every alert with an active decision: on a big history that
@@ -388,17 +391,49 @@ export function readSharedRecentLapiAlerts(since, now = Date.now()) {
   return pending;
 }
 
-export async function readLapiDecisionOverview(options = {}) {
-  const now = Date.now();
-  if (!decisionCache || options.refresh || decisionCache.expiresAt <= now) {
+// The decision list is kept in memory only (nothing is written to disk). Loading it takes seconds on a big list (all bans
+// of CrowdSec including the community lists), so it is loaded in the background right after the start and then once per
+// cache period, and a request is answered from the list at hand. A ban or unban made through the app clears the list
+// (invalidateDecisionCache), and the next request then waits for a fresh load, so a change shows up at once.
+let decisionLoad = null;
+let decisionGeneration = 0;
+
+function loadDecisionList() {
+  if (decisionLoad) return decisionLoad;
+  const generation = decisionGeneration;
+  const load = (async () => {
     const data = normalizeCrowdSecPayload(await fetchLapiDecisions(0), "lapi-decisions");
     await fillCountriesFromAlerts(data.alerts);
-    decisionCache = {
-      items: data.alerts,
-      cachedAt: new Date().toISOString(),
-      expiresAt: now + 60_000
-    };
+    if (generation !== decisionGeneration) return null;
+    decisionCache = { items: data.alerts, cachedAt: new Date().toISOString(), expiresAt: Date.now() + 60_000 };
     decisionOverviewCache = null;
+    return decisionCache;
+  })().finally(() => { if (decisionLoad === load) decisionLoad = null; });
+  decisionLoad = load;
+  return load;
+}
+
+// A failed background load drops the list, so the next request waits for a new load and shows the error.
+function refreshDecisionListInBackground() {
+  return loadDecisionList().catch(() => { decisionCache = null; });
+}
+
+export function warmDecisionList() {
+  if (config.demoMode) return;
+  refreshDecisionListInBackground();
+  const periodMs = Math.max(30, config.attacksCacheSeconds || 60) * 1000;
+  setInterval(() => { refreshDecisionListInBackground(); }, periodMs).unref();
+}
+
+export async function readLapiDecisionOverview(options = {}) {
+  const now = Date.now();
+  if (!decisionCache || options.refresh) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (await loadDecisionList()) break;
+    }
+    if (!decisionCache) throw new Error("The decision list changed while loading, try again");
+  } else if (decisionCache.expiresAt <= now) {
+    refreshDecisionListInBackground();
   }
 
   const signature = decisionOverviewSignature(options);

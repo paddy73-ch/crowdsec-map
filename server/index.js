@@ -44,7 +44,7 @@ import { groupCounts } from "./normalize.js";
 import { peekPublicTargetIp, readPublicTargetIp } from "./publicIp.js";
 import { seedDemoData } from "./demoData.js";
 import { demoAllowlists, excludedDemoIps, readDemoState, simulateDemoAction } from "./demoState.js";
-import { fillBanTimesFromAlerts, warmAlertList, readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview, readDecisionExport, readDemoDecisionExport } from "./sources.js";
+import { fillBanTimesFromAlerts, warmAlertList, warmDecisionList, readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview, readDecisionExport, readDemoDecisionExport } from "./sources.js";
 import { banWave } from "./waveBan.js";
 import { trackBans } from "./banTracker.js";
 import { notifyNewBans } from "./banNotify.js";
@@ -805,6 +805,7 @@ app.listen(config.port, async () => {
   startUpdateNotifier();
   startBanNotifyWatcher();
   warmAlertList();
+  warmDecisionList();
   startAlertSuccessWatcher();
   startDigestScheduler();
   startWeeklyReportScheduler();
