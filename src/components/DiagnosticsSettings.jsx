@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Copy, Info, RefreshCw, XCircle } from "lucide-react";
 import { t } from "../i18n/index.js";
 import { authedGet } from "../lib/actionFetch.js";
+import { LoadTimings } from "./LoadTimings.jsx";
 
 const ICONS = { ok: CheckCircle2, warn: AlertTriangle, fail: XCircle, info: Info };
 
@@ -199,6 +200,7 @@ export function DiagnosticsSettings() {
         {busy ? t("Checking…") : result ? t("Last run: {time}", { time: new Date(result.generatedAt).toLocaleString() }) : ""}
       </small>
       {error && <small className="homeError">{error}</small>}
+      <LoadTimings />
       {result && (
         <>
           <small className="diagnosticsSummary">{t("{fail} failed · {warn} warnings · {ok} ok", { fail: result.summary.fail, warn: result.summary.warn, ok: result.summary.ok })}</small>
