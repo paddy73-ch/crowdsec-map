@@ -14,63 +14,62 @@ let cache = {
   warning: ""
 };
 
-export async function readPublicTargetIp() {
+function fixedResult() {
   if (config.publicTargetIp) {
-    return {
-      ip: config.publicTargetIp,
-      source: "env",
-      warning: ""
-    };
+    return { ip: config.publicTargetIp, source: "env", warning: "" };
   }
-
   if (!config.publicTargetIpAuto) {
-    return {
-      ip: "",
-      source: "disabled",
-      warning: ""
-    };
+    return { ip: "", source: "disabled", warning: "" };
   }
+  return null;
+}
 
+function cachedResult() {
+  return { ip: cache.ip, source: cache.source, warning: cache.warning };
+}
+
+function cacheIsFresh() {
   const maxAgeMs = Math.max(1, config.publicTargetIpRefreshMinutes) * 60 * 1000;
-  if (cache.ip && Date.now() - cache.checkedAt < maxAgeMs) {
-    return {
-      ip: cache.ip,
-      source: cache.source,
-      warning: cache.warning
-    };
-  }
+  return Boolean(cache.ip) && Date.now() - cache.checkedAt < maxAgeMs;
+}
 
-  const errors = [];
-  for (const provider of PROVIDERS) {
-    try {
-      const ip = await fetchPublicIp(provider);
-      cache = {
-        ip,
-        source: "auto",
-        checkedAt: Date.now(),
-        warning: ""
-      };
-      return {
-        ip: cache.ip,
-        source: cache.source,
-        warning: cache.warning
-      };
-    } catch (error) {
-      errors.push(`${new URL(provider).hostname}: ${error.message}`);
+// One lookup at a time: callers that arrive while it runs share it. Each provider may take up to 5 seconds.
+let refreshing = null;
+
+function refreshPublicIp() {
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    const errors = [];
+    for (const provider of PROVIDERS) {
+      try {
+        const ip = await fetchPublicIp(provider);
+        cache = { ip, source: "auto", checkedAt: Date.now(), warning: "" };
+        return cachedResult();
+      } catch (error) {
+        errors.push(`${new URL(provider).hostname}: ${error.message}`);
+      }
     }
-  }
+    cache = { ip: cache.ip, source: cache.ip ? "cached" : "unavailable", checkedAt: Date.now(), warning: errors.join(" | ") };
+    return cachedResult();
+  })().finally(() => { refreshing = null; });
+  return refreshing;
+}
 
-  cache = {
-    ip: cache.ip,
-    source: cache.ip ? "cached" : "unavailable",
-    checkedAt: Date.now(),
-    warning: errors.join(" | ")
-  };
-  return {
-    ip: cache.ip,
-    source: cache.source,
-    warning: cache.warning
-  };
+// For the ban protection: waits for a fresh answer when the stored one is too old.
+export async function readPublicTargetIp() {
+  const fixed = fixedResult();
+  if (fixed) return fixed;
+  if (cacheIsFresh()) return cachedResult();
+  return refreshPublicIp();
+}
+
+// For the dashboard: answers at once with what is known. A stale or missing address is looked up in the
+// background, so the map never waits for an outside service (three providers, up to 15 seconds).
+export function peekPublicTargetIp() {
+  const fixed = fixedResult();
+  if (fixed) return fixed;
+  if (!cacheIsFresh()) refreshPublicIp().catch(() => {});
+  return cache.ip || cache.checkedAt ? cachedResult() : { ip: "", source: "pending", warning: "" };
 }
 
 async function fetchPublicIp(provider) {

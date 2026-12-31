@@ -12,6 +12,14 @@ function stepText(step) {
 }
 
 // Settings > Diagnostics, "This device": what the last page loads took here, so a slow start can be read off instead of guessed.
+// The steps the server went through to build the answer, in seconds ("alerts 0.1 s · active bans 16.8 s").
+function stepsText(step) {
+  const steps = step?.steps;
+  if (!steps) return "";
+  const names = { alerts: t("alerts"), activeBans: t("active bans"), asn: t("providers"), tracking: t("ban tracking"), total: t("total") };
+  return Object.entries(names).filter(([key]) => Number.isFinite(steps[key])).map(([key, label]) => `${label} ${seconds(steps[key])}`).join(" · ");
+}
+
 // A list, not a table, so it fits a phone.
 export function LoadTimings() {
   const [rows] = useState(() => readLoadTimings());
@@ -28,6 +36,7 @@ export function LoadTimings() {
               <span>{t("Page ready")}: {seconds(row.startMs)}</span>
               <span>{t("First data")}: {stepText(row.first)}</span>
               <span>{t("Full list")}: {stepText(row.full)}</span>
+              {stepsText(row.first || row.full) && <small>{t("Server steps")}: {stepsText(row.first || row.full)}</small>}
             </li>
           ))}
         </ul>

@@ -41,7 +41,7 @@ import { assertOwnDeviceConfirmed, listOwnDevices } from "./ownDevices.js";
 import { readInvestigationLogLines, readInvestigationLogSources, readIpInvestigation, readProtectionIps, readProtectionSummary } from "./investigation.js";
 import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCredentials.js";
 import { groupCounts } from "./normalize.js";
-import { readPublicTargetIp } from "./publicIp.js";
+import { peekPublicTargetIp, readPublicTargetIp } from "./publicIp.js";
 import { seedDemoData } from "./demoData.js";
 import { demoAllowlists, excludedDemoIps, readDemoState, simulateDemoAction } from "./demoState.js";
 import { fillBanTimesFromAlerts, readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview, readDecisionExport, readDemoDecisionExport } from "./sources.js";
@@ -160,26 +160,38 @@ async function readAttacksResponse(source) {
   return pending;
 }
 
+// Runs a step and notes how long it took (milliseconds), so a slow load can be traced to its step.
+function timed(timings, name, work) {
+  const started = performance.now();
+  return Promise.resolve(work).then(
+    (value) => { timings[name] = Math.round(performance.now() - started); return value; },
+    (error) => { timings[name] = Math.round(performance.now() - started); throw error; }
+  );
+}
+
 async function buildAttacksResponse(source) {
-  const activeBansRequest = config.demoMode
+  const timings = {};
+  const buildStarted = performance.now();
+  const activeBansRequest = timed(timings, "activeBans", config.demoMode
     ? readDemoActiveBans().then((activeBans) => ({ activeBans, warning: "" })).catch(() => ({ activeBans: [], warning: "" }))
     : readActiveBans()
       .then((activeBans) => ({ activeBans, warning: "" }))
-      .catch((error) => ({ activeBans: [], warning: `active-bans: ${error.message}` }));
+      .catch((error) => ({ activeBans: [], warning: `active-bans: ${error.message}` })));
 
   // These calls are independent. Running them together makes the response
   // take roughly as long as the slowest source instead of their combined time.
-  const [data, publicTargetIp, bans] = await Promise.all([
-    readCrowdSecData(source),
-    readPublicTargetIp(),
+  // The public address is only looked at, never waited for: an outside service must not hold up the map.
+  const [data, bans] = await Promise.all([
+    timed(timings, "alerts", readCrowdSecData(source)),
     activeBansRequest
   ]);
+  const publicTargetIp = peekPublicTargetIp();
 
-  await enrichAsn(data.alerts);
+  await timed(timings, "asn", enrichAsn(data.alerts));
   fillBanTimesFromAlerts(bans.activeBans, data.alerts);
   const banTrack = config.demoMode || bans.warning
     ? { ended: {}, added: [] }
-    : await trackBans(bans.activeBans);
+    : await timed(timings, "tracking", trackBans(bans.activeBans));
   const endedBans = banTrack.ended;
   const newBans = banTrack.added;
   // History persistence must not hold up the live map. It is idempotent and
@@ -199,6 +211,8 @@ async function buildAttacksResponse(source) {
     activeBans: bans.activeBans,
     endedBans,
     refreshSeconds: config.refreshSeconds,
+    // Milliseconds each step of building this answer took (shown in Settings > Diagnostics, "This device").
+    timings: { ...timings, total: Math.round(performance.now() - buildStarted) },
     publicTargetIp: publicTargetIp.ip,
     publicTargetIpSource: publicTargetIp.source,
     demoMode: config.demoMode,
