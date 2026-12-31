@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_HOME, EMPTY_RANK_ITEMS, HIDE_INTERNAL_STORAGE_KEY, HONEYPOT_MODE_STORAGE_KEY, HOME_STORAGE_KEY, REFRESH_STORAGE_KEY, THEME_STORAGE_KEY } from "./lib/constants.js";
 import { Sidebar } from "./components/Sidebar.jsx";
+import { AGE_STORAGE_KEY, readStoredAge } from "./lib/ageFilter.js";
 import { LiveFilterBar } from "./components/LiveFilterBar.jsx";
 import { ActivityTrend } from "./components/ActivityTrend.jsx";
 import { activeBansKnown, buildFilterOptions, filterAttacks } from "./lib/events.js";
@@ -180,7 +181,7 @@ export function App() {
   const [mapExpanded, setMapExpanded] = useState(false);
   const [viewRefreshSignals, setViewRefreshSignals] = useState({ protection: 0, decisions: 0, whitelists: 0, honeypot: 0 });
   const [selectedMapGroup, setSelectedMapGroup] = useState(null);
-  const [filters, setFilters] = useState({ query: "", country: "all", scenario: "all", origin: "all", age: "24h", hours: null });
+  const [filters, setFilters] = useState({ query: "", country: "all", scenario: "all", origin: "all", ...readStoredAge() });
   const requestControllerRef = useRef(null);
   const hasDataRef = useRef(false);
 
@@ -247,6 +248,10 @@ export function App() {
   useEffect(() => {
     try { window.localStorage.setItem(HIDE_INTERNAL_STORAGE_KEY, hideInternal ? "1" : "0"); } catch { /* storage unavailable */ }
   }, [hideInternal]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem(AGE_STORAGE_KEY, JSON.stringify({ age: filters.age, hours: filters.hours })); } catch { /* storage unavailable */ }
+  }, [filters.age, filters.hours]);
 
   useEffect(() => {
     try { window.localStorage.setItem(HONEYPOT_MODE_STORAGE_KEY, honeypotMode); } catch { /* storage unavailable */ }
