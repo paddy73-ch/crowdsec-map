@@ -5,6 +5,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import zlib from "node:zlib";
 import { limitToOrigin } from "./firstAlerts.js";
+import { staticFiles } from "./staticFiles.js";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { authMiddleware, isAuthEnabled, isOpenRequest } from "./auth.js";
@@ -752,7 +753,7 @@ app.get("/api/access-log/summary", async (request, response) => {
 });
 
 app.use(recordAccessVisit);
-app.use(express.static(staticRoot));
+app.use(staticFiles(staticRoot));
 app.get("/{*splat}", (_request, response) => {
   response.sendFile(path.join(staticRoot, "index.html"));
 });
