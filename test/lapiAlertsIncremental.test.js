@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { config } from "../server/config.js";
-import { resetLapiAlertsCacheForTesting, readCrowdSecData } from "../server/sources.js";
+import { resetLapiAlertsCacheForTesting, readCrowdSecData, warmAlertList } from "../server/sources.js";
 
 function alert(id, ip) {
   return { id, created_at: "2026-12-24T10:00:00Z", scenario: "crowdsecurity/ssh-bf", source: { ip, cn: "CH" }, decisions: [], events_count: 1 };
@@ -35,7 +35,7 @@ test("after the first full load only new alerts are asked for and merged by id",
   }
 });
 
-test("a full reload replaces the list after the resync time", async () => {
+test("after the resync time the list at hand is served at once and the full reload follows in the background", async () => {
   resetLapiAlertsCacheForTesting();
   const originalFetch = globalThis.fetch;
   const saved = { ...config };
@@ -43,21 +43,60 @@ test("a full reload replaces the list after the resync time", async () => {
   let clock = realNow();
   Date.now = () => clock;
   const urls = [];
-  const answers = [[alert(1, "198.51.100.1")], [alert(2, "198.51.100.2")]];
+  let releaseFull;
+  const fullAnswer = new Promise((resolve) => { releaseFull = resolve; });
   globalThis.fetch = async (url) => {
     if (String(url).includes("/v1/watchers/login")) return Response.json({ token: "t" });
-    urls.push(new URL(url));
-    return Response.json(answers.shift());
+    const parsed = new URL(url);
+    urls.push(parsed);
+    if (urls.length === 1) return Response.json([alert(1, "198.51.100.1")]);
+    // The second request is the full reload: it stays open until the test lets it go.
+    if (!parsed.searchParams.get("since")) return Response.json(await fullAnswer);
+    return Response.json([]);
   };
   Object.assign(config, { lapiLogin: "m", lapiPassword: "p", attacksCacheSeconds: 0, lapiUrl: "http://lapi.invalid:8080", lapiApiKey: "x", lapiLimit: 0 });
   try {
     await readCrowdSecData("lapi-alerts");
     clock += 7 * 60 * 60 * 1000;
+    // The full reload is still running, yet this answer does not wait for it.
     const again = await readCrowdSecData("lapi-alerts");
-    assert.equal(urls[1].searchParams.get("since"), null);
-    assert.deepEqual(again.alerts.map((a) => a.id), ["2"]);
+    assert.deepEqual(again.alerts.map((a) => a.id), ["1"]);
+    assert.ok(urls.some((u, index) => index > 0 && !u.searchParams.get("since")), "a full reload was started");
+
+    releaseFull([alert(2, "198.51.100.2")]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const later = await readCrowdSecData("lapi-alerts");
+    assert.deepEqual(later.alerts.map((a) => a.id), ["2"]);
   } finally {
     Date.now = realNow;
+    globalThis.fetch = originalFetch;
+    Object.assign(config, saved);
+    resetLapiAlertsCacheForTesting();
+  }
+});
+
+test("the warm-up loads the full list once, so the first request only asks for the newest alerts", async () => {
+  resetLapiAlertsCacheForTesting();
+  const originalFetch = globalThis.fetch;
+  const saved = { ...config };
+  const urls = [];
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/v1/watchers/login")) return Response.json({ token: "t" });
+    urls.push(new URL(url));
+    return Response.json(urls.length === 1 ? [alert(1, "198.51.100.1")] : []);
+  };
+  Object.assign(config, { lapiLogin: "m", lapiPassword: "p", attacksCacheSeconds: 0, lapiUrl: "http://lapi.invalid:8080", lapiApiKey: "x", lapiLimit: 0, demoMode: false });
+  try {
+    warmAlertList();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.equal(urls.length, 1);
+    assert.equal(urls[0].searchParams.get("since"), null);
+
+    const data = await readCrowdSecData("lapi-alerts");
+    assert.equal(urls.length, 2);
+    assert.match(urls[1].searchParams.get("since"), /^\d+s$/);
+    assert.deepEqual(data.alerts.map((a) => a.id), ["1"]);
+  } finally {
     globalThis.fetch = originalFetch;
     Object.assign(config, saved);
     resetLapiAlertsCacheForTesting();

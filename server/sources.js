@@ -219,6 +219,7 @@ let lapiAlertsCache = null;
 export function resetLapiAlertsCacheForTesting() {
   lapiAlertsCache = null;
   alertState = null;
+  fullLoad = null;
 }
 
 function readLapiAlerts() {
@@ -249,16 +250,40 @@ function readLapiAlerts() {
 const FULL_RESYNC_MS = 6 * 60 * 60 * 1000;
 const DELTA_OVERLAP_SECONDS = 120;
 let alertState = null;
+// The full list is the heaviest call (about 17 seconds on a big history, measured on the real server). It is
+// loaded once in the background after the start and again every FULL_RESYNC_MS, and a request that comes in
+// meanwhile is answered from the list at hand plus the newest alerts, so opening the map never waits for it.
+let fullLoad = null;
+
+function loadFullAlertList(now = Date.now()) {
+  if (fullLoad) return fullLoad;
+  const url = new URL(`${config.lapiUrl}/v1/alerts`);
+  url.searchParams.set("limit", String(config.lapiLimit));
+  fullLoad = requestLapiAlerts(url)
+    .then((data) => {
+      if (config.lapiLimit === 0) alertState = { fullAt: now, fetchedAt: now, alerts: data.alerts };
+      return data;
+    })
+    .finally(() => { fullLoad = null; });
+  return fullLoad;
+}
+
+// Starts the first full load right after the start (called once by the server), so the map finds the list ready.
+// After that the list is brought up to date once per cache period, whether a page is open or not, so the
+// request that opens the map only has a few seconds of new alerts to add.
+export function warmAlertList() {
+  if (config.demoMode || config.lapiLimit > 0) return;
+  loadFullAlertList().catch((error) => console.error(`Could not load the alert list: ${error.message}`));
+  const periodMs = Math.max(30, config.attacksCacheSeconds || 60) * 1000;
+  setInterval(() => { readLapiAlerts().catch(() => {}); }, periodMs).unref();
+}
 
 async function fetchLapiAlerts(now = Date.now()) {
-  if (!alertState || now - alertState.fullAt >= FULL_RESYNC_MS || config.lapiLimit > 0) {
-    const url = new URL(`${config.lapiUrl}/v1/alerts`);
-    url.searchParams.set("limit", String(config.lapiLimit));
-    const data = await requestLapiAlerts(url);
-    if (config.lapiLimit === 0) {
-      alertState = { fullAt: now, fetchedAt: now, alerts: data.alerts };
-    }
-    return data;
+  if (config.lapiLimit > 0) return loadFullAlertList(now);
+  // Nothing loaded yet (the very first request after a start, still waiting for the warm-up): the full list is needed.
+  if (!alertState) return loadFullAlertList(now);
+  if (now - alertState.fullAt >= FULL_RESYNC_MS && !fullLoad) {
+    loadFullAlertList(now).catch((error) => console.error(`Could not reload the alert list: ${error.message}`));
   }
 
   const seconds = Math.max(1, Math.ceil((now - alertState.fetchedAt) / 1000)) + DELTA_OVERLAP_SECONDS;
@@ -267,8 +292,10 @@ async function fetchLapiAlerts(now = Date.now()) {
   url.searchParams.set("limit", "0");
   const delta = await requestLapiAlerts(url);
   const fresh = new Set(delta.alerts.map((alert) => alert.id));
-  const alerts = [...delta.alerts, ...alertState.alerts.filter((alert) => !fresh.has(alert.id))];
-  alertState = { fullAt: alertState.fullAt, fetchedAt: now, alerts };
+  const base = alertState;
+  const alerts = [...delta.alerts, ...base.alerts.filter((alert) => !fresh.has(alert.id))];
+  // A full list that arrived while the newest alerts were being asked for has replaced the state: keep that one.
+  if (alertState === base) alertState = { fullAt: base.fullAt, fetchedAt: now, alerts };
   return { source: "lapi-alerts", generatedAt: new Date().toISOString(), totals: buildTotals(alerts), alerts };
 }
 
