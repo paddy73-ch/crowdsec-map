@@ -1016,5 +1016,12 @@
  "an older value of this browser (replaced when you save)": "einem älteren Wert dieses Browsers (wird beim Speichern ersetzt)",
  "In use: {source}. Order: server value, then HOME_LAT / HOME_LON, then the built-in default. Saving needs an admin login.": "Hier gilt der Wert aus {source}. Reihenfolge: Serverwert, dann HOME_LAT / HOME_LON, dann der eingebaute Standard. Speichern braucht eine Admin-Anmeldung.",
  "Zoom the map, tap the place and drag the pin, or use your device's position. Saved on the server for all devices, exactly as you set it; everyone who can open the map sees it.": "Zoome die Karte, tippe auf den Ort und verschiebe die Nadel oder nimm die Position deines Geräts. Gespeichert wird auf dem Server für alle Geräte, genau so, wie du sie setzt; jeder, der die Karte öffnen kann, sieht sie.",
- "lists (subscribed blocklist)": "lists (abonnierte Sperrliste)"
+ "lists (subscribed blocklist)": "lists (abonnierte Sperrliste)",
+ "This device: load times": "Dieses Gerät: Ladezeiten",
+ "{count} recorded": "{count} aufgezeichnet",
+ "Seconds are counted from opening the page. Recorded in this browser only, the last loads after opening the page.": "Die Sekunden zählen ab dem Öffnen der Seite. Nur in diesem Browser gespeichert, die letzten Ladevorgänge nach dem Öffnen der Seite.",
+ "Page ready": "Seite bereit",
+ "First data": "Erste Daten",
+ "Full list": "Volle Liste",
+ "server {wait}, {size}": "Server {wait}, {size}"
 }

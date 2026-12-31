@@ -3948,6 +3948,9 @@ p {
 .acquisitionTable th:first-child, .acquisitionTable td:first-child { text-align: left; }
 .acquisitionTable td:first-child { min-width: 170px; overflow-wrap: anywhere; }
 .acquisitionTable td em { margin-left: 6px; color: #8da39f; font-style: normal; }
+.loadTimings { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.loadTimings li { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid rgba(151, 181, 176, 0.2); border-radius: 6px; font-size: 13px; }
+.loadTimings small { color: #8da39f; font-size: 12px; }
 .hubTable table { min-width: 0; }
 .hubTable td:first-child { min-width: 0; }
 .hubTable td.hubState { white-space: normal; }

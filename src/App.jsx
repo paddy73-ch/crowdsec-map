@@ -24,6 +24,7 @@ import { LazyModal } from "./components/ModalBoundary.jsx";
 import { MapPlaceholder } from "./map/MapPlaceholder.jsx";
 import { AgeLegend } from "./components/AgeLegend.jsx";
 import { loadAuthStatus } from "./lib/authStatus.js";
+import { connectionSummary, requestTiming, saveLoadTiming } from "./lib/loadTimings.js";
 import { t } from "./i18n/index.js";
 
 // Heavy or rarely opened parts load on demand: the world map (d3 + country shapes),
@@ -189,25 +190,33 @@ export function App() {
     requestControllerRef.current = controller;
     setLoading(true);
     setError("");
+    const attacksUrl = (extra) => `/api/attacks?source=${encodeURIComponent(source)}${extra}`;
     const fetchAttacks = async (extra = "") => {
-      const response = await fetch(`/api/attacks?source=${encodeURIComponent(source)}${extra}`, { signal: controller.signal });
+      const response = await fetch(attacksUrl(extra), { signal: controller.signal });
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
       return response.json();
     };
+    // The first load after opening the page is timed (see Settings > Diagnostics, "This device").
+    const timing = hasDataRef.current ? null : { at: new Date().toISOString(), connection: connectionSummary(), startMs: Math.round(performance.now()) };
     try {
       // First load: show the alerts CrowdSec detected itself at once (the honeypot is most of the list), the full list follows right after.
       if (!hasDataRef.current) {
         try {
           setData(await fetchAttacks("&origin=crowdsec"));
           hasDataRef.current = true;
+          if (timing) timing.first = { ...requestTiming(attacksUrl("&origin=crowdsec")), shownMs: Math.round(performance.now()) };
         } catch (recentError) {
           if (recentError.name === "AbortError") throw recentError;
         }
       }
       setData(await fetchAttacks());
       hasDataRef.current = true;
+      if (timing) {
+        timing.full = { ...requestTiming(attacksUrl("")), shownMs: Math.round(performance.now()) };
+        saveLoadTiming(timing);
+      }
     } catch (loadError) {
       if (loadError.name === "AbortError") return;
       setError(loadError.message);
