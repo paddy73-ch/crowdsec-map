@@ -5,6 +5,13 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.33.7](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.6...v1.33.7) (2026-12-31)
+
+
+### Bug Fixes
+
+* record the load time of the History, Protection and Decisions views and list the device load times below To do ([#399](https://github.com/paddy73-ch/crowdsec-map/issues/399)) ([a3a3c79](https://github.com/paddy73-ch/crowdsec-map/commit/a3a3c7937e50b0976336ab79142c12072ee1b518))
+
 ## [1.33.6](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.5...v1.33.6) (2026-12-31)
 
 
