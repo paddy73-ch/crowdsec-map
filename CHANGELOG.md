@@ -5,6 +5,19 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.33.4](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.3...v1.33.4) (2026-12-31)
+
+
+### Bug Fixes
+
+* add an hour slider (1 to 48 hours) to the Live time range menu and remember the choice ([#392](https://github.com/paddy73-ch/crowdsec-map/issues/392)) ([d9d6d67](https://github.com/paddy73-ch/crowdsec-map/commit/d9d6d67aac799bbf44ee86afc6dc221f554c374b))
+* show the load times of this device in Settings &gt; Diagnostics ([#391](https://github.com/paddy73-ch/crowdsec-map/issues/391)) ([aa4d854](https://github.com/paddy73-ch/crowdsec-map/commit/aa4d854c3866310f8b89159ca784805dde721e27))
+
+
+### Performance Improvements
+
+* serve the app's own files compressed and cached so the page opens faster on slow connections ([#389](https://github.com/paddy73-ch/crowdsec-map/issues/389)) ([f357cd5](https://github.com/paddy73-ch/crowdsec-map/commit/f357cd556f3e45b4230419dd024a8998cf3e0afc))
+
 ## [1.33.3](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.2...v1.33.3) (2026-12-30)
 
 
