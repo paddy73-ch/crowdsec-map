@@ -64,7 +64,7 @@ export function Toolbar({ view, setView, theme, setTheme, source, setSource, ref
   };
 
   const title = view === "live" ? (data?.demoMode ? t("Demo snapshot") : t("Live attacks")) : view === "history" ? t("History") : view === "protection" ? t("Protection") : view === "whitelists" ? t("Whitelists") : view === "honeypot" ? t("Honeypot") : t("Block decisions");
-  const subtitle = view === "live" ? `${data?.demoMode ? t("Sanitized snapshot updated") : t("Last update")} ${formatTime(data?.generatedAt)}` : view === "history" ? t("Repeated sources {value}", { value: formatTime(data?.generatedAt) }) : view === "protection" ? t("Proxy access logs · no Grafana or Prometheus required") : view === "whitelists" ? t("CrowdSec allowlists · IPs that are never banned") : view === "honeypot" ? t("Attacker passwords, commands and sessions") : t("Enforcement data · not detected attacks");
+  const subtitle = view === "live" ? `${data?.demoMode ? t("Sanitized snapshot updated") : t("Last update")} ${formatTime(data?.generatedAt)}` : view === "history" ? t("Repeated sources {value}", { value: formatTime(data?.generatedAt) }) : view === "protection" ? t("Proxy access logs") : view === "whitelists" ? t("CrowdSec allowlists · IPs that are never banned") : view === "honeypot" ? t("Attacker passwords, commands and sessions") : t("Enforcement data · not detected attacks");
   return (
     <header className={`toolbar ${view === "live" ? "toolbarLive" : "toolbarHistory"}`}>
       <button type="button" className="sidebarToggle" onClick={onOpenSidebar} title={t("Show sidebar")} aria-label={t("Show sidebar")}>
