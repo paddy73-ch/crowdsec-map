@@ -5,6 +5,15 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.33.9](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.8...v1.33.9) (2026-12-31)
+
+
+### Bug Fixes
+
+* choose how many hostnames the Protection view lists, drop the Grafana note ([#403](https://github.com/paddy73-ch/crowdsec-map/issues/403)) ([3fd7aa1](https://github.com/paddy73-ch/crowdsec-map/commit/3fd7aa148113d36c2114b36221ff948712f72d7a))
+* show the decision list at hand at once and reload it only when somebody opens the view ([#404](https://github.com/paddy73-ch/crowdsec-map/issues/404)) ([af74f00](https://github.com/paddy73-ch/crowdsec-map/commit/af74f008b439c8b4b702d7a8325475c6f18b51c1))
+* write the alert history and the alert list to disk only on read, hourly and at shutdown ([#406](https://github.com/paddy73-ch/crowdsec-map/issues/406)) ([ebe4e24](https://github.com/paddy73-ch/crowdsec-map/commit/ebe4e245c49a947f0a666216a36614c98f8407cc))
+
 ## [1.33.8](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.7...v1.33.8) (2026-12-31)
 
 
