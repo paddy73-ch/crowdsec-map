@@ -1,7 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_HOME, EMPTY_RANK_ITEMS, HIDE_INTERNAL_STORAGE_KEY, HONEYPOT_MODE_STORAGE_KEY, HOME_STORAGE_KEY, REFRESH_STORAGE_KEY, THEME_STORAGE_KEY } from "./lib/constants.js";
 import { Sidebar } from "./components/Sidebar.jsx";
-import { alertSpanHours } from "./lib/ageFilter.js";
 import { LiveFilterBar } from "./components/LiveFilterBar.jsx";
 import { ActivityTrend } from "./components/ActivityTrend.jsx";
 import { activeBansKnown, buildFilterOptions, filterAttacks } from "./lib/events.js";
@@ -274,7 +273,6 @@ export function App() {
   const attacks = data?.alerts || EMPTY_RANK_ITEMS;
   const totals = data?.totals || {};
   const filterOptions = useMemo(() => buildFilterOptions(attacks), [attacks]);
-  const spanHours = useMemo(() => alertSpanHours(attacks), [attacks]);
   const matchingAttacks = useMemo(() => filterAttacks(attacks, filters), [attacks, filters]);
   const { listAttacks: filteredAttacks, mapAttacks: filteredMapAttacks } = useMemo(() => applyHoneypotMode(matchingAttacks, honeypotMode), [matchingAttacks, honeypotMode]);
   const sidebarData = useMemo(() => (honeypotHiddenInList(honeypotMode) ? withoutHoneypotAlerts(data) : data), [data, honeypotMode]);
@@ -321,7 +319,7 @@ export function App() {
           <>
             <DataSourceBanner error={error} sourceError={data?.sourceError} sampleFallback={data?.sampleFallback} warning={data?.warning} source={data?.source} />
             <BouncerBanner bouncers={bouncers} />
-            <LiveFilterBar spanHours={spanHours} filters={filters} setFilters={setFilters} options={filterOptions} resultCount={filteredAttacks.length} totalCount={attacks.length} honeypotMode={honeypotMode} setHoneypotMode={setHoneypotMode} showHoneypot={hasHoneypot || honeypotMode !== "show"} />
+            <LiveFilterBar filters={filters} setFilters={setFilters} options={filterOptions} resultCount={filteredAttacks.length} totalCount={attacks.length} honeypotMode={honeypotMode} setHoneypotMode={setHoneypotMode} showHoneypot={hasHoneypot || honeypotMode !== "show"} />
             <div className="liveMapStack">
               <Suspense fallback={<MapPlaceholder />}><WorldMap attacks={filteredMapAttacks} home={homeOverride || data?.home} initialLoading={loading && !data} onExpand={() => { setSelectedMapGroup(null); setMapExpanded(true); }} /></Suspense>
               <ActivityTrend attacks={filteredAttacks} onSelectBucket={(bucket) => setEventDrilldown({ title: t("Attack activity · {label}", { label: bucket.label }), subtitle: t("{count} attempts in this time segment", { count: bucket.count }), attacks: bucket.attacks })} />
