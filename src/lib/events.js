@@ -1,3 +1,4 @@
+import { ageLimitMs } from "./ageFilter.js";
 import { MAX_TIMELINE_COLUMNS, MAX_TIMELINE_ROWS } from "./constants.js";
 import { activeLocale, t } from "../i18n/index.js";
 
@@ -91,7 +92,7 @@ export function buildFilterOptions(attacks) {
 
 export function filterAttacks(attacks, filters) {
   const needle = filters.query.trim().toLowerCase();
-  const ageMs = filters.age === "15m" ? 900000 : filters.age === "1h" ? 3600000 : filters.age === "24h" ? 86400000 : 0;
+  const ageMs = ageLimitMs(filters);
   const now = Date.now();
   return attacks.filter((item) => {
     if (filters.country !== "all" && item.country !== filters.country) return false;

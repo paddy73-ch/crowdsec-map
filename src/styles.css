@@ -5016,3 +5016,21 @@ html:lang(de) .homeInputs.passkeyForm button { justify-self: start; }
   .homeZoom { top: auto; bottom: 8px; grid-auto-flow: column; }
   .homeZoom button { width: 36px; height: 36px; }
 }
+
+/* Live filters: time range menu with the hour slider inside */
+.timeRange { position: relative; display: grid; gap: 3px; min-width: 0; color: #78918d; font-size: 9px; font-weight: 800; }
+.timeRangeButton { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 30px; border: 1px solid rgba(151, 181, 176, 0.16); border-radius: 6px; padding: 0 8px; color: #dceae7; background: #0d1d23; font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
+.timeRangeButton span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timeRangeMenu { position: absolute; z-index: 30; top: 100%; right: 0; display: grid; gap: 2px; min-width: 250px; max-width: calc(100vw - 28px); margin-top: 4px; padding: 6px; border: 1px solid rgba(151, 181, 176, 0.22); border-radius: 8px; background: #0d1d23; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); }
+.timeRangeMenu > button { height: 32px; border: 0; border-radius: 6px; padding: 0 10px; color: #dceae7; background: transparent; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.timeRangeMenu > button:hover, .timeRangeMenu > button:focus-visible { background: rgba(104, 221, 198, 0.1); }
+.timeRangeMenu > button.active { color: #68ddc6; font-weight: 800; }
+.hourSlider { display: grid; gap: 4px; margin-top: 4px; padding: 8px 4px 2px; border-top: 1px solid rgba(151, 181, 176, 0.14); }
+.hourSlider strong { color: #dceae7; font-size: 12px; }
+.hourSliderRow { display: grid; grid-template-columns: 30px minmax(0, 1fr) 30px; align-items: center; gap: 8px; }
+.hourSliderRow button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgba(151, 181, 176, 0.2); border-radius: 6px; color: #68ddc6; background: #0d1d23; cursor: pointer; }
+.hourSliderRow button:disabled { color: #526561; cursor: default; }
+.hourSliderRow input[type="range"] { height: 24px; padding: 0; border: 0; background: transparent; accent-color: #68ddc6; }
+.hourSliderEnds { display: flex; justify-content: space-between; margin: 0 38px; color: #78918d; font-size: 10px; font-weight: 800; }
+.themeLight .timeRangeButton, .themeLight .timeRangeMenu, .themeLight .hourSliderRow button { color: #122321; background: #fff; }
+.themeLight .timeRangeMenu > button, .themeLight .hourSlider strong { color: #122321; }
