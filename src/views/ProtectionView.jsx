@@ -9,6 +9,9 @@ import { t, tp } from "../i18n/index.js";
 
 const PROTECTION_SORT_STORAGE_KEY = "crowdsec-map.protectionSort";
 
+const HOST_LIMIT_STORAGE_KEY = "crowdsec-map.protectionHostLimit";
+const HOST_LIMITS = ["20", "50", "100", "all"];
+
 const PROTECTION_SORT_COLUMNS = [
   { key: "hostname", label: t("Hostname"), type: "text", value: (item) => item.hostname },
   { key: "processedRequests", label: t("Requests"), type: "number", value: (item) => item.processedRequests },
@@ -45,8 +48,13 @@ export function ProtectionView({ refreshSignal, onSelectIp, hideInternal }) {
     if (refreshSignal > 0) loadProtection();
   }, [loadProtection, refreshSignal]);
 
+  const [hostLimit, setHostLimit] = useState(() => { try { return localStorage.getItem(HOST_LIMIT_STORAGE_KEY) || "20"; } catch { return "20"; } });
+  const changeHostLimit = (value) => { setHostLimit(value); try { localStorage.setItem(HOST_LIMIT_STORAGE_KEY, value); } catch { /* storage unavailable */ } };
   const [hostSort, toggleHostSort] = useTableSort(PROTECTION_SORT_STORAGE_KEY, PROTECTION_SORT_COLUMNS);
-  const sortedHosts = useMemo(() => sortTableItems(summary?.hosts || [], hostSort, PROTECTION_SORT_COLUMNS), [summary, hostSort]);
+  const sortedHosts = useMemo(() => {
+    const sorted = sortTableItems(summary?.hosts || [], hostSort, PROTECTION_SORT_COLUMNS);
+    return hostLimit === "all" ? sorted : sorted.slice(0, Number(hostLimit) || 20);
+  }, [summary, hostSort, hostLimit]);
   const hostSortColumn = PROTECTION_SORT_COLUMNS.find((column) => column.key === hostSort?.key);
 
   const maxRequests = Math.max(1, ...(summary?.timeline || []).map((item) => item.processedRequests));
@@ -81,7 +89,7 @@ export function ProtectionView({ refreshSignal, onSelectIp, hideInternal }) {
         </section>
 
         <section className="protectionHosts">
-          <header><div><h3>{t("Top protected hostnames")}</h3><p>{hostSortColumn ? t("Sorted by {column} ({direction})", { column: hostSortColumn.label.toLowerCase(), direction: hostSort.direction === "asc" ? t("ascending") : t("descending") }) : t("Sorted by HTTP-blocked requests")}</p></div></header>
+          <header><div><h3>{t("Top protected hostnames")}</h3><p>{hostSortColumn ? t("Sorted by {column} ({direction})", { column: hostSortColumn.label.toLowerCase(), direction: hostSort.direction === "asc" ? t("ascending") : t("descending") }) : t("Sorted by HTTP-blocked requests")}</p></div><label className="protectionHostLimit">{t("Show")} <select value={hostLimit} onChange={(event) => changeHostLimit(event.target.value)} aria-label={t("Number of hostnames shown")}>{HOST_LIMITS.map((value) => <option key={value} value={value}>{value === "all" ? `${t("All")} (${summary?.hosts?.length || 0})` : value}</option>)}</select></label></header>
           <div className="protectionTableWrap"><table><thead><tr>{PROTECTION_SORT_COLUMNS.map((column) => <SortableHeader key={column.key} column={column} sort={hostSort} onSort={toggleHostSort} />)}</tr></thead><tbody>
             {sortedHosts.map((item) => <tr key={item.hostname}><td><strong>{item.hostname}</strong></td><td>{item.processedRequests ? <button type="button" className="protectionCount" onClick={() => setIpDrilldown({ hostname: item.hostname, kind: "all" })} title={t("Show client IPs of all requests for {hostname}", { hostname: item.hostname })}>{item.processedRequests}</button> : 0}</td><td>{item.httpBlockedRequests ? <button type="button" className="protectionCount hot" onClick={() => setIpDrilldown({ hostname: item.hostname, kind: "blocked" })} title={t("Show client IPs of blocked requests for {hostname}", { hostname: item.hostname })}>{item.httpBlockedRequests}</button> : 0}</td><td><span className={item.httpBlockedRequests ? "blockRate hot" : "blockRate"}>{item.blockRate}%</span></td></tr>)}
             {summary && !summary.hosts?.length && <tr><td colSpan="4" className="protectionEmpty">{t("No supported access-log entries found.")}</td></tr>}

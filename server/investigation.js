@@ -60,7 +60,7 @@ async function buildProtectionSummary(days, hideInternal = false) {
   database.prepare("DELETE FROM protection_hourly WHERE hour_ms < ?").run(retentionSince);
   database.prepare("DELETE FROM protection_ip_hourly WHERE hour_ms < ?").run(retentionSince);
   database.prepare("DELETE FROM protection_crawler_hourly WHERE hour_ms < ?").run(retentionSince);
-  const hostItems = database.prepare(`SELECT hostname, SUM(processed_requests) AS processedRequests, SUM(http_blocked_requests) AS httpBlockedRequests FROM protection_hourly WHERE hour_ms >= ? ${internalFilter} GROUP BY hostname ORDER BY httpBlockedRequests DESC, processedRequests DESC, hostname ASC LIMIT 20`).all(since)
+  const hostItems = database.prepare(`SELECT hostname, SUM(processed_requests) AS processedRequests, SUM(http_blocked_requests) AS httpBlockedRequests FROM protection_hourly WHERE hour_ms >= ? ${internalFilter} GROUP BY hostname ORDER BY httpBlockedRequests DESC, processedRequests DESC, hostname ASC LIMIT 1000`).all(since)
     .map((item) => ({ ...item, blockRate: percentage(item.httpBlockedRequests, item.processedRequests) }));
   const timeline = database.prepare(`SELECT hour_ms AS hourMs, SUM(processed_requests) AS processedRequests, SUM(http_blocked_requests) AS httpBlockedRequests FROM protection_hourly WHERE hour_ms >= ? ${internalFilter} GROUP BY hour_ms ORDER BY hour_ms`).all(since)
     .map((item) => ({ timestamp: new Date(item.hourMs).toISOString(), processedRequests: item.processedRequests, httpBlockedRequests: item.httpBlockedRequests }));
@@ -78,7 +78,7 @@ async function buildProtectionSummary(days, hideInternal = false) {
       ...totals,
       blockRate: percentage(totals.httpBlockedRequests, totals.processedRequests)
     },
-    hosts: hostItems.slice(0, 20),
+    hosts: hostItems,
     timeline
   };
 }
