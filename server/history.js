@@ -1,5 +1,6 @@
 import { createReadStream, existsSync } from "node:fs";
 import { mkdir, rename } from "node:fs/promises";
+import { isIP } from "node:net";
 import path from "node:path";
 import readline from "node:readline";
 import { DatabaseSync } from "node:sqlite";
@@ -739,12 +740,24 @@ function clampNumber(value, fallback, min, max) {
   return Math.max(min, Math.min(max, Math.round(number)));
 }
 
-function toCidr24(ip) {
-  const parts = ip.split(".");
-  if (parts.length !== 4 || parts.some((part) => !/^\d{1,3}$/.test(part) || Number(part) > 255)) {
-    return ip;
+// Network the address belongs to: /24 for IPv4, /64 for IPv6 (the column is still called cidr24).
+// Addresses that are not an IP are returned unchanged.
+export function toCidr24(value) {
+  let ip = String(value || "").trim().toLowerCase().replace(/^::ffff:(?=\d+\.)/, "");
+  const version = isIP(ip);
+  if (version === 4) {
+    const parts = ip.split(".");
+    return `${parts[0]}.${parts[1]}.${parts[2]}.0/24`;
   }
-  return `${parts[0]}.${parts[1]}.${parts[2]}.0/24`;
+  if (version === 6 && !ip.includes(".")) {
+    const [head, tail = ""] = ip.split("::");
+    const left = head ? head.split(":") : [];
+    const right = tail ? tail.split(":") : [];
+    const groups = ip.includes("::") ? [...left, ...Array(8 - left.length - right.length).fill("0"), ...right] : left;
+    const first = groups.slice(0, 4).map((group) => parseInt(group, 16).toString(16));
+    return `${first.join(":")}::/64`;
+  }
+  return String(value);
 }
 
 function topCount(counts) {
@@ -782,9 +795,9 @@ export async function readHistoryScenarios() {
   return database.prepare("SELECT DISTINCT scenario FROM alerts").all().map((row) => row.scenario);
 }
 
+// IPv4 or IPv6 (also accepts the ::ffff:1.2.3.4 form).
 export function isIpAddress(value) {
-  const parts = String(value || "").split(".");
-  return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
+  return isIP(String(value || "")) !== 0;
 }
 
 // One provider is known under several names (GOOGLE-CLOUD-PLATFORM, Google LLC),

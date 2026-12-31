@@ -8,7 +8,7 @@ import { HistoryTrends } from "../components/HistoryTrends.jsx";
 import { HistoryWaves } from "../components/HistoryWaves.jsx";
 import { IpDetailModal } from "../components/IpDetailModal.jsx";
 import { ColumnMenu, useColumnDrag, useTableColumns } from "../lib/tableColumns.jsx";
-import { formatRelativeTime, getHistoryGroupLabel, isIpv4 } from "../lib/format.js";
+import { formatRelativeTime, getHistoryGroupLabel, isIpAddress } from "../lib/format.js";
 import { t } from "../i18n/index.js";
 
 const HISTORY_DAYS_OPTIONS = [7, 30, 90];
@@ -160,7 +160,7 @@ export function HistoryView({ canBan = false }) {
             </thead>
             <tbody>
               {sortedItems.map((item) => {
-                const isIpRow = groupBy === "ip" && isIpv4(item.label);
+                const isIpRow = groupBy === "ip" && isIpAddress(item.label);
                 const isGroupRow = !isIpRow;
                 return (
                 <tr
