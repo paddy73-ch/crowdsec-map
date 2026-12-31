@@ -58,7 +58,9 @@ IN DROP -source 192.168.1.50
 !192.168.1.50
 ```
 
-**Ungetestet:** Ich habe noch nicht bestätigt, dass das die Lücke schliesst; prüfe es mit dem Test unten, bevor du dich darauf verlässt. Behalte deine eigene Verwaltungsadresse im Set, sonst sperrst du dich aus der Web-Oberfläche aus.
+**Nicht verifiziert:** Dieser Aufbau folgt der Proxmox-Dokumentation, wurde aber auf einem laufenden System nicht bestätigt. Proxmox fügt dem Set `management` ausserdem das lokale Cluster-Netz automatisch hinzu; ob der Eintrag mit `!` den Honeypot herausnimmt, belegt erst der Test unten, bevor du dich darauf verlässt. Behalte deine eigene Verwaltungsadresse im Set, sonst sperrst du dich aus der Web-Oberfläche aus.
+
+Das Standard-IP-Set `blacklist` in `cluster.fw` passt hier nicht: Es sperrt eine Adresse auf allen Host- und Gast-Firewalls und würde den Honeypot auch von CrowdSec und vom Paketcache trennen.
 
 Auf jedem anderen Gast (`/etc/pve/firewall/<VMID>.fw`) machst du dasselbe, mit eingeschalteter Gast-Firewall. Wo ein Gast vom Honeypot erreichbar bleiben muss, setzt du die Ausnahme **vor** die Drop-Regel, denn die Regeln werden der Reihe nach abgearbeitet:
 
