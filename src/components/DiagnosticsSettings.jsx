@@ -9,7 +9,7 @@ const ICONS = { ok: CheckCircle2, warn: AlertTriangle, fail: XCircle, info: Info
 // Diagnostics groups for the checks that are fine (closed by default).
 // Texts are looked up at render time so they follow the language; unknown check ids land in "Other".
 const GROUPS = [
-  { id: "system", title: () => t("System"), ids: ["version", "setup", "data", "settings"] },
+  { id: "system", title: () => t("System"), ids: ["version", "setup", "data", "alertList", "settings"] },
   { id: "crowdsec", title: () => t("CrowdSec connection"), ids: ["lapi", "watcher", "apiKey", "docker", "hub", "simulation"] },
   { id: "bouncers", title: () => t("Bouncers and logs"), ids: ["bouncers", "bouncerMetrics", "honeypot", "acquisition", "logs", "silentHosts", "traefikHosts", "npmLogs", "npmHosts", "zoraxyHosts"] },
   { id: "access", title: () => t("Access and notifications"), ids: ["auth", "sso", "mcp", "banNotify", "asn"] }

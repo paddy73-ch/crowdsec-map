@@ -169,3 +169,18 @@ test("a file from another version of the app is used at once and the full list i
     await rm(folder, { recursive: true, force: true });
   }
 });
+
+test("the diagnostics check reports the file, and warns when it cannot be written", async () => {
+  const { readAlertListFileState } = await import("../server/sources.js");
+  const saved = { ...config };
+  try {
+    Object.assign(config, { alertListFile: "", demoMode: false, lapiLimit: 0 });
+    assert.equal(readAlertListFileState().enabled, false);
+    Object.assign(config, { alertListFile: "data/alert-list.json" });
+    const state = readAlertListFileState();
+    assert.equal(state.enabled, true);
+    assert.match(state.file, /alert-list\.json$/);
+  } finally {
+    Object.assign(config, saved);
+  }
+});

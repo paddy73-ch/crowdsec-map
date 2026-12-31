@@ -265,7 +265,10 @@ function loadFullAlertList(now = Date.now()) {
     .then((data) => {
       if (config.lapiLimit === 0) {
         alertState = { fullAt: now, fetchedAt: now, alerts: data.alerts };
-        saveAlertList(alertState).catch((error) => console.error(`Could not save the alert list: ${error.message}`));
+        saveAlertList(alertState).catch((error) => {
+          alertListFileState.saveError = error.message;
+          console.error(`Could not save the alert list: ${error.message}`);
+        });
       }
       return data;
     })
@@ -277,14 +280,26 @@ function loadFullAlertList(now = Date.now()) {
 // at once, so the map does not wait for the 17 seconds of a full load: the alerts that came in since are asked for, and a full
 // reload follows in the background when the file is from another version of the app or older than FULL_RESYNC_MS.
 const ALERT_LIST_FORMAT = 1;
+// What Settings > Diagnostics shows about the file.
+const alertListFileState = { savedAt: 0, savedAlerts: 0, savedBytes: 0, saveError: "", restoredAlerts: null };
+
+export function readAlertListFileState() {
+  return {
+    enabled: Boolean(config.alertListFile) && !config.demoMode && config.lapiLimit === 0,
+    file: config.alertListFile ? path.resolve(config.alertListFile) : "",
+    ...alertListFileState
+  };
+}
 
 async function saveAlertList(state) {
   if (!config.alertListFile) return;
   const file = path.resolve(config.alertListFile);
   await mkdir(path.dirname(file), { recursive: true });
   const temporary = `${file}.${process.pid}.tmp`;
-  await writeFile(temporary, JSON.stringify({ format: ALERT_LIST_FORMAT, appVersion, fullAt: state.fullAt, fetchedAt: state.fetchedAt, alerts: state.alerts }));
+  const text = JSON.stringify({ format: ALERT_LIST_FORMAT, appVersion, fullAt: state.fullAt, fetchedAt: state.fetchedAt, alerts: state.alerts });
+  await writeFile(temporary, text);
   await rename(temporary, file);
+  Object.assign(alertListFileState, { savedAt: Date.now(), savedAlerts: state.alerts.length, savedBytes: Buffer.byteLength(text), saveError: "" });
 }
 
 async function restoreAlertList() {
@@ -295,6 +310,7 @@ async function restoreAlertList() {
     if (alertState) return false;
     // Another version of the app may read more from an alert: use the list now, but reload it in full right away.
     alertState = { fullAt: stored.appVersion === appVersion ? stored.fullAt : 0, fetchedAt: stored.fetchedAt, alerts: stored.alerts };
+    alertListFileState.restoredAlerts = stored.alerts.length;
     return true;
   } catch {
     return false;
@@ -307,6 +323,7 @@ async function restoreAlertList() {
 export function warmAlertList() {
   if (config.demoMode || config.lapiLimit > 0) return;
   restoreAlertList().then((restored) => {
+    if (!restored) alertListFileState.restoredAlerts = 0;
     // With the list from the file the newest alerts are enough now (and a full reload follows when it is old).
     const start = restored ? readLapiAlerts() : loadFullAlertList();
     return start.catch((error) => console.error(`Could not load the alert list: ${error.message}`));

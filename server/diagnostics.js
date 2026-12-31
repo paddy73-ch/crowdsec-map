@@ -30,6 +30,7 @@ import { READ_TOOLS, WRITE_TOOLS, getReadSettings, getWriteSettings, isMcpEnable
 import { checkSetup } from "./setupSteps.js";
 import { demoDiagnostics } from "./demoData.js";
 import { appVersion } from "./version.js";
+import { readAlertListFileState } from "./sources.js";
 
 const execFileAsync = promisify(execFile);
 const CHECK_TIMEOUT_MS = 8000;
@@ -61,6 +62,7 @@ export const CHECKS = [
   { id: "npmHosts", label: "Nginx Proxy Manager hosts without a log", run: () => checkNpmHosts() },
   { id: "zoraxyHosts", label: "Zoraxy hosts without a log", run: () => checkZoraxyHosts() },
   { id: "data", label: "Data folder writable", run: checkDataFolder },
+  { id: "alertList", label: "Alert list kept in a file", run: checkAlertListFile },
   { id: "auth", label: "Login and actions", run: checkAuth },
   { id: "sso", label: "Single sign-on (OIDC)", run: () => checkOidc() },
   { id: "settings", label: "App settings (env file)", run: () => checkSettingsSync() },
@@ -232,6 +234,18 @@ async function checkDataFolder() {
   }
   if (failed.length) return { status: "fail", detail: `Not writable: ${failed.join(", ")}. History and ban tracking cannot be saved; fix the volume permissions (container user uid 1000, or RUN_AS_ROOT=true).` };
   return { status: "ok", detail: `${folders.join(", ")} is writable.` };
+}
+
+// The full alert list takes about 17 seconds on a big history. It is kept in a file so a restart or update does not wait for it,
+// which only works when the data folder survives the restart (a volume, on Unraid the appdata path).
+async function checkAlertListFile() {
+  const state = readAlertListFileState();
+  if (!state.enabled) return { status: "ok", detail: "Not used here (demo mode, LAPI_LIMIT above 0 or ALERT_LIST_FILE empty)." };
+  const survive = "It survives a restart or update only if the data folder is a volume (Unraid: the appdata path of /app/data).";
+  if (state.saveError) return { status: "warn", detail: `Could not write ${state.file}: ${state.saveError}. After a restart or update the first map waits for the full load (about 17 seconds on a big history). ${survive}` };
+  const start = state.restoredAlerts === null ? "" : state.restoredAlerts > 0 ? ` At the start ${state.restoredAlerts.toLocaleString()} alerts were read from the file, so the first map did not wait.` : " At the start no file was found, so the list was loaded in full (normal after the first start or when the data folder was not kept).";
+  if (!state.savedAt) return { status: "ok", detail: `${state.file}: written after the first full load of the alert list, not yet since this start.${start} ${survive}` };
+  return { status: "ok", detail: `${state.file}: ${state.savedAlerts.toLocaleString()} alerts, ${(state.savedBytes / 1048576).toFixed(1)} MB, saved ${new Date(state.savedAt).toISOString()} (about every 6 hours).${start} ${survive}` };
 }
 
 // The data folder may not exist yet (it is created on first write): then its parent must be writable.
