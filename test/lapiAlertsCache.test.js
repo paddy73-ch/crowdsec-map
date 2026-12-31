@@ -19,6 +19,7 @@ test("full LAPI alert list is requested once for concurrent and repeated reads",
   config.attacksCacheSeconds = 60;
   config.lapiUrl = "http://lapi.invalid:8080";
   config.lapiApiKey = "x";
+  config.alertListFile = "";
   try {
     await Promise.all([readCrowdSecData("lapi-alerts"), readCrowdSecData("lapi-alerts")]);
     await readCrowdSecData("lapi-alerts");

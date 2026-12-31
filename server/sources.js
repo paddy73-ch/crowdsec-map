@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { promisify } from "node:util";
 import vm from "node:vm";
 import { lookupGeo } from "./geoDb.js";
@@ -9,6 +10,7 @@ import { getLapiApiKey } from "./lapiCredentials.js";
 import { resolveOrigin } from "./honeypot.js";
 import { buildTotals, normalizeCrowdSecPayload } from "./normalize.js";
 import { sampleAlerts } from "./sampleData.js";
+import { appVersion } from "./version.js";
 
 // Lists/CAPI decisions often carry no country; fall back to the local GeoIP database like the rest of the app.
 export function decisionCountry(given, ip) {
@@ -261,11 +263,58 @@ function loadFullAlertList(now = Date.now()) {
   url.searchParams.set("limit", String(config.lapiLimit));
   fullLoad = requestLapiAlerts(url)
     .then((data) => {
-      if (config.lapiLimit === 0) alertState = { fullAt: now, fetchedAt: now, alerts: data.alerts };
+      if (config.lapiLimit === 0) {
+        alertState = { fullAt: now, fetchedAt: now, alerts: data.alerts };
+        saveAlertList(alertState).catch((error) => {
+          alertListFileState.saveError = error.message;
+          console.error(`Could not save the alert list: ${error.message}`);
+        });
+      }
       return data;
     })
     .finally(() => { fullLoad = null; });
   return fullLoad;
+}
+
+// The list at hand is also kept in a file (ALERT_LIST_FILE) after every full load. After a restart or an update it is read back
+// at once, so the map does not wait for the 17 seconds of a full load: the alerts that came in since are asked for, and a full
+// reload follows in the background when the file is from another version of the app or older than FULL_RESYNC_MS.
+const ALERT_LIST_FORMAT = 1;
+// What Settings > Diagnostics shows about the file.
+const alertListFileState = { savedAt: 0, savedAlerts: 0, savedBytes: 0, saveError: "", restoredAlerts: null };
+
+export function readAlertListFileState() {
+  return {
+    enabled: Boolean(config.alertListFile) && !config.demoMode && config.lapiLimit === 0,
+    file: config.alertListFile ? path.resolve(config.alertListFile) : "",
+    ...alertListFileState
+  };
+}
+
+async function saveAlertList(state) {
+  if (!config.alertListFile) return;
+  const file = path.resolve(config.alertListFile);
+  await mkdir(path.dirname(file), { recursive: true });
+  const temporary = `${file}.${process.pid}.tmp`;
+  const text = JSON.stringify({ format: ALERT_LIST_FORMAT, appVersion, fullAt: state.fullAt, fetchedAt: state.fetchedAt, alerts: state.alerts });
+  await writeFile(temporary, text);
+  await rename(temporary, file);
+  Object.assign(alertListFileState, { savedAt: Date.now(), savedAlerts: state.alerts.length, savedBytes: Buffer.byteLength(text), saveError: "" });
+}
+
+async function restoreAlertList() {
+  if (!config.alertListFile) return false;
+  try {
+    const stored = JSON.parse(await readFile(path.resolve(config.alertListFile), "utf8"));
+    if (stored?.format !== ALERT_LIST_FORMAT || !Array.isArray(stored.alerts) || !Number.isFinite(stored.fullAt) || !Number.isFinite(stored.fetchedAt)) return false;
+    if (alertState) return false;
+    // Another version of the app may read more from an alert: use the list now, but reload it in full right away.
+    alertState = { fullAt: stored.appVersion === appVersion ? stored.fullAt : 0, fetchedAt: stored.fetchedAt, alerts: stored.alerts };
+    alertListFileState.restoredAlerts = stored.alerts.length;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // Starts the first full load right after the start (called once by the server), so the map finds the list ready.
@@ -273,7 +322,12 @@ function loadFullAlertList(now = Date.now()) {
 // request that opens the map only has a few seconds of new alerts to add.
 export function warmAlertList() {
   if (config.demoMode || config.lapiLimit > 0) return;
-  loadFullAlertList().catch((error) => console.error(`Could not load the alert list: ${error.message}`));
+  restoreAlertList().then((restored) => {
+    if (!restored) alertListFileState.restoredAlerts = 0;
+    // With the list from the file the newest alerts are enough now (and a full reload follows when it is old).
+    const start = restored ? readLapiAlerts() : loadFullAlertList();
+    return start.catch((error) => console.error(`Could not load the alert list: ${error.message}`));
+  });
   const periodMs = Math.max(30, config.attacksCacheSeconds || 60) * 1000;
   setInterval(() => { readLapiAlerts().catch(() => {}); }, periodMs).unref();
 }

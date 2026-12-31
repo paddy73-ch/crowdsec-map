@@ -92,6 +92,8 @@ export const config = {
   publicTargetIpRefreshMinutes: Number(process.env.PUBLIC_TARGET_IP_REFRESH_MINUTES || 60),
   // Looks up the AS of alerts that CrowdSec gave none (e.g. injected via the LAPI).
   banTrackerFile: process.env.BAN_TRACKER_FILE || "data/ban-tracker.json",
+  // The alert list at hand, kept in a file so a restart does not wait for the full load (empty = off).
+  alertListFile: process.env.ALERT_LIST_FILE ?? "data/alert-list.json",
   asnLookupEnabled: parseBoolean(process.env.ASN_LOOKUP, true),
   // Ban-Benachrichtigungen bei neuen eigenen Bans (Origin crowdsec, nicht CAPI).
   banNotifyEnabled: parseBoolean(process.env.BAN_NOTIFY_ENABLED, false),
