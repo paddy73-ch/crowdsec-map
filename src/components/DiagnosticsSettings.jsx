@@ -200,14 +200,20 @@ export function DiagnosticsSettings() {
         {busy ? t("Checking…") : result ? t("Last run: {time}", { time: new Date(result.generatedAt).toLocaleString() }) : ""}
       </small>
       {error && <small className="homeError">{error}</small>}
-      <LoadTimings />
+      {!result && <LoadTimings />}
       {result && (
         <>
           <small className="diagnosticsSummary">{t("{fail} failed · {warn} warnings · {ok} ok", { fail: result.summary.fail, warn: result.summary.warn, ok: result.summary.ok })}</small>
-          {groupChecks(result.checks).map((group) => {
+          {(() => {
+            const groups = groupChecks(result.checks);
+            const after = groups.map((group) => group.todo).lastIndexOf(true);
+            // The load times of this device sit right below the "To do" group, or on top when nothing needs a look.
+            return groups.length === 0 ? <LoadTimings /> : groups.map((group, index) => {
             const open = group.todo || (openGroups[group.id] ?? false);
             return (
-          <details key={group.id} className={`diagnosticsGroup${group.todo ? " todo" : ""}`} open={open} onToggle={(event) => { const now = event.currentTarget.open; if (!group.todo && now !== open) setOpenGroups((current) => ({ ...current, [group.id]: now })); }}>
+          <Fragment key={group.id}>
+          {after < 0 && index === 0 && <LoadTimings />}
+          <details className={`diagnosticsGroup${group.todo ? " todo" : ""}`} open={open} onToggle={(event) => { const now = event.currentTarget.open; if (!group.todo && now !== open) setOpenGroups((current) => ({ ...current, [group.id]: now })); }}>
           <summary><strong>{group.title}</strong><small>{group.todo ? t("{count} need a look", { count: group.checks.length }) : t("{count} checks fine", { count: group.checks.length })}</small></summary>
           <ul className="diagnosticsList">
             {group.checks.map((check) => {
@@ -348,8 +354,11 @@ export function DiagnosticsSettings() {
             })}
           </ul>
           </details>
+          {index === after && <LoadTimings />}
+          </Fragment>
             );
-          })}
+            });
+          })()}
         </>
       )}
     </div>
