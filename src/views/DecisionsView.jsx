@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { OwnDeviceChip, findOwnDevice, ownDeviceName, useOwnDevices } from "../lib/ownDevices.jsx";
 import { ChevronDown, ChevronRight, Crosshair, Download, Globe2, Search, ShieldAlert, ShieldBan } from "lucide-react";
 import { ScenarioLink } from "../components/ScenarioLink.jsx";
@@ -137,6 +137,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
   const [sort, setSort] = useState("");
   const [direction, setDirection] = useState("asc");
   const [loading, setLoading] = useState(true);
+  const refreshingTimer = useRef(0);
   const [error, setError] = useState("");
   // Manual expand/collapse per IP group; groups stay collapsed until expanded.
   const [expanded, setExpanded] = useState({});
@@ -160,8 +161,8 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
     setExpanded({});
   }, [appliedQuery, originFilter]);
 
-  const loadDecisions = useCallback(async (refresh = false) => {
-    setLoading(true);
+  const loadDecisions = useCallback(async (refresh = false, quiet = false) => {
+    if (!quiet) setLoading(true);
     setError("");
     try {
       const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
@@ -176,6 +177,9 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       setDecisions(payload);
+      // The list at hand is shown at once while the server loads a new one: ask again until it is in.
+      window.clearTimeout(refreshingTimer.current);
+      if (payload.refreshing) refreshingTimer.current = window.setTimeout(() => loadDecisions(false, true), 2000);
       recordViewLoad("decisions", `/api/decisions?${params}`, APP_VERSION);
       // Sync the offset from the server response; the page size stays as chosen by hand.
       setOffset(payload.offset ?? 0);
@@ -185,6 +189,8 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
       setLoading(false);
     }
   }, [appliedQuery, direction, limit, offset, originFilter, sort]);
+
+  useEffect(() => () => window.clearTimeout(refreshingTimer.current), []);
 
   useEffect(() => {
     loadDecisions();
@@ -435,7 +441,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
             <option value={200}>200</option>
           </select>
         </label>
-        <span>{t("Cached {time}", { time: formatRelativeTime(decisions?.cachedAt) })}</span>
+        <span>{decisions?.refreshing ? t("Cached {time}, updating…", { time: formatRelativeTime(decisions?.cachedAt) }) : t("Cached {time}", { time: formatRelativeTime(decisions?.cachedAt) })}</span>
         <div>
           <button type="button" disabled={offset === 0 || loading} onClick={() => setOffset((value) => Math.max(0, value - limit))}>{t("Previous")}</button>
           <strong>{decisions?.offset !== undefined ? decisions.offset + 1 : offset + 1}–{Math.min((decisions?.offset ?? offset) + limit, decisions?.groupCount || 0)} {t("of {total}", { total: decisions?.groupCount || 0 })}</strong>

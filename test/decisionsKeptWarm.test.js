@@ -73,12 +73,15 @@ test("an expired list is still served at once while a new one loads in the backg
       const started = performance.now();
       const stale = await readLapiDecisionOverview({ limit: 50 });
       assert.equal(stale.total, 1);
+      assert.equal(stale.refreshing, true);
       assert.ok(performance.now() - started < 40, "answered without waiting for the new load");
     } finally {
       Date.now = realNow;
     }
     await new Promise((resolve) => setTimeout(resolve, 150));
     assert.equal(calls(), 2);
-    assert.equal((await readLapiDecisionOverview({ limit: 50 })).total, 2);
+    const fresh = await readLapiDecisionOverview({ limit: 50 });
+    assert.equal(fresh.total, 2);
+    assert.equal(fresh.refreshing, false);
   });
 });

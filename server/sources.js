@@ -392,9 +392,10 @@ export function readSharedRecentLapiAlerts(since, now = Date.now()) {
 }
 
 // The decision list is kept in memory only (nothing is written to disk). Loading it takes seconds on a big list (all bans
-// of CrowdSec including the community lists), so it is loaded in the background right after the start and then once per
-// cache period, and a request is answered from the list at hand. A ban or unban made through the app clears the list
-// (invalidateDecisionCache), and the next request then waits for a fresh load, so a change shows up at once.
+// of CrowdSec including the community lists). It is loaded once right after the start and then only when somebody opens
+// the view: the list at hand is shown at once (flagged "refreshing") and the page asks again until the new list is in.
+// Nobody watching means no load. A ban or unban made through the app clears the list (invalidateDecisionCache), and the
+// next request then waits for a fresh load, so a change shows up at once.
 let decisionLoad = null;
 let decisionGeneration = 0;
 
@@ -421,8 +422,6 @@ function refreshDecisionListInBackground() {
 export function warmDecisionList() {
   if (config.demoMode) return;
   refreshDecisionListInBackground();
-  const periodMs = Math.max(30, config.attacksCacheSeconds || 60) * 1000;
-  setInterval(() => { refreshDecisionListInBackground(); }, periodMs).unref();
 }
 
 export async function readLapiDecisionOverview(options = {}) {
@@ -432,17 +431,16 @@ export async function readLapiDecisionOverview(options = {}) {
       if (await loadDecisionList()) break;
     }
     if (!decisionCache) throw new Error("The decision list changed while loading, try again");
-  } else if (decisionCache.expiresAt <= now) {
+  } else if (decisionCache.expiresAt <= now && !decisionLoad) {
     refreshDecisionListInBackground();
   }
 
   const signature = decisionOverviewSignature(options);
-  if (decisionOverviewCache && decisionOverviewCache.signature === signature) {
-    return decisionOverviewCache.value;
+  if (!decisionOverviewCache || decisionOverviewCache.signature !== signature) {
+    decisionOverviewCache = { signature, value: buildDecisionOverview(decisionCache.items, options, decisionCache.cachedAt) };
   }
-  const value = buildDecisionOverview(decisionCache.items, options, decisionCache.cachedAt);
-  decisionOverviewCache = { signature, value };
-  return value;
+  // True while a new list is being loaded: the page shows the list at hand and asks again shortly.
+  return { ...decisionOverviewCache.value, refreshing: Boolean(decisionLoad) };
 }
 
 // Decisions carry no country; the bundled GeoIP database misses newer ranges. CrowdSec itself knows the country
