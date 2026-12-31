@@ -236,7 +236,7 @@ async function checkDataFolder() {
   return { status: "ok", detail: `${folders.join(", ")} is writable.` };
 }
 
-// The full alert list takes about 17 seconds on a big history. It is kept in a file so a restart or update does not wait for it,
+// The full alert list takes about 17 seconds on a big history. It is written to a file at shutdown so a restart or update does not wait for it,
 // which only works when the data folder survives the restart (a volume, on Unraid the appdata path).
 async function checkAlertListFile() {
   const state = readAlertListFileState();
@@ -244,8 +244,8 @@ async function checkAlertListFile() {
   const survive = "It survives a restart or update only if the data folder is a volume (Unraid: the appdata path of /app/data).";
   if (state.saveError) return { status: "warn", detail: `Could not write ${state.file}: ${state.saveError}. After a restart or update the first map waits for the full load (about 17 seconds on a big history). ${survive}` };
   const start = state.restoredAlerts === null ? "" : state.restoredAlerts > 0 ? ` At the start ${state.restoredAlerts.toLocaleString()} alerts were read from the file, so the first map did not wait.` : " At the start no file was found, so the list was loaded in full (normal after the first start or when the data folder was not kept).";
-  if (!state.savedAt) return { status: "ok", detail: `${state.file}: written after the first full load of the alert list, not yet since this start.${start} ${survive}` };
-  return { status: "ok", detail: `${state.file}: ${state.savedAlerts.toLocaleString()} alerts, ${(state.savedBytes / 1048576).toFixed(1)} MB, saved ${new Date(state.savedAt).toISOString()} (about every 6 hours).${start} ${survive}` };
+  if (!state.savedAt) return { status: "ok", detail: `${state.file}: written when the server shuts down (update or restart), not yet since this start.${start} ${survive}` };
+  return { status: "ok", detail: `${state.file}: ${state.savedAlerts.toLocaleString()} alerts, ${(state.savedBytes / 1048576).toFixed(1)} MB, saved ${new Date(state.savedAt).toISOString()} (written at shutdown).${start} ${survive}` };
 }
 
 // The data folder may not exist yet (it is created on first write): then its parent must be writable.

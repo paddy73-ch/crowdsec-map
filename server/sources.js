@@ -266,20 +266,14 @@ function loadFullAlertList(now = Date.now()) {
   url.searchParams.set("limit", String(config.lapiLimit));
   fullLoad = requestLapiAlerts(url)
     .then((data) => {
-      if (config.lapiLimit === 0) {
-        alertState = { fullAt: now, fetchedAt: now, alerts: data.alerts };
-        saveAlertList(alertState).catch((error) => {
-          alertListFileState.saveError = error.message;
-          console.error(`Could not save the alert list: ${error.message}`);
-        });
-      }
+      if (config.lapiLimit === 0) alertState = { fullAt: now, fetchedAt: now, alerts: data.alerts };
       return data;
     })
     .finally(() => { fullLoad = null; });
   return fullLoad;
 }
 
-// The list at hand is also kept in a file (ALERT_LIST_FILE) after every full load. After a restart or an update it is read back
+// The list at hand is also written to a file (ALERT_LIST_FILE) when the server shuts down (saveAlertListAtShutdown). After a restart or an update it is read back
 // at once, so the map does not wait for the 17 seconds of a full load: the alerts that came in since are asked for, and a full
 // reload follows in the background when the file is from another version of the app or older than FULL_RESYNC_MS.
 const ALERT_LIST_FORMAT = 1;
@@ -303,6 +297,17 @@ async function saveAlertList(state) {
   await writeFile(temporary, text);
   await rename(temporary, file);
   Object.assign(alertListFileState, { savedAt: Date.now(), savedAlerts: state.alerts.length, savedBytes: Buffer.byteLength(text), saveError: "" });
+}
+
+// Called when the server shuts down (update, restart). A crash or a hard stop leaves the older file, or none: the next start then loads the list in full.
+export async function saveAlertListAtShutdown() {
+  if (!alertState || config.demoMode || config.lapiLimit > 0) return;
+  try {
+    await saveAlertList(alertState);
+  } catch (error) {
+    alertListFileState.saveError = error.message;
+    console.error(`Could not save the alert list: ${error.message}`);
+  }
 }
 
 async function restoreAlertList() {

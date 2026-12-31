@@ -36,7 +36,7 @@ import { readAccessSummary, recordAccessVisit } from "./accessLog.js";
 import { config } from "./config.js";
 import { readIpReputation, readReputationStats } from "./cti.js";
 import { honeypotLogsEnabled, readHoneypotSessions, startHoneypotLogReader } from "./honeypotLogs.js";
-import { isIpAddress, readAttackWaves, readGroupIps, readWaveIps, readHistorySummary, readHistoryTrends, readIpHistory, recordHistory } from "./history.js";
+import { flushHistory, isIpAddress, readAttackWaves, readGroupIps, readWaveIps, readHistorySummary, readHistoryTrends, readIpHistory, recordHistory } from "./history.js";
 import { assertOwnDeviceConfirmed, listOwnDevices } from "./ownDevices.js";
 import { readInvestigationLogLines, readInvestigationLogSources, readIpInvestigation, readProtectionIps, readProtectionSummary } from "./investigation.js";
 import { autoConfigureLapiCredentials, getLapiCredentialsStatus } from "./lapiCredentials.js";
@@ -44,7 +44,7 @@ import { groupCounts } from "./normalize.js";
 import { peekPublicTargetIp, readPublicTargetIp } from "./publicIp.js";
 import { seedDemoData } from "./demoData.js";
 import { demoAllowlists, excludedDemoIps, readDemoState, simulateDemoAction } from "./demoState.js";
-import { fillBanTimesFromAlerts, warmAlertList, warmDecisionList, readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview, readDecisionExport, readDemoDecisionExport } from "./sources.js";
+import { fillBanTimesFromAlerts, saveAlertListAtShutdown, warmAlertList, warmDecisionList, readActiveBans, readDemoActiveBans, readCrowdSecData, readCscliIpDetails, readDemoDecisionOverview, readLapiDecisionOverview, readDecisionExport, readDemoDecisionExport } from "./sources.js";
 import { banWave } from "./waveBan.js";
 import { trackBans } from "./banTracker.js";
 import { notifyNewBans } from "./banNotify.js";
@@ -809,6 +809,8 @@ app.listen(config.port, async () => {
   startDigestScheduler();
   startWeeklyReportScheduler();
   startHistoryRecorder();
+  // New alerts wait in memory (see history.js): written when the history is read, once an hour as a precaution, and at shutdown.
+  setInterval(() => { flushHistory().catch((error) => console.error(`Could not write the alert history: ${error.message}`)); }, 60 * 60 * 1000).unref();
   startOutageWatcher();
   startHaMqtt({ readData: () => readAttacksResponse("auto"), version: appVersion });
   startHeartbeat();
@@ -821,3 +823,19 @@ app.listen(config.port, async () => {
     .then((result) => result.configured && console.log(`LAPI automatic setup completed (alerts: ${result.alerts}, decisions: ${result.decisions})`))
     .catch((error) => console.error(`LAPI automatic setup failed: ${error.message}`));
 });
+
+// Update, restart or stop of the container: write what is only in memory (new history alerts, the alert list), then leave.
+let shuttingDown = false;
+async function shutDown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`${signal} received, saving data before the stop.`);
+  const guard = setTimeout(() => process.exit(1), 8000);
+  await Promise.allSettled([
+    flushHistory().catch((error) => console.error(`Could not write the alert history: ${error.message}`)),
+    saveAlertListAtShutdown()
+  ]);
+  clearTimeout(guard);
+  process.exit(0);
+}
+for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => { shutDown(signal); });

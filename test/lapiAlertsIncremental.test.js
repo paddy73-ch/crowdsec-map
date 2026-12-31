@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { config } from "../server/config.js";
-import { resetLapiAlertsCacheForTesting, readCrowdSecData, warmAlertList } from "../server/sources.js";
+import { resetLapiAlertsCacheForTesting, readCrowdSecData, saveAlertListAtShutdown, warmAlertList } from "../server/sources.js";
 
 function alert(id, ip) {
   return { id, created_at: "2026-12-24T10:00:00Z", scenario: "crowdsecurity/ssh-bf", source: { ip, cn: "CH" }, decisions: [], events_count: 1 };
@@ -121,7 +121,10 @@ test("the full list is kept in a file and read back at the next start, so the fi
   try {
     resetLapiAlertsCacheForTesting();
     await readCrowdSecData("lapi-alerts");
+    // Nothing is written during the run, only when the server shuts down.
     await new Promise((resolve) => setTimeout(resolve, 50));
+    await assert.rejects(readFile(file, "utf8"), { code: "ENOENT" });
+    await saveAlertListAtShutdown();
     const stored = JSON.parse(await readFile(file, "utf8"));
     assert.deepEqual(stored.alerts.map((a) => a.id), ["2", "1"]);
 
