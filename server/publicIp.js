@@ -1,4 +1,3 @@
-import { isIP } from "node:net";
 import { config } from "./config.js";
 import { userAgent } from "./version.js";
 
@@ -104,5 +103,5 @@ function isIpv4(value) {
 }
 
 function isIpv6(value) {
-  return isIP(String(value || "")) === 6;
+  return /^[0-9a-f:]+$/i.test(value) && value.includes(":") && value.length <= 45;
 }

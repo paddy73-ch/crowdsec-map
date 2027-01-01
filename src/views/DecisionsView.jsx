@@ -9,7 +9,7 @@ import { SortButton } from "../lib/tableSort.jsx";
 import { recordViewLoad } from "../lib/loadTimings.js";
 import { APP_VERSION, DECISIONS_FILTER_STORAGE_KEY, DECISIONS_LIMIT_OPTIONS, DECISIONS_LIMIT_STORAGE_KEY } from "../lib/constants.js";
 import { ColumnMenu, useColumnDrag, useTableColumns } from "../lib/tableColumns.jsx";
-import { formatRelativeTime, isIpAddress } from "../lib/format.js";
+import { formatRelativeTime, isIpv4 } from "../lib/format.js";
 import { SavedSearchesMenu, useSavedSearches } from "../components/SavedSearches.jsx";
 import { addRecentSearch } from "../lib/savedSearches.js";
 import { saveBlob, todayStamp } from "../lib/download.js";
@@ -404,7 +404,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
               {decisions.items.map((item) => {
                 if (!item.decisions) {
                   return (
-                    <tr className={isIpAddress(item.ip) ? "clickableRow" : ""} key={item.id ?? item.ip} onClick={() => isIpAddress(item.ip) && onSelectIp(item.ip, item)}>
+                    <tr className={isIpv4(item.ip) ? "clickableRow" : ""} key={item.id ?? item.ip} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip, item)}>
                       {layout.visible.map((column) => <Fragment key={column.key}>{flatCell(column.key, item)}</Fragment>)}
                     </tr>
                   );
@@ -415,7 +415,7 @@ export function DecisionsView({ onSelectIp, refreshSeconds, refreshSignal, canBa
                 const matchedCount = item.decisions.filter((entry) => entry.matched).length;
                 const context = { multiple, open, single, matchedCount };
                 return [
-                  <tr className={`decisionGroupRow${isIpAddress(item.ip) ? " clickableRow" : ""}`} key={item.key} onClick={() => isIpAddress(item.ip) && onSelectIp(item.ip, item)}>
+                  <tr className={`decisionGroupRow${isIpv4(item.ip) ? " clickableRow" : ""}`} key={item.key} onClick={() => isIpv4(item.ip) && onSelectIp(item.ip, item)}>
                     {layout.visible.map((column) => <Fragment key={column.key}>{groupCell(column.key, item, context)}</Fragment>)}
                   </tr>,
                   ...(open ? item.decisions.map((entry, index) => (
