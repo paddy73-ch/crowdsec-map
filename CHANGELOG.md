@@ -5,6 +5,18 @@ All notable changes to CrowdSec Map are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Entries from 0.5.0 on are generated
 by release-please from Conventional Commit titles.
 
+## [1.33.10](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.9...v1.33.10) (2027-01-01)
+
+
+### Bug Fixes
+
+* IPv6 addresses work like IPv4 (IP details, clickable rows, /64 grouping, sorting) ([#407](https://github.com/paddy73-ch/crowdsec-map/issues/407)) ([aa5211e](https://github.com/paddy73-ch/crowdsec-map/commit/aa5211e9693e447a3cb06ae50bf8b5cc2c21c3ab))
+
+
+### Reverts
+
+* Undo IPv6 support from [#407](https://github.com/paddy73-ch/crowdsec-map/issues/407) (idea belongs to [#356](https://github.com/paddy73-ch/crowdsec-map/issues/356)) ([#409](https://github.com/paddy73-ch/crowdsec-map/issues/409)) ([447566a](https://github.com/paddy73-ch/crowdsec-map/commit/447566aff7edace7c86f82f7f72900836192538a))
+
 ## [1.33.9](https://github.com/paddy73-ch/crowdsec-map/compare/v1.33.8...v1.33.9) (2026-12-31)
 
 
