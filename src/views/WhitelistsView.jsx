@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Search, ShieldCheck } from "lucide-react";
 import { Metric } from "../components/Metrics.jsx";
-import { isIpAddress, networkAddressCount } from "../lib/format.js";
+import { isIpv4, networkAddressCount } from "../lib/format.js";
 import { actionFetch } from "../lib/actionFetch.js";
 import { demoHeaders, hasDemoState, resetDemoState } from "../lib/demoState.js";
 import { activeLocale, t } from "../i18n/index.js";
@@ -132,7 +132,7 @@ export function WhitelistsView({ onSelectIp, refreshSeconds, refreshSignal, canO
               <thead><tr><th>{t("Value")}</th><th>{t("Description")}</th><th>{t("Added")}</th><th>{t("Expires")}</th>{data.actionsEnabled && <th></th>}</tr></thead>
               <tbody>
                 {list.items.map((item) => (
-                  <tr className={isIpAddress(item.value) ? "clickableRow" : ""} key={item.value} onClick={() => isIpAddress(item.value) && onSelectIp(item.value)}>
+                  <tr className={isIpv4(item.value) ? "clickableRow" : ""} key={item.value} onClick={() => isIpv4(item.value) && onSelectIp(item.value)}>
                     <td><strong>{item.value}</strong></td>
                     <td>{item.description || "–"}</td>
                     <td>{item.createdAt ? new Date(item.createdAt).toLocaleString(activeLocale()) : "–"}</td>

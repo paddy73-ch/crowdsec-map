@@ -161,7 +161,10 @@ export function formatCtiScore(value, scale) {
   return `${number}/10`;
 }
 
-export { isIpAddress, isIpv4 } from "./ipAddress.js";
+export function isIpv4(value) {
+  const parts = String(value || "").split(".");
+  return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
+}
 
 // Number of addresses in a CIDR network like 203.0.113.0/24 (null when the value is not one).
 export function networkAddressCount(value) {

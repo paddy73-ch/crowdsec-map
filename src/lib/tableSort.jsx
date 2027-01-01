@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { t } from "../i18n/index.js";
-import { isIpAddress } from "./ipAddress.js";
 
 function readStoredTableSort(storageKey, columns) {
   try {
@@ -26,18 +25,9 @@ function toTableSortValue(column, item) {
     return Number.isFinite(time) ? time : null;
   }
   if (column.type === "ip") {
-    const text = String(raw || "").trim();
-    const parts = text.split(".");
+    const parts = String(raw || "").trim().split(".");
     if (parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part))) {
       return parts.reduce((total, part) => total * 256 + Number(part), 0);
-    }
-    // IPv6 sorts after every IPv4 address, in numeric order.
-    if (isIpAddress(text)) {
-      const [head, tail = ""] = text.split("::");
-      const left = head ? head.split(":") : [];
-      const right = tail ? tail.split(":") : [];
-      const groups = text.includes("::") ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right] : left;
-      return 2 ** 32 + groups.reduce((total, group) => total * 65536 + parseInt(group, 16), 0);
     }
   }
   const text = raw == null ? "" : String(raw).trim();
